@@ -40,6 +40,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-14",
+    type: "amelioration",
+    titre: "Urbanisme : mesures des façades, hauteur d'allège et distance à l'angle à relever sur place",
+    pages: [{ id: "urbanisme", label: "Urbanisme" }],
+    quoi: "Pour dessiner les façades du dossier de dépôt sans retourner sur place, la fiche urbanisme demande maintenant, pour chacune des quatre façades, sa largeur, sa hauteur à l'égout et au faîtage, le nombre de niveaux, le matériau et la couleur, et la couverture ; et pour chaque menuiserie, sa hauteur d'allège et sa distance à l'angle de la façade. Le schéma d'emplacement place alors chaque menuiserie à sa vraie place. Tant que ces mesures manquent, la fiche ne peut pas être transmise au pôle urbanisme.",
+    comment: "Fiche urbanisme → onglet Projet, bloc 6 : une carte « Mesures des façades » (en mètres) au-dessus du tableau ; un pignon mitoyen se coche « Sans objet » avec la raison. Dans le tableau, la colonne « Façade » propose désormais Façade principale, Façade arrière, Pignon 1, Pignon 2 ou Toiture (une ancienne saisie libre apparaît « à reclasser »), et deux nouvelles colonnes en cm : « Allège » (0 pour une porte) et « Distance à l'angle » ; elles ne sont pas demandées pour une fenêtre de toit. Le schéma affiche les mesures de chaque façade en en-tête, ou « mesures de façade non relevées » en rouge. Tout est repris à l'impression.",
+  },
+  {
+    date: "2026-12-14",
     type: "nouveaute",
     titre: "Urbanisme : le schéma d'emplacement des menuiseries se dessine tout seul à partir du tableau",
     pages: [{ id: "urbanisme", label: "Urbanisme" }],

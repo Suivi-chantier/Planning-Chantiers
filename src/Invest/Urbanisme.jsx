@@ -22,6 +22,8 @@ import {
   urbaStatut, urbaPieceStatut, urbaDossierVide, urbaLigneFacadeVide, urbaLogementVide,
   urbaBatimentVide, urbaCompletude, urbaExigences, urbaGrilleActive, urbaRetroplanning,
   urbaArchitecte, urbaLignesFacade, urbaLigneFacadeManques, urbaComblementRequis, urbaTotal, urbaFmtDate,
+  URBA_VUES_FACADE, URBA_FACADES_LIGNE, URBA_MESURES_FACADE, urbaVueFacadeVide, urbaVueFacadeManques,
+  urbaLigneEnToiture, urbaVuesParNom,
   urbaJoursRestants, urbaISO, urbaColonnes, urbaDivisionConcernee, urbaFacadeConcernee,
   urbaSurfacesConcernees, urbaStationnementConcerne, urbaSocieteExistante, urbaEstABF,
   urbaSurfacePlancherTotale, urbaDelaiInstruction, urbaDelaiPreparation,
@@ -1383,11 +1385,71 @@ function VisuelsLigne({ l, i, majLigne, dossierId, T, manquant }) {
   );
 }
 
+// Mesures des quatre façades, relevées sur place par l'équipe terrain. Un
+// pignon mitoyen se déclare « sans objet », avec la raison.
+function MesuresFacades({ vues, setD, T }) {
+  const maj = (vueId, champ, v) => setD(prev => {
+    const fa = prev.facade || {};
+    const toutes = fa.vues || {};
+    return { ...prev, facade:{ ...fa, vues:{ ...toutes, [vueId]:{ ...urbaVueFacadeVide(), ...(toutes[vueId] || {}), [champ]:v } } } };
+  });
+  const incompletes = URBA_VUES_FACADE.filter(v => urbaVueFacadeManques(vues[v.id]).length).length;
+  return (
+    <div style={{ marginBottom:SPACING.lg }}>
+      <div style={{ fontSize:FONT.sm.size + 2, fontWeight:800, color:T.text, marginBottom:4 }}>
+        Mesures des façades <span style={{ fontWeight:600, fontSize:FONT.xs.size + 1, color:incompletes ? DA : SU }}>
+          · {incompletes ? `${incompletes} façade(s) à relever` : "toutes relevées"}</span>
+      </div>
+      <div style={{ fontSize:FONT.xs.size + 1, color:T.textMuted, marginBottom:SPACING.sm }}>
+        À relever sur place (télémètre), en mètres. Elles servent à dessiner les façades existantes et projetées du dossier de dépôt.
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))", gap:SPACING.sm }}>
+        {URBA_VUES_FACADE.map(v => {
+          const val = { ...urbaVueFacadeVide(), ...(vues[v.id] || {}) };
+          const manques = urbaVueFacadeManques(val);
+          return (
+            <div key={v.id} style={{ border:`1px solid ${manques.length ? DA + "55" : T.border}`, borderRadius:RADIUS.lg,
+              padding:SPACING.sm, background:manques.length ? DA + "0d" : T.input }}>
+              <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:6 }}>
+                <span style={{ fontWeight:800, color:T.text, fontSize:FONT.sm.size + 1 }}>{v.label}</span>
+                <label style={{ marginLeft:"auto", fontSize:FONT.xs.size + 1, color:T.textMuted, display:"flex", alignItems:"center", gap:4, cursor:"pointer" }}>
+                  <input type="checkbox" checked={Boolean(val.sans_objet)} onChange={e => maj(v.id, "sans_objet", e.target.checked)}/>
+                  Sans objet
+                </label>
+              </div>
+              {val.sans_objet ? (
+                <input className="inv-inp" value={val.motif} placeholder="Pourquoi ? (ex. pignon mitoyen, inaccessible)"
+                  onChange={e => maj(v.id, "motif", e.target.value)}
+                  style={{ width:"100%", textAlign:"left", borderColor:manques.includes("motif") ? DA : undefined }}/>
+              ) : (
+                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:6 }}>
+                  {URBA_MESURES_FACADE.map(m => (
+                    <label key={m.id} style={{ display:"flex", flexDirection:"column", gap:2, gridColumn:(m.id === "materiau" || m.id === "couverture") ? "1 / -1" : undefined }}
+                      title={m.aide || ""}>
+                      <span style={{ fontSize:FONT.xs.size, color:manques.includes(m.id) ? DA : T.textMuted, fontWeight:700 }}>{m.label}</span>
+                      <input className="inv-inp" value={val[m.id] || ""} placeholder={m.placeholder}
+                        onChange={e => maj(v.id, m.id, e.target.value)}
+                        style={{ width:"100%", textAlign:"left", fontSize:FONT.sm.size, borderColor:manques.includes(m.id) ? DA : undefined }}/>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // Schéma d'emplacement des menuiseries, généré depuis le tableau du bloc 6 :
 // même numéro, même façade, même niveau, mêmes cotes. Téléchargeable en image
 // pour le dépôt.
-function SchemaMenuiseries({ lignes, titre, T }) {
-  const r = useMemo(() => schemaMenuiseriesSVG(lignes, { titre:titre ? "Schéma d'emplacement des menuiseries — " + titre : "Schéma d'emplacement des menuiseries" }), [lignes, titre]);
+function SchemaMenuiseries({ lignes, vues, titre, T }) {
+  const cleVues = JSON.stringify(vues || {});
+  const r = useMemo(() => schemaMenuiseriesSVG(lignes, { vues, titre:titre ? "Schéma d'emplacement des menuiseries — " + titre : "Schéma d'emplacement des menuiseries" }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lignes, titre, cleVues]);
   const [erreur, setErreur] = useState("");
 
   const telecharger = async () => {
@@ -1480,14 +1542,18 @@ function BlocFacade({ d, set, setD, T, dossierId }) {
         </Bandeau>
       </div>
 
+      <MesuresFacades vues={fa.vues || {}} setD={setD} T={T}/>
+
       <div style={{ overflowX:"auto" }}>
-        <table style={{ width:"100%", borderCollapse:"collapse", minWidth:1920 }}>
+        <table style={{ width:"100%", borderCollapse:"collapse", minWidth:2080 }}>
           <thead><tr>
             <th style={th}>N°</th><th style={th}>Façade</th><th style={th}>Niveau</th><th style={th}>Pièce</th>
             <th style={th}>Existant</th><th style={th}>Projeté</th>
             <th style={th} title="Cotes de la baie dans le mur, mesurées sur place">Ouverture existante L × H (cm)</th>
             <th style={th} title="Cotes de la menuiserie commandée (devis)">Menuiserie neuve L × H (cm)</th>
             <th style={th} title="Obligatoire quand l'ouverture est plus grande que la menuiserie">Ce qui comble la différence</th>
+            <th style={th} title="Du sol fini au bas de l'ouverture, en cm. 0 pour une porte.">Allège (cm)</th>
+            <th style={th} title="De l'angle gauche de la façade (vue de face) au bord gauche de l'ouverture, en cm">Distance à l'angle (cm)</th>
             <th style={th}>Matériau</th><th style={th}>Couleur / RAL</th><th style={th}>Type d'ouverture</th>
             <th style={th}>Modèle / réf. fournisseur</th><th style={th}>Visuel du modèle</th>
             <th style={th} title="Facultatif — rang sur la façade, 1 = la plus à gauche. Sert au schéma d'emplacement.">Position (G→D)</th><th style={th}/>
@@ -1496,7 +1562,17 @@ function BlocFacade({ d, set, setD, T, dossierId }) {
             {lignes.map((l, i) => (
               <tr key={l.id || i}>
                 <td style={{ ...td, color:T.textMuted, fontFamily:"'DM Mono',monospace", fontSize:FONT.sm.size }}>{i + 1}</td>
-                <td style={td}>{cel(l, "facade", 130, "Nord — rue X")}</td>
+                <td style={td}>
+                  {/* Liste fermée : c'est elle qui relie la ligne aux mesures et
+                      à la photo de la façade. Une ancienne saisie libre reste
+                      affichée, mais à reclasser. */}
+                  <select className="inv-sel" value={l.facade || ""} onChange={e => maj(i, "facade", e.target.value)}
+                    style={{ minWidth:140, borderColor:(urbaLigneFacadeManques(l).includes("facade") || (txt(l.facade) && !URBA_FACADES_LIGNE.includes(l.facade))) ? DA : undefined }}>
+                    <option value="">—</option>
+                    {txt(l.facade) && !URBA_FACADES_LIGNE.includes(l.facade) && <option value={l.facade}>{l.facade} (à reclasser)</option>}
+                    {URBA_FACADES_LIGNE.map(f => <option key={f}>{f}</option>)}
+                  </select>
+                </td>
                 <td style={td}>{cel(l, "niveau", 80, "R+1")}</td>
                 <td style={td}>{cel(l, "piece", 100, "Chambre 1")}</td>
                 <td style={td}>{cel(l, "existant", 160, "fenêtre bois 2 vantaux")}</td>
@@ -1524,6 +1600,16 @@ function BlocFacade({ d, set, setD, T, dossierId }) {
                     </span>
                   )}
                 </td>
+                {urbaLigneEnToiture(l) ? (
+                  <td style={td} colSpan={2}>
+                    <span style={{ fontSize:FONT.xs.size + 1, color:T.textMuted }}>fenêtre de toit : sans objet</span>
+                  </td>
+                ) : (
+                  <>
+                    <td style={td}>{cel(l, "allege", 64, "90")}</td>
+                    <td style={td}>{cel(l, "distance_angle", 70, "150")}</td>
+                  </>
+                )}
                 <td style={td}>
                   <select className="inv-sel" value={l.materiau || ""} onChange={e => maj(i, "materiau", e.target.value)}
                     style={{ minWidth:90, borderColor:urbaLigneFacadeManques(l).includes("materiau") ? DA : undefined }}>
@@ -1557,13 +1643,14 @@ function BlocFacade({ d, set, setD, T, dossierId }) {
       </div>
 
       <div style={{ marginTop:SPACING.sm, fontSize:FONT.xs.size + 1, color:T.textMuted, lineHeight:1.6 }}>
-        Chaque ligne exige : les cotes de l'ouverture existante ET celles de la menuiserie neuve, le modèle et son visuel
+        Chaque ligne exige : la façade, les cotes de l'ouverture existante ET celles de la menuiserie neuve, la hauteur d'allège
+        et la distance à l'angle de la façade (sauf fenêtre de toit), le modèle et son visuel
         (photo de la référence ou fiche produit du fournisseur — souvent une photo du devis suffit). Si l'ouverture est plus
         grande que la menuiserie, préciser ce qui comble la différence. Le schéma d'emplacement ci-dessous est dessiné
         automatiquement à partir de ce tableau : renseignez la position (1 = la plus à gauche) pour qu'il respecte l'ordre réel.
       </div>
 
-      <SchemaMenuiseries lignes={lignes} titre={[d.bien?.adresse, d.bien?.commune].filter(Boolean).join(", ")} T={T}/>
+      <SchemaMenuiseries lignes={lignes} vues={urbaVuesParNom(d)} titre={[d.bien?.adresse, d.bien?.commune].filter(Boolean).join(", ")} T={T}/>
 
       <div style={{ ...GRILLE_CHAMPS, marginTop:SPACING.lg }}>
         <Txt label="Type de vitrage" value={fa.vitrage} requis T={T} placeholder="double vitrage 4/16/4" onChange={v => set("facade", "vitrage", v)}/>

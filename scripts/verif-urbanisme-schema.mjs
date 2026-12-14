@@ -58,6 +58,31 @@ verifie("aucune balise saisie n'est injectée",
   !r.svg.includes("<script>") && !r.svg.includes("<b>") && r.svg.includes("&lt;b&gt;"));
 verifie("SVG bien formé (une seule racine, fermé)", r.svg.startsWith("<svg ") && r.svg.endsWith("</svg>"));
 
+// ── Placement réel (allège, distance à l'angle) et mesures de façade ──────
+{
+  const P = [
+    { facade:"Façade principale", niveau:"RDC", largeur:"100", hauteur:"100", allege:"100", distance_angle:"400" },
+    { facade:"Façade principale", niveau:"RDC", largeur:"100", hauteur:"100", allege:"0", distance_angle:"50" },
+  ];
+  const o = organiserSchema(P);
+  verifie("placement : tri par distance à l'angle (50 cm avant 400 cm)",
+    o[0].niveaux[0].menuiseries.map(m => m.numero).join(",") === "2,1");
+  verifie("allège à 0 conservée (porte), pas confondue avec « non relevée »",
+    o[0].niveaux[0].menuiseries[0].allege === 0);
+  const s = schemaMenuiseriesSVG(P, { vues:{ "façade principale":{ largeur:"9,5", hauteur_egout:"6,2", hauteur_faitage:"9,1" } } }).svg;
+  const ys = [...s.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="55" height="55" fill="#e8f1fb"/g)].map(m => Number(m[1]));
+  verifie("allège 100 cm : la menuiserie n°1 est dessinée plus haut que la n°2 (allège 0)",
+    ys.length === 2 && ys[1] < ys[0], JSON.stringify(ys));
+  const xs = [...s.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="55" height="55" fill="#e8f1fb"/g)].map(m => Number(m[1]));
+  verifie("distance 400 cm : la menuiserie n°1 est nettement à droite de la n°2",
+    xs.length === 2 && xs[1] - xs[0] > 150, JSON.stringify(xs));
+  verifie("en-tête de façade : mesures relevées (largeur, égout, faîtage en m)",
+    s.includes("largeur 9,5 m") && s.includes("égout 6,2 m") && s.includes("faîtage 9,1 m"));
+  const s2 = schemaMenuiseriesSVG(P, { vues:{ "façade principale":{} } }).svg;
+  verifie("mesures absentes : « mesures de façade non relevées », jamais une valeur supposée",
+    s2.includes("mesures de façade non relevées"));
+}
+
 const vide = schemaMenuiseriesSVG([{}], {});
 verifie("tableau vide : message « schéma impossible », aucune menuiserie",
   vide.nbMenuiseries === 0 && vide.svg.includes("schéma impossible"));

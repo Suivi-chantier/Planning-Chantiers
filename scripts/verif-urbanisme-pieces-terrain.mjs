@@ -75,11 +75,15 @@ function dossierComplet() {
   d.nature.natures = ["menuiseries"];
   d.nature.autorisation = "DP";
   d.facade.lignes = [{
-    id:"l1", facade:"Principale", niveau:"RDC", piece:"Séjour", existant:"Fenêtre bois", projete:"Fenêtre PVC",
+    id:"l1", facade:"Façade principale", niveau:"RDC", allege:"90", distance_angle:"150", piece:"Séjour", existant:"Fenêtre bois", projete:"Fenêtre PVC",
     ouv_largeur:"120", ouv_hauteur:"140", largeur:"120", hauteur:"140", comblement:"",
     materiau:"PVC", couleur:"RAL 7016", type_ouverture:"À la française", modele:"Réf. X", visuels:fichier("visuel"),
   }];
   d.facade.vitrage = "4/16/4"; d.facade.volets = "Roulants";
+  for (const v of S.URBA_VUES_FACADE) {
+    d.facade.vues[v.id] = { largeur:"9,5", hauteur_egout:"6,2", hauteur_faitage:"9", niveaux:"R+1",
+      materiau:"Enduit ton pierre", couverture:"Ardoise", sans_objet:false, motif:"" };
+  }
   d.complement = "RAS";
   Object.assign(d.validation, { commercial_nom:"Test", commercial_date:"2026-12-01", commercial_visa:"T" });
   for (const id of TERRAIN) d.pieces[id] = { statut:"recue", fichiers:fichier(id) };
@@ -155,6 +159,48 @@ for (const champ of ["ouv_largeur", "ouv_hauteur", "largeur", "hauteur", "modele
   const ex = S.urbaExigences(dossierComplet());
   verifie("croquis d'emplacement facultatif même avec façade modifiée (le schéma est généré)",
     ex.find(p => p.id === "schema_menuiseries")?.requis === false);
+}
+
+// ── Mesures des façades et placement des menuiseries ─────────────────────
+for (const champ of ["allege", "distance_angle"]) {
+  const d = dossierComplet();
+  d.facade.lignes[0][champ] = "";
+  const c = S.urbaCompletude(d);
+  verifie(`ligne sans « ${champ} » : bloqué, et nommé`, c.transmissible === false
+    && c.manquants.some(m => /Menuiserie n°1/.test(m.label)));
+}
+{
+  const d = dossierComplet();
+  d.facade.lignes[0].allege = "0";
+  verifie("allège à 0 (porte) acceptée", S.urbaCompletude(d).transmissible === true);
+  d.facade.lignes[0].allege = ""; d.facade.lignes[0].distance_angle = "";
+  d.facade.lignes[0].facade = "Toiture";
+  verifie("fenêtre de toit : allège et distance non exigées", S.urbaCompletude(d).transmissible === true);
+}
+for (const v of ["principale", "arriere", "pignon_1", "pignon_2"]) {
+  const d = dossierComplet();
+  d.facade.vues[v].hauteur_egout = "";
+  const c = S.urbaCompletude(d);
+  verifie(`façade « ${v} » sans hauteur à l'égout : bloqué`, c.transmissible === false
+    && c.manquants.some(m => /égout/.test(m.label)));
+}
+{
+  const d = dossierComplet();
+  d.facade.vues.pignon_2 = { sans_objet:true, motif:"" };
+  verifie("pignon « Sans objet » sans motif : bloqué", S.urbaCompletude(d).transmissible === false);
+  d.facade.vues.pignon_2.motif = "Mitoyen";
+  verifie("pignon « Sans objet » justifié : accepté", S.urbaCompletude(d).transmissible === true);
+}
+{
+  const d = dossierComplet();
+  d.nature.natures = ["cloture"];
+  d.facade.vues = {};
+  verifie("mesures de façade non exigées sans modification de façade", S.urbaCompletude(d).transmissible === true);
+}
+{
+  const vierge = S.urbaDossierVide({});
+  verifie("un nouveau dossier contient les 4 vues de façade, vides",
+    S.URBA_VUES_FACADE.every(v => vierge.facade.vues[v.id] && vierge.facade.vues[v.id].largeur === ""));
 }
 
 console.log(`\n${passes} vérification(s) réussie(s), ${echecs} échec(s).`);
