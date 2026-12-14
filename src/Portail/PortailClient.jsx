@@ -20,6 +20,8 @@ import { useMesMessages } from "./MesMessages";
 import { sectionMessages, aMarquerLus } from "./messagesVue";
 import EcranPortail, { Carte, Erreur, Info, CadrePortail as Cadre } from "./PortailEcran";
 import { LECTURE_PORTAIL } from "./lecturePortail";
+import { lireActualites } from "./lectureActualites";
+import { sectionActualites } from "./actualitesVue";
 import {
   POPULATION_CLIENT, populationDuJeton, etatSection, lireLienInvitation, validerMotDePasse,
 } from "./portailVue";
@@ -122,7 +124,7 @@ async function telechargerDocument(doc) {
 
 /** Charge l'espace du client connecté et le passe à l'écran d'affichage (EcranPortail). */
 function Espace({ onDeconnexion }) {
-  const [espace, setEspace] = useState(null);
+  const [espaceCharge, setEspace] = useState(null);
   const charger = useCallback(async () => {
     const lire = (v, colonnes) => supabase.from(v).select(colonnes);
     // Étapes : client_doit_agir = le bureau attend le client sur cette étape (tâche 5b). Si la vue ne la
@@ -194,6 +196,18 @@ function Espace({ onDeconnexion }) {
       if (!marquage.current && aMarquerLus(s)) { marquage.current = true; actionsMessages.marquerMessagesLus(); }
     });
   }, [chargerMessages, actionsMessages]);
+
+  // Rubrique « Actualités immobilières » (tâche 17) : articles validés seulement, servis par la base uniquement si
+  // l'interrupteur « portail_actualites_clients » est ouvert. Tant que la base ne l'a pas confirmé (chargement,
+  // interrupteur fermé, lecture impossible, base pas encore à jour), rien de la rubrique n'est affiché.
+  const [actualites, setActualites] = useState(undefined);
+  useEffect(() => {
+    let actif = true;
+    lireActualites().then((r) => { if (actif) setActualites(sectionActualites(r)); }, () => { if (actif) setActualites(sectionActualites({ error: { message: "lecture impossible" } })); });
+    return () => { actif = false; };
+  }, []);
+
+  const espace = espaceCharge ? { ...espaceCharge, actualites } : null;
 
   const { infos, actions: actionsInfos } = useMonDossier();
   const { pieces, actions: actionsPieces } = useMesPieces();

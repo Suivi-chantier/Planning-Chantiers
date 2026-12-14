@@ -23,6 +23,7 @@ import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
 import { propositionsRecues, TEXTES_PROPOSITIONS, MENTION_ESTIMATIONS } from "./propositionsVue";
 import ReponseProposition, { CSS_REPONSE } from "./ReponsePropositionEcran";
 import CarteMessages, { CSS_MESSAGES } from "./MessagesEcran";
+import CarteActualites, { CSS_ACTUALITES } from "./ActualitesEcran";
 import { sectionMemorandums, etatMemorandum, etatPhotos, donneesMemorandumClient, adresseMemorandum, TEXTES_MEMORANDUM, TEXTES_PHOTOS } from "./memorandumVue";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
@@ -132,6 +133,7 @@ export const CSS_ESPACE = `
 ${CSS_CONSEILLER}
 ${CSS_REPONSE}
 ${CSS_MESSAGES}
+${CSS_ACTUALITES}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
   @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:stretch;gap:8px}.pc-ligne .pc-btn{width:100%}.pc-etiquette{display:none}}
 `;
@@ -485,6 +487,8 @@ function introAccueil(dossiers) {
  *                 `propositions` (vue portail_propositions) : carte « Vos propositions d'investissement », juste après les biens.
  *                 `messages` (vue portail_messages, tâche 12) : carte « Messages », juste après les propositions ;
  *                 undefined = chargement, { etat: "indisponible" } = base pas encore à jour.
+ *                 `actualites` (fonction portail_actualites, tâche 17) : rubrique « Actualités immobilières », en fin de page ;
+ *                 résultat de sectionActualites() ; absent ou « masque » (interrupteur fermé) = rien n'est rendu.
  * @param infos    « Vos informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
  * @param pieces   « Documents à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert aux tâches en retard).
@@ -582,6 +586,9 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
           : evenements.etat === "vide" ? <Info>Pas encore de nouvelle : votre conseiller vous tiendra informé ici.</Info>
           : evenements.lignes.map((e) => <div className="pc-ligne" key={e.id}><div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{e.resume}</div><div className="pc-meta" style={{ whiteSpace: "nowrap" }}>{dateFr(e.survenu_le)}</div></div>)}
       </Carte>
+
+      {/* Actualités immobilières (tâche 17) : articles validés seulement ; rien du tout tant que l'interrupteur est fermé. */}
+      <CarteActualites section={espace.actualites} />
     </main>
   );
 }

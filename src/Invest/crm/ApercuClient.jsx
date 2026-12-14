@@ -6,11 +6,16 @@
 // portail_* que le client. L'affichage est le composant du client lui-même (EspaceClientEcran),
 // avec lectureSeule : aucun bouton d'écriture, aucune saisie, aucun dépôt, aucune action passée.
 // Une erreur de lecture s'affiche comme une erreur, jamais comme un écran vide.
+// Rubrique « Actualités immobilières » (tâche 17) : lue à part (fonction portail_actualites, mode aperçu réservé
+// aux administrateurs), montrée même quand l'interrupteur « portail_actualites_clients » est fermé, avec un bandeau
+// « pas encore visible des clients » : c'est ainsi qu'on l'essaie sans l'ouvrir aux clients.
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import { EspaceClientEcran, CSS_ESPACE } from "../../Portail/PortailEcran";
 import { propsApercu, bandeauApercu } from "../../Portail/apercuVue";
 import { LECTURE_PORTAIL } from "../../Portail/lecturePortail";
+import { lireActualites } from "../../Portail/lectureActualites";
+import { sectionActualites } from "../../Portail/actualitesVue";
 import { Discret, ROUGE } from "./ui";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
@@ -52,5 +57,15 @@ export default function ApercuClient({ T, client, onFermer }) {
     setVue(propsApercu(await supabase.rpc("portail_apercu_client", { p_client_id: client.id })));
   }, [client.id]);
   useEffect(() => { charger(); }, [charger]);
-  return <ApercuClientEcran T={T} client={client} vue={vue} aujourdhui={aujourdhui()} onFermer={onFermer} />;
+  const [actualites, setActualites] = useState(undefined);
+  useEffect(() => {
+    let actif = true;
+    lireActualites({ apercu: true }).then((r) => { if (actif) setActualites(sectionActualites(r, { apercu: true })); },
+      () => { if (actif) setActualites(sectionActualites({ error: { message: "lecture impossible" } }, { apercu: true })); });
+    return () => { actif = false; };
+  }, []);
+  // La rubrique rejoint l'espace du client (même écran) ; tant qu'elle n'est pas lue : « Chargement des actualités… ».
+  const vueAffichee = vue.etat === "pret"
+    ? { ...vue, espace: { ...vue.espace, actualites: actualites ?? sectionActualites(undefined, { apercu: true }) } } : vue;
+  return <ApercuClientEcran T={T} client={client} vue={vueAffichee} aujourdhui={aujourdhui()} onFermer={onFermer} />;
 }

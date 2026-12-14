@@ -1782,6 +1782,9 @@ jobs:
       - name: 'Relance quotidienne aux clients coupée tant que l''interrupteur « relance_quotidienne_clients » n''est pas ouvert (fermé par défaut, lu avant tout envoi, tâches retenues ni marquées ni en erreur, comptées à part dans la réponse ; relances aux collaborateurs inchangées)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-relance-clients-coupee.mjs
+      - name: 'Rubrique « Actualités immobilières » de l''espace client (articles validés seulement, jamais un brouillon ni un refusé ; interrupteur « portail_actualites_clients » fermé par défaut = le client ne voit rien, pas même une carte vide ; colonnes publiables seulement, deux clients reçoivent le même contenu sans donnée de l''un ou de l''autre ; fonction de lecture sans aucune écriture ; aperçu administrateur même fermé, avec bandeau ; mention « Information générale » sur chaque article, sources avec lien ; états distincts ; retour arrière ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-actualites.mjs
 
   pglite-0-3:
     name: 'Vérifications avec PGlite 0.3 — restauration de la bibliothèque'
