@@ -184,7 +184,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 15d | Taux Banque de France via la BCE (au lieu de Webstat) | en ligne | auto | octobre 2026 : 3,23 % collecté | #659 |
 | 15e | Indicateurs INSEE + presse immobilière avec visuels (Figaro, BFM, 20 Minutes, Journal de l'Agence) | en ligne | migration additive (20261214140823) | 17/17 sources lues ; 72 éléments, 26 visuels | #661 |
 | 15f | Taux Crédit Logement / CSA + Euribor 3 mois (moyenne BCE) + bouton EMMI | en ligne | auto | 19/19 sources ; 3,66 % (nov.) et 2,79 % (nov.) collectés | #663 |
-| 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en cours | réécriture sauvegardée | | |
+| 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en ligne | réécriture sauvegardée | essai annulé conforme ; 53 étiquettes corrigées (`sauvegarde_20261214_quotidien_periode`), 12 textes retirés (`sauvegarde_20261214_quotidien_elements`, 56 lignes au total) ; 62 éléments ; passage réel 19/19 | #665 |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
 | 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
 | 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
@@ -1083,6 +1083,22 @@ CSA (lecture de la page, échec visible si elle change) et Euribor 3 mois
 recopié. Passage réel après 15f : 19 sources sur 19 réussies. Capture envoyée à
 Matthieu (rendu du vrai écran avec les vraies données, hors menu).
 
-**Prochaine étape pour la session qui reprend :** 15g (corrections) ; puis tâche
+### Tâche 15g — corrections (14/12/2026, en ligne)
+
+#665 : « week-end » seulement pour une date de publication samedi ou dimanche ;
+filtre immobilier sur service-public (ANIL non filtrée) ; bouton « Voir plus
+d'articles » (lecture jusqu'à 300 articles de presse, 200 éléments officiels).
+Deux migrations appliquées après essai annulé conforme, dans l'ordre :
+`quotidien_periode_correction` (53 éléments repassés de week-end à jour,
+sauvegardés dans `sauvegarde_20261214_quotidien_periode`, policy restrictive,
+illisible par authenticated) puis `quotidien_nettoyage_service_public` (12
+textes hors sujet sauvegardés dans `sauvegarde_20261214_quotidien_elements`,
+qui compte désormais 56 lignes, puis retirés). Après : 7 week-end, 1
+service-public, 62 éléments. Passage réel ensuite : 19/19 sources, 0 nouveau
+(les textes retirés ne reviennent pas). Écartés par le filtre et discutables :
+« Chèque énergie » et « Ce qui change en décembre 2026 » (un mot-clé suffirait
+à les garder si Matthieu le souhaite).
+
+**Prochaine étape pour la session qui reprend :** tâche
 16 (brouillons à 7 h, envoyés à la seule adresse Profero de Matthieu ; exclure la
 presse et la famille « reference » de la matière des articles).
