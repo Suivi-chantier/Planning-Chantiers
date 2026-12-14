@@ -1394,6 +1394,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-urbanisme-pieces-terrain.mjs
 
+      # --- verif-urbanisme-dossier-ia
+      - name: 'Urbanisme — dossier pour l''IA : pièces à produire, manques en clair, PDF relu en texte (cotes et accents exacts) (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-urbanisme-dossier-ia.mjs
+
       # --- verify-invest-opportunites-apercu-projection.yml
       - name: 'Aperçu de lien : mention « Visuel de projection non contractuel » si rendu ; majuscules des villes composées (données fictives)'
         if: ${{ !cancelled() }}

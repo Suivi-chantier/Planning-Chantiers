@@ -10,7 +10,7 @@ import {
   CalendarClock, ClipboardList, ListChecks, Printer, Send, Building2, Landmark,
   Home, Ruler, Car, Camera, ChevronRight, ChevronDown, Info, Link as LinkIcon,
   MapPin, ShieldAlert, UserCheck, Clock, Layers,
-  Paperclip, BellRing,
+  Paperclip, BellRing, Sparkles, Copy,
   Image as ImageIcon,
   X,
 } from "lucide-react";
@@ -33,6 +33,7 @@ import {
 } from "./urbanismeStore";
 import { imprimerFDU } from "./urbanismeImpression";
 import { schemaMenuiseriesSVG } from "./urbanismeSchema";
+import { contenuDossierIA, dossierIATexte, nomFichierDossierIA } from "./urbanismeDossierIA";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // URBANISME — suivi des dossiers et Fiche de Demande Urbanisme (FDU)
@@ -777,6 +778,92 @@ function FicheFDU({ dossier, profil, T = T_DEFAUT, onRetour }) {
     imprimerFDU({ ...dossier, statut, donnees:d }, { pagesAnnexes, annexesIgnorees });
   }, [d, dossier, statut]);
 
+  // « Dossier pour l'IA » : tout le dossier en VRAI texte (lisible par Claude
+  // ou ChatGPT sans reconnaissance de caractères), avec des instructions en
+  // tête, les manques en clair et les images légendées en fin de document.
+  const contenuIA = () => contenuDossierIA(d, {
+    reference:dossier?.reference || d.identification?.reference || "",
+    statut:urbaStatut(statut).label,
+    naturesLabels:(d.nature?.natures || []).map(n => URBA_NATURES.find(x => x.id === n)?.label || n),
+    comp, exigences:urbaExigences(d),
+    vuesFacade:URBA_VUES_FACADE, mesuresFacade:URBA_MESURES_FACADE,
+    piecesPhotosParVue:{ principale:"photo_facade_principale", arriere:"photo_facade_arriere",
+      pignon_1:"photo_pignon_1", pignon_2:"photo_pignon_2" },
+  });
+
+  const [infoIA, setInfoIA] = useState("");
+  const copierPourIA = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(dossierIATexte(contenuIA()));
+      setInfoIA("Texte copié : collez-le dans Claude ou ChatGPT (les photos sont dans le PDF).");
+    } catch (e) { setInfoIA("Copie impossible : " + (e?.message || "presse-papiers refusé")); }
+    setTimeout(() => setInfoIA(""), 6000);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d, dossier, statut, comp]);
+
+  const dossierPourIA = useCallback(async () => {
+    setPreparationImpression("Préparation du dossier pour l'IA…");
+    try {
+      const blocs = contenuIA();
+      let urls = {};
+      try { urls = await urbaSignerFichiers(d); }
+      catch (e) { console.warn("[urbanisme] fichiers non signés:", e?.message || e); }
+
+      // Toute image passe par un canvas : on obtient un JPEG que jsPDF sait
+      // intégrer, et ses dimensions réelles. Une image qui ne se décode pas
+      // (HEIC sur certains navigateurs) est simplement absente — le PDF le dit.
+      const versJpeg = (src) => new Promise((ok, ko) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          ok({ dataUrl:c.toDataURL("image/jpeg", 0.85), largeur:c.width, hauteur:c.height, format:"JPEG" });
+        };
+        img.onerror = () => ko(new Error("image illisible"));
+        img.src = src;
+      });
+
+      const images = new Map();
+      for (const b of blocs.filter(x => x.t === "image")) {
+        try {
+          if (b.ref.type === "schema") {
+            const r = schemaMenuiseriesSVG(d.facade?.lignes || [], { vues:urbaVuesParNom(d) });
+            if (!r.nbMenuiseries) continue;
+            const url = URL.createObjectURL(new Blob([r.svg], { type:"image/svg+xml" }));
+            try { images.set("schema", [await versJpeg(url)]); } finally { URL.revokeObjectURL(url); }
+            continue;
+          }
+          const url = urls[b.ref.path];
+          if (!url) continue;
+          setPreparationImpression(`Ajout de ${b.ref.nom || "fichier"}…`);
+          if (urbaEstImage({ type:b.ref.typeMime, nom:b.ref.nom })) {
+            images.set(b.ref.path, [await versJpeg(url)]);
+          } else {
+            const { pdfVersDataUrls } = await import("../pdfToImages");
+            const pages = await pdfVersDataUrls(url, { maxPx:1600, maxPages:12 });
+            images.set(b.ref.path, await Promise.all(pages.map(pg => versJpeg(pg.dataUrl))));
+          }
+        } catch (e) { console.warn("[urbanisme] image non incluse:", b.ref?.nom, e?.message || e); }
+      }
+
+      setPreparationImpression("Mise en page du PDF…");
+      const [{ jsPDF }, { rendreDossierIAPdf }] = await Promise.all([import("jspdf"), import("./urbanismeDossierIAPdf")]);
+      rendreDossierIAPdf(jsPDF, blocs, images).save(nomFichierDossierIA(d));
+      setInfoIA("PDF téléchargé : joignez-le dans Claude ou ChatGPT et écrivez « Suis les instructions de la première page ».");
+      setTimeout(() => setInfoIA(""), 8000);
+    } catch (e) {
+      setInfoIA("Le PDF n'a pas pu être créé : " + (e?.message || e));
+    } finally {
+      setPreparationImpression("");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d, dossier, statut, comp]);
+
   const rattacherBien = useCallback((bienId) => {
     const bien = biensStock.find(x => String(x.id) === String(bienId));
     setD(prev => {
@@ -894,6 +981,19 @@ function FicheFDU({ dossier, profil, T = T_DEFAUT, onRetour }) {
           <button className="inv-btn inv-btn-out inv-btn-sm" onClick={imprimer} disabled={!!preparationImpression} title={preparationImpression || "Imprimer la FDU avec ses annexes"}>
             <Icon as={Printer} size={12}/>Imprimer la FDU
           </button>
+          <button className="inv-btn inv-btn-out inv-btn-sm" onClick={dossierPourIA} disabled={!!preparationImpression || !dossier?.id}
+            title={!dossier?.id ? "Enregistrez d'abord la fiche" : "Télécharge un PDF à joindre dans Claude ou ChatGPT pour produire les pièces du dépôt"}>
+            <Icon as={Sparkles} size={12}/>Dossier pour l'IA (PDF)
+          </button>
+          <button className="inv-btn inv-btn-out inv-btn-sm" onClick={copierPourIA}
+            title="Copie tout le dossier en texte, à coller dans Claude ou ChatGPT (sans les photos)">
+            <Icon as={Copy} size={12}/>Copier pour l'IA
+          </button>
+          {infoIA && (
+            <span style={{ fontSize:FONT.xs.size + 1, color:/impossible|n'a pas pu/.test(infoIA) ? DA : SU, fontWeight:700, alignSelf:"center" }}>
+              {infoIA}
+            </span>
+          )}
           {action && (
             <button className="inv-btn inv-btn-sm inv-btn-accent" onClick={() => changerStatut(action.cible)}
               title={action.bloque ? "FDU incomplète : voir l'onglet Process" : ""}
