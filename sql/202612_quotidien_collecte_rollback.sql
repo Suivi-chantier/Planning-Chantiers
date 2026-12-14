@@ -6,7 +6,11 @@
 -- 2. Sauvegardes datées, AVANT toute suppression, des trois tables
 --    (public.invest_quotidien_*_sauvegarde_20261211, protégées par
 --    profero_collaborateurs_seulement, lecture administrateurs seulement).
--- 3. Suppression des trois tables.
+-- 3. Accès : planning_config.access_pages_invest remis à la valeur sauvegardée
+--    par la migration (public.sauvegarde_20261214_access_pages_invest, conservée).
+--    ATTENTION : un changement d'accès Invest fait dans Réglages → Accès APRÈS la
+--    migration est perdu (la valeur d'avant la migration revient telle quelle).
+-- 4. Suppression des trois tables.
 -- À exécuter d'un bloc (transaction). Le job du dispatcher reste sans effet :
 -- son écriture échoue et il le signale dans sa réponse.
 -- ============================================================================
@@ -34,6 +38,14 @@ do $$ declare t text; begin
     end if;
   end loop;
 end $$;
+
+do $acc$ begin
+  if to_regclass('public.sauvegarde_20261214_access_pages_invest') is not null then
+    update public.planning_config c set value = s.value, updated_at = now()
+    from public.sauvegarde_20261214_access_pages_invest s
+    where c.key = 'access_pages_invest' and s.key = 'access_pages_invest' and s.value is not null;
+  end if;
+end $acc$;
 
 drop table if exists public.invest_quotidien_elements;
 drop table if exists public.invest_quotidien_collectes;

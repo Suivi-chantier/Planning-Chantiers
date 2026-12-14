@@ -14,8 +14,9 @@
 --     (service_role) déjà utilisée par le dispatcher.
 --   - Cette migration : les trois tables et le créneau planifié.
 --
--- CHANGEMENT (purement additif : 3 tables, 3 index, 1 tâche planifiée ; aucune
--- donnée existante modifiée, aucune fonction créée)
+-- CHANGEMENT (3 tables, 3 index, 1 tâche planifiée, 1 table de sauvegarde ;
+-- UNE donnée existante réécrite : planning_config.access_pages_invest, voir 5 ;
+-- aucune fonction créée)
 --   1. public.invest_quotidien_passages — un passage de la collecte (une ligne
 --      par exécution). en_cours tant qu'il n'est pas terminé : un passage resté
 --      en_cours = collecte interrompue, affichée comme telle au bureau.
@@ -32,17 +33,25 @@
 --      à l'autre. periode = week_end pour ce que le passage du lundi reprend
 --      d'avant le lundi (récapitulatif du week-end).
 --   RLS des trois tables : policy RESTRICTIVE profero_collaborateurs_seulement ;
---   lecture pour les collaborateurs Invest ayant la page CRM ou Structuration
---   (même règle que le journal du récapitulatif hebdomadaire) ; AUCUNE écriture
---   pour authenticated ni anon : seul le service_role (dispatcher) écrit.
+--   lecture pour les collaborateurs Invest ayant la page « actualites »
+--   (Actualités immobilières, barre principale de l'espace Invest : tous les
+--   rôles Invest, décision de Matthieu du 14/12/2026) ; AUCUNE écriture pour
+--   authenticated ni anon : seul le service_role (dispatcher) écrit. L'écran
+--   ne montre le détail technique (motifs, clés manquantes) qu'à l'admin.
 --   4. Tâche planifiée pg_cron « quotidien_collecte » : du LUNDI au VENDREDI à
 --      6 h 15, heure de Paris, été comme hiver (planifiée à 4 h 15 et 5 h 15 UTC,
 --      ne fait rien si l'heure de Paris n'est pas 6 h). Elle appelle
 --      /api/cron-dispatcher?job=quotidien_collecte avec la clé rangée dans le
 --      Vault (« cron_secret », même mécanisme que 20261109134233 et la tâche 14).
+--   5. Accès : ajout de la page « actualites » à la liste de CHAQUE rôle de
+--      planning_config.access_pages_invest (toute clé dont la valeur est un
+--      tableau), sauf si elle y est déjà. AVANT : la valeur actuelle est
+--      sauvegardée dans public.sauvegarde_20261214_access_pages_invest (RLS,
+--      profero_collaborateurs_seulement, aucun droit pour anon/authenticated).
+--      Rejouable sans doublon. Aucune autre clé touchée, rien côté Rénovation.
 --
 -- Aucune fonction SECURITY DEFINER ; jamais invest_dossier_etapes ; aucune
--- policy hors des nouvelles tables ; rien n'est ouvert au portail client (les
+-- policy hors des nouvelles tables (et de la table de sauvegarde) ; rien n'est ouvert au portail client (les
 -- éléments collectés ne sont pas des articles : la publication est la tâche 17).
 -- Retour arrière : sql/202612_quotidien_collecte_rollback.sql
 -- ============================================================================
@@ -117,13 +126,13 @@ comment on table public.invest_quotidien_collectes is
 comment on table public.invest_quotidien_elements is
   'Quotidien immobilier : éléments collectés (titre, lien, résumé de la source), uniques par (source_id, cle). Matière des brouillons (tâche 16) ; jamais montrés tels quels aux clients. Écrit seulement par le dispatcher (service_role).';
 
--- RLS : collaborateurs seulement, lecture Invest (CRM ou Structuration), écriture service_role seulement
+-- RLS : collaborateurs seulement, lecture Invest (page « actualites »), écriture service_role seulement
 alter table public.invest_quotidien_passages enable row level security;
 create policy profero_collaborateurs_seulement on public.invest_quotidien_passages
   as restrictive for all to authenticated
   using ((select public.est_collaborateur_actif())) with check ((select public.est_collaborateur_actif()));
 create policy invest_quotidien_passages_lecture on public.invest_quotidien_passages for select to authenticated
-  using ((select public.invest_peut_voir('crm')) or (select public.invest_peut_voir('structuration')));
+  using ((select public.invest_peut_voir('actualites')));
 revoke all on public.invest_quotidien_passages from public, anon, authenticated;
 grant select on public.invest_quotidien_passages to authenticated;
 grant select, insert, update on public.invest_quotidien_passages to service_role;
@@ -133,7 +142,7 @@ create policy profero_collaborateurs_seulement on public.invest_quotidien_collec
   as restrictive for all to authenticated
   using ((select public.est_collaborateur_actif())) with check ((select public.est_collaborateur_actif()));
 create policy invest_quotidien_collectes_lecture on public.invest_quotidien_collectes for select to authenticated
-  using ((select public.invest_peut_voir('crm')) or (select public.invest_peut_voir('structuration')));
+  using ((select public.invest_peut_voir('actualites')));
 revoke all on public.invest_quotidien_collectes from public, anon, authenticated;
 grant select on public.invest_quotidien_collectes to authenticated;
 grant select, insert, update on public.invest_quotidien_collectes to service_role;
@@ -143,7 +152,7 @@ create policy profero_collaborateurs_seulement on public.invest_quotidien_elemen
   as restrictive for all to authenticated
   using ((select public.est_collaborateur_actif())) with check ((select public.est_collaborateur_actif()));
 create policy invest_quotidien_elements_lecture on public.invest_quotidien_elements for select to authenticated
-  using ((select public.invest_peut_voir('crm')) or (select public.invest_peut_voir('structuration')));
+  using ((select public.invest_peut_voir('actualites')));
 revoke all on public.invest_quotidien_elements from public, anon, authenticated;
 grant select on public.invest_quotidien_elements to authenticated;
 grant select, insert, update on public.invest_quotidien_elements to service_role;
@@ -174,3 +183,33 @@ end
 $do$;
 $cmd$
 );
+
+-- 5. Accès : page « actualites » pour chaque rôle Invest enregistré ----------------------------------
+-- Sauvegarde AVANT la réécriture (une seule ligne par clé : rejouer la migration ne l'écrase pas).
+create table if not exists public.sauvegarde_20261214_access_pages_invest (
+  key           text primary key,
+  value         jsonb,
+  sauvegarde_le timestamptz not null default now()
+);
+alter table public.sauvegarde_20261214_access_pages_invest enable row level security;
+do $pol$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'sauvegarde_20261214_access_pages_invest' and policyname = 'profero_collaborateurs_seulement') then
+    create policy profero_collaborateurs_seulement on public.sauvegarde_20261214_access_pages_invest
+      as restrictive for all to authenticated
+      using ((select public.est_collaborateur_actif())) with check ((select public.est_collaborateur_actif()));
+  end if;
+end $pol$;
+revoke all on public.sauvegarde_20261214_access_pages_invest from public, anon, authenticated;
+
+insert into public.sauvegarde_20261214_access_pages_invest (key, value)
+select key, value from public.planning_config where key = 'access_pages_invest'
+on conflict (key) do nothing;
+
+update public.planning_config set value = (
+  select jsonb_object_agg(k, case
+    when jsonb_typeof(v) = 'array' and not (v ? 'actualites') then v || '["actualites"]'::jsonb
+    else v end)
+  from jsonb_each(value) as t(k, v)), updated_at = now()
+where key = 'access_pages_invest'
+  and jsonb_typeof(value) = 'object'
+  and exists (select 1 from jsonb_each(value) as t(k, v) where jsonb_typeof(v) = 'array' and not (v ? 'actualites'));

@@ -1,8 +1,9 @@
-// src/Invest/quotidien/CollecteQuotidien.jsx — Réglages Invest, onglet « Quotidien » (tâche 15 du projet
-// portail-client-invest). Lecture SEULE des tables invest_quotidien_* (lecture réservée aux collaborateurs Invest
-// ayant la page CRM ou Structuration ; aucune écriture possible depuis l'application : seul le job du dispatcher
-// écrit). L'affichage est dans CollecteQuotidienEcran.jsx, l'état calculé par etatCollecteBureau() : une erreur de
-// lecture ne s'affiche jamais comme « pas d'actualité ».
+// src/Invest/quotidien/CollecteQuotidien.jsx — panneau technique « État des sources (administrateurs) » de la page
+// « Actualités immobilières » de l'espace Invest (tâche 15 du projet portail-client-invest ; depuis le 14/12/2026 il
+// n'est plus un onglet des Réglages Invest, il est rendu par Actualites.jsx pour le seul rôle administrateur Invest).
+// Lecture SEULE des tables invest_quotidien_* (aucune écriture possible depuis l'application : seul le job du
+// dispatcher écrit). L'affichage est dans CollecteQuotidienEcran.jsx, l'état calculé par etatCollecteBureau() : une
+// erreur de lecture ne s'affiche jamais comme « pas d'actualité ».
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import CollecteQuotidienEcran from "./CollecteQuotidienEcran.jsx";

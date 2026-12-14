@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 // Vérifie la tâche 15 du projet portail-client-invest : collecte des sources du quotidien immobilier.
 //   - migration 20261211130000 : 3 tables avec profero_collaborateurs_seulement, lecture collaborateurs Invest
-//     (CRM ou Structuration), écriture service_role seulement, unicité par élément de source, motif obligatoire
-//     pour un échec ou une source non configurée, aucune fonction, créneau pg_cron lun-ven 6 h 15 Paris ;
-//     retour arrière avec sauvegarde ;
+//     ayant la page « actualites », écriture service_role seulement, unicité par élément de source, motif obligatoire
+//     pour un échec ou une source non configurée, aucune fonction, créneau pg_cron lun-ven 6 h 15 Paris ; page
+//     « actualites » ajoutée à chaque rôle de planning_config.access_pages_invest APRÈS sauvegarde datée, rejouable ;
+//     retour arrière avec sauvegarde et remise de la configuration d'accès ;
 //   - module pur : lecture des échantillons figés (aucun appel réseau), dates, fenêtre, week-end, filtre INSEE,
 //     réponse inattendue = ÉCHEC (jamais « rien de nouveau »), clé absente = « non configurée », aucun secret
 //     dans un motif ;
 //   - job du dispatcher : une ligne par source et par passage, sources indépendantes, doublons jamais réenregistrés ;
-//   - écran (onglet « Quotidien » des Réglages Invest) : états distincts, rendu du vrai composant ;
+//   - page « Actualités immobilières » (espace Invest, décision de Matthieu du 14/12/2026) : dans PAGES_INVEST et
+//     chaque liste par défaut Invest, absente de Rénovation ; onglet retiré des Réglages Invest ; panneau technique
+//     réservé au rôle administrateur ; états distincts ; rendu du vrai composant ;
+//   - panneau « État des sources (administrateurs) » : états distincts, rendu du vrai composant ;
 //   - banc sur un VRAI PostgreSQL (PGlite) : droits, contraintes, unicité, retour arrière.
 // Données : exemple issu des tests, données fictives (aucune donnée réelle). Aucun appel réseau.
 //   npm ci && npm install --no-save @electric-sql/pglite@0.5.8
@@ -21,6 +25,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { ID, J, lire, nouvelleBase, sous, lanceur } from "./lib/banc-invest.mjs";
 import * as Q from "../src/Invest/quotidien/quotidienCollecte.mjs";
 import { LECTURES, MAINTENANT } from "./lib/quotidienCollecteExemples.mjs";
+import * as A from "../src/Invest/quotidien/actualites.mjs";
+import { LECTURES_ACTUALITES as LA } from "./lib/actualitesExemples.mjs";
 
 const { test, lancer } = lanceur();
 const racine = fileURLToPath(new URL("..", import.meta.url));
@@ -39,29 +45,33 @@ const lireS = (id, f, edition = LUNDI) => Q.lireSource(Q.sourceParId(id), ECH(f)
 const echoue = (fn, motif) => { let e = null; try { fn(); } catch (x) { e = x; } assert.ok(e, "aurait dû échouer"); if (motif) assert.match(e.message, motif); return e; };
 
 // ── 1. Migration (lecture du SQL) ───────────────────────────────────────────────────────────────
-test("1. migration : 3 tables et leurs index, aucune fonction, aucune suppression, jamais invest_dossier_etapes", () => {
-  const creations = [...INSTRUCTIONS.matchAll(/\bcreate\s+(or\s+replace\s+)?(unique\s+)?(table|view|function|trigger|index)\s+([\w.]+)/gi)].map((m) => `${m[3].toLowerCase()} ${m[4]}`);
+test("1. migration : 3 tables et leurs index + la sauvegarde datée, aucune fonction, aucune suppression, jamais invest_dossier_etapes", () => {
+  const creations = [...INSTRUCTIONS.matchAll(/\bcreate\s+(or\s+replace\s+)?(unique\s+)?(table|view|function|trigger|index)\s+(if\s+not\s+exists\s+)?([\w.]+)/gi)].map((m) => `${m[3].toLowerCase()} ${m[5]}`);
   assert.deepEqual(creations, ["table public.invest_quotidien_passages", "index invest_quotidien_passages_debut_idx",
     "table public.invest_quotidien_collectes", "index invest_quotidien_collectes_source_idx",
-    "table public.invest_quotidien_elements", "index invest_quotidien_elements_edition_idx"]);
+    "table public.invest_quotidien_elements", "index invest_quotidien_elements_edition_idx",
+    "table public.sauvegarde_20261214_access_pages_invest"]);
   assert.ok(!/\b(drop|truncate|delete\s+from|rename)\b/i.test(INSTRUCTIONS.replace(/\$cmd\$[\s\S]*?\$cmd\$/g, "")), "aucune suppression ni renommage");
   assert.ok(!/security\s+definer/i.test(INSTRUCTIONS), "aucune fonction SECURITY DEFINER");
   assert.ok(!/invest_dossier_etapes/.test(INSTRUCTIONS), "jamais invest_dossier_etapes");
-  assert.ok(!/\b(insert into|update)\s+public\./i.test(INSTRUCTIONS), "aucune donnée écrite par la migration");
-  assert.ok(!/alter table public\.(?!invest_quotidien_(passages|collectes|elements)\b)/i.test(INSTRUCTIONS), "aucune autre table modifiée");
+  const ecritures = [...INSTRUCTIONS.matchAll(/\b(insert into|update)\s+public\.(\w+)/gi)].map((m) => `${m[1].toLowerCase()} ${m[2]}`);
+  assert.deepEqual(ecritures, ["insert into sauvegarde_20261214_access_pages_invest", "update planning_config"], "seules écritures : la sauvegarde puis la configuration d'accès Invest");
+  assert.ok(!/alter table public\.(?!(invest_quotidien_(passages|collectes|elements)|sauvegarde_20261214_access_pages_invest)\b)/i.test(INSTRUCTIONS), "aucune autre table modifiée");
   assert.ok(!/\bportail_|to anon\b/i.test(INSTRUCTIONS.replace(/revoke all[^;]*;/g, "")), "rien d'ouvert au portail client ni à anon");
 });
-test("2. RLS : RESTRICTIVE profero_collaborateurs_seulement + lecture CRM / Structuration sur chaque table, écriture service_role seulement", () => {
+test("2. RLS : RESTRICTIVE profero_collaborateurs_seulement + lecture invest_peut_voir('actualites') sur chaque table, écriture service_role seulement", () => {
   const b = blancs(CODE);
   for (const t of TABLES) {
     assert.match(b, new RegExp(`alter table public\\.${t} enable row level security;`));
     assert.match(b, new RegExp(`create policy profero_collaborateurs_seulement on public\\.${t} as restrictive for all to authenticated using \\(\\(select public\\.est_collaborateur_actif\\(\\)\\)\\) with check \\(\\(select public\\.est_collaborateur_actif\\(\\)\\)\\);`));
-    assert.match(b, new RegExp(`create policy ${t}_lecture on public\\.${t} for select to authenticated using \\(\\(select public\\.invest_peut_voir\\('crm'\\)\\) or \\(select public\\.invest_peut_voir\\('structuration'\\)\\)\\);`));
+    assert.match(b, new RegExp(`create policy ${t}_lecture on public\\.${t} for select to authenticated using \\(\\(select public\\.invest_peut_voir\\('actualites'\\)\\)\\);`));
     assert.match(b, new RegExp(`revoke all on public\\.${t} from public, anon, authenticated;`));
   }
   const grants = [...b.matchAll(/grant ([\w, ]+) on public\.(\w+) to (\w+);/g)].map((m) => `${m[1]} ${m[2]} ${m[3]}`);
   assert.deepEqual(grants, TABLES.flatMap((t) => [`select ${t} authenticated`, `select, insert, update ${t} service_role`]));
-  assert.equal([...b.matchAll(/create policy /g)].length, 6, "aucune autre policy");
+  assert.equal([...b.matchAll(/invest_peut_voir\('actualites'\)/g)].length, 3, "les 3 lectures passent par la page « actualites »");
+  assert.ok(!/invest_peut_voir\('(crm|structuration)'\)/.test(b), "plus de règle CRM / Structuration");
+  assert.equal([...b.matchAll(/create policy /g)].length, 7, "aucune autre policy (3 tables × 2 + la sauvegarde)");
 });
 test("3. contraintes : statuts, motif obligatoire hors réussite, unicité passage × source et source × élément, liens https", () => {
   const b = blancs(CODE);
@@ -83,6 +93,24 @@ test("4. créneau : lun-ven 4 h 15 et 5 h 15 UTC, n'agit qu'à 6 h Paris, clé d
   assert.match(SQL, /from vault\.decrypted_secrets where name = 'cron_secret'/);
   assert.match(SQL, /url := 'https:\/\/planning-chantiers\.vercel\.app\/api\/cron-dispatcher\?job=quotidien_collecte'/);
   assert.match(SQL, /select cron\.unschedule\(jobname\) from cron\.job where jobname = 'quotidien_collecte';/);
+});
+
+test("4b. accès : sauvegarde datée AVANT la réécriture, page « actualites » ajoutée à toute liste qui ne l'a pas, rejouable, une seule clé", () => {
+  const b = blancs(CODE);
+  const iSauv = b.indexOf("insert into public.sauvegarde_20261214_access_pages_invest (key, value) select key, value from public.planning_config where key = 'access_pages_invest' on conflict (key) do nothing;");
+  const iMaj = b.indexOf("update public.planning_config set value");
+  assert.ok(iSauv > 0 && iMaj > iSauv, "sauvegarde écrite avant la réécriture");
+  assert.match(b, /create table if not exists public\.sauvegarde_20261214_access_pages_invest \( key text primary key, value jsonb, sauvegarde_le timestamptz not null default now\(\) \);/);
+  assert.match(b, /alter table public\.sauvegarde_20261214_access_pages_invest enable row level security;/);
+  assert.match(b, /create policy profero_collaborateurs_seulement on public\.sauvegarde_20261214_access_pages_invest as restrictive for all to authenticated/);
+  assert.match(b, /revoke all on public\.sauvegarde_20261214_access_pages_invest from public, anon, authenticated;/);
+  assert.ok(!/grant [^;]* on public\.sauvegarde_20261214_access_pages_invest/.test(b), "aucun droit pour anon / authenticated");
+  assert.match(b, /when jsonb_typeof\(v\) = 'array' and not \(v \? 'actualites'\) then v \|\| '\["actualites"\]'::jsonb/);
+  const cles = [...b.matchAll(/key = '(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(cles)], ["access_pages_invest"], "aucune autre clé de planning_config, rien côté Rénovation");
+  const rb = blancs(lire(ROLLBACK_F).replace(/--.*$/gm, ""));
+  assert.match(rb, /update public\.planning_config c set value = s\.value, updated_at = now\(\) from public\.sauvegarde_20261214_access_pages_invest s where c\.key = 'access_pages_invest' and s\.key = 'access_pages_invest'/);
+  assert.ok(rb.indexOf("sauvegarde_20261214_access_pages_invest s") < rb.indexOf("drop table if exists public.invest_quotidien_elements"), "configuration remise avant la suppression des tables");
 });
 
 // ── 2. Module pur ───────────────────────────────────────────────────────────────────────────────
@@ -286,19 +314,113 @@ test("20. rendu du vrai composant (react-dom/server) : un bloc par source avec s
   const ecran = sansCommentaires(lire("src/Invest/quotidien/CollecteQuotidienEcran.jsx"));
   assert.ok(!/supabase|new Date|Date\.now|fetch\(/.test(ecran), "écran : ni base ni horloge");
 });
-test("21. Réglages Invest → onglet « Quotidien » (lecture seule) ; src/access.js inchangé ; workflow ; journal au-dessus de la tâche 14", () => {
+test("21. panneau des administrateurs (lecture seule) ; onglet « Quotidien » retiré des Réglages Invest ; workflow ; journal", () => {
   const admin = sansCommentaires(lire("src/Invest/Admin.jsx"));
-  assert.match(admin, /\["quotidien","📰 Quotidien"\]/);
-  assert.match(admin, /\{onglet === "quotidien" && <CollecteQuotidien T=\{T\} \/>\}/);
-  const chargeur = sansCommentaires(lire("src/Invest/quotidien/CollecteQuotidien.jsx"));
-  assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(chargeur), "aucune écriture depuis l'application");
-  assert.ok(!/quotidien/i.test(lire("src/access.js")), "aucune page ni droit ajouté");
+  assert.ok(!/quotidien|CollecteQuotidien/i.test(admin), "plus d'onglet « Quotidien » dans les Réglages Invest");
+  for (const f of ["src/Invest/quotidien/CollecteQuotidien.jsx", "src/Invest/quotidien/Actualites.jsx"]) {
+    assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(sansCommentaires(lire(f))), `${f} : aucune écriture depuis l'application`);
+  }
   const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-quotidien-collecte\.mjs/);
   assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   const j = lire("src/Renovation/journalMaj.js");
   const a = j.indexOf("l'actualité immobilière est collectée chaque matin"), b = j.indexOf("un récapitulatif hebdomadaire par e-mail");
-  assert.ok(a > 0 && a < b, "entrée au-dessus de celle de la tâche 14");
+  assert.ok(a > 0 && a < b, "entrée de la tâche 15 au-dessus de celle de la tâche 14");
+  const n = j.indexOf("nouvelle page « Actualités immobilières » dans la barre principale");
+  const d1 = j.indexOf("date:", j.indexOf("export const JOURNAL_MAJ")), d2 = j.indexOf("date:", d1 + 5);
+  assert.ok(n > d1 && n < d2, "entrée « Actualités immobilières » en tête du journal");
+  assert.match(j.slice(d1, n), /date: "2026-12-14"/);
+});
+
+// ── 4 bis. Page « Actualités immobilières » ──────────────────────────────────────────────────────
+const bloc = (src, debut, fin) => { const i = src.indexOf(debut); assert.ok(i >= 0, debut); const k = src.indexOf(fin, i + debut.length); return src.slice(i, k < 0 ? undefined : k); };
+const ACCES = sansCommentaires(lire("src/access.js"));
+test("26. accès : page « actualites » dans PAGES_INVEST et dans CHAQUE liste par défaut Invest (admin compris), absente de Rénovation", () => {
+  assert.match(bloc(ACCES, "export const PAGES_INVEST", "];"), /\{ id: "actualites",\s+label: "Actualités immobilières" \}/);
+  assert.ok(!/actualites/.test(bloc(ACCES, "export const PAGES_RENOVATION", "export const PAGES_INVEST")), "pas de page Rénovation");
+  assert.ok(!/actualites/.test(bloc(ACCES, "export const ROLE_PAGES_DEFAULT_RENOVATION", "const INVEST_ADMIN_PAGES")), "aucun rôle Rénovation");
+  for (const l of ["INVEST_ADMIN_PAGES", "INVEST_DIRECTION_PAGES", "INVEST_COMMERCIAL_PAGES", "INVEST_CONSEILLER_PAGES"]) {
+    assert.equal([...bloc(ACCES, `const ${l} = [`, "];").matchAll(/"actualites"/g)].length, 1, `${l} contient « actualites » une fois`);
+  }
+  const matrice = bloc(ACCES, "export const ROLE_PAGES_DEFAULT_INVEST = {", "};");
+  const valeurs = [...matrice.matchAll(/^\s*("?[\w ]+"?):\s*(\w+),/gm)].map((m) => m[2]);
+  assert.ok(valeurs.length >= 8 && valeurs.every((v) => /^INVEST_(ADMIN|DIRECTION|COMMERCIAL|CONSEILLER)_PAGES$/.test(v)), "chaque rôle par défaut Invest pointe vers une liste qui contient la page");
+  const page = lire("src/Invest/PageInvest.jsx");
+  assert.match(bloc(page, "const INVEST_PAGES_BASE = [", "];"), /\{ id: "actualites", label: "Actualités immobilières" \}/);
+  assert.match(page, /actualites: Newspaper,/);
+  assert.match(page, /\{p === "actualites" && \(canSee\("actualites"\) \? <Actualites profil=\{profil\} T=\{T\} \/> : <AccesRefuseInvest T=\{T\} page="actualites"\/>\)\}/);
+  assert.ok(!/actualites|Actualites/.test(lire("src/App.jsx")), "rien dans l'application Rénovation");
+});
+test("27. panneau technique (état des sources : motifs, clés) rendu pour le SEUL rôle administrateur Invest", () => {
+  const page = sansCommentaires(lire("src/Invest/quotidien/Actualites.jsx"));
+  assert.match(page, /const admin = estAdministrateurInvest\(profil\?\.role\);/);
+  assert.match(page, /panneauAdmin=\{admin \? <CollecteQuotidien T=\{T\} \/> : null\}/);
+  assert.equal([...page.matchAll(/<CollecteQuotidien\b/g)].length, 1, "aucun autre rendu du panneau");
+  assert.ok(!/motif/.test(bloc(page, 'from("invest_quotidien_collectes")', ")")), "la page ne lit pas les motifs techniques");
+  assert.deepEqual(["admin", "Admin", "Super Admin", "super_admin", "administrateur"].map(A.estAdministrateurInvest), [true, true, true, true, true]);
+  assert.deepEqual(["direction", "commercial", "conseiller", "agent_edl", "", null, "admin_bis"].map(A.estAdministrateurInvest), [false, false, false, false, false, false, false]);
+});
+test("28. états distincts de la page ; une impossibilité n'est jamais affichée comme « aucune nouvelle actualité »", () => {
+  const e = (k) => A.etatActualites(LA[k], MAINTENANT);
+  assert.equal(A.etatActualites(undefined, MAINTENANT).etat, "chargement");
+  assert.deepEqual(Object.fromEntries(Object.keys(LA).map((k) => [k, e(k).etat])), {
+    actualites: "actualites", actualitesSourcesNonLues: "actualites", aucuneNouveaute: "aucune_nouveaute", aucuneNouveauteToutLu: "aucune_nouveaute",
+    enRetard: "en_retard", pasEnRetard: "aucune_nouveaute", interrompu: "interrompu", enCours: "en_cours", jamais: "jamais", erreur: "erreur", base: "base_pas_a_jour" });
+  for (const k of ["enRetard", "interrompu", "jamais", "erreur", "base", "enCours"]) assert.ok(!/aucune nouvelle actualité/i.test(e(k).entete.join(" ")), `${k} : jamais « aucune nouvelle actualité »`);
+  assert.match(e("base").entete[0], /pas encore installée/);
+  assert.match(e("erreur").entete[0], /ne veut pas dire qu'il n'y en a pas/);
+  assert.match(e("enRetard").entete[0], /^Collecte en retard : aucun passage depuis le lundi 07\/12\/2026, soit plus de 4 jours ouvrés/);
+  assert.equal(e("enRetard").ton, "erreur");
+  assert.equal(A.joursOuvresEntre("2026-12-08", "2026-12-14"), 4, "mardi → lundi suivant : 4 jours ouvrés, pas encore en retard");
+  assert.equal(A.joursOuvresEntre("2026-12-07", "2026-12-14"), 5);
+  assert.match(e("interrompu").entete[0], /a été interrompu/);
+  assert.match(e("aucuneNouveaute").entete[0], /^Aucune nouvelle actualité dans les sources lues/);
+  assert.equal(e("aucuneNouveaute").nonLues, 5);
+  assert.match(e("aucuneNouveaute").entete.join(" "), /5 sources sur 7 n'ont pas pu être lues lors du dernier passage/);
+  assert.equal(e("aucuneNouveauteToutLu").entete.length, 1, "toutes les sources lues : pas de ligne de sources non lues");
+  for (const k of ["aucuneNouveaute", "actualitesSourcesNonLues"]) assert.ok(!/WEBSTAT|PISTE|motif|pas de réponse|flux RSS/.test(e(k).entete.join(" ")), `${k} : aucun détail technique pour tous`);
+});
+test("29. contenu : dernière édition puis reste de la semaine, groupés par rubrique ; week-end ; fenêtre de 7 jours ; lien source", () => {
+  const e = A.etatActualites(LA.actualites, MAINTENANT);
+  assert.deepEqual(e.sections.map((s) => s.titre), ["Édition du lundi 14/12/2026", "Plus tôt cette semaine"]);
+  assert.deepEqual(e.sections[0].groupes.map((g) => [g.libelle, g.elements.length]), [["Lois et réglementation", 1], ["Fiscalité", 2], ["Marché", 1]]);
+  assert.deepEqual(e.sections[1].groupes.map((g) => g.rubrique), ["lois", "marche"]);
+  const tous = e.sections.flatMap((s) => s.groupes.flatMap((g) => g.elements));
+  assert.ok(!tous.some((x) => /hors de la fenêtre/.test(x.titre)), "rien de plus de 7 jours");
+  assert.deepEqual(tous.filter((x) => x.weekEnd).map((x) => x.titre), ["Exemple fictif : précisions sur les revenus fonciers", "Exemple fictif : indice des loyers du trimestre"]);
+  assert.ok(tous.every((x) => x.lien.startsWith("https://") && x.resume && x.source));
+  assert.equal(tous.find((x) => /encadrement/.test(x.titre)).date, null, "date absente : jamais inventée");
+  assert.deepEqual(Object.keys(A.LIBELLES_RUBRIQUES), Q.RUBRIQUES_QUOTIDIEN, "une rubrique par rubrique de la skill");
+  const code = sansCommentaires(lire("src/Invest/quotidien/actualites.mjs"));
+  assert.ok(!/supabase|fetch\s*\(|Date\.now|new Date\(\s*\)|process\.env/.test(code), "module pur : ni base ni horloge");
+  assert.equal(lire("src/Invest/quotidien/actualites.js").trim().split("\n").pop(), 'export * from "./actualites.mjs";');
+});
+test("30. rendu du vrai composant : liens dans un nouvel onglet, mention « week-end », ligne « résumés tels que publiés », panneau admin seulement s'il est fourni", async () => {
+  const esbuild = require("esbuild");
+  const cache = join(racine, "node_modules", ".cache", "verif-quotidien-collecte");
+  mkdirSync(cache, { recursive: true });
+  const sortie = join(cache, "actualites.mjs");
+  await esbuild.build({ entryPoints: [join(racine, "src/Invest/quotidien/ActualitesEcran.jsx")], outfile: sortie, bundle: true, format: "esm", platform: "node",
+    packages: "external", logLevel: "silent", jsx: "transform" });
+  const M = await import(`${pathToFileURL(sortie).href}?t=${Date.now()}`);
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const T = { text: "#111", textMuted: "#666", surface: "#fff", border: "#eee", accent: "#d6a84c" };
+  const rendu = (k, panneauAdmin = null) => renderToStaticMarkup(React.createElement(M.default, { T, etat: A.etatActualites(LA[k], MAINTENANT), panneauAdmin }));
+  const html = rendu("actualites");
+  assert.ok(html.includes('data-actualites="actualites"'));
+  assert.ok(html.includes("Sources officielles, résumés tels que publiés. Les articles rédigés par Profero arriveront plus tard."));
+  assert.ok(html.includes("Date de publication non indiquée par la source") && !html.includes("Publié le Date"));
+  assert.equal([...html.matchAll(/data-week-end/g)].length, 2);
+  const liens = [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0]);
+  assert.ok(liens.length >= 10 && liens.every((l) => l.includes('target="_blank"') && l.includes('rel="noopener noreferrer"')), "chaque lien ouvre la source dans un nouvel onglet");
+  assert.ok(!html.includes("data-panneau-admin"), "pas de panneau technique sans rôle administrateur");
+  assert.ok(rendu("actualites", React.createElement("div", null, "panneau")).includes("État des sources (administrateurs)"));
+  for (const [k, et] of [["base", "base_pas_a_jour"], ["erreur", "erreur"], ["jamais", "jamais"], ["interrompu", "interrompu"], ["enRetard", "en_retard"], ["aucuneNouveaute", "aucune_nouveaute"]]) {
+    assert.ok(rendu(k).includes(`data-actualites="${et}"`), k);
+  }
+  assert.ok(rendu("erreur").includes('role="alert"'));
+  assert.ok(!/supabase|new Date|Date\.now|fetch\(/.test(sansCommentaires(lire("src/Invest/quotidien/ActualitesEcran.jsx"))), "écran : ni base ni horloge");
 });
 
 // ── 5. Banc PostgreSQL (PGlite) ────────────────────────────────────────────────────────────────
@@ -307,7 +429,19 @@ create schema cron;
 create table cron.job (jobid serial primary key, jobname text unique, schedule text, command text);
 create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job (jobname, schedule, command) values (n, s, c) returning jobid::bigint $$;
 create function cron.unschedule(n text) returns boolean language sql as $$ delete from cron.job where jobname = n returning true $$;
+create table public.planning_config (key text primary key, value jsonb, updated_at timestamptz default now());
+-- Matrice d'accès Invest réduite (rôles fictifs pour les tests) : tableaux, une liste qui a déjà la page, une valeur
+-- qui n'est pas un tableau (jamais touchée) ; une clé Rénovation (jamais touchée).
+insert into public.planning_config (key, value) values
+  ('access_pages_invest', '{"admin":["dashboard","crm","admin"],"commercial":["crm","biens"],"agent_edl":["etat_des_lieux"],"Super Admin":["dashboard","actualites"],"note":{"x":1}}'),
+  ('access_pages_renovation', '{"admin":["dashboard","planning"]}');
+-- invest_peut_voir réaliste pour ce banc : la page doit figurer dans la liste du rôle (clé exacte) de access_pages_invest.
+create or replace function public.invest_peut_voir(p text) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select (c.value -> u.role) ? p from planning_config c, utilisateurs u
+    where c.key = 'access_pages_invest' and u.email = auth.email() and coalesce(u.actif, false) limit 1), false) $$;
 `;
+const MATRICE_AVANT = {"admin":["dashboard","crm","admin"],"commercial":["crm","biens"],"agent_edl":["etat_des_lieux"],"Super Admin":["dashboard","actualites"],"note":{"x":1}};
+const matrice = async () => (await db.query(`select value from public.planning_config where key = 'access_pages_invest'`)).rows[0].value;
 let db;
 const SR = { role: "service_role" };
 const ok = (r) => { assert.equal(r.erreur, null, r.erreur?.message); return r.rows; };
@@ -321,6 +455,20 @@ test("22. banc : migration appliquée, rejouable pour le créneau ; aucune fonct
   assert.deepEqual((await db.query(`select jobname, schedule from cron.job`)).rows, [{ jobname: "quotidien_collecte", schedule: "15 4,5 * * 1-5" }]);
   await db.exec(SQL.slice(SQL.indexOf("-- 4. Créneau")));
   assert.equal((await db.query(`select count(*)::int as n from cron.job`)).rows[0].n, 1);
+});
+test("22b. banc : « actualites » ajoutée une fois à chaque liste de rôle, valeur d'avant sauvegardée, rejouable sans doublon, rien d'autre touché", async () => {
+  const apres = await matrice();
+  assert.deepEqual(apres, { admin: ["dashboard", "crm", "admin", "actualites"], commercial: ["crm", "biens", "actualites"], agent_edl: ["etat_des_lieux", "actualites"], "Super Admin": ["dashboard", "actualites"], note: { x: 1 } });
+  const sauv = (await db.query(`select key, value from public.sauvegarde_20261214_access_pages_invest`)).rows;
+  assert.deepEqual(sauv, [{ key: "access_pages_invest", value: MATRICE_AVANT }], "valeur d'AVANT la migration");
+  await db.exec(SQL.slice(SQL.indexOf("-- 5. Accès")));
+  assert.deepEqual(await matrice(), apres, "rejouée : aucun doublon");
+  assert.deepEqual((await db.query(`select value from public.sauvegarde_20261214_access_pages_invest`)).rows[0].value, MATRICE_AVANT, "rejouée : sauvegarde jamais écrasée");
+  assert.deepEqual((await db.query(`select value from public.planning_config where key = 'access_pages_renovation'`)).rows[0].value, { admin: ["dashboard", "planning"] }, "Rénovation inchangée");
+  const pol = (await db.query(`select policyname, permissive from pg_policies where tablename = 'sauvegarde_20261214_access_pages_invest'`)).rows;
+  assert.deepEqual(pol, [{ policyname: "profero_collaborateurs_seulement", permissive: "RESTRICTIVE" }]);
+  refuse(await sous(db, "authenticated", J.admin, `select * from public.sauvegarde_20261214_access_pages_invest`), "42501");
+  refuse(await sous(db, "anon", null, `select * from public.sauvegarde_20261214_access_pages_invest`), "42501");
 });
 test("23. banc : écriture service_role ; unicité source × élément ; motif exigé ; lien https exigé", async () => {
   const p = ok(await sous(db, "service_role", SR, `insert into public.invest_quotidien_passages (edition) values ('${LUNDI}') returning id`))[0].id;
@@ -341,9 +489,10 @@ test("23. banc : écriture service_role ; unicité source × élément ; motif e
   refuse(await sous(db, "service_role", SR, `update public.invest_quotidien_passages set statut = 'termine'`), "23514");
   ok(await sous(db, "service_role", SR, `update public.invest_quotidien_passages set statut = 'termine', fin_le = now()`));
 });
-test("24. banc : lecture collaborateurs Invest seulement ; aucune écriture pour authenticated ; anon refusé", async () => {
+test("24. banc : lecture collaborateurs Invest ayant la page « actualites » seulement ; aucune écriture pour authenticated ; anon refusé", async () => {
   for (const t of TABLES) {
     assert.ok(ok(await sous(db, "authenticated", J.admin, `select * from public.${t}`)).length >= 1, `${t} : admin lit`);
+    assert.ok(ok(await sous(db, "authenticated", J.commercial, `select * from public.${t}`)).length >= 1, `${t} : commercial Invest lit (page « actualites » reçue par la migration)`);
     assert.equal(ok(await sous(db, "authenticated", J.client, `select * from public.${t}`)).length, 0, `${t} : client Invest ne voit rien`);
     assert.equal(ok(await sous(db, "authenticated", J.ouvrier, `select * from public.${t}`)).length, 0, `${t} : hors Invest ne voit rien`);
     refuse(await sous(db, "authenticated", J.admin, `delete from public.${t}`), "42501");
@@ -353,9 +502,13 @@ test("24. banc : lecture collaborateurs Invest seulement ; aucune écriture pour
   }
   refuse(await sous(db, "authenticated", J.admin, `insert into public.invest_quotidien_passages (edition) values ('${LUNDI}')`), "42501");
   refuse(await sous(db, "authenticated", J.admin, `update public.invest_quotidien_elements set titre = 'x'`), "42501");
+  // Rôle dont la liste enregistrée ne contient pas la page (retirée dans Réglages → Accès) : plus rien.
+  await db.query(`update public.planning_config set value = jsonb_set(value, '{commercial}', '["crm"]') where key = 'access_pages_invest'`);
+  for (const t of TABLES) assert.equal(ok(await sous(db, "authenticated", J.commercial, `select * from public.${t}`)).length, 0, `${t} : sans la page, rien`);
 });
-test("25. banc : retour arrière — sauvegardes avec les données, puis plus rien", async () => {
+test("25. banc : retour arrière — sauvegardes avec les données, configuration d'accès remise, puis plus rien", async () => {
   await db.exec(lire(ROLLBACK_F));
+  assert.deepEqual(await matrice(), MATRICE_AVANT, "access_pages_invest remise à la valeur sauvegardée");
   for (const [t, n] of [["passages", 1], ["collectes", 2], ["elements", 1]]) {
     assert.equal((await db.query(`select count(*)::int as n from public.invest_quotidien_${t}_sauvegarde_20261211`)).rows[0].n, n, t);
     assert.equal((await db.query(`select count(*)::int as n from pg_class where relname = 'invest_quotidien_${t}'`)).rows[0].n, 0);
