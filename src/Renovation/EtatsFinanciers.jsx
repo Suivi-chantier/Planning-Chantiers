@@ -4,6 +4,7 @@ import { FONT, RADIUS, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
 import { MobileHero, MobileTabs, HERO } from "../mobileUI";
 import TableauAvancementSituation from "./TableauAvancementSituation.jsx";
+import OngletAnalyseFinancierePrr from "./OngletAnalyseFinancierePrr.jsx";
 import { cssMobileAchatsFinance } from "./mobileAchatsFinance.js";
 import { fraisGenerauxReelsParMois, messageLectureFg, libelleCategorieReelle } from "./fraisGenerauxFactures.js";
 import {
@@ -972,13 +973,11 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
           />
         )}
 
+        {/* Analyse financière : reprise du classeur « Analyse financière PRR »
+            (Besoin PRR), demande de Matthieu du 14/12/2026. Hypothèses
+            enregistrées à part (planning_config, clé besoin_prr). */}
         {activeTab === "analyse_financiere" && (
-          <PlaceholderTab
-            T={T}
-            icon={TrendingUp}
-            title="Analyse financière"
-            description="Cet onglet servira à regrouper les indicateurs financiers clés : chiffre d’affaires, marge, frais généraux, rentabilité, trésorerie et analyse globale de performance."
-          />
+          <OngletAnalyseFinancierePrr T={T} acc={acc} />
         )}
       </div>
     </div>

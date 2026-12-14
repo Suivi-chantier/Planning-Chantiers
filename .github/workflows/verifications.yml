@@ -137,6 +137,11 @@ jobs:
         with:
           node-version: '22'
 
+      # --- analyse financière PRR (Besoin PRR)
+      - name: 'Analyse financière PRR : CA à produire et seuil de rentabilité identiques au classeur Excel, hypothèses enregistrées à part'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-besoin-prr.mjs
+
       # --- chiffrages types (T1, T2…)
       - name: 'Chiffrages types T1, T2… (copie sans toucher au type, noms, garde-fous)'
         if: ${{ !cancelled() }}

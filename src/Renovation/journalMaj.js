@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-14",
     type: "nouveaute",
+    titre: "États financiers : l'onglet « Analyse financière » calcule le chiffre d'affaires à produire (Besoin PRR)",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Le classeur « Analyse financière PRR » est repris dans l'application : à partir des salaires, des frais du mois, de la productivité et de la majoration, on voit le chiffre d'affaires que Profero Rénovation doit produire par mois, semaine, jour, heure et année, le prix de vente cible par heure, le seuil de rentabilité horaire et l'écart avec l'objectif de 90 000 € par mois. Les chantiers types (Dupré, Ritzenthaler, Ferreux, Loire Auction) sont comparés à ce seuil et à ce prix cible.",
+    comment: "États financiers → onglet « Analyse financière ». Au départ, les valeurs sont celles du classeur Excel. Chaque hypothèse (salariés, postes de dépenses, productivité, majoration, chantiers types) se modifie directement dans l'onglet : tout se recalcule aussitôt, puis le bouton « Enregistrer les hypothèses » les conserve. Le bouton « Valeurs du classeur » remet les chiffres d'origine. C'est un modèle prévisionnel : il ne lit pas encore les dépenses réellement enregistrées.",
+  },
+  {
+    date: "2026-12-14",
+    type: "nouveaute",
     titre: "Chiffrages types (T1, T2, T3…) : démarrer un chiffrage à partir d'un modèle d'ouvrages",
     pages: [{ id: "info-client", label: "Chiffrage" }],
     quoi: "Pour les logements qui reviennent souvent (T1, T2, T3…), on prépare une fois la liste des ouvrages, zones et quantités habituels dans un « chiffrage type ». Un nouveau chiffrage peut ensuite partir de ce modèle au lieu de repartir de zéro. Le chiffrage type n'est jamais vidé ni modifié quand on l'utilise : il reste disponible pour la fois suivante.",
