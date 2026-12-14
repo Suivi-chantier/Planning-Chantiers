@@ -226,6 +226,18 @@ clients. » Tâche 16 : chaque matin, les brouillons partent par e-mail vers la
 seule adresse Profero de Matthieu ; rien n'est montré ni envoyé aux clients
 (tâche 17 incluse) avant sa validation.
 
+**Ouverte (14/12/2026, bloque la suite de la tâche 15) :** demande de Matthieu —
+« Peux-tu mettre l'onglet quotidien dans la barre principale de l'application, et
+non plus dans les réglages de l'Invest. Cela permettra de donner l'accès aux
+collaborateurs de voir les news liées à l'immobilier. » Nouvelle page de menu =
+modification des droits (`src/access.js`) → arrêt. Question posée : quels rôles
+(Rénovation et Invest) voient la page « Actualités immobilières » ? Proposition :
+les actualités pour tous les collaborateurs ; l'état technique des sources reste
+réservé aux administrateurs. La règle de lecture de la migration 15 deviendrait
+« tout collaborateur actif » au lieu de « CRM ou Structuration » (remplace la
+question ci-dessous). Clés PISTE et Webstat : Matthieu veut les créer avec Claude,
+pas à pas.
+
 **Ouverte (bloque l'application de la migration 15) :** la migration de la
 tâche 15 crée 3 tables et leur donne, en plus de
 `profero_collaborateurs_seulement`, une règle de lecture pour les
