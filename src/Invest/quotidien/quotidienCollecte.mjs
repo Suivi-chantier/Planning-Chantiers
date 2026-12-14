@@ -20,8 +20,13 @@ export const STATUTS_COLLECTE = ["reussie", "echec", "non_configuree"];
 export const STATUTS_PASSAGE = ["en_cours", "termine"];
 export const FENETRE_JOURS = 7;
 export const LONGUEURS = { titre: 300, resume: 600, lien: 600, cle: 300, motif: 400, image: 600, journal: 120 };
-/** Familles de sources : officielle (matière des articles), presse immobilière nationale, indicateur INSEE. */
-export const FAMILLES = ["officielle", "presse", "indicateur"];
+/**
+ * Familles de sources : officielle (matière des articles), presse immobilière nationale, indicateur INSEE, et
+ * « reference » (décision de Matthieu du 14/12/2026) : taux de référence affichés dans leurs encarts de la page
+ * « Actualités immobilières » (Observatoire Crédit Logement / CSA, Euribor 3 mois), jamais dans les sections
+ * d'actualités ni comme matière d'article (l'Observatoire ne figure pas parmi les sources autorisées de la skill).
+ */
+export const FAMILLES = ["officielle", "presse", "indicateur", "reference"];
 
 const MOTS_IMMOBILIER = /logement|loyer|immobili|construction|b[âa]timent|foncier|habitat|copropri|indice de r[ée]f[ée]rence des loyers|\bIRL\b|\bICC\b|\bILAT\b|permis de construire|mises? en chantier/i;
 
@@ -34,7 +39,24 @@ export const SERIE_BCE_TAUX = {
   code: "MIR.M.FR.B.A2C.A.R.A.2250.EUR.N",
   libelle: "Taux moyen des crédits immobiliers en France",
   page: "https://data.ecb.europa.eu/data/datasets/MIR/MIR.M.FR.B.A2C.A.R.A.2250.EUR.N",
+  intro: "Statistique mensuelle de la Banque de France publiée par la BCE",
+  descriptif: "taux moyen des nouveaux crédits à l'habitat accordés aux particuliers en France",
 };
+// Euribor 3 mois (décision de Matthieu du 14/12/2026 : « taux de référence pour les crédits marchands ») : MOYENNE
+// MENSUELLE des valeurs quotidiennes publiée par la BCE (série relevée en réel le 14/12/2026, TITLE « Euribor 3-month -
+// Historical close, average of observations through period »). La série quotidienne (FM/D.U2…) répond 404 : non
+// utilisée. Le taux du jour est publié par l'EMMI sous licence (usage commercial payant) : on n'en lit ni n'en recopie
+// rien ; la page renvoie seulement vers le site officiel de l'EMMI (bouton, voir actualites.mjs).
+export const SERIE_BCE_EURIBOR = {
+  code: "FM.M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA",
+  libelle: "Euribor 3 mois, moyenne mensuelle",
+  page: "https://data.ecb.europa.eu/data/datasets/FM/FM.M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA",
+  intro: "Statistique publiée par la BCE",
+  descriptif: "Euribor 3 mois, moyenne mensuelle des valeurs quotidiennes",
+};
+// Observatoire Crédit Logement / CSA : page d'accueil HTML, sans flux ni API (relevée en réel le 14/12/2026 ;
+// https://www.lobservatoirecreditlogement.fr/ redirige vers cette adresse). Lue par parserCreditLogement.
+export const PAGE_CREDIT_LOGEMENT = "https://lobservatoire.creditlogement.fr/";
 export const OBSERVATIONS_BCE = 3; // les 3 derniers mois : la valeur nouvelle et la précédente pour la variation
 
 // Constructeurs des sources presse et indicateurs (catalogue ci-dessous).
@@ -56,6 +78,11 @@ export const estPresse = (source) => familleSource(source) === "presse";
 export const SOURCES_QUOTIDIEN = [
   { id: "banque_de_france", nom: "Banque de France (via BCE) — taux moyen des nouveaux crédits immobiliers aux particuliers", rubrique: "taux", format: "bce_csv",
     site: "https://data.ecb.europa.eu/", cles: [], verifie: true },
+  // ── Taux de référence (décision de Matthieu du 14/12/2026), famille « reference » : encarts de la page seulement.
+  { id: "credit_logement_csa", nom: "Observatoire Crédit Logement / CSA — taux moyen des crédits immobiliers (publication mensuelle)", famille: "reference",
+    rubrique: "taux", format: "html_credit_logement", url: PAGE_CREDIT_LOGEMENT, site: PAGE_CREDIT_LOGEMENT, cles: [], verifie: true },
+  { id: "bce_euribor_trois_mois", nom: "BCE — Euribor 3 mois, moyenne mensuelle", famille: "reference", rubrique: "taux", format: "bce_csv",
+    serie: SERIE_BCE_EURIBOR, site: "https://data.ecb.europa.eu/", cles: [], verifie: true },
   { id: "legifrance", nom: "Légifrance — Journal officiel (textes logement, bail, urbanisme)", rubrique: "lois", format: "legifrance",
     site: "https://www.legifrance.gouv.fr/", cles: ["PISTE_CLIENT_ID", "PISTE_CLIENT_SECRET"], verifie: true,
     inscription: "application PISTE (piste.gouv.fr, gratuit) abonnée à l'API Légifrance",
@@ -347,14 +374,14 @@ const NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juill
 /** « 2026-10 » → « octobre 2026 ». */
 export const moisFr = (periode) => { const [a, m] = String(periode).split("-").map(Number); return `${NOMS_MOIS[m - 1]} ${a}`; };
 const centiemes = (n) => `${Math.trunc(Math.abs(n) / 100)},${String(Math.abs(n) % 100).padStart(2, "0")}`;
+/** Écart en centièmes de point → « +0,04 point », « -0,25 point », « +2,10 points », « stable ». */
+const libelleEcart = (d) => (d === 0 ? "stable" : `${d > 0 ? "+" : "-"}${centiemes(d)} ${Math.abs(d) >= 200 ? "points" : "point"}`);
 /**
  * Variation sur un mois, calculée sur les valeurs AFFICHÉES (arrondies au centième) pour que le titre reste cohérent :
  * « +0,04 point », « -0,25 point », « +2,10 points », « stable ».
  */
 export function variationPoints(valeur, precedente) {
-  const d = Math.round(valeur * 100) - Math.round(precedente * 100);
-  if (d === 0) return "stable";
-  return `${d > 0 ? "+" : "-"}${centiemes(d)} ${Math.abs(d) >= 200 ? "points" : "point"}`;
+  return libelleEcart(Math.round(valeur * 100) - Math.round(precedente * 100));
 }
 /**
  * Portail de données de la BCE, format « csvdata » (relevé en réel le 14/12/2026) : une ligne d'en-tête (KEY, FREQ, …,
@@ -364,6 +391,7 @@ export function variationPoints(valeur, precedente) {
  * on n'en invente pas : date vide → l'élément n'est jamais écarté par la fenêtre de 7 jours, et c'est la clé qui
  * empêche de le réenregistrer ; la nouveauté du mois apparaît donc une seule fois, au passage qui la découvre.
  * Réponse vide, CSV sans les colonnes attendues, autre série, mois ou valeur illisibles = ÉCHEC avec motif.
+ * Sert aussi à l'Euribor 3 mois (SERIE_BCE_EURIBOR, même format, autre série : `serie` en paramètre).
  */
 export function parserBceCsv(texte, serie = SERIE_BCE_TAUX) {
   if (!String(texte ?? "").trim()) throw new ErreurFormat("réponse vide de la BCE (série introuvable ou service indisponible)");
@@ -386,8 +414,49 @@ export function parserBceCsv(texte, serie = SERIE_BCE_TAUX) {
   return [{
     titre: `${serie.libelle} — ${moisFr(der.mois)} : ${fmt(der.valeur)} % (${suffixe})`,
     lien: serie.page,
-    description: `Statistique mensuelle de la Banque de France publiée par la BCE (série ${serie.code}) : taux moyen des nouveaux crédits à l'habitat accordés aux particuliers en France, ${moisFr(der.mois)} : ${fmt(der.valeur)} %${prec ? ` ; ${moisFr(prec.mois)} : ${fmt(prec.valeur)} %` : ""}.`,
+    description: `${serie.intro || SERIE_BCE_TAUX.intro} (série ${serie.code}) : ${serie.descriptif || SERIE_BCE_TAUX.descriptif}, ${moisFr(der.mois)} : ${fmt(der.valeur)} %${prec ? ` ; ${moisFr(prec.mois)} : ${fmt(prec.valeur)} %` : ""}.`,
     date: "", guid: `${serie.code}:${der.mois}`, categorie: "",
+  }];
+}
+/**
+ * Observatoire Crédit Logement / CSA (page d'accueil HTML relevée en réel le 14/12/2026). Une fois le HTML nettoyé, le
+ * bloc lu est : « Novembre 2026 Dernière publication mensuelle Crédit Logement / CSA … 3,66 % Taux moyen ▲ + 0,18 vs
+ * octobre 256 mois Durée moyenne ▲ + 4 mois vs octobre ». Lecture STRICTE : mois et année juste avant le titre du bloc,
+ * taux moyen (deux décimales), variation signée comparée au mois précédent, durée moyenne en mois. Tout écart = ÉCHEC
+ * « présentation de la page modifiée » : jamais un taux deviné, jamais « rien de nouveau ». Seuls ces chiffres sont
+ * repris (aucun texte de la page). Clé « credit_logement:AAAA-MM » ; aucune date de publication inventée.
+ */
+const MOIS_TEXTE = "janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre";
+const MODIFIEE = "présentation de la page de l'Observatoire Crédit Logement / CSA modifiée";
+export function parserCreditLogement(html) {
+  const brut = String(html ?? "");
+  if (!brut.trim()) throw new ErreurFormat("page de l'Observatoire Crédit Logement / CSA vide");
+  const t = nettoyerTexte(brut.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " "), 500000);
+  const i = t.search(/Derni[èe]re publication mensuelle Cr[ée]dit Logement \/ CSA/i);
+  if (i < 0) throw new ErreurFormat(`${MODIFIEE} (bloc « Dernière publication mensuelle » introuvable)`);
+  const m = t.slice(Math.max(0, i - 40), i).match(new RegExp(`(${MOIS_TEXTE})\\s+(\\d{4})\\s*$`, "i"));
+  if (!m) throw new ErreurFormat(`${MODIFIEE} (mois de la publication illisible)`);
+  const numMois = MOIS[m[1].toLowerCase()], annee = Number(m[2]);
+  if (!numMois || annee < 2000 || annee > 2100) throw new ErreurFormat(`${MODIFIEE} (mois de la publication illisible)`);
+  const periode = `${annee}-${String(numMois).padStart(2, "0")}`;
+  const bloc = t.slice(i, i + 1000);
+  const tx = bloc.match(new RegExp(`(\\d{1,2}),(\\d{2}) ?% Taux moyen (?:[▲▼►=] )?(?:([+\\-−–]) ?)?(\\d{1,2}),(\\d{2}) vs\\.? (${MOIS_TEXTE})\\b`, "i"));
+  if (!tx) throw new ErreurFormat(`${MODIFIEE} (taux moyen ou variation illisible)`);
+  const taux = Number(tx[1]) * 100 + Number(tx[2]);
+  let ecart = Number(tx[4]) * 100 + Number(tx[5]);
+  if (ecart !== 0 && !tx[3]) throw new ErreurFormat(`${MODIFIEE} (variation du taux sans signe)`);
+  if (tx[3] && tx[3] !== "+") ecart = -ecart;
+  if (taux <= 0 || taux >= 2000) throw new ErreurFormat(`${MODIFIEE} (taux moyen hors de toute plage plausible : ${centiemes(taux)} %)`);
+  const moisPrec = numMois === 1 ? 12 : numMois - 1;
+  if (MOIS[tx[6].toLowerCase()] !== moisPrec) throw new ErreurFormat(`${MODIFIEE} (variation comparée à « ${tx[6]} » au lieu de ${NOMS_MOIS[moisPrec - 1]})`);
+  const du = bloc.match(/(\d{2,3}) mois Dur[ée]e moyenne\b/i);
+  if (!du) throw new ErreurFormat(`${MODIFIEE} (durée moyenne illisible)`);
+  const duree = Number(du[1]);
+  if (duree < 60 || duree > 480) throw new ErreurFormat(`${MODIFIEE} (durée moyenne hors de toute plage plausible : ${duree} mois)`);
+  const variation = libelleEcart(ecart);
+  return [{
+    titre: `Taux moyen des crédits immobiliers (Observatoire Crédit Logement / CSA) — ${moisFr(periode)} : ${centiemes(taux)} % (${variation === "stable" ? "stable" : variation} sur un mois ; durée moyenne ${duree} mois)`,
+    lien: PAGE_CREDIT_LOGEMENT, description: "", date: "", guid: `credit_logement:${periode}`, categorie: "",
   }];
 }
 /** Légifrance, recherche dans le fonds JORF (format documenté, NON VÉRIFIÉ sans clé). */
@@ -496,7 +565,7 @@ export function parserInseeSdmx(texte, serie) {
 }
 
 export const PARSEURS = { rss: parserRss, rss_presse: parserRss, html_service_public: parserServicePublic, html_anil: parserAnil,
-  bce_csv: parserBceCsv, legifrance: parserLegifrance, judilibre: parserJudilibre, insee_sdmx: parserInseeSdmx };
+  bce_csv: parserBceCsv, html_credit_logement: parserCreditLogement, legifrance: parserLegifrance, judilibre: parserJudilibre, insee_sdmx: parserInseeSdmx };
 
 // ── Requêtes (construites ici, envoyées par le job ; l'authentification est ajoutée par le job) ─────────────
 export const PISTE_JETON = "https://oauth.piste.gouv.fr/api/oauth/token";
@@ -516,7 +585,7 @@ export function requeteSource(source, { edition, page = 1 }) {
   const p = Number.isInteger(page) && page >= 1 ? page : 1;
   switch (source.format) {
     case "bce_csv": {
-      const [flux, ...reste] = SERIE_BCE_TAUX.code.split(".");
+      const [flux, ...reste] = (source.serie || SERIE_BCE_TAUX).code.split(".");
       return { url: `https://data-api.ecb.europa.eu/service/data/${flux}/${reste.join(".")}?lastNObservations=${OBSERVATIONS_BCE}&format=csvdata`, methode: "GET", auth: null };
     }
     case "legifrance":
@@ -682,7 +751,7 @@ export function normaliserElements(source, items, { edition }) {
 export function lireSource(source, texte, { edition }) {
   const parseur = PARSEURS[source.format];
   if (!parseur) throw new Error(`format de source inconnu : ${source.format}`);
-  return normaliserElements(source, source.format === "insee_sdmx" ? parseur(texte, source.serie) : parseur(texte), { edition });
+  return normaliserElements(source, source.serie ? parseur(texte, source.serie) : parseur(texte), { edition });
 }
 
 // ── Écran du bureau : dernier passage, par source ──────────────────────────────────────────────────────

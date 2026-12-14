@@ -33,3 +33,14 @@ dans les contrôles.
   données macroéconomiques de l'INSEE du 14/12/2026, gardées telles quelles : IRL (001515333),
   prix des logements anciens France métropolitaine CVS (010567059) et province CVS (010567073),
   ICC (000008630), index BT01 (001710986, 13 mois), ILC (001532540).
+- `bce-euribor-3m-20261214.csv` : **ÉCHANTILLON RÉEL**, pas une donnée fictive — réponse telle que
+  reçue le 14/12/2026 du portail de données de la BCE (série `FM.M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA`,
+  « Euribor 3-month - Historical close, average of observations through period », 3 dernières
+  observations, format `csvdata`) : septembre 2026 : 2,6350455 ; octobre : 2,6346818 ;
+  novembre : 2,7874762. Fichier gardé octet pour octet (fins de ligne CRLF).
+- `credit-logement-20261214.html` : **ÉCHANTILLON RÉEL**, pas une donnée fictive — page d'accueil de
+  L'Observatoire Crédit Logement / CSA reçue le 14/12/2026 (`https://lobservatoire.creditlogement.fr/`,
+  destination de `https://www.lobservatoirecreditlogement.fr/`), **réduite au bloc « Dernière
+  publication mensuelle »** : mois (novembre 2026), taux moyen 3,66 % (+ 0,18 vs octobre), durée
+  moyenne 256 mois (+ 4 mois), gardés tels quels ; le reste de la page, textes de commentaire
+  compris, est retiré. Le fichier le rappelle en commentaire en tête.

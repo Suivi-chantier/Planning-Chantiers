@@ -26,6 +26,11 @@
 //     thématique, doublons entre sources, une série INSEE en échec visible sans masquer les autres, migration
 //     20261214130000 additive et job qui fonctionne avant son application, encart et cartes de la page.
 //     ÉCHANTILLONS RÉELS du 14/12/2026 : presse-*.xml (descriptions retirées), insee-bdm-*.xml.
+//   - taux de référence (décisions de Matthieu du 14/12/2026) : Euribor 3 mois, moyenne mensuelle BCE (parseur bce_csv,
+//     autre série) et Observatoire Crédit Logement / CSA (page HTML, parseur strict) ; titres exacts, variations, clés ;
+//     page sans le bloc, taux illisible, CSV Euribor vide ou 404 = ÉCHEC ; encarts « Taux du mois » (Crédit Logement
+//     puis Banque de France) et « Euribor 3 mois » (bouton EMMI) ; aucune adresse EMMI dans le catalogue collecté.
+//     ÉCHANTILLONS RÉELS du 14/12/2026 : bce-euribor-3m-20261214.csv, credit-logement-20261214.html (réduit au bloc utile).
 // Données : exemple issu des tests, données fictives — SAUF deux ÉCHANTILLONS RÉELS : legifrance-jo-20261214.json (50
 // textes publics du Journal officiel du premier passage du 14/12/2026) et bce-mir-fr-20261214.csv (réponse de la BCE
 // du 14/12/2026, taux moyens d'août à octobre 2026). Aucun appel réseau.
@@ -282,6 +287,91 @@ test("11e. plus aucune trace de l'ancienne source à clé (code, job, échantill
   assert.deepEqual(traces, [], `traces restantes : ${traces.join(", ")}`);
 });
 
+// ── 2 bis. Taux de référence : Euribor 3 mois (BCE) et Observatoire Crédit Logement / CSA (14/12/2026) ─────────
+// ÉCHANTILLONS RÉELS (pas fictifs) du 14/12/2026 : bce-euribor-3m-20261214.csv (2026-09 : 2.6350455 ; 2026-10 : 2.6346818 ;
+// 2026-11 : 2.7874762), gardé octet pour octet ; credit-logement-20261214.html, page d'accueil de l'Observatoire réduite
+// au bloc « Dernière publication mensuelle » (novembre 2026 : 3,66 %, + 0,18 vs octobre, 256 mois). Les variantes
+// modifiées ci-dessous sont des exemples issus des tests, données fictives.
+const EURIBOR_REEL = "bce-euribor-3m-20261214.csv", CL_REEL = "credit-logement-20261214.html";
+const EUR = () => Q.sourceParId("bce_euribor_trois_mois"), CL = () => Q.sourceParId("credit_logement_csa");
+test("11f. catalogue des taux de référence : identifiants acceptés par la base, rubrique taux, sans clé, famille « reference » ; aucune adresse EMMI collectée", () => {
+  assert.deepEqual(Q.SOURCES_QUOTIDIEN.filter((s) => s.famille === "reference").map((s) => [s.id, s.rubrique, s.format, s.url || null, s.site]), [
+    ["credit_logement_csa", "taux", "html_credit_logement", "https://lobservatoire.creditlogement.fr/", "https://lobservatoire.creditlogement.fr/"],
+    ["bce_euribor_trois_mois", "taux", "bce_csv", null, "https://data.ecb.europa.eu/"]]);
+  for (const s of [EUR(), CL()]) {
+    assert.match(s.id, /^[a-z][a-z_]{1,39}$/, `${s.id} : contrainte invest_quotidien_*_source`);
+    assert.deepEqual([s.cles, s.verifie, Q.estPresse(s)], [[], true, false], s.id);
+  }
+  // Contraintes de la migration : identifiant et rubrique acceptés, aucune migration nécessaire.
+  assert.match(CODE, /check \(source_id ~ '\^\[a-z\]\[a-z_\]\{1,39\}\$'\)/);
+  assert.match(CODE, /rubrique in \('taux',/);
+  // Licence EMMI : le taux du jour n'est jamais lu ; seule la page renvoie vers le site officiel.
+  assert.ok(!/emmi-benchmarks|emmi/i.test(JSON.stringify(Q.SOURCES_QUOTIDIEN.map((s) => [s.url, s.site, s.serie?.page]))), "aucune adresse EMMI dans le catalogue collecté");
+  assert.ok(!/emmi-benchmarks/.test(sansCommentaires(lire("src/Invest/quotidien/quotidienCollecte.mjs"))) && !/emmi-benchmarks/.test(lire("api/_cron/cron-quotidien-collecte.js")), "ni le module de collecte ni le job ne lisent l'EMMI");
+  assert.ok(!/EURIBOR3MD_\.HSTA/.test(JSON.stringify(Q.SOURCES_QUOTIDIEN.map((s) => s.url || ""))) && !/FM\/D\./.test(Q.requeteSource(EUR(), { edition: LUNDI }).url), "série quotidienne (404) non utilisée");
+});
+test("11g. Euribor 3 mois (ÉCHANTILLON RÉEL BCE du 14/12/2026) : titre exact, variation en points, clé série:mois, lien de la série, aucune date inventée", () => {
+  const r = lireS("bce_euribor_trois_mois", EURIBOR_REEL);
+  assert.deepEqual(r.compte, { lus: 1, retenus: 1, anciens: 0, hors_sujet: 0, illisibles: 0 });
+  const e = r.elements[0];
+  assert.equal(e.titre, "Euribor 3 mois, moyenne mensuelle — novembre 2026 : 2,79 % (+0,16 point sur un mois)");
+  assert.equal(e.cle, "FM.M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA:2026-11");
+  assert.equal(e.lien, "https://data.ecb.europa.eu/data/datasets/FM/FM.M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA");
+  assert.deepEqual([e.rubrique, e.date_publication, e.periode, e.source_id], ["taux", null, "jour", "bce_euribor_trois_mois"]);
+  assert.equal(e.resume, "Statistique publiée par la BCE (série FM.M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA) : Euribor 3 mois, moyenne mensuelle des valeurs quotidiennes, novembre 2026 : 2,79 % ; octobre 2026 : 2,63 %.");
+  assert.deepEqual(Q.requeteSource(EUR(), { edition: LUNDI }), { url: "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA?lastNObservations=3&format=csvdata", methode: "GET", auth: null });
+  // La Banque de France garde sa série et son texte (parseur partagé).
+  assert.equal(lireS("banque_de_france", BCE_REEL).elements[0].titre, "Taux moyen des crédits immobiliers en France — octobre 2026 : 3,23 % (+0,04 point sur un mois)");
+  // Variation négative et taux négatif (exemples issus des tests, données fictives).
+  const csv = (l) => [ECH(EURIBOR_REEL).split(/\r?\n/)[0], ...l.map(([m, v]) => `FM.M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA,M,U2,EUR,RT,MM,EURIBOR3MD_,HSTA,${m},${v},A,F,,,P1M,,A,,,EURIBOR3MD=,,,,,,,,,,,,,,7,,,"t","t",PCPA,0`)].join("\r\n");
+  assert.equal(Q.lireSource(EUR(), csv([["2021-05", "-0.5401"], ["2021-06", "-0.5431"]]), { edition: LUNDI }).elements[0].titre, "Euribor 3 mois, moyenne mensuelle — juin 2021 : -0,54 % (stable sur un mois)");
+  assert.equal(Q.lireSource(EUR(), csv([["2027-01", "2.79"], ["2027-02", "2.51"]]), { edition: LUNDI }).elements[0].titre, "Euribor 3 mois, moyenne mensuelle — février 2027 : 2,51 % (-0,28 point sur un mois)");
+});
+test("11h. Euribor : CSV vide, en-tête seul, autre série, 404 = ÉCHEC avec motif, jamais « rien de nouveau »", async () => {
+  echoue(() => Q.lireSource(EUR(), "", { edition: LUNDI }), /réponse vide de la BCE/);
+  echoue(() => Q.lireSource(EUR(), ECH(EURIBOR_REEL).split(/\r?\n/)[0], { edition: LUNDI }), /série BCE introuvable ou vide : FM\.M\.U2\.EUR\.RT\.MM\.EURIBOR3MD_\.HSTA/);
+  echoue(() => Q.lireSource(EUR(), ECH(BCE_REEL), { edition: LUNDI }), /série « MIR\.M\.FR\.B\.A2C\.A\.R\.A\.2250\.EUR\.N » au lieu de FM\.M\.U2/);
+  echoue(() => Q.lireSource(EUR(), ECH("page-erreur.html"), { edition: LUNDI }), /illisible/);
+  const r404 = await collecterSource(EUR(), { Q, env: {}, edition: LUNDI, piste: {}, telecharger: async () => { throw new Error("la source a répondu HTTP 404"); } });
+  assert.deepEqual([r404.statut, r404.motif, r404.elements.length], ["echec", "la source a répondu HTTP 404", 0]);
+  const rVide = await collecterSource(EUR(), { Q, env: {}, edition: LUNDI, piste: {}, telecharger: async () => "" });
+  assert.deepEqual([rVide.statut, rVide.motif], ["echec", "réponse vide de la BCE (série introuvable ou service indisponible)"]);
+});
+test("11i. Observatoire Crédit Logement / CSA (ÉCHANTILLON RÉEL du 14/12/2026) : titre exact, clé credit_logement:mois, lien de l'Observatoire, aucun texte de la page recopié", () => {
+  const r = lireS("credit_logement_csa", CL_REEL);
+  assert.deepEqual(r.compte, { lus: 1, retenus: 1, anciens: 0, hors_sujet: 0, illisibles: 0 });
+  assert.deepEqual(r.elements, [{ source_id: "credit_logement_csa", cle: "credit_logement:2026-11",
+    titre: "Taux moyen des crédits immobiliers (Observatoire Crédit Logement / CSA) — novembre 2026 : 3,66 % (+0,18 point sur un mois ; durée moyenne 256 mois)",
+    lien: "https://lobservatoire.creditlogement.fr/", resume: null, date_publication: null, rubrique: "taux", periode: "jour", edition: LUNDI }]);
+  assert.ok(ECH(CL_REEL).startsWith("<!-- ÉCHANTILLON RÉEL"), "échantillon marqué ÉCHANTILLON RÉEL");
+  assert.equal(lireS("credit_logement_csa", CL_REEL, "2027-02-01").elements[0].cle, "credit_logement:2026-11", "jamais écarté comme ancien : la clé évite le doublon");
+  // Variantes (exemples issus des tests, données fictives) : baisse, stable, janvier comparé à décembre.
+  const titre = (h) => Q.parserCreditLogement(h)[0].titre;
+  assert.equal(titre(ECH(CL_REEL).replace("+ 0,18", "- 0,05").replace("▲", "▼")), "Taux moyen des crédits immobiliers (Observatoire Crédit Logement / CSA) — novembre 2026 : 3,66 % (-0,05 point sur un mois ; durée moyenne 256 mois)");
+  assert.equal(titre(ECH(CL_REEL).replace("+ 0,18", "0,00")), "Taux moyen des crédits immobiliers (Observatoire Crédit Logement / CSA) — novembre 2026 : 3,66 % (stable sur un mois ; durée moyenne 256 mois)");
+  assert.equal(Q.parserCreditLogement(ECH(CL_REEL).replace("Novembre 2026", "Janvier 2027").replace(/vs octobre/g, "vs décembre"))[0].guid, "credit_logement:2027-01");
+});
+test("11j. Observatoire Crédit Logement / CSA : page sans le bloc, taux illisible, mois ou durée illisibles = ÉCHEC « présentation de la page modifiée », jamais un taux deviné", async () => {
+  const H = ECH(CL_REEL);
+  const modifiee = /^présentation de la page de l'Observatoire Crédit Logement \/ CSA modifiée/;
+  echoue(() => Q.lireSource(CL(), "", { edition: LUNDI }), /page de l'Observatoire Crédit Logement \/ CSA vide/);
+  echoue(() => Q.lireSource(CL(), ECH("page-erreur.html"), { edition: LUNDI }), /bloc « Dernière publication mensuelle » introuvable/);
+  echoue(() => Q.lireSource(CL(), H.replace(/Dernière publication mensuelle/g, "Publication"), { edition: LUNDI }), modifiee);
+  echoue(() => Q.parserCreditLogement(H.replace("3,66 <span>%</span>", "3.66 <span>%</span>")), /taux moyen ou variation illisible/);
+  echoue(() => Q.parserCreditLogement(H.replace("3,66 <span>%</span>", "<span>—</span>")), /taux moyen ou variation illisible/);
+  echoue(() => Q.parserCreditLogement(H.replace("+ 0,18", "")), /taux moyen ou variation illisible/);
+  echoue(() => Q.parserCreditLogement(H.replace("+ 0,18", "0,18")), /variation du taux sans signe/);
+  echoue(() => Q.parserCreditLogement(H.replace("vs octobre", "vs septembre")), /comparée à « septembre » au lieu de octobre/);
+  echoue(() => Q.parserCreditLogement(H.replace("Novembre 2026", "")), /mois de la publication illisible/);
+  echoue(() => Q.parserCreditLogement(H.replace("256 <span>mois</span>", "<span></span>")), /durée moyenne illisible/);
+  const r = await collecterSource(CL(), { Q, env: {}, edition: LUNDI, piste: {}, telecharger: async () => H.replace("Taux moyen", "Taux") });
+  assert.deepEqual([r.statut, r.elements.length], ["echec", 0]);
+  assert.match(r.motif, modifiee);
+  assert.ok(!/rien de nouveau/.test(r.motif));
+  const r404 = await collecterSource(CL(), { Q, env: {}, edition: LUNDI, piste: {}, telecharger: async () => { throw new Error("la source a répondu HTTP 404"); } });
+  assert.deepEqual([r404.statut, r404.motif], ["echec", "la source a répondu HTTP 404"]);
+});
+
 // ── 3. Job du dispatcher (téléchargement et base simulés) ───────────────────────────────────────
 function fausseBase() {
   const t = { invest_quotidien_passages: [], invest_quotidien_collectes: [], invest_quotidien_elements: [] };
@@ -320,12 +410,15 @@ test("16. passage : une ligne par source ; clés absentes = non configurées ; s
   assert.ok(appels.some((u) => u.startsWith("https://data-api.ecb.europa.eu/")), "la BCE est lue sans clé");
   assert.equal(db.t.invest_quotidien_collectes.find((c) => c.source_id === "anil").motif, "pas de réponse en 20 s");
   assert.equal(db.t.invest_quotidien_passages[0].statut, "termine");
-  assert.deepEqual([r.reussies, r.echecs, r.non_configurees, r.nouveaux], [14, 1, 2, 25]);
-  assert.equal(db.t.invest_quotidien_elements.length, 25);
-  assert.deepEqual(db.t.invest_quotidien_elements.filter((e) => e.rubrique === "taux").map((e) => e.cle), ["MIR.M.FR.B.A2C.A.R.A.2250.EUR.N:2026-10"]);
+  assert.deepEqual([r.reussies, r.echecs, r.non_configurees, r.nouveaux], [16, 1, 2, 27]);
+  assert.equal(db.t.invest_quotidien_elements.length, 27);
+  assert.deepEqual(db.t.invest_quotidien_elements.filter((e) => e.rubrique === "taux").map((e) => e.cle),
+    ["MIR.M.FR.B.A2C.A.R.A.2250.EUR.N:2026-10", "credit_logement:2026-11", "FM.M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA:2026-11"]);
+  assert.ok(appels.includes("https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA?lastNObservations=3&format=csvdata"), "Euribor lu sans clé");
+  assert.ok(appels.includes("https://lobservatoire.creditlogement.fr/"), "Observatoire Crédit Logement / CSA lu");
   // Second passage : mêmes réponses → aucun doublon, « source lue, rien de nouveau ».
   const r2 = await passageCollecte(db, { Q, env: {}, edition: LUNDI, telecharger });
-  assert.equal(db.t.invest_quotidien_elements.length, 25, "aucun élément enregistré deux fois (le mois d'octobre non plus)");
+  assert.equal(db.t.invest_quotidien_elements.length, 27, "aucun élément enregistré deux fois (le mois d'octobre non plus)");
   assert.deepEqual(db.t.invest_quotidien_collectes.filter((c) => c.source_id === "banque_de_france").map((c) => [c.statut, c.nb_nouveaux]), [["reussie", 1], ["reussie", 0]]);
   assert.equal(r2.nouveaux, 0);
   const bof = db.t.invest_quotidien_collectes.filter((c) => c.source_id === "bofip").map((c) => [c.statut, c.nb_lus, c.nb_retenus, c.nb_nouveaux]);
@@ -593,11 +686,15 @@ test("21. panneau des administrateurs (lecture seule) ; onglet « Quotidien » r
   assert.ok(t > j.indexOf("export const JOURNAL_MAJ"), "entrée « taux du mois » présente");
   assert.match(j.slice(j.lastIndexOf("date:", t), t), /date: "2026-12-14"/);
   assert.ok(j.includes("Source : Banque de France, publiée par la BCE — environ deux mois de décalage"));
-  // Marché immobilier et presse (14/12/2026) : entrée EN TÊTE du journal.
+  // Taux de référence (14/12/2026) : entrée EN TÊTE du journal ; marché immobilier et presse juste après.
+  const d1 = j.indexOf("date:", j.indexOf("export const JOURNAL_MAJ")), d2 = j.indexOf("date:", d1 + 5), d3 = j.indexOf("date:", d2 + 5);
+  const tr = j.indexOf("le dernier taux immobilier publié (Crédit Logement / CSA) et l'Euribor 3 mois");
+  assert.ok(tr > d1 && tr < d2, "entrée « Crédit Logement et Euribor » en tête du journal");
+  assert.match(j.slice(d1, tr), /date: "2026-12-14"/);
+  for (const m of ["Source : Observatoire Crédit Logement / CSA", "Euribor du jour (site officiel EMMI)", "crédits marchands de biens"]) assert.ok(j.slice(d1, d2).includes(m), m);
   const mp = j.indexOf("les titres de la presse immobilière, avec leur photo");
-  const d1 = j.indexOf("date:", j.indexOf("export const JOURNAL_MAJ")), d2 = j.indexOf("date:", d1 + 5);
-  assert.ok(mp > d1 && mp < d2, "entrée « presse et marché » en tête du journal");
-  assert.match(j.slice(d1, mp), /date: "2026-12-14"/);
+  assert.ok(mp > d2 && mp < d3, "entrée « presse et marché » juste après");
+  assert.match(j.slice(d2, mp), /date: "2026-12-14"/);
 });
 
 // ── 4 bis. Page « Actualités immobilières » ──────────────────────────────────────────────────────
@@ -697,16 +794,16 @@ test("31. encart « Taux du mois » (élément tiré de l'ÉCHANTILLON RÉEL BCE
   const ok = (d) => ({ data: d, error: null });
   // Élément de la semaine (édition du jour) : encart, et pas de doublon dans la rubrique Taux.
   const avec = A.etatActualites({ ...LA.actualites, elements: ok([...LA.actualites.elements.data, ligne]) }, MAINTENANT);
-  assert.deepEqual(avec.taux, { titre: brut.titre, resume: brut.resume, lien: brut.lien, source: Q.sourceParId("banque_de_france").nom,
-    mention: "Source : Banque de France, publiée par la BCE — environ deux mois de décalage" });
+  assert.deepEqual(avec.taux, { lignes: [{ id: "banque_de_france", titre: brut.titre, resume: brut.resume, lien: brut.lien, source: Q.sourceParId("banque_de_france").nom,
+    alerte: null, ton: "neutre", mention: "Source : Banque de France, publiée par la BCE — environ deux mois de décalage" }] });
   assert.ok(!avec.sections.some((s) => s.groupes.some((g) => g.rubrique === "taux")), "non répété dans les sections");
   assert.equal(avec.etat, "actualites");
   // Élément d'un mois plus ancien que la semaine : lu à part (lecture « taux »), toujours affiché ; le plus récent l'emporte.
   const ancien = { ...ligne, edition: "2026-11-16", cle: "MIR.M.FR.B.A2C.A.R.A.2250.EUR.N:2026-09", titre: "ancien" };
   const horsSemaine = A.etatActualites({ ...LA.aucuneNouveauteToutLu, taux: ok([ancien]) }, MAINTENANT);
-  assert.equal(horsSemaine.taux.titre, "ancien");
+  assert.equal(horsSemaine.taux.lignes[0].titre, "ancien");
   assert.equal(horsSemaine.etat, "aucune_nouveaute");
-  assert.equal(A.tauxDuMois(ok([ancien]), [ligne]).titre, brut.titre, "le plus récent l'emporte");
+  assert.equal(A.tauxDuMois(ok([ancien]), [ligne]).lignes[0].titre, brut.titre, "le plus récent l'emporte");
   // Lecture du taux impossible : encart d'erreur, jamais « pas de taux ».
   const err = A.etatActualites({ ...LA.actualites, taux: { data: null, error: { message: "x" } } }, MAINTENANT);
   assert.match(err.taux.erreur, /lecture impossible/);
@@ -733,7 +830,69 @@ test("31. encart « Taux du mois » (élément tiré de l'ÉCHANTILLON RÉEL BCE
   assert.ok(htmlErr.includes('data-taux-du-mois="erreur"') && htmlErr.includes('role="alert"'));
   assert.ok(!renderToStaticMarkup(React.createElement(M.default, { T, etat: A.etatActualites(LA.actualites, MAINTENANT) })).includes("data-taux-du-mois"));
   const page = sansCommentaires(lire("src/Invest/quotidien/Actualites.jsx"));
-  assert.match(page, /\.eq\("rubrique", "taux"\)\.order\("edition", \{ ascending: false \}\)\.order\("cle", \{ ascending: false \}\)\.limit\(1\)/);
+  assert.match(page, /\.in\("source_id", SOURCES_ENCARTS_TAUX\)\.order\("edition", \{ ascending: false \}\)\.order\("cle", \{ ascending: false \}\)\.limit\(36\)/);
+});
+
+test("31b. encarts « Taux du mois » (Crédit Logement / CSA puis Banque de France) et « Euribor 3 mois » (bouton EMMI) — ÉCHANTILLONS RÉELS ; absent si jamais collecté ; erreur visible", async () => {
+  const ok = (d) => ({ data: d, error: null });
+  const reel = (id, f) => ({ ...lireS(id, f).elements[0], cree_le: "2026-12-14T05:15:08Z" });
+  const bdf = reel("banque_de_france", BCE_REEL), cl = reel("credit_logement_csa", CL_REEL), eur = reel("bce_euribor_trois_mois", EURIBOR_REEL);
+  const etat = A.etatActualites({ ...LA.actualites, taux: ok([eur, bdf, cl]) }, MAINTENANT);
+  assert.deepEqual(etat.taux.lignes.map((l) => [l.id, l.titre, l.mention, l.alerte]), [
+    ["credit_logement_csa", "Taux moyen des crédits immobiliers (Observatoire Crédit Logement / CSA) — novembre 2026 : 3,66 % (+0,18 point sur un mois ; durée moyenne 256 mois)", "Source : Observatoire Crédit Logement / CSA", null],
+    ["banque_de_france", "Taux moyen des crédits immobiliers en France — octobre 2026 : 3,23 % (+0,04 point sur un mois)", "Source : Banque de France, publiée par la BCE — environ deux mois de décalage", null]]);
+  assert.deepEqual([etat.euribor.titre, etat.euribor.mention, etat.euribor.bouton, etat.euribor.note, etat.euribor.alerte], [
+    "Euribor 3 mois, moyenne mensuelle — novembre 2026 : 2,79 % (+0,16 point sur un mois)",
+    "Taux de référence des crédits marchands de biens — moyenne mensuelle, source BCE",
+    { libelle: "Euribor du jour (site officiel EMMI)", url: "https://www.emmi-benchmarks.eu/benchmarks/euribor/rate/" },
+    "Taux quotidien consultable sur le site de l'EMMI (inscription gratuite, 24 h de décalage)", null]);
+  assert.ok(!etat.sections.some((s) => s.groupes.some((g) => g.rubrique === "taux")), "taux hors des sections d'actualités");
+  // Jamais collecté : encart Euribor absent ; seule la Banque de France reste dans « Taux du mois ».
+  const sansEur = A.etatActualites({ ...LA.actualites, taux: ok([bdf]) }, MAINTENANT);
+  assert.equal(sansEur.euribor, null);
+  assert.deepEqual(sansEur.taux.lignes.map((l) => l.id), ["banque_de_france"]);
+  assert.equal(A.etatActualites(LA.actualites, MAINTENANT).euribor, null, "lecture des taux non demandée : pas d'encart");
+  // Lecture impossible : les deux encarts en erreur, jamais « pas de taux ».
+  const err = A.etatActualites({ ...LA.actualites, taux: { data: null, error: { message: "Failed to fetch" } } }, MAINTENANT);
+  assert.match(err.euribor.erreur, /^Euribor 3 mois : lecture impossible/);
+  assert.match(err.taux.erreur, /lecture impossible/);
+  // Source en échec au dernier passage (exemple issu des tests, données fictives : statuts modifiés) : signalée sur sa ligne.
+  const enPanne = (ids) => ok(LA.actualites.collectes.data.map((c) => (ids.includes(c.source_id) ? { ...c, statut: "echec", motif: "présentation de la page modifiée" } : c)));
+  const panne = A.etatActualites({ ...LA.actualites, collectes: enPanne(["credit_logement_csa", "bce_euribor_trois_mois"]), taux: ok([bdf, cl]) }, MAINTENANT);
+  assert.deepEqual(panne.taux.lignes.map((l) => [l.id, l.alerte]), [["credit_logement_csa", "lecture impossible au dernier passage (source indisponible) — dernière valeur connue"], ["banque_de_france", null]]);
+  assert.deepEqual([panne.euribor.titre, panne.euribor.alerte, panne.euribor.ton], [undefined, "lecture impossible au dernier passage (source indisponible)", "erreur"], "Euribor jamais lu mais en panne : visible");
+  // Rendu du vrai composant.
+  const esbuild = require("esbuild");
+  const cache = join(racine, "node_modules", ".cache", "verif-quotidien-collecte");
+  mkdirSync(cache, { recursive: true });
+  const sortie = join(cache, "actualites-taux-reference.mjs");
+  await esbuild.build({ entryPoints: [join(racine, "src/Invest/quotidien/ActualitesEcran.jsx")], outfile: sortie, bundle: true, format: "esm", platform: "node",
+    packages: "external", logLevel: "silent", jsx: "transform" });
+  const M = await import(`${pathToFileURL(sortie).href}?t=${Date.now()}`);
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const T = { text: "#111", textMuted: "#666", surface: "#fff", border: "#eee", accent: "#d6a84c" };
+  const rendu = (e) => renderToStaticMarkup(React.createElement(M.default, { T, etat: e }));
+  const html = rendu(etat);
+  assert.ok(html.indexOf('data-taux-source="credit_logement_csa"') > 0 && html.indexOf('data-taux-source="credit_logement_csa"') < html.indexOf('data-taux-source="banque_de_france"'), "Crédit Logement en premier");
+  assert.ok(html.includes("Source : Observatoire Crédit Logement / CSA") && html.includes("Source : Banque de France, publiée par la BCE — environ deux mois de décalage"));
+  assert.ok(html.includes('data-euribor="valeur"') && html.includes("Euribor 3 mois, moyenne mensuelle — novembre 2026 : 2,79 % (+0,16 point sur un mois)"));
+  assert.ok(html.includes("Taux de référence des crédits marchands de biens — moyenne mensuelle, source BCE"));
+  assert.ok(html.includes("Taux quotidien consultable sur le site de l&#x27;EMMI (inscription gratuite, 24 h de décalage)"));
+  const emmi = [...html.matchAll(/<a [^>]*emmi-benchmarks[^>]*>([\s\S]*?)<\/a>/g)];
+  assert.equal(emmi.length, 1, "un seul lien EMMI : le bouton");
+  assert.ok(emmi[0][0].includes('href="https://www.emmi-benchmarks.eu/benchmarks/euribor/rate/"') && emmi[0][0].includes('target="_blank"') && emmi[0][0].includes('rel="noopener noreferrer"'));
+  assert.match(emmi[0][1], /^Euribor du jour \(site officiel EMMI\)/);
+  assert.ok(html.indexOf("data-taux-du-mois") < html.indexOf("data-euribor"), "Euribor après « Taux du mois »");
+  assert.ok(!rendu(sansEur).includes("data-euribor"), "jamais collecté : encart absent");
+  const htmlErr = rendu(err);
+  assert.ok(htmlErr.includes('data-euribor="erreur"') && htmlErr.includes("Euribor 3 mois : lecture impossible") && !htmlErr.includes("emmi-benchmarks"));
+  const htmlPanne = rendu(panne);
+  assert.ok(htmlPanne.includes('data-taux-source="credit_logement_csa" data-taux-etat="echec"') && htmlPanne.includes('role="alert"'));
+  // Écran : aucune valeur quotidienne EMMI ; la page lit les sources de taux à part.
+  const ecran = sansCommentaires(lire("src/Invest/quotidien/ActualitesEcran.jsx"));
+  assert.ok(!/emmi-benchmarks/.test(ecran), "l'adresse EMMI vient du module pur, pas d'une valeur codée dans l'écran");
+  assert.deepEqual(A.SOURCES_ENCARTS_TAUX, ["credit_logement_csa", "banque_de_france", "bce_euribor_trois_mois"]);
 });
 
 // ── 3 ter. Presse et indicateurs INSEE (décision de Matthieu du 14/12/2026) ──────────
@@ -756,7 +915,7 @@ test("32. catalogue presse et INSEE : une source par journal et par série ; Le 
     assert.ok(!hotes.some((h) => h === "news.google.com" || /(^|\.)google\./.test(h)), `${s.id} : Google Actualités retiré (conditions d'utilisation du flux)`);
     assert.ok(!/le monde|google/i.test(`${s.nom} ${s.journal || ""}`), `${s.id} : ni Le Monde ni Google Actualités`);
   }
-  assert.deepEqual(Q.FAMILLES, ["officielle", "presse", "indicateur"], "pas de famille presse locale");
+  assert.deepEqual(Q.FAMILLES, ["officielle", "presse", "indicateur", "reference"], "pas de famille presse locale");
   assert.ok(!Object.keys(Q.PARSEURS).includes("rss_google"), "parseur Google Actualités retiré");
   assert.deepEqual(Object.keys(ECHANTILLONS_PRESSE), ["presse_figaro_immobilier", "presse_bfm_immo", "presse_journal_agence", "presse_vingt_minutes"]);
   const { readdirSync } = require("node:fs");
@@ -764,7 +923,7 @@ test("32. catalogue presse et INSEE : une source par journal et par série ; Le 
   assert.deepEqual(Q.SOURCES_QUOTIDIEN.filter((s) => s.famille === "indicateur").map((s) => [s.id, s.serie.idbank, s.serie.frequence]), [
     ["insee_irl", "001515333", "T"], ["insee_prix_anciens", "010567059", "T"], ["insee_prix_anciens_province", "010567073", "T"],
     ["insee_icc", "000008630", "T"], ["insee_index_batiment", "001710986", "M"], ["insee_ilc", "001532540", "T"]]);
-  for (const s of Q.SOURCES_QUOTIDIEN.filter((x) => x.famille)) { assert.equal(s.rubrique, "marche", s.id); assert.deepEqual(s.cles, [], s.id); }
+  for (const s of Q.SOURCES_QUOTIDIEN.filter((x) => ["presse", "indicateur"].includes(x.famille))) { assert.equal(s.rubrique, "marche", s.id); assert.deepEqual(s.cles, [], s.id); }
   const tout = JSON.stringify(Q.SOURCES_QUOTIDIEN.map((s) => s.url || ""));
   for (const refuse of ["lesechos.fr", "capital.fr", "courrierdelouest", "lanouvellerepublique", "lagazettedescommunes", "lemoniteur", "actu.fr", "ouest-france.fr/rss"]) assert.ok(!tout.includes(refuse), `${refuse} non branché`);
   assert.equal(new URL(Q.requeteSource(Q.sourceParId("insee_irl"), { edition: LUNDI }).url).href, "https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/001515333?lastNObservations=5");
@@ -898,7 +1057,7 @@ test("40. job : visuel et journal écrits si les colonnes existent ; migration n
   const avant = fausseBaseLecture({ colonnes: false });
   const r1 = await passageCollecte(avant, { Q, env: {}, edition: LUNDI, telecharger: telechargerEchantillons() });
   assert.match(r1.visuels, /^non enregistrés : colonnes image_url et journal absentes \(migration 20261214130000 non appliquée\)$/);
-  assert.ok(avant.t.invest_quotidien_elements.length === 25 && avant.t.invest_quotidien_elements.every((e) => !("image_url" in e) && !("journal" in e)), "titres et liens enregistrés, sans les colonnes absentes");
+  assert.ok(avant.t.invest_quotidien_elements.length === 27 && avant.t.invest_quotidien_elements.every((e) => !("image_url" in e) && !("journal" in e)), "titres et liens enregistrés, sans les colonnes absentes");
   const deja = [{ id: "x", source_id: "presse_bfm_immo", cle: "k", titre: "En cas de pannes d’ascenseur à répétition, voici les recours et les indemnisations auxquels on peut prétendre", lien: "https://exemple.fr/deja", edition: "2026-12-11" }];
   const apres = fausseBaseLecture({ colonnes: true, deja });
   const r2 = await passageCollecte(apres, { Q, env: {}, edition: LUNDI, telecharger: telechargerEchantillons() });
