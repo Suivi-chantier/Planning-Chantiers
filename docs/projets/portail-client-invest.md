@@ -178,7 +178,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | en ligne | arrêt (démonstration validée par Matthieu le 11/12) | 100 contrôles verts ; fonctions redéployées (send-mission-daily-reminders v16, portail-inviter-client v3) et démarrant ; e-mail de test (données fictives) envoyé sur l'adresse Profero de Matthieu | #561 |
 | 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | en service, envoi réel coupé (attend le feu vert de Matthieu sur l'aperçu) | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
 | 14c | Relance quotidienne aux clients coupée tant que tout n'est pas prêt (interrupteur `relance_quotidienne_clients`, fermé par défaut) | en ligne | auto (aucune migration, aucun droit) | 81 contrôles verts ; send-mission-daily-reminders v17 déployée, démarrage vérifié (OPTIONS) ; réglage absent en base = coupé | #571 |
-| 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | en attente de Matthieu (code en ligne, migration non appliquée : elle pose des règles de lecture) | arrêt (droits : règles de lecture sur 3 nouvelles tables) | 91 contrôles verts ; collecte en échec visible, jamais « pas d'actualité » ; onglet « 📰 Quotidien » des Réglages Invest | #572 |
+| 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | en ligne | arrêt (droits) — accord de Matthieu du 14/12 | migration appliquée (20261214113706) ; 1er passage manuel réel : 4 sources lues, 18 éléments, 3 non configurées (clés) | #572 |
+| 15b | Page « Actualités immobilières » dans la barre principale de l'espace Invest, tous les rôles Invest ; état technique des sources réservé aux administrateurs | en ligne | arrêt (droits) — « Ok pour tous les rôles dans profero invest » (14/12) | 18 contrôles verts ; sauvegarde `sauvegarde_20261214_access_pages_invest` (1 ligne) ; 11 rôles Invest reçoivent la page | #653 |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
 | 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
 | 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
@@ -226,7 +227,9 @@ clients. » Tâche 16 : chaque matin, les brouillons partent par e-mail vers la
 seule adresse Profero de Matthieu ; rien n'est montré ni envoyé aux clients
 (tâche 17 incluse) avant sa validation.
 
-**Ouverte (14/12/2026, bloque la suite de la tâche 15) :** demande de Matthieu —
+**Tranchée le 14/12/2026 :** rôles de la page Actualités — « Ok pour tous les rôles dans profero invest ». Rien côté Rénovation.
+
+**Était ouverte (14/12/2026) :** demande de Matthieu —
 « Peux-tu mettre l'onglet quotidien dans la barre principale de l'application, et
 non plus dans les réglages de l'Invest. Cela permettra de donner l'accès aux
 collaborateurs de voir les news liées à l'immobilier. » Nouvelle page de menu =
@@ -244,7 +247,7 @@ tâche 15 crée 3 tables et leur donne, en plus de
 collaborateurs Invest ayant la page CRM ou Structuration (même règle que le
 journal du récapitulatif). C'est une règle d'accès : accord de Matthieu requis.
 
-**Ouverte (non bloquante) :** clés des sources — PISTE (Légifrance, Judilibre :
+**En cours (14/12/2026) :** codes PISTE rangés par Matthieu dans Vercel (« C'est ok ») ; Webstat reste à faire. Clés des sources — PISTE (Légifrance, Judilibre :
 `PISTE_CLIENT_ID`, `PISTE_CLIENT_SECRET`) et Webstat Banque de France
 (`WEBSTAT_API_KEY`), à créer par Matthieu (gratuit) et ranger dans Vercel. Sans
 elles, ces 3 sources s'affichent « NON CONFIGURÉE », jamais « rien de nouveau ».
@@ -1013,9 +1016,30 @@ n'est pas encore installée sur la base ». Sources attendues : BOFiP,
 service-public.fr, ANIL, INSEE lues depuis la session (accès depuis Vercel non
 vérifié) ; Banque de France, Légifrance, Judilibre : clés à obtenir.
 
-**Prochaine étape pour la session qui reprend :** accord de Matthieu sur la
-migration 15 → l'appliquer, vérifier (policies, droits anon/authenticated,
-tâche planifiée), lancer un passage manuel
-(`?job=quotidien_collecte&declencheur=manuel`) et rapporter l'état réel de
-chaque source. Puis tâche 16 (brouillons à 7 h, envoyés à la seule adresse
-Profero de Matthieu).
+### Tâche 15b — page « Actualités immobilières » (14/12/2026, en ligne)
+
+#653 fusionnée (18 contrôles verts, aucune correction) ; déploiement terminé,
+application ouverte sans erreur. Page `actualites` dans PAGES_INVEST et les listes
+par défaut Invest ; onglet retiré des Réglages Invest ; détail technique des
+sources visible des seuls administrateurs. Migration 15 modifiée avant
+application (lecture via `invest_peut_voir('actualites')`) puis appliquée
+(20261214113706). Avant : essai dans une transaction annulée — 1 ligne de
+réglage, 11 rôles reçoivent la page, aucun autre changement. Sauvegarde :
+`sauvegarde_20261214_access_pages_invest` (1 ligne). Après : 6 policies dont 3
+`profero_collaborateurs_seulement` restrictives, aucun droit pour anon, aucune
+écriture pour authenticated, sauvegarde illisible pour authenticated ; faux
+utilisateur : 0 ligne, écriture refusée ; tâche planifiée active (15 au total).
+Visible : admin (auto-grant + base) et les 11 rôles enregistrés dans
+`access_pages_invest` ; rien côté Rénovation.
+
+Premier passage manuel réel (14/12, 11 h 37 UTC, 4 s) : ANIL réussie (15 lus, 4
+retenus), service-public réussie (22 lus, 13 retenus), BOFiP réussie (1), INSEE
+réussie (105 lus, 0 retenu), Banque de France / Légifrance / Judilibre non
+configurées. 18 éléments enregistrés (17 lois, 1 fiscalité), marqués week-end
+(passage du lundi). Les codes PISTE ont été rangés après le début du
+déploiement : nouvelle mise en ligne puis nouveau passage pour les prendre en
+compte.
+
+**Prochaine étape pour la session qui reprend :** vérifier Légifrance et
+Judilibre au passage suivant ; clé Webstat avec Matthieu ; puis tâche 16
+(brouillons à 7 h, envoyés à la seule adresse Profero de Matthieu).
