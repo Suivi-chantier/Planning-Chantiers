@@ -186,7 +186,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 15f | Taux Crédit Logement / CSA + Euribor 3 mois (moyenne BCE) + bouton EMMI | en ligne | auto | 19/19 sources ; 3,66 % (nov.) et 2,79 % (nov.) collectés | #663 |
 | 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en ligne | réécriture sauvegardée | essai annulé conforme ; 53 étiquettes corrigées (`sauvegarde_20261214_quotidien_periode`), 12 textes retirés (`sauvegarde_20261214_quotidien_elements`, 56 lignes au total) ; 62 éléments ; passage réel 19/19 | #665 |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | en ligne | arrêt (droits) — « Oui, mets en ligne avec ces règles » (14/12) | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller ; migration `quotidien_brouillons` appliquée ; essai réel : 6 brouillons, 0 échec, e-mail reçu par Matthieu seul | #668 |
-| 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
+| 17 | Quotidien : rubrique dans le portail | en attente de François | arrêt (droits : lecture ouverte aux clients) | PR verte (18/18) ; migration `20261214200000_portail_client_invest_actualites.sql` non appliquée ; interrupteur `portail_actualites_clients` absent = fermé | #672 |
 | 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
 | — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
 
@@ -1133,6 +1133,22 @@ déploiement réussi, application ouverte sans erreur. Essai manuel réel :
 « [Essai interne] … 6 brouillons à valider » reçu dans la boîte de Matthieu, seul
 destinataire.
 
-**Prochaine étape pour la session qui reprend :** tâche 17 (rubrique du
-portail, articles validés seulement, rien montré aux clients avant accord de
-Matthieu).
+### Tâche 17 — rubrique « Actualités » du portail (14/12/2026, en attente de Matthieu)
+
+PR #672 verte (18/18), non fusionnée. Migration non appliquée : une seule
+fonction `portail_actualites(p_apercu)`, SECURITY DEFINER mais STABLE (aucune
+écriture possible), search_path vide, exécutable par authenticated seulement.
+Elle sert, à un client du portail connecté, les 20 derniers articles au statut
+« valide » (colonnes publiables seulement, sources réduites à nom / lien /
+date), et SEULEMENT si `planning_config.portail_actualites_clients` vaut
+`{"visible_clients": true}` (absent aujourd'hui = fermé : le client ne voit
+rien). Aperçu « Voir comme le client » pour les administrateurs, même fermé.
+Base vérifiée en lecture : fonction absente, réglage absent, 6 articles tous en
+brouillon.
+
+Arrêt obligatoire (droits). Question posée à Matthieu : accord pour appliquer la
+fonction et mettre l'écran en ligne, interrupteur laissé fermé.
+
+**Prochaine étape pour la session qui reprend :** noter la réponse ; si accord :
+appliquer la migration, fusionner #672, vérifier l'ouverture de l'application et
+que l'interrupteur reste absent. Puis 17b (arrêt : page publique).
