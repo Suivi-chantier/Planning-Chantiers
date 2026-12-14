@@ -137,6 +137,11 @@ jobs:
         with:
           node-version: '22'
 
+      # --- verif-urbanisme-schema
+      - name: 'Urbanisme — schéma d''emplacement des menuiseries dessiné depuis le tableau : numéros, niveaux, positions, cotes manquantes visibles (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-urbanisme-schema.mjs
+
       # --- analyse financière PRR (Besoin PRR)
       - name: 'Analyse financière PRR : CA à produire et seuil de rentabilité identiques au classeur Excel, hypothèses enregistrées à part'
         if: ${{ !cancelled() }}

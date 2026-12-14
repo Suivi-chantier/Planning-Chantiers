@@ -30,6 +30,7 @@ import {
   URBA_MAIL_POLE, urbaNotifierTransmission,
 } from "./urbanismeStore";
 import { imprimerFDU } from "./urbanismeImpression";
+import { schemaMenuiseriesSVG } from "./urbanismeSchema";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // URBANISME — suivi des dossiers et Fiche de Demande Urbanisme (FDU)
@@ -44,8 +45,8 @@ import { imprimerFDU } from "./urbanismeImpression";
 // commercial » n'est pas une consigne écrite quelque part : le bouton
 // « Transmettre » est fermé tant que les INFORMATIONS obligatoires manquent —
 // `urbaCompletude().transmissible`. Les pièces TERRAIN (photos de chaque
-// façade de face, schéma d'emplacement des menuiseries, plans par niveau
-// cotés) bloquent aussi : seul le terrain peut les fournir. Les pièces que
+// façade de face, plans par niveau cotés, cotes et visuel de chaque
+// menuiserie ; le schéma d'emplacement est généré depuis le bloc 6) bloquent aussi : seul le terrain peut les fournir. Les pièces que
 // produit le pôle urbanisme ne bloquent que le DÉPÔT en mairie (`deposable`).
 //
 // et l'écran dit lequel des champs ou des pièces manque.
@@ -796,13 +797,13 @@ function FicheFDU({ dossier, profil, T = T_DEFAUT, onRetour }) {
   const changerStatut = (s) => {
     if (s === "transmis" && !comp.transmissible) {
       // Bloquent : les informations, et les pièces terrain (photos de face,
-      // schéma, plans par niveau, visuels). Les pièces produites par le pôle
+      // plans par niveau, cotes et visuels). Les pièces produites par le pôle
       // urbanisme ne bloquent pas : les exiger du commercial inverserait la
       // responsabilité.
       alert(
         "Dossier incomplet : la FDU ne peut pas être transmise.\n\n"
         + comp.manquants.length + " élément(s) obligatoire(s) manquant(s), dont les pièces terrain "
-        + "(photos de chaque façade de face, schéma d'emplacement, plans par niveau, visuel de chaque menuiserie).\n"
+        + "(photos de chaque façade de face, plans par niveau, cotes et visuel de chaque menuiserie).\n"
         + "\nLe détail est dans l'onglet Process. Les pièces produites par le pôle urbanisme, elles, "
         + "ne sont pas requises pour transmettre."
       );
@@ -1382,6 +1383,53 @@ function VisuelsLigne({ l, i, majLigne, dossierId, T, manquant }) {
   );
 }
 
+// Schéma d'emplacement des menuiseries, généré depuis le tableau du bloc 6 :
+// même numéro, même façade, même niveau, mêmes cotes. Téléchargeable en image
+// pour le dépôt.
+function SchemaMenuiseries({ lignes, titre, T }) {
+  const r = useMemo(() => schemaMenuiseriesSVG(lignes, { titre:titre ? "Schéma d'emplacement des menuiseries — " + titre : "Schéma d'emplacement des menuiseries" }), [lignes, titre]);
+  const [erreur, setErreur] = useState("");
+
+  const telecharger = async () => {
+    setErreur("");
+    try {
+      const url = URL.createObjectURL(new Blob([r.svg], { type:"image/svg+xml" }));
+      const img = new Image();
+      await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url; });
+      const k = 2;   // double résolution : lisible une fois imprimé en A4
+      const c = document.createElement("canvas");
+      c.width = r.largeur * k; c.height = r.hauteur * k;
+      const ctx = c.getContext("2d");
+      ctx.scale(k, k); ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      const a = document.createElement("a");
+      a.href = c.toDataURL("image/png");
+      a.download = ((titre || "chantier").replace(/[^\w-]+/g, "_").slice(0, 60)) + "_SCHEMA-MENUISERIES.png";
+      a.click();
+    } catch (e) { setErreur("Téléchargement impossible : " + (e?.message || "image non générée")); }
+  };
+
+  return (
+    <div style={{ marginTop:SPACING.lg, border:`1px solid ${T.border}`, borderRadius:RADIUS.lg, padding:SPACING.md, background:T.input }}>
+      <div style={{ display:"flex", alignItems:"center", gap:SPACING.sm, flexWrap:"wrap", marginBottom:SPACING.sm }}>
+        <span style={{ fontSize:FONT.sm.size + 2, fontWeight:800, color:T.text }}>Schéma d'emplacement des menuiseries</span>
+        <span style={{ fontSize:FONT.xs.size + 1, color:T.textMuted }}>généré automatiquement depuis le tableau · {r.nbMenuiseries} menuiserie(s)</span>
+        <button className="inv-btn inv-btn-sm inv-btn-out" style={{ marginLeft:"auto" }} disabled={!r.nbMenuiseries} onClick={telecharger}>
+          <Icon as={ImageIcon} size={11}/>Télécharger l'image
+        </button>
+      </div>
+      {r.alertes.length > 0 && (
+        <div style={{ marginBottom:SPACING.sm }}>
+          <Bandeau level="warning" T={T}>{r.alertes.join(" ")}</Bandeau>
+        </div>
+      )}
+      <div style={{ overflowX:"auto", background:"#fff", borderRadius:RADIUS.md }}
+        dangerouslySetInnerHTML={{ __html:r.svg }}/>
+      {erreur && <div style={{ marginTop:5, fontSize:FONT.xs.size + 1, color:DA, fontWeight:700 }}>{erreur}</div>}
+    </div>
+  );
+}
+
 // Bloc 6 — le point n°1 de blocage. Aucune demande ne part sans ce tableau
 // rempli ligne par ligne : chaque case vide est signalée en rouge, et le
 // compteur en tête de carte dit combien de lignes sont encore incomplètes.
@@ -1433,7 +1481,7 @@ function BlocFacade({ d, set, setD, T, dossierId }) {
       </div>
 
       <div style={{ overflowX:"auto" }}>
-        <table style={{ width:"100%", borderCollapse:"collapse", minWidth:1850 }}>
+        <table style={{ width:"100%", borderCollapse:"collapse", minWidth:1920 }}>
           <thead><tr>
             <th style={th}>N°</th><th style={th}>Façade</th><th style={th}>Niveau</th><th style={th}>Pièce</th>
             <th style={th}>Existant</th><th style={th}>Projeté</th>
@@ -1441,7 +1489,8 @@ function BlocFacade({ d, set, setD, T, dossierId }) {
             <th style={th} title="Cotes de la menuiserie commandée (devis)">Menuiserie neuve L × H (cm)</th>
             <th style={th} title="Obligatoire quand l'ouverture est plus grande que la menuiserie">Ce qui comble la différence</th>
             <th style={th}>Matériau</th><th style={th}>Couleur / RAL</th><th style={th}>Type d'ouverture</th>
-            <th style={th}>Modèle / réf. fournisseur</th><th style={th}>Visuel du modèle</th><th style={th}/>
+            <th style={th}>Modèle / réf. fournisseur</th><th style={th}>Visuel du modèle</th>
+            <th style={th} title="Facultatif — rang sur la façade, 1 = la plus à gauche. Sert au schéma d'emplacement.">Position (G→D)</th><th style={th}/>
           </tr></thead>
           <tbody>
             {lignes.map((l, i) => (
@@ -1494,6 +1543,10 @@ function BlocFacade({ d, set, setD, T, dossierId }) {
                   <VisuelsLigne l={l} i={i} majLigne={maj} dossierId={dossierId} T={T}
                     manquant={urbaLigneFacadeManques(l).includes("visuels")}/>
                 </td>
+                <td style={td}>
+                  <input className="inv-inp" value={l.position || ""} placeholder="1" inputMode="numeric"
+                    onChange={e => maj(i, "position", e.target.value)} style={{ width:52, minWidth:52, fontSize:FONT.sm.size }}/>
+                </td>
                 <td style={{ ...td, textAlign:"right" }}>
                   {lignes.length > 1 && <button className="inv-btn inv-btn-sm inv-btn-danger" onClick={() => retirer(i)}><Icon as={Trash2} size={11}/></button>}
                 </td>
@@ -1506,9 +1559,11 @@ function BlocFacade({ d, set, setD, T, dossierId }) {
       <div style={{ marginTop:SPACING.sm, fontSize:FONT.xs.size + 1, color:T.textMuted, lineHeight:1.6 }}>
         Chaque ligne exige : les cotes de l'ouverture existante ET celles de la menuiserie neuve, le modèle et son visuel
         (photo de la référence ou fiche produit du fournisseur — souvent une photo du devis suffit). Si l'ouverture est plus
-        grande que la menuiserie, préciser ce qui comble la différence. Les numéros de ligne doivent être ceux du schéma
-        d'emplacement (onglet Pièces).
+        grande que la menuiserie, préciser ce qui comble la différence. Le schéma d'emplacement ci-dessous est dessiné
+        automatiquement à partir de ce tableau : renseignez la position (1 = la plus à gauche) pour qu'il respecte l'ordre réel.
       </div>
+
+      <SchemaMenuiseries lignes={lignes} titre={[d.bien?.adresse, d.bien?.commune].filter(Boolean).join(", ")} T={T}/>
 
       <div style={{ ...GRILLE_CHAMPS, marginTop:SPACING.lg }}>
         <Txt label="Type de vitrage" value={fa.vitrage} requis T={T} placeholder="double vitrage 4/16/4" onChange={v => set("facade", "vitrage", v)}/>
@@ -1792,7 +1847,7 @@ function OngletPieces({ d, set, setSous, T, dossierId }) {
         <div style={{ marginBottom:SPACING.md }}>
           <Bandeau level={manquantes ? "warning" : "success"} T={T}>
             {manquantes
-              ? `${manquantes} pièce(s) obligatoire(s) encore absente(s). Les pièces terrain (photos de face, schéma d'emplacement, plans par niveau) ne comptent qu'avec un fichier joint ou un lien Drive, et bloquent la transmission au pôle urbanisme. Les autres comptent à partir de « Reçue ».`
+              ? `${manquantes} pièce(s) obligatoire(s) encore absente(s). Les pièces terrain (photos de face, plans par niveau) ne comptent qu'avec un fichier joint ou un lien Drive, et bloquent la transmission au pôle urbanisme. Les autres comptent à partir de « Reçue ».`
               : "Toutes les pièces obligatoires de ce dossier sont au moins reçues."}
           </Bandeau>
         </div>

@@ -131,11 +131,13 @@ export const URBA_PIECES = [
     format:"Photo JPEG, de jour, pignon entier", quand:"Tout dossier", producteur:"Commercial ou équipe terrain",
     terrain:true, consigne:"Pas de capture Google Maps. Pignon mitoyen ou inaccessible : statut « Sans objet » et expliquer pourquoi en commentaire.",
     requis:() => true },
-  { id:"schema_menuiseries", label:"Schéma d'emplacement des menuiseries",
-    format:"Image ou PDF — à la main ou généré par IA", quand:"Toute modification de façade", producteur:"Commercial ou équipe terrain",
-    terrain:true,
-    consigne:"Chaque menuiserie porte le même numéro que dans le bloc 6 (façade, niveau, position). Il doit être compréhensible par quelqu'un qui n'est jamais allé sur place.",
-    requis:(c) => c.facade },
+  // Le schéma d'emplacement est désormais GÉNÉRÉ depuis le bloc 6
+  // (urbanismeSchema.mjs) : il ne peut plus contredire le tableau. Cette pièce
+  // ne sert plus qu'à joindre un croquis complémentaire si besoin.
+  { id:"schema_menuiseries", label:"Croquis complémentaire d'emplacement des menuiseries",
+    format:"Image ou PDF", quand:"Facultatif — le schéma est généré automatiquement depuis le bloc 6", producteur:"Commercial ou équipe terrain",
+    consigne:"Le schéma d'emplacement est dessiné automatiquement à partir du tableau du bloc 6. N'ajoutez un croquis que pour une précision qu'il ne montre pas.",
+    requis:() => false },
 
   { id:"plan_masse", label:"Plan de masse de la parcelle",
     format:"PDF", quand:"PC, division, extension, stationnement", producteur:"Commercial",
@@ -303,6 +305,7 @@ export const urbaLigneFacadeVide = (n = 1) => ({
   ouv_largeur:"", ouv_hauteur:"",
   largeur:"", hauteur:"", comblement:"",
   materiau:"", couleur:"", type_ouverture:"", modele:"",
+  position:"",                     // facultatif : rang sur la façade, 1 = la plus à gauche (schéma)
   visuels:[],                      // photo de la référence ou fiche produit (souvent prise sur le devis)
 });
 

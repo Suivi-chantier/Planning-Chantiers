@@ -7,7 +7,8 @@
 //   • les cotes de l'ouverture existante ET de la menuiserie neuve, ligne par ligne ;
 //   • le visuel de chaque modèle posé (photo de la réf. ou fiche produit) ;
 //   • ce qui comble la différence quand l'ouverture est plus grande ;
-//   • le schéma d'emplacement des menuiseries ;
+//   • (le schéma d'emplacement est GÉNÉRÉ depuis le tableau : il n'est plus exigé
+//     en pièce jointe, voir verif-urbanisme-schema.mjs) ;
 //   • une photo de face de chaque façade (principale, arrière, deux pignons) ;
 //   • un plan coté par niveau, avec les futures découpes.
 //
@@ -52,7 +53,7 @@ const S = await import(sortie);
 
 const fichier = (n) => [{ path:`urbanisme/test/${n}.jpg`, nom:`${n}.jpg`, type:"image/jpeg", taille:1000 }];
 const TERRAIN = ["plans_niveaux", "photo_facade_principale", "photo_facade_arriere",
-  "photo_pignon_1", "photo_pignon_2", "schema_menuiseries"];
+  "photo_pignon_1", "photo_pignon_2"];
 
 // Dossier complet — exemple issu des tests, données fictives.
 function dossierComplet() {
@@ -148,6 +149,11 @@ for (const champ of ["ouv_largeur", "ouv_hauteur", "largeur", "hauteur", "modele
   verifie("photos de face exigées sur tout dossier, même sans façade modifiée",
     S.URBA_PIECES_PHOTOS_FACADES.every(id => ex.find(p => p.id === id)?.requis));
   verifie("schéma d'emplacement non exigé sans modification de façade",
+    ex.find(p => p.id === "schema_menuiseries")?.requis === false);
+}
+{
+  const ex = S.urbaExigences(dossierComplet());
+  verifie("croquis d'emplacement facultatif même avec façade modifiée (le schéma est généré)",
     ex.find(p => p.id === "schema_menuiseries")?.requis === false);
 }
 
