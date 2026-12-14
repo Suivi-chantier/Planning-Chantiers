@@ -13,6 +13,11 @@
 // après les actualités officielles, « La presse immobilière » (data-presse="presse") en cartes : visuel de l'éditeur chargé depuis SON adresse (referrerPolicy
 // no-referrer, chargement différé ; image absente ou cassée → visuel neutre Profero), titre, journal, date, lien dans
 // un nouvel onglet. Aucun texte d'article. Usage interne : cet écran n'existe que dans l'espace Invest collaborateurs.
+//
+// Taux (décision de Matthieu du 14/12/2026) : « Taux du mois » liste ses sources (data-taux-source : Observatoire
+// Crédit Logement / CSA puis Banque de France via la BCE), chacune avec sa mention de source et son mois ; encart
+// « Euribor 3 mois » (data-euribor) : moyenne mensuelle BCE, mention de référence, bouton « Euribor du jour (site
+// officiel EMMI) » (nouvel onglet) et sa note. Aucune valeur quotidienne de l'EMMI n'est affichée.
 import React, { useState } from "react";
 import { TEXTES_ACTUALITES } from "./actualites.mjs";
 
@@ -39,6 +44,25 @@ function Visuel({ image, journal }) {
   return (
     <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" data-visuel="editeur"
       onError={() => setCasse(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+  );
+}
+
+/** Une valeur de taux (Taux du mois, Euribor) : titre lié à la source, alerte éventuelle, mention de source. */
+function LigneTaux({ T, l }) {
+  return (
+    <li data-taux-source={l.id} data-taux-etat={l.ton === "erreur" ? "echec" : "valeur"}>
+      {l.titre ? (
+        <a href={l.lien} target="_blank" rel="noopener noreferrer" style={{ color: T.text, fontWeight: 700, textDecoration: "none", display: "block", fontSize: 16 }}>
+          {l.titre} <span aria-hidden style={{ color: T.accent || BLEU }}>↗</span>
+        </a>
+      ) : <div style={{ fontWeight: 700, fontSize: 15 }}>{l.source}</div>}
+      {l.alerte && <div role="alert" style={{ color: ROUGE, fontSize: 12.5, fontWeight: 700, marginTop: 2 }}>{l.alerte}</div>}
+      {l.resume && <div style={{ color: T.textSub || T.textMuted, fontSize: 13.5, marginTop: 4 }}>{l.resume}</div>}
+      <div style={{ color: T.textMuted, fontSize: 12, marginTop: 6, display: "flex", flexWrap: "wrap", gap: "4px 10px" }}>
+        <span data-taux-mention>{l.mention}</span>
+        {l.lien && <a href={l.lien} target="_blank" rel="noopener noreferrer" style={{ color: T.accent || BLEU }}>Lire à la source</a>}
+      </div>
+    </li>
   );
 }
 
@@ -100,22 +124,33 @@ export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActual
         {e.entete.map((l, i) => <div key={i} style={{ color: i === 0 && couleur ? couleur : T.text, fontWeight: i === 0 && couleur ? 700 : 400, marginTop: i ? 4 : 0 }}>{l}</div>)}
       </div>
 
-      {(e.taux || e.marche) && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12, marginBottom: 20, alignItems: "start" }}>
+      {(e.taux || e.euribor || e.marche) && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12, marginBottom: 20, alignItems: "start" }}>
       {e.taux && (
         <section data-taux-du-mois={e.taux.erreur ? "erreur" : "valeur"} role={e.taux.erreur ? "alert" : undefined}
           style={{ ...carte, borderLeft: `4px solid ${e.taux.erreur ? ROUGE : (T.accent || BLEU)}` }}>
           <h2 style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: e.taux.erreur ? ROUGE : (T.accent || BLEU), margin: "0 0 8px" }}>{TEXTES_ACTUALITES.tauxTitre}</h2>
           {e.taux.erreur ? <div style={{ color: ROUGE }}>{e.taux.erreur}</div> : (
+            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+              {e.taux.lignes.map((l) => <LigneTaux key={l.id} T={T} l={l} />)}
+            </ul>
+          )}
+        </section>
+      )}
+      {e.euribor && (
+        <section data-euribor={e.euribor.erreur ? "erreur" : "valeur"} role={e.euribor.erreur ? "alert" : undefined}
+          style={{ ...carte, borderLeft: `4px solid ${e.euribor.erreur ? ROUGE : (T.accent || BLEU)}` }}>
+          <h2 style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: e.euribor.erreur ? ROUGE : (T.accent || BLEU), margin: "0 0 8px" }}>{TEXTES_ACTUALITES.euriborTitre}</h2>
+          {e.euribor.erreur ? <div style={{ color: ROUGE }}>{e.euribor.erreur}</div> : (
             <>
-              <a href={e.taux.lien} target="_blank" rel="noopener noreferrer"
-                style={{ color: T.text, fontWeight: 700, textDecoration: "none", display: "block", fontSize: 16 }}>
-                {e.taux.titre} <span aria-hidden style={{ color: T.accent || BLEU }}>↗</span>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                <LigneTaux T={T} l={{ ...e.euribor, id: "euribor" }} />
+              </ul>
+              <a href={e.euribor.bouton.url} target="_blank" rel="noopener noreferrer" data-euribor-emmi
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 10, minHeight: 44, padding: "10px 14px", borderRadius: 10,
+                  border: `1px solid ${T.accent || BLEU}`, color: T.accent || BLEU, fontWeight: 700, textDecoration: "none", fontSize: 14, textAlign: "center" }}>
+                {e.euribor.bouton.libelle} <span aria-hidden>↗</span>
               </a>
-              {e.taux.resume && <div style={{ color: T.textSub || T.textMuted, fontSize: 13.5, marginTop: 4 }}>{e.taux.resume}</div>}
-              <div style={{ color: T.textMuted, fontSize: 12, marginTop: 6, display: "flex", flexWrap: "wrap", gap: "4px 10px" }}>
-                <span data-taux-mention>{e.taux.mention}</span>
-                <a href={e.taux.lien} target="_blank" rel="noopener noreferrer" style={{ color: T.accent || BLEU }}>Lire à la source</a>
-              </div>
+              <div data-euribor-note style={{ color: T.textMuted, fontSize: 12, marginTop: 6 }}>{e.euribor.note}</div>
             </>
           )}
         </section>

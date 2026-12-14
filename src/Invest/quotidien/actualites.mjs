@@ -20,6 +20,12 @@
 //     14/12/2026 pour leurs conditions d'utilisation).
 // États distincts de chaque bloc : lecture impossible (erreur) ≠ journaux non lus au dernier passage (source en panne)
 // ≠ pas encore collecté ≠ rien de nouveau cette semaine.
+//
+// Taux (décision de Matthieu du 14/12/2026) : encart « Taux du mois » = Observatoire Crédit Logement / CSA (publication
+// la plus récente, en premier) puis Banque de France via la BCE, chacun avec sa source et son mois ; encart « Euribor 3
+// mois » = moyenne mensuelle BCE et sa variation, avec un bouton vers le site officiel de l'EMMI pour le taux du jour
+// (licence EMMI : aucune valeur quotidienne n'est lue ni recopiée). Encart absent si la source n'a jamais rien donné ;
+// lecture impossible = message d'erreur ; source en échec au dernier passage = signalée sur sa ligne.
 import { SOURCES_QUOTIDIEN, RUBRIQUES_QUOTIDIEN, LONGUEURS, sourceParId, nettoyerTexte, lienAbsolu, jourParis, ajouterJours, estJourOuvre,
   familleSource, imageSure, titreNormalise } from "./quotidienCollecte.mjs";
 
@@ -54,6 +60,14 @@ export const TEXTES_ACTUALITES = {
   tauxTitre: "Taux du mois",
   tauxMentionBdf: "Source : Banque de France, publiée par la BCE — environ deux mois de décalage",
   tauxErreur: "Taux du mois : lecture impossible pour le moment (cela ne veut pas dire qu'il n'y a pas de nouvelle valeur).",
+  tauxMentionCreditLogement: "Source : Observatoire Crédit Logement / CSA",
+  tauxEchec: "lecture impossible au dernier passage (source indisponible)",
+  tauxDerniere: "dernière valeur connue",
+  euriborTitre: "Euribor 3 mois",
+  euriborMention: "Taux de référence des crédits marchands de biens — moyenne mensuelle, source BCE",
+  euriborBouton: "Euribor du jour (site officiel EMMI)",
+  euriborNote: "Taux quotidien consultable sur le site de l'EMMI (inscription gratuite, 24 h de décalage)",
+  euriborErreur: "Euribor 3 mois : lecture impossible pour le moment (cela ne veut pas dire qu'il n'y a pas de nouvelle valeur).",
   marcheTitre: "Marché immobilier",
   marcheMention: "Source : INSEE (indices trimestriels ou mensuels, publiés avec plusieurs semaines de décalage)",
   marcheErreur: "Marché immobilier : lecture impossible pour le moment (cela ne veut pas dire qu'il n'y a pas de nouvelle valeur).",
@@ -70,6 +84,13 @@ export const TEXTES_ACTUALITES = {
   journalInconnu: "journal non indiqué",
 };
 export const PRESSE_MAX = 30;
+/** Site officiel de l'EMMI (administrateur de l'Euribor) : simple lien, aucune donnée n'y est lue. */
+export const EMMI_EURIBOR_URL = "https://www.emmi-benchmarks.eu/benchmarks/euribor/rate/";
+/** Sources de l'encart « Taux du mois », dans l'ordre d'affichage (la publication la plus récente en premier). */
+export const SOURCES_TAUX_DU_MOIS = ["credit_logement_csa", "banque_de_france"];
+export const SOURCE_EURIBOR = "bce_euribor_trois_mois";
+/** Sources lues à part pour les encarts de taux (lecture `taux` de la page, sans fenêtre). */
+export const SOURCES_ENCARTS_TAUX = [...SOURCES_TAUX_DU_MOIS, SOURCE_EURIBOR];
 
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const jourFr = (j) => (j ? String(j).split("-").reverse().join("/") : "");
@@ -140,25 +161,58 @@ function versElement(e) {
   };
 }
 
+/** État d'une source au passage `p` : reussie, echec (statut ≠ reussie, ou absente d'un passage terminé alors qu'elle a déjà été lue), jamais. */
+export function etatSourceAuPassage(source, collectes, p) {
+  const lignes = (collectes || []).filter((c) => c.source_id === source.id);
+  const ici = p ? lignes.find((c) => c.passage_id === p.id) : null;
+  return ici ? (ici.statut === "reussie" ? "reussie" : "echec") : (!lignes.length ? "jamais" : (p?.statut === "termine" ? "echec" : "reussie"));
+}
+
+/** Lignes d'une source, la plus récente d'abord (édition puis clé décroissantes : la clé finit par le mois « AAAA-MM »). */
+const plusRecentes = (lignes, id) => lignes.filter((e) => e && e.source_id === id)
+  .sort((a, b) => String(b.edition || "").localeCompare(String(a.edition || "")) || String(b.cle || "").localeCompare(String(a.cle || "")));
+
+/** Valeur d'une source de taux pour un encart : { id, source, titre?, lien?, resume?, alerte, ton } ou null (rien à montrer). */
+function ligneTaux(id, lignes, collectes, p) {
+  const T = TEXTES_ACTUALITES;
+  const src = sourceParId(id);
+  if (!src) return null;
+  const el = plusRecentes(lignes, id).map(versElement).find(Boolean) || null;
+  const etat = etatSourceAuPassage(src, collectes, p);
+  if (!el && etat !== "echec") return null; // jamais collectée (ou rien de lisible) : pas de ligne
+  const alerte = etat === "echec" ? (el ? `${T.tauxEchec} — ${T.tauxDerniere}` : T.tauxEchec) : null;
+  return { id, source: src.nom, ...(el ? { titre: el.titre, lien: el.lien, resume: el.resume } : {}), alerte, ton: etat === "echec" ? "erreur" : "neutre" };
+}
+
 /**
- * Encart « Taux du mois » (décision de Matthieu du 14/12/2026) : le dernier élément de la rubrique taux, lu à part
- * (`lectureTaux` = {data, error}, sans limite de fenêtre : une statistique mensuelle n'est collectée qu'une fois par
- * mois) et, à défaut de cette lecture, parmi les éléments de la semaine. Le plus récent = édition puis clé décroissantes
- * (la clé Banque de France finit par le mois « AAAA-MM »). Retour : null si aucun élément taux n'existe ; { erreur }
- * si la lecture a échoué (jamais confondu avec « pas de taux ») ; sinon l'élément et la mention de source.
+ * Encart « Taux du mois » (décisions de Matthieu du 14/12/2026) : Observatoire Crédit Logement / CSA puis Banque de
+ * France via la BCE, le dernier élément de chacune. `lectureTaux` = {data, error} : éléments des sources de taux lus à
+ * part (sans fenêtre : une statistique mensuelle n'est collectée qu'une fois par mois) ; `elements` = éléments de la
+ * semaine (repli). Retour : null si aucune ligne ; { erreur } si la lecture a échoué (jamais confondu avec « pas de
+ * taux ») ; sinon { lignes: [{ id, source, titre?, lien?, resume?, mention, alerte, ton }] }. Une source en échec au
+ * dernier passage reste visible sur sa ligne (avec sa dernière valeur connue s'il y en a une).
  */
-export function tauxDuMois(lectureTaux, elements = []) {
+export function tauxDuMois(lectureTaux, elements = [], collectes = [], p = null) {
   if (lectureTaux?.error) return { erreur: TEXTES_ACTUALITES.tauxErreur };
-  const lignes = [...(Array.isArray(lectureTaux?.data) ? lectureTaux.data : []), ...(Array.isArray(elements) ? elements : [])]
-    .filter((e) => e && e.rubrique === "taux")
-    .sort((a, b) => String(b.edition || "").localeCompare(String(a.edition || "")) || String(b.cle || "").localeCompare(String(a.cle || "")));
-  for (const e of lignes) {
-    const el = versElement(e);
-    if (!el) continue;
-    const mention = e.source_id === "banque_de_france" ? TEXTES_ACTUALITES.tauxMentionBdf : `Source : ${el.source}`;
-    return { titre: el.titre, resume: el.resume, lien: el.lien, source: el.source, mention };
-  }
-  return null;
+  const toutes = [...(Array.isArray(lectureTaux?.data) ? lectureTaux.data : []), ...(Array.isArray(elements) ? elements : [])];
+  const lignes = SOURCES_TAUX_DU_MOIS.map((id) => ligneTaux(id, toutes, collectes, p)).filter(Boolean)
+    .map((l) => ({ ...l, mention: l.id === "banque_de_france" ? TEXTES_ACTUALITES.tauxMentionBdf : TEXTES_ACTUALITES.tauxMentionCreditLogement }));
+  return lignes.length ? { lignes } : null;
+}
+
+/**
+ * Encart « Euribor 3 mois » (décision de Matthieu du 14/12/2026) : moyenne mensuelle publiée par la BCE et sa variation,
+ * la mention de référence, un bouton vers le site officiel de l'EMMI (taux du jour : aucune valeur quotidienne lue ni
+ * recopiée) et sa note. Retour : null si la lecture n'est pas demandée ou si l'Euribor n'a jamais été collecté ;
+ * { erreur } si la lecture a échoué ; sinon { titre?, lien?, resume?, alerte, ton, mention, bouton: { libelle, url }, note }.
+ */
+export function euriborTroisMois(lectureTaux, collectes = [], p = null) {
+  const T = TEXTES_ACTUALITES;
+  if (lectureTaux === undefined) return null;
+  if (!lectureTaux || lectureTaux.error) return { erreur: T.euriborErreur };
+  const l = ligneTaux(SOURCE_EURIBOR, Array.isArray(lectureTaux.data) ? lectureTaux.data : [], collectes, p);
+  if (!l) return null;
+  return { ...l, mention: T.euriborMention, bouton: { libelle: T.euriborBouton, url: EMMI_EURIBOR_URL }, note: T.euriborNote };
 }
 
 /**
@@ -170,7 +224,7 @@ export function tauxDuMois(lectureTaux, elements = []) {
  */
 export function etatActualites(lecture, maintenant) {
   const T = TEXTES_ACTUALITES;
-  const base = { titre: T.titre, entete: [], nonLues: 0, taux: null, sections: [] };
+  const base = { titre: T.titre, entete: [], nonLues: 0, taux: null, euribor: null, sections: [] };
   if (lecture === undefined) return { ...base, etat: "chargement", ton: "neutre", entete: [T.chargement] };
   const parts = ["passages", "collectes", "elements"].map((k) => lecture?.[k]);
   const err = parts.map((p) => (!p ? { message: "lecture absente" } : p.error)).find(Boolean);
@@ -189,10 +243,12 @@ export function etatActualites(lecture, maintenant) {
     .filter((e) => !debut || !e.edition || e.edition >= debut)
     .filter((e) => familleSource(sourceParId(e.source_id)) === "officielle");
   const elements = bruts.map(versElement).filter(Boolean);
-  const taux = tauxDuMois(lecture.taux, bruts);
+  const taux = tauxDuMois(lecture.taux, bruts, collectes, p);
+  const euribor = euriborTroisMois(lecture.taux, collectes, p);
   const duJour = elements.filter((e) => e.edition === p.edition);
   const avant = elements.filter((e) => e.edition !== p.edition);
-  const horsEncart = (liste) => (taux?.lien ? liste.filter((e) => !(e.lien === taux.lien && e.titre === taux.titre)) : liste);
+  const dansEncart = new Set((taux?.lignes || []).filter((l) => l.titre).map((l) => `${l.lien}\n${l.titre}`));
+  const horsEncart = (liste) => liste.filter((e) => !dansEncart.has(`${e.lien}\n${e.titre}`));
   const sections = [];
   if (horsEncart(duJour).length) sections.push({ titre: `${T.sectionEdition} ${jourLong(p.edition)}`, groupes: grouperParRubrique(horsEncart(duJour)) });
   if (horsEncart(avant).length) sections.push({ titre: T.sectionSemaine, groupes: grouperParRubrique(horsEncart(avant)) });
@@ -230,7 +286,7 @@ export function etatActualites(lecture, maintenant) {
   }
   const marche = marcheImmobilier(lecture.indicateurs, collectes, p);
   const presse = blocPresse(lecture.presse, collectes, p, "presse", debut);
-  return { ...base, etat, ton, entete, nonLues, taux, sections, marche, presse };
+  return { ...base, etat, ton, entete, nonLues, taux, euribor, sections, marche, presse };
 }
 
 /**
@@ -238,12 +294,7 @@ export function etatActualites(lecture, maintenant) {
  * été, ou statut ≠ reussie), jamais (aucune collecte connue : source ajoutée après le dernier passage).
  */
 export function etatsFamille(famille, collectes, p) {
-  return SOURCES_QUOTIDIEN.filter((s) => familleSource(s) === famille).map((s) => {
-    const lignes = (collectes || []).filter((c) => c.source_id === s.id);
-    const ici = p ? lignes.find((c) => c.passage_id === p.id) : null;
-    const etat = ici ? (ici.statut === "reussie" ? "reussie" : "echec") : (!lignes.length ? "jamais" : (p?.statut === "termine" ? "echec" : "reussie"));
-    return { source: s, etat };
-  });
+  return SOURCES_QUOTIDIEN.filter((s) => familleSource(s) === famille).map((s) => ({ source: s, etat: etatSourceAuPassage(s, collectes, p) }));
 }
 
 /**

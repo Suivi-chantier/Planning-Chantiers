@@ -1,6 +1,6 @@
 // scripts/lib/quotidienMarcheExemples.mjs — correspondance adresse → échantillon figé, pour les sources de presse et
 // les indicateurs INSEE du quotidien immobilier (décision de Matthieu du 14/12/2026). Les fichiers presse-* et
-// insee-bdm-* sont des ÉCHANTILLONS RÉELS du 14/12/2026 (voir quotidien-echantillons/LISEZMOI.md) ; les autres
+// insee-bdm-* (ainsi que bce-euribor-3m-* et credit-logement-*) sont des ÉCHANTILLONS RÉELS du 14/12/2026 (voir quotidien-echantillons/LISEZMOI.md) ; les autres
 // sont des exemples issus des tests, données fictives. Utilisé par verif-quotidien-collecte et apercu-actualites-marche.
 export const ECHANTILLONS_PRESSE = {
   presse_figaro_immobilier: "presse-figaro-immobilier-20261214.xml",
@@ -22,6 +22,9 @@ const OFFICIELLES = { "data-api.ecb.europa.eu": "bce-mir-fr-20261214.csv", "bofi
 export function ECHANTILLON_URL(url, { sources } = {}) {
   const u = new URL(url);
   if (u.hostname === "www.anil.org") return "PANNE";
+  // Taux de référence (14/12/2026) : ÉCHANTILLONS RÉELS — Euribor 3 mois (BCE, flux FM) et Observatoire Crédit Logement / CSA.
+  if (u.hostname === "data-api.ecb.europa.eu" && u.pathname.startsWith("/service/data/FM/")) return "bce-euribor-3m-20261214.csv";
+  if (u.hostname === "lobservatoire.creditlogement.fr") return "credit-logement-20261214.html";
   if (OFFICIELLES[u.hostname]) return OFFICIELLES[u.hostname];
   if (u.hostname === "bdm.insee.fr") {
     const idbank = u.pathname.split("/").pop();
