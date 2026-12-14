@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-14",
+    type: "amelioration",
+    titre: "Mises en ligne plus rapides : les vérifications automatiques sont regroupées",
+    pages: [],
+    quoi: "Avant chaque mise en ligne, l'application passe une série de vérifications automatiques. Elles sont désormais regroupées en un seul passage : l'attente après une correction passe d'environ 4 minutes à environ 2 min 30, et elle ne grandit plus à chaque nouveauté ajoutée. Toutes les vérifications tournent maintenant à chaque correction, sans exception.",
+    comment: "Rien à faire : les corrections et nouveautés arrivent simplement plus vite dans l'application.",
+  },
+  {
     date: "2026-12-12",
     type: "amelioration",
     titre: "Fiche chantier et opération sur téléphone : tous les onglets lisibles et utilisables au doigt",

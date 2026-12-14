@@ -61,7 +61,16 @@ Pas en note de bas de page.
 ## Conventions
 
 - Les scripts de vérification vivent dans `scripts/`, nommés `verif-*.mjs`, et
-  sont branchés dans un workflow de `.github/workflows/`.
+  sont branchés comme UNE ÉTAPE de `.github/workflows/verifications.yml` (nom
+  d'étape métier entre guillemets simples, `if: ${{ !cancelled() }}`), dans le
+  lot qui convient : `rapides-*` (aucune préparation), `base-embarquee-*`
+  (PGlite 0.5.8), `dependances-*` (npm ci), `construction` (npm ci +
+  construction de l'application). On ne crée plus de nouvelle série de
+  vérification ; un nouveau lot n'est créé que si un lot dépasse ~2 min, et il
+  est alors ajouté aux `needs` du travail `verify`. Raison (décision de
+  François du 14/12/2026) : 179 séries faisaient la queue, ~4 min d'attente ;
+  la série unique tourne entièrement à chaque demande de fusion en ~2 min 30.
+  Le filet `verif-regroupement-verifications` fait respecter cette règle.
 - Toute fonctionnalité livrée reçoit une entrée dans `src/Renovation/journalMaj.js`,
   rédigée en langage métier.
 - Une nouvelle page bureau s'enregistre dans `src/access.js`.

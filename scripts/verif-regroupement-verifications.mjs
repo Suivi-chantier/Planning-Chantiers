@@ -23,7 +23,10 @@
 //      « continue-on-error » — un échec ne ferait plus échouer le contrôle ;
 //   4. la série unique .github/workflows/verifications.yml manque, a un
 //      filtre de chemins, ou son travail « verify » ne liste pas TOUS les
-//      autres travaux de la série dans ses `needs`.
+//      autres travaux de la série dans ses `needs` ;
+//   5. une autre série déclenchée sur pull_request apparaît (hors
+//      verifications.yml et verify-regroupement-verifications.yml) — règle de
+//      CLAUDE.md, Conventions : on ajoute des étapes à la série unique.
 //
 // Une commande lancée plusieurs fois reste valable ; une commande nouvelle
 // (absente de l'inventaire) est acceptée. L'inventaire n'est jamais
@@ -163,6 +166,16 @@ if (!unique) {
     if (!finalValable(f)) {
       erreurs.push(`${SERIE_UNIQUE} : le travail « ${f.id} » doit tourner toujours (if: always()) et contrôler le résultat de tous ses needs (toJSON(needs)).`);
     }
+  }
+}
+
+// 5. Aucune nouvelle série de vérification : tout va dans la série unique.
+const SERIES_AUTORISEES = new Set([SERIE_UNIQUE, ".github/workflows/verify-regroupement-verifications.yml"]);
+for (const s of series) {
+  if (!SERIES_AUTORISEES.has(s.fichier)) {
+    erreurs.push(
+      `Nouvelle série de vérification « ${s.fichier} » : ajouter ses étapes dans .github/workflows/verifications.yml (lot rapides / base-embarquee / dependances / construction) — règle de CLAUDE.md, Conventions.`,
+    );
   }
 }
 
