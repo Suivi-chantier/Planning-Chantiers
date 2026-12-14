@@ -227,6 +227,27 @@ clients. » Tâche 16 : chaque matin, les brouillons partent par e-mail vers la
 seule adresse Profero de Matthieu ; rien n'est montré ni envoyé aux clients
 (tâche 17 incluse) avant sa validation.
 
+**Ouverte (14/12/2026, bloque la fusion de #661) :** conditions d'utilisation
+des flux de presse. Matthieu : « J'aimerais bien avoir des news sur le marché
+immobilier » ; « Oui, ajoute aussi les titres de la presse immobilière. Si tu
+as les visuels en plus… » ; « ajoute aussi Ouest-France Angers si possible et
+les journaux immobilier de région ». #661 prête (18 contrôles verts, migration
+`20261214130000_quotidien_visuels.sql` additive non appliquée). Mentions lues
+dans les flux : Le Monde — « usage strictement personnel, non professionnel et
+non collectif… autorisation et rémunération » (syndication@lemonde.fr) ; Google
+Actualités — lecteur personnel non commercial ; Figaro — « droits de
+reproduction et de diffusion réservés » ; BFMTV, 20 Minutes — copyright simple ;
+Journal de l'Agence — aucune mention. Question : brancher seulement INSEE +
+Figaro, BFM, 20 Minutes, Journal de l'Agence (titres + lien), sans Le Monde ni
+Google Actualités (donc sans Angers/région) ?
+
+**Euribor 3 mois (14/12/2026) :** Matthieu veut « le taux du jour ». Licence
+EMMI requise pour un usage commercial (gratuit = 24 h de décalage, non
+commercial ; barème vendeur ≈ 12 000 €/an, à confirmer). Proposé : moyenne
+mensuelle BCE + lien vers la page officielle EMMI + e-mail de demande de tarif.
+En attente de sa réponse. Taux Crédit Logement / CSA (novembre 2026 : 3,66 %) :
+à ajouter après #661.
+
 **Tranchée le 14/12/2026 :** rôles de la page Actualités — « Ok pour tous les rôles dans profero invest ». Rien côté Rénovation.
 
 **Était ouverte (14/12/2026) :** demande de Matthieu —
