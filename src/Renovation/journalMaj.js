@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-14",
+    type: "amelioration",
+    titre: "Actualités immobilières : seulement les textes du Journal officiel qui parlent d'immobilier",
+    pages: [{ id: "actualites", label: "Actualités immobilières" }],
+    quoi: "Depuis que Légifrance répond, la page « Actualités immobilières » recevait tout le Journal officiel : avis de vacance d'emploi, nominations, concours, délégations de signature, crédits budgétaires, comptes rendus parlementaires… au milieu de rares textes utiles. L'application ne garde plus que les textes qui touchent l'immobilier : logement, bail et loyers, copropriété, urbanisme et permis de construire, construction, rénovation énergétique (DPE, certificats d'économies d'énergie, MaPrimeRénov'), aides à la pierre, fiscalité immobilière (taxe foncière, IFI, plus-values, droits de mutation), crédit immobilier et taux d'usure, notaires. Sur les 50 textes reçus au premier passage, 6 sont gardés (par exemple le décret sur les autorisations d'urbanisme, celui sur la dispense de formalités d'urbanisme après une catastrophe, la loi sur l'adaptation au changement climatique et l'assurance). Les décisions de justice restent limitées à la 3e chambre civile de la Cour de cassation (baux, copropriété, construction, vente immobilière).",
+    comment: "Rien à faire : le tri se fait à chaque collecte du matin. Pour les administrateurs, le repli « État des sources » indique combien de textes ont été écartés car hors du thème ; une source dont tout est hors du thème s'affiche « source lue, rien de nouveau dans le thème », jamais comme une panne. Si la collecte n'a pas pu tout lire dans le temps imparti, le repli l'écrit en clair (« ATTENTION : n textes non lus »). Les 44 textes hors sujet déjà affichés seront retirés après accord (ils sont sauvegardés avant d'être retirés).",
+  },
+  {
+    date: "2026-12-14",
     type: "nouveaute",
     titre: "Profero Invest : nouvelle page « Actualités immobilières » dans la barre principale, pour tous les collaborateurs Invest",
     pages: [{ id: "actualites", label: "Actualités immobilières" }],

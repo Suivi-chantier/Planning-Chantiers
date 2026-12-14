@@ -9,3 +9,9 @@ dans les contrôles.
   (titres, liens, identifiants fictifs).
 - `webstat.json`, `legifrance.json`, `judilibre.json` : format **documenté** de l'API, NON
   vérifié sur la vraie source (clé d'accès nécessaire), contenu inventé.
+- `legifrance-jo-20261214.json` : **ÉCHANTILLON RÉEL**, pas une donnée fictive — les 50 textes du
+  Journal officiel ramenés par le premier passage réel de Légifrance (14/12/2026) : titres,
+  natures, identifiants JORFTEXT et dates de publication tels qu'enregistrés en base (données
+  publiques du JO). Les champs que la collecte n'enregistre pas (nombre total annoncé, autres
+  métadonnées) sont omis. Sert à figer le filtre thématique immobilier : ce qu'il garde, ce
+  qu'il écarte.
