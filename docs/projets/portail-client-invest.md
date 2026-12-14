@@ -185,7 +185,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 15e | Indicateurs INSEE + presse immobilière avec visuels (Figaro, BFM, 20 Minutes, Journal de l'Agence) | en ligne | migration additive (20261214140823) | 17/17 sources lues ; 72 éléments, 26 visuels | #661 |
 | 15f | Taux Crédit Logement / CSA + Euribor 3 mois (moyenne BCE) + bouton EMMI | en ligne | auto | 19/19 sources ; 3,66 % (nov.) et 2,79 % (nov.) collectés | #663 |
 | 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en ligne | réécriture sauvegardée | essai annulé conforme ; 53 étiquettes corrigées (`sauvegarde_20261214_quotidien_periode`), 12 textes retirés (`sauvegarde_20261214_quotidien_elements`, 56 lignes au total) ; 62 éléments ; passage réel 19/19 | #665 |
-| 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | en attente de François | arrêt (droits : fonction SECURITY DEFINER) | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller ; PR verte (18/18), migration `20261214180000_quotidien_brouillons.sql` non appliquée | #668 |
+| 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | en ligne | arrêt (droits) — « Oui, mets en ligne avec ces règles » (14/12) | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller ; migration `quotidien_brouillons` appliquée ; essai réel : 6 brouillons, 0 échec, e-mail reçu par Matthieu seul | #668 |
 | 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
 | 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
 | — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
@@ -1123,7 +1123,16 @@ bancaires et marché validables aussi par les rôles Invest conseiller,
 commercial, direction, admin, super_admin (aucun compte n'a le rôle
 « conseiller » ; les conseillers sont en « commercial »).
 
-**Prochaine étape pour la session qui reprend :** noter la réponse de Matthieu ;
-si accord : fusionner #668, appliquer la migration (vérifications additive +
-fonction), essai manuel `?job=quotidien_brouillons&declencheur=manuel`, vérifier
-l'e-mail reçu par Matthieu seul. Puis tâche 17.
+**Réponse de Matthieu (14/12/2026) :** « Oui, mets en ligne avec ces règles ».
+Migration `quotidien_brouillons` appliquée (2 tables avec policy restrictive,
+aucune écriture pour authenticated ni anon, fonction SECURITY DEFINER exécutable
+par authenticated seulement, job pg_cron actif : 16 jobs). #668 fusionnée,
+déploiement réussi, application ouverte sans erreur. Essai manuel réel :
+6 brouillons (taux, lois, fiscalité, jurisprudence, marché, récap week-end),
+0 échec, 40 articles de presse et 2 références écartés de la matière ; e-mail
+« [Essai interne] … 6 brouillons à valider » reçu dans la boîte de Matthieu, seul
+destinataire.
+
+**Prochaine étape pour la session qui reprend :** tâche 17 (rubrique du
+portail, articles validés seulement, rien montré aux clients avant accord de
+Matthieu).
