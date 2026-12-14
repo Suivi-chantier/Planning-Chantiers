@@ -186,7 +186,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 15f | Taux Crédit Logement / CSA + Euribor 3 mois (moyenne BCE) + bouton EMMI | en ligne | auto | 19/19 sources ; 3,66 % (nov.) et 2,79 % (nov.) collectés | #663 |
 | 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en ligne | réécriture sauvegardée | essai annulé conforme ; 53 étiquettes corrigées (`sauvegarde_20261214_quotidien_periode`), 12 textes retirés (`sauvegarde_20261214_quotidien_elements`, 56 lignes au total) ; 62 éléments ; passage réel 19/19 | #665 |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | en ligne | arrêt (droits) — « Oui, mets en ligne avec ces règles » (14/12) | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller ; migration `quotidien_brouillons` appliquée ; essai réel : 6 brouillons, 0 échec, e-mail reçu par Matthieu seul | #668 |
-| 17 | Quotidien : rubrique dans le portail | en attente de François | arrêt (droits : lecture ouverte aux clients) | PR verte (18/18) ; migration `20261214200000_portail_client_invest_actualites.sql` non appliquée ; interrupteur `portail_actualites_clients` absent = fermé | #672 |
+| 17 | Quotidien : rubrique dans le portail | en ligne | arrêt (droits) — « Oui, mets en ligne en la laissant fermée » (14/12) | migration `portail_client_invest_actualites` appliquée ; interrupteur `portail_actualites_clients` absent = fermé | #672 |
 | 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
 | — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
 
@@ -1149,6 +1149,13 @@ brouillon.
 Arrêt obligatoire (droits). Question posée à Matthieu : accord pour appliquer la
 fonction et mettre l'écran en ligne, interrupteur laissé fermé.
 
-**Prochaine étape pour la session qui reprend :** noter la réponse ; si accord :
-appliquer la migration, fusionner #672, vérifier l'ouverture de l'application et
-que l'interrupteur reste absent. Puis 17b (arrêt : page publique).
+**Réponse de Matthieu (14/12/2026) :** « Oui, mets en ligne en la laissant
+fermée ». Migration `portail_client_invest_actualites` appliquée (fonction
+SECURITY DEFINER STABLE, exécution authenticated seulement, anon refusé). #672
+fusionnée, déploiement réussi, application et espace client ouverts sans
+erreur. Interrupteur `portail_actualites_clients` toujours absent : rubrique
+fermée aux clients.
+
+**Prochaine étape pour la session qui reprend :** 17b (page publique sur
+www.groupe-profero.com, dépôt `profero-site`) — arrêt obligatoire avant de
+publier quoi que ce soit ; puis démonstration (étape 8) et synthèse finale.
