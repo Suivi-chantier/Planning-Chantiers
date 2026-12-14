@@ -7,7 +7,7 @@ const ok = (d) => ({ data: d, error: null });
 const passage = (statut, debut = "2026-12-14T05:15:02Z") => ({ id: P, edition: "2026-12-14", statut, declencheur: "planifie", debut_le: debut, fin_le: statut === "termine" ? "2026-12-14T05:15:09Z" : null });
 const c = (source_id, statut, extra = {}) => ({ passage_id: P, source_id, statut, nb_lus: 0, nb_retenus: 0, nb_nouveaux: 0, motif: null, cree_le: "2026-12-14T05:15:08Z", ...extra });
 export const COLLECTES_LUNDI = [
-  c("banque_de_france", "non_configuree", { motif: "clé d'accès absente : WEBSTAT_API_KEY — à obtenir : compte et clé d'API Webstat (webstat.banque-france.fr, gratuit)" }),
+  c("banque_de_france", "echec", { motif: "la source a répondu HTTP 404" }),
   c("legifrance", "non_configuree", { motif: "clé d'accès absente : PISTE_CLIENT_ID, PISTE_CLIENT_SECRET — à obtenir : application PISTE (piste.gouv.fr, gratuit) abonnée à l'API Légifrance" }),
   c("judilibre", "non_configuree", { motif: "clé d'accès absente : PISTE_CLIENT_ID, PISTE_CLIENT_SECRET — à obtenir : même application PISTE, abonnée aussi à l'API Judilibre" }),
   c("bofip", "reussie", { nb_lus: 3, nb_retenus: 2, nb_nouveaux: 2 }),
