@@ -11,6 +11,7 @@
 -- Aucune ligne existante modifiée (toutes restent à NULL = chiffrage normal).
 -- Aucune nouvelle table : la policy profero_collaborateurs_seulement de
 -- profero_projets s'applique déjà aux chiffrages types.
+-- Appliquée le 14/12/2026 (version 20261214094707), accord de François.
 -- Retour arrière : alter table public.profero_projets drop column modele_nom;
 -- ============================================================================
 

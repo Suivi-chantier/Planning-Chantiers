@@ -96,7 +96,7 @@ ok(page.includes("separerChiffrages(projets)"), "les deux listes viennent du mod
 ok(lire("src/Renovation/Admin.jsx").includes('.is("modele_nom", null)'), "le tableau de bord Admin exclut les chiffrages types");
 
 // ── Migration additive ─────────────────────────────────────────────────────
-const sql = lire("supabase/migrations/20261214120000_chiffrages_types.sql").split("\n").filter((l) => !l.trim().startsWith("--")).join("\n").toLowerCase();
+const sql = lire("supabase/migrations/20261214094707_chiffrages_types.sql").split("\n").filter((l) => !l.trim().startsWith("--")).join("\n").toLowerCase();
 ok(/add column if not exists modele_nom text/.test(sql), "colonne modele_nom ajoutée");
 ok(!/\b(drop|delete|update|truncate|rename)\b/.test(sql), "migration purement additive");
 
