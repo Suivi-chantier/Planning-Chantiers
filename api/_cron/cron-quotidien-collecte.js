@@ -14,6 +14,13 @@
 // Clés (variables d'environnement Vercel, toutes facultatives — absentes = source « non configurée ») :
 //   PISTE_CLIENT_ID, PISTE_CLIENT_SECRET  Légifrance et Judilibre (application PISTE)
 // La Banque de France (taux des crédits immobiliers) est lue sans clé sur le portail de données de la BCE.
+//
+// Presse et indicateurs INSEE (décision de Matthieu du 14/12/2026) : mêmes règles (une ligne par source). Après la
+// lecture, les doublons de presse ENTRE sources (même article dans deux journaux ou déjà
+// enregistré par une autre source cette semaine) sont retirés (Q.dedoublonnerPresse) et comptés « doublons ».
+// Visuel et nom du journal : colonnes image_url et journal de la migration 20261214130000_quotidien_visuels.sql. Tant
+// qu'elle n'est pas appliquée, le job le détecte au début du passage (lecture de ces deux colonnes refusée) et
+// enregistre les éléments SANS ces deux champs (titre et lien seulement) ; le résumé du passage le dit (« visuels »).
 
 const DELAI_MS = 20000;
 // Sources paginées (Légifrance, Judilibre) : on lit les pages suivantes tant qu'il en reste, dans la limite de
@@ -108,6 +115,26 @@ async function collecterSource(source, outils) {
   }
 }
 
+/** Les colonnes image_url et journal existent-elles ? (migration 20261214130000 appliquée). Toute erreur = non. */
+async function colonnesVisuels(supabase) {
+  try {
+    const { error } = await supabase.from("invest_quotidien_elements").select("image_url,journal").limit(1);
+    return !error;
+  } catch { return false; }
+}
+
+/** Titres et liens de presse déjà enregistrés cette semaine (pour les doublons entre sources). Erreur = aucun. */
+async function lirePresseConnue(supabase, Q, edition) {
+  const ids = Q.SOURCES_QUOTIDIEN.filter(Q.estPresse).map((s) => s.id);
+  if (!ids.length) return [];
+  try {
+    const { data, error } = await supabase.from("invest_quotidien_elements").select("source_id,titre,lien")
+      .in("source_id", ids).gte("edition", Q.ajouterJours(edition, -Q.FENETRE_JOURS)).limit(3000);
+    return error || !Array.isArray(data) ? [] : data;
+  } catch { return []; }
+}
+const sansVisuels = (el) => { const reste = { ...el }; delete reste.image_url; delete reste.journal; return reste; };
+
 /** Enregistre un passage complet. `supabase` = client service_role. Renvoie le résumé du passage. */
 async function passageCollecte(supabase, outils) {
   const { Q, edition, declencheur = "planifie" } = outils;
@@ -115,13 +142,19 @@ async function passageCollecte(supabase, outils) {
     .insert({ edition, declencheur }).select("id").single();
   if (e1 || !passage) throw new Error(`passage non enregistré : ${e1?.message || "réponse vide"}`);
   const piste = {};
-  const resultats = await Promise.all(Q.SOURCES_QUOTIDIEN.map((s) => collecterSource(s, { ...outils, piste })));
-  const resume = { reussies: 0, echecs: 0, non_configurees: 0, nouveaux: 0, sources: {} };
+  const [lus, connus, visuels] = await Promise.all([
+    Promise.all(Q.SOURCES_QUOTIDIEN.map((s) => collecterSource(s, { ...outils, piste }))),
+    lirePresseConnue(supabase, Q, edition),
+    colonnesVisuels(supabase),
+  ]);
+  const resultats = Q.dedoublonnerPresse(lus, connus);
+  const resume = { reussies: 0, echecs: 0, non_configurees: 0, nouveaux: 0, sources: {},
+    visuels: visuels ? "enregistrés" : "non enregistrés : colonnes image_url et journal absentes (migration 20261214130000 non appliquée)" };
   for (const r of resultats) {
     let { statut, motif } = r;
     let nouveaux = 0;
     if (statut === "reussie" && r.elements.length) {
-      const lignes = r.elements.map((el) => ({ ...el, passage_id: passage.id }));
+      const lignes = r.elements.map((el) => ({ ...(visuels ? el : sansVisuels(el)), passage_id: passage.id }));
       const { data, error } = await supabase.from("invest_quotidien_elements")
         .upsert(lignes, { onConflict: "source_id,cle", ignoreDuplicates: true }).select("id");
       if (error) { statut = "echec"; motif = Q.motifEchec(`éléments lus mais non enregistrés : ${error.message}`); }
@@ -131,6 +164,7 @@ async function passageCollecte(supabase, outils) {
       passage_id: passage.id, source_id: r.source_id, statut, motif: statut === "reussie" ? null : motif,
       nb_lus: r.compte.lus, nb_retenus: statut === "reussie" ? r.compte.retenus : 0, nb_nouveaux: nouveaux,
       details: { anciens: r.compte.anciens, hors_sujet: r.compte.hors_sujet, illisibles: r.compte.illisibles,
+        ...(Number.isInteger(r.compte.doublons) ? { doublons: r.compte.doublons } : {}),
         ...(r.compte.pages ? { pages: r.compte.pages, non_lus: r.compte.non_lus, tronque: r.compte.tronque } : {}) }, duree_ms: r.duree_ms,
     };
     const { error: e2 } = await supabase.from("invest_quotidien_collectes").insert(ligne);
@@ -156,4 +190,4 @@ async function runQuotidienCollecte(req, supabase) {
   return passageCollecte(supabase, { Q, env: process.env, edition, declencheur, telecharger: telechargerHttp });
 }
 
-module.exports = { runQuotidienCollecte, passageCollecte, collecterSource, telechargerHttp };
+module.exports = { runQuotidienCollecte, passageCollecte, collecterSource, telechargerHttp, colonnesVisuels };

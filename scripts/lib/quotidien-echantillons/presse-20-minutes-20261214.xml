@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ÉCHANTILLON RÉEL reçu le 14/12/2026 de 20minutes.fr/feeds/rss-immobilier.xml : extrait (20 éléments sur 20), titres, liens, dates et visuels tels que reçus ; descriptions, légendes et crédits RETIRÉS (aucun texte d'article au-delà du titre). Voir LISEZMOI.md. -->
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+  <channel>
+    <title>20Minutes - Actu Immobilier</title>
+    <description>Immobilier : retrouvez l'actualité immobilière - 20 Minutes</description>
+    <link>https://www.20minutes.fr/economie/immobilier/</link>
+    <atom:link href="https://www.20minutes.fr/feeds/rss-immobilier.xml" rel="self" type="application/rss+xml"/>
+    <language>fr</language>
+    <copyright>20minutes.fr</copyright>
+    <image>
+      <url>https://static.20mn.fr/logos/20minutes-blue-512.png</url>
+      <title>20Minutes - Actu Immobilier</title>
+      <link>https://www.20minutes.fr/immobilier/</link>
+    </image>
+    <item>
+      <link>https://www.20minutes.fr/societe/4269493-20261211-paris-deux-soeurs-dechirent-autour-heritage-justice-ordonne-vente-appartements-encheres?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Fri, 11 Dec 2026 16:02:38 GMT</pubDate>
+      <title>Paris : Deux sœurs se déchirent autour d’un héritage, la justice ordonne la vente des appartements aux enchères</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec agence</author>
+      <category>Société</category>
+      <category>Société</category>
+      <guid>https://www.20minutes.fr/societe/4269493-20261211-paris-deux-soeurs-dechirent-autour-heritage-justice-ordonne-vente-appartements-encheres?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/vZCWdYBqR1m3k0Vpq30fiik/1200x768_juge-maillet-encheres" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/faits_divers/4269125-20261210-impression-etre-prisonniere-charentaise-peut-profiter-cour-commune-cause-voisine?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Thu, 10 Dec 2026 10:45:55 GMT</pubDate>
+      <title>« L’impression d’être prisonnière » : Cette Charentaise ne peut pas profiter de la cour commune à cause de sa voisine</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec agence</author>
+      <category>Faits divers</category>
+      <category>Société</category>
+      <guid>https://www.20minutes.fr/faits_divers/4269125-20261210-impression-etre-prisonniere-charentaise-peut-profiter-cour-commune-cause-voisine?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/2K5yVMeWS8WaC5G4u9EUUCk/1200x768_justice-illustration" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/economie/immobilier/4267615-20261203-banque-clients-credit-mutuel-arkea-portent-plainte-apres-avoir-perdu-argent-placements-immobiliers?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Thu, 03 Dec 2026 15:09:12 GMT</pubDate>
+      <title>Banque : Des clients du Crédit mutuel Arkéa portent plainte après avoir perdu de l’argent dans des placements immobiliers</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec AFP</author>
+      <category>Économie</category>
+      <category>Économie</category>
+      <guid>https://www.20minutes.fr/economie/immobilier/4267615-20261203-banque-clients-credit-mutuel-arkea-portent-plainte-apres-avoir-perdu-argent-placements-immobiliers?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/sJdsNnxVSqaE4NZ3UElDaik/1200x768_twenty-euro-banknotes-and-pounds-in-veranne-france-on-november-16-2025-billets-de-banque-de-vingt-euros-et-livres-a-veranne-en-france-le-16-novembre-2025-doucelinromain-douce2456-credit-romain-doucelin-sipa-2511171040" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/rennes/4267393-20261202-rennes-vend-ancienne-chapelle-million-euros-faire-temple-realite-virtuelle?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Wed, 02 Dec 2026 16:30:38 GMT</pubDate>
+      <title>Rennes vend son ancienne chapelle un million d’euros pour en faire un temple de la réalité virtuelle</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>Camille Allain</author>
+      <category>Rennes</category>
+      <category>Société</category>
+      <guid>https://www.20minutes.fr/rennes/4267393-20261202-rennes-vend-ancienne-chapelle-million-euros-faire-temple-realite-virtuelle?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/yszKkgKmRGm-SnU4Rnu55ik/1200x768_vide-depuis-le-demenagement-de-l-office-du-tourisme-en-2019-la-chapelle-saint-yves-a-ete-mise-en-vente-par-la-ville-de-rennes-qui-va-la-ceder-pour-1-1-million-d-euros" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/economie/immobilier/4267132-20261201-credit-immobilier-4-hausse-taux-va-priver-certains-acces-propriete-gripper-marche?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Tue, 01 Dec 2026 15:07:36 GMT</pubDate>
+      <title>Crédit immobilier à 4 % : La hausse des taux va « priver certains d’accès à la propriété et gripper le marché »</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>Quentin Meunier</author>
+      <category>Économie</category>
+      <category>Économie</category>
+      <guid>https://www.20minutes.fr/economie/immobilier/4267132-20261201-credit-immobilier-4-hausse-taux-va-priver-certains-acces-propriete-gripper-marche?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/2YGqrHe4Taug-czLH_9T6yk/1200x768_la-hausse-des-taux-va-complique-l-acces-a-la-propriete-pour-plusieurs-menages" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/economie/immobilier/4267062-20261201-petites-maisons-grandes-villas-pourquoi-classe-moyenne-disparait-aussi-immobilier?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Tue, 01 Dec 2026 12:20:54 GMT</pubDate>
+      <title>Des petites maisons aux grandes villas, pourquoi la classe moyenne disparaît aussi dans l’immobilier ?</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>Hervé  Vila pour 20 Minutes</author>
+      <category>Économie</category>
+      <category>Économie</category>
+      <guid>https://www.20minutes.fr/economie/immobilier/4267062-20261201-petites-maisons-grandes-villas-pourquoi-classe-moyenne-disparait-aussi-immobilier?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/frNp9PXuToet8bd4wK8IICk/1200x768_les-logements-intermediaires-de-110-a-120-m2-disparaissent-progressivement-du-marche-immobilier-photo-d-illustration" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/economie/immobilier/4266323-20261127-paris-coproprietaires-tour-montparnasse-valident-nouveau-projet-renovation-plus-sobre?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Fri, 27 Nov 2026 14:44:17 GMT</pubDate>
+      <title>Paris : Les copropriétaires de la tour Montparnasse valident un nouveau projet de rénovation, moins ambitieux</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec AFP</author>
+      <category>Économie</category>
+      <category>Paris</category>
+      <guid>https://www.20minutes.fr/economie/immobilier/4266323-20261127-paris-coproprietaires-tour-montparnasse-valident-nouveau-projet-renovation-plus-sobre?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/U-aw80WmQauUdDY7bbHhpSk/1200x768_paris-ile-de-france-france-11-juillet-2023-la-tour-eiffel-et-la-tour-montparnasse-paris-ile-de-france-france-le-11-juillet-2023-la-tour-eiffel-et-la-tour-montparnasse-duprat-stephane-duprat-048-credit-stephane-duprat-sipa-2307132308" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/economie/immobilier/4266310-20261127-budget-senat-vote-maintenant-baisse-tva-tenter-relancer-investissement-locatif?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Fri, 27 Nov 2026 13:56:55 GMT</pubDate>
+      <title>Budget : Le Sénat vote maintenant une baisse de TVA pour tenter de relancer l’investissement locatif</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec AFP</author>
+      <category>Économie</category>
+      <category>Économie</category>
+      <guid>https://www.20minutes.fr/economie/immobilier/4266310-20261127-budget-senat-vote-maintenant-baisse-tva-tenter-relancer-investissement-locatif?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/nc6_YaXVQs2g-HP82DnCiyk/1200x768_russie-moscou-29-decembre-2025-un-ancien-immeuble-d-appartements-khrushchyovka-est-en-cours-de-demolition-dans-le-cadre-du-programme-de-renovation-de-logements-de-moscou-serguei-bulkin-tass-sipa-etats-unis-66451031-df-2512291412" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/monde/4265891-20261126-espagne-village-abandonne-electricite-pyrenees-mis-vente-prix-295-000?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Thu, 26 Nov 2026 10:47:36 GMT</pubDate>
+      <title>Espagne : Un village abandonné et sans électricité dans les Pyrénées mis en vente au prix de 295.000 euros</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec agence</author>
+      <category>Monde</category>
+      <category>Monde</category>
+      <guid>https://www.20minutes.fr/monde/4265891-20261126-espagne-village-abandonne-electricite-pyrenees-mis-vente-prix-295-000?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/b6dSgmxJQ3StgN_Eg14BYCk/1200x768_aux-etats-unis-trois-adolescents-vivaient-depuis-plus-de-quatre-ans-dans-une-maison-remplie-d-excrements-et-de-dechets-illustration" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/economie/4265124-20261123-pouvoir-achat-francais-plus-plus-difficultes-devenir-proprietaires-alerte-fnaim?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Mon, 23 Nov 2026 14:52:38 GMT</pubDate>
+      <title>Immobilier : Les Français ont de plus en plus de difficultés à devenir propriétaires, alerte la FNAIM</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec agence</author>
+      <category>Économie</category>
+      <category>Économie</category>
+      <guid>https://www.20minutes.fr/economie/4265124-20261123-pouvoir-achat-francais-plus-plus-difficultes-devenir-proprietaires-alerte-fnaim?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/KEBBK281Sx-WPEiVMZJDzCk/1200x768_les-prix-de-l-immobilier-continuent-d-augmenter-decouvrez-les-taux-des-credits-photo-d-illustration" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/monde/4264402-20261120-espagne-vendu-prix-casse-appartement-peut-etre-visite-car-squatte?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Fri, 20 Nov 2026 11:52:36 GMT</pubDate>
+      <title>Espagne : Mis en vente à prix cassé, un appartement ne peut pas être visité… car il est squatté</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec agence</author>
+      <category>Monde</category>
+      <category>Monde</category>
+      <guid>https://www.20minutes.fr/monde/4264402-20261120-espagne-vendu-prix-casse-appartement-peut-etre-visite-car-squatte?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/cJmwPYbjTB-0YdUvE4aBmyk/1200x768_achat-immobilier" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/societe/4264122-20261119-roche-yon-284-logements-prevus-friche-iveco-route-sables?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Thu, 19 Nov 2026 12:51:58 GMT</pubDate>
+      <title>La Roche-sur-Yon : 284 logements prévus sur la friche Iveco, route des Sables</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>Céline Cossa</author>
+      <category>Société</category>
+      <category>Société</category>
+      <guid>https://www.20minutes.fr/societe/4264122-20261119-roche-yon-284-logements-prevus-friche-iveco-route-sables?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/pAdqgw_iRtGGlhvOFw9dnCk/1200x768_a-la-roche-sur-yon-284-logements-sont-prevus-sur-la-friche-iveco-le-projet-revoit-la-hauteur-des-immeubles-et-fait-davantage-de-place-aux-espaces-verts-photo-d-illustration" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/faits_divers/4263361-20261116-jura-commune-propose-110-000-euros-racheter-ancien-village-vacances-26-hectares-abandon?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Mon, 16 Nov 2026 17:22:37 GMT</pubDate>
+      <title>Jura : Une commune propose 110.000 euros pour racheter un ancien village vacances de 26 hectares à l’abandon</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec agence</author>
+      <category>Faits divers</category>
+      <category>Faits divers</category>
+      <guid>https://www.20minutes.fr/faits_divers/4263361-20261116-jura-commune-propose-110-000-euros-racheter-ancien-village-vacances-26-hectares-abandon?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/lofuFvY3R2-4aHSXl4v3Lyk/1200x768_une-maison-au-bord-d-une-route-entouree-de-forets-enneigees-pres-de-lamoura-dans-le-jura-la-region-du-haut-jura-dans-les-montagnes-du-jura-francais-a-vu-ses-premieres-neiges-le-8-decembre-2024-lancant-ainsi-la-saison-hivernale-des-stations-de-ski-de-la-region-cette-region-est-surnommee-la-petite-laponie-francaise-apolline-guillerot-malick-sopa-images-sopa-images-aguillerot-malick-snow-jura07-credit-sopa-images-sipa-2412191255" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/monde/espagne/4261056-20261110-crise-logement-espagne-quelqu-gagne-salaire-minimum-peut-vivre-madrid?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Tue, 10 Nov 2026 04:07:36 GMT</pubDate>
+      <title>Crise du logement en Espagne : « Quelqu’un qui gagne le salaire minimum ne peut pas vivre à Madrid »</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>Mathilde Durand</author>
+      <category>Monde</category>
+      <category>Monde</category>
+      <guid>https://www.20minutes.fr/monde/espagne/4261056-20261110-crise-logement-espagne-quelqu-gagne-salaire-minimum-peut-vivre-madrid?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/qp7CwGlPQ7G9DHTRC9isZCk/1200x768_trouver-un-bien-a-louer-est-un-parcours-du-combattant-a-madrid-entre-le-manque-d-offres-le-prix-des-loyers-et-le-nombre-de-demandes" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/societe/4260659-20261105-aube-obligee-vendre-chateau-defunt-frere-reve-vie?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Thu, 05 Nov 2026 14:32:37 GMT</pubDate>
+      <title>Aube : Elle est obligée de vendre le château de son défunt frère qui était « le rêve de sa vie »</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec agence</author>
+      <category>Société</category>
+      <category>Société</category>
+      <guid>https://www.20minutes.fr/societe/4260659-20261105-aube-obligee-vendre-chateau-defunt-frere-reve-vie?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/YADenKWtR9SvjLhDzrA3_Ck/1200x768_le-chateau-de-leuhan-a-plabennec-a-ete-vendu-217-000-euros-illustration" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/societe/4260463-20261104-monaco-justice-embarrassee-sort-decision-entachee-fort-soupcon-fraude?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Wed, 04 Nov 2026 20:14:35 GMT</pubDate>
+      <title>Monaco : La justice embarrassée du sort d’une décision entachée d’un fort soupçon de fraude</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec AFP</author>
+      <category>Monde</category>
+      <category>Monde</category>
+      <guid>https://www.20minutes.fr/societe/4260463-20261104-monaco-justice-embarrassee-sort-decision-entachee-fort-soupcon-fraude?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/KC87VHKfT5ClJbQF1YLyQik/1200x768_vue-panoramique-sur-monaco-cote-d-azur-baie-coloree-avec-de-nombreux-yachts-de-luxe-07allil-images-1306-6840-credit-mourad-allili-sipa-2406041556" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/arts-stars/people/4258987-20261030-quatre-chambres-trois-salles-bains-terrasse-lady-gaga-vend-prestigieux-penthouse-7-millions-dollars?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Fri, 30 Oct 2026 14:42:36 GMT</pubDate>
+      <title>Quatre chambres, trois salles de bains, terrasse… Lady Gaga vend son prestigieux penthouse pour 7 millions de dollars</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec agence</author>
+      <category>People</category>
+      <category>People</category>
+      <guid>https://www.20minutes.fr/arts-stars/people/4258987-20261030-quatre-chambres-trois-salles-bains-terrasse-lady-gaga-vend-prestigieux-penthouse-7-millions-dollars?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/rsGJl86JT8SQRKWWU043Pyk/1200x768_lady-gaga-a-accueilli-son-tout-premier-enfant" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/societe/4258197-20261028-sigilio-entreprise-privee-fiche-locataires-mauvais-payeurs?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Wed, 28 Oct 2026 11:09:55 GMT</pubDate>
+      <title>Sigilio, l’entreprise privée qui fiche les locataires mauvais payeurs</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>Mikaël Libert</author>
+      <category>Société</category>
+      <category>Société</category>
+      <guid>https://www.20minutes.fr/societe/4258197-20261028-sigilio-entreprise-privee-fiche-locataires-mauvais-payeurs?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/mHN4ChcYQJSWCoQaXPppgSk/1200x768_illustration-d-un-homme-regardant-des-annonces-de-maisons-et-d-appartements-devant-une-agence-immobiliere-alors-que-les-prix-de-l-immobilier-continuent-d-augmenter-le-13-octobre-2024-a-bordeaux-france-hubert-thomas-hubert0714-credit-thomas-hubert-sipa-2411150929" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/economie/4257903-20261027-ain-nombre-meubles-touristiques-presque-double-six-ans?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Tue, 27 Oct 2026 10:20:15 GMT</pubDate>
+      <title>Ain : Le nombre de meublés touristiques a presque doublé en six ans</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>Roxane Mirambet pour 20 Min</author>
+      <category>Économie</category>
+      <category>Économie</category>
+      <guid>https://www.20minutes.fr/economie/4257903-20261027-ain-nombre-meubles-touristiques-presque-double-six-ans?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/f3fdnrQwRMidBdUhmfcxlik/1200x768_dans-l-ain-le-nombre-de-meubles-de-tourisme-a-presque-double-en-six-ans-soulevant-des-inquietudes-quant-a-la-disponibilite-des-logements-destines-aux-habitants-photo-d-illustration" type="image/jpeg" length="0"/>
+    </item>
+<item>
+      <link>https://www.20minutes.fr/arts-stars/people/4257791-20261027-condamne-appel-emission-tele-stephane-plaza-annonce-bonne-nouvelle-agence-immobiliere?at_medium=display&amp;at_campaign=149</link>
+      <pubDate>Tue, 27 Oct 2026 09:19:32 GMT</pubDate>
+      <title>Condamné en appel et sans émission télé, Stéphane Plaza annonce une bonne nouvelle pour son agence immobilière</title>
+      <description>[retiré de l'échantillon]</description>
+      <author>20 Minutes avec agences</author>
+      <category>People</category>
+      <category>People</category>
+      <guid>https://www.20minutes.fr/arts-stars/people/4257791-20261027-condamne-appel-emission-tele-stephane-plaza-annonce-bonne-nouvelle-agence-immobiliere?at_medium=display&amp;at_campaign=149</guid>
+      <enclosure url="https://img.20mn.fr/7R72vv-XTNy11CYQ5j3rmCk/1200x768_293926-sebastien-fremont-starface-2023-06-26-france-premiere-de-indiana-jones-and-the-dial-of-destiny-au-theatre-grand-rex-a-paris-arrivee-de-celebrites-sur-le-tapis-rouge-avant-premiere-du-film-indiana-jones-et-le-cadran-de-la-destinee-au-grand-rex-a-paris-des-celebrites-arrivent-sur-le-tapis-rouge-stephane-plaza" type="image/jpeg" length="0"/>
+    </item>
+  </channel>
+</rss>

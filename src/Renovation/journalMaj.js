@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-14",
+    type: "nouveaute",
+    titre: "Actualités immobilières : les chiffres du marché, et les titres de la presse immobilière, avec leur photo",
+    pages: [{ id: "actualites", label: "Actualités immobilières" }],
+    quoi: "La page « Actualités immobilières » s'enrichit de deux blocs. « Marché immobilier » : les derniers chiffres officiels de l'INSEE, lus automatiquement — indice de référence des loyers, prix des logements anciens (France et province), indice du coût de la construction, index du bâtiment BT01, indice des loyers commerciaux — chacun avec son évolution, par exemple « 3e trimestre 2026 : 148,06 (+1,57 % sur un an) » pour l'indice des loyers. « La presse immobilière » : les titres du Figaro Immobilier, de BFM Immo, du Journal de l'Agence et de 20 Minutes, avec la photo publiée par le journal. Seuls le titre, le nom du journal, la date et la photo sont repris : un clic ouvre l'article sur le site du journal ; aucun texte d'article n'est recopié. Le même article paru dans deux journaux n'apparaît qu'une fois, et les sujets sans rapport avec l'immobilier (sport, Miss France…) sont écartés. L'indice « province » est le plus proche d'Angers : il n'existe pas d'indice officiel des prix pour la ville ou le département. Réservé à l'équipe Profero : rien n'est montré aux clients ni sur le site.",
+    comment: "Espace Invest → « Actualités immobilières » : l'encart « Marché immobilier » est à côté du « Taux du mois » ; les titres de presse sont en bas de page, en cartes (photo, titre, journal, date). Sans photo fournie par le journal, une vignette aux couleurs Profero la remplace. Si un journal ou un indice n'a pas pu être lu le matin, la page le dit (« 1 journal sur 4 n'a pas pu être lu », « lecture impossible au dernier passage ») au lieu d'afficher une rubrique vide. Les photos des journaux apparaîtront après une petite mise à jour de la base, à valider ; d'ici là, la vignette Profero les remplace.",
+  },
+  {
+    date: "2026-12-14",
     type: "amelioration",
     titre: "Actualités immobilières : le taux moyen des crédits immobiliers du mois, en tête de page",
     pages: [{ id: "actualites", label: "Actualités immobilières" }],

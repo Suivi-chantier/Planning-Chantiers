@@ -34,3 +34,35 @@ export const LECTURES_ACTUALITES = {
   erreur: LECTURES.erreur,
   base: LECTURES.base,
 };
+
+// ── Marché immobilier et presse (décision de Matthieu du 14/12/2026) — exemple issu des tests, données fictives ──
+// Indicateurs INSEE et presse nationale lus à part par la page (lectures `indicateurs`, `presse`). Les adresses d'images sont fictives (domaine exemple.fr).
+const carte = (source_id, titre, date_publication, extra = {}) => ({
+  source_id, rubrique: "marche", titre, resume: null, edition: "2026-12-14", date_publication, periode: "jour", cree_le: "2026-12-14T05:15:08Z",
+  cle: `fictif-${encodeURIComponent(titre.slice(16, 40))}`, lien: `https://journal.exemple.fr/${source_id}/${encodeURIComponent(titre.slice(16, 40))}`,
+  image_url: null, journal: null, ...extra,
+});
+export const PRESSE_SEMAINE = [
+  carte("presse_figaro_immobilier", "Exemple fictif : les prix de l'ancien marquent une pause", "2026-12-14", { image_url: "https://images.exemple.fr/visuel-1.jpg", journal: "Le Figaro Immobilier" }),
+  carte("presse_bfm_immo", "Exemple fictif : le crédit immobilier se resserre", "2026-12-13", { image_url: "http://images.exemple.fr/non-securise.jpg", journal: "BFM Immo" }),
+  carte("presse_journal_agence", "Exemple fictif : les agences face aux mandats exclusifs", "2026-12-12", { journal: "Journal de l'Agence" }),
+  carte("presse_vingt_minutes", "Exemple fictif : LES PRIX de l’ancien marquent une pause !", "2026-12-11", { journal: "20 Minutes Immobilier" }), // même article, autre journal
+  carte("presse_vingt_minutes", "Exemple fictif : hors de la fenêtre de la semaine", "2026-12-01", { edition: "2026-12-01" }),
+];
+const indicateur = (source_id, cle, titre, edition = "2026-12-14") => ({ source_id, cle, titre, rubrique: "marche", resume: "Série INSEE fictive pour les tests.",
+  lien: `https://www.insee.fr/fr/statistiques/serie/${cle.split(":")[0]}`, edition, date_publication: null, periode: "jour", cree_le: `${edition}T05:15:08Z` });
+export const INDICATEURS = [
+  indicateur("insee_irl", "001515333:2026-Q3", "Exemple fictif : indice de référence des loyers — 3e trimestre 2026"),
+  indicateur("insee_irl", "001515333:2026-Q2", "Exemple fictif : ancienne valeur de l'IRL", "2026-09-14"),
+  indicateur("insee_prix_anciens", "010567059:2026-Q3", "Exemple fictif : prix des logements anciens — 3e trimestre 2026"),
+];
+const avecMarche = (base, collectes) => ({ ...base, collectes: ok(collectes), indicateurs: ok(INDICATEURS), presse: ok(PRESSE_SEMAINE) });
+const COLLECTES_MARCHE_PANNE = COLLECTES_TOUTES_LUES.map((c) => (c.source_id === "insee_icc" || c.source_id === "presse_bfm_immo" ? { ...c, statut: "echec", motif: "pas de réponse en 20 s" } : c));
+export const LECTURES_MARCHE = {
+  complet: avecMarche(LECTURES_ACTUALITES.actualites, COLLECTES_TOUTES_LUES),
+  uneSerieEtUnJournalEnPanne: avecMarche(LECTURES_ACTUALITES.actualites, COLLECTES_MARCHE_PANNE),
+  presseToutEnPanne: { ...avecMarche(LECTURES_ACTUALITES.actualites, COLLECTES_TOUTES_LUES.map((c) => (/^presse_/.test(c.source_id) ? { ...c, statut: "echec", motif: "HTTP 403" } : c))), presse: ok([]) },
+  presseRienCetteSemaine: { ...avecMarche(LECTURES_ACTUALITES.actualites, COLLECTES_TOUTES_LUES), presse: ok([]) },
+  presseJamais: { ...avecMarche(LECTURES_ACTUALITES.actualites, COLLECTES_TOUTES_LUES.filter((c) => !/^(presse_|insee_)/.test(c.source_id))), presse: ok([]), indicateurs: ok([]) },
+  lecturesImpossibles: { ...avecMarche(LECTURES_ACTUALITES.actualites, COLLECTES_TOUTES_LUES), presse: { data: null, error: { message: "Failed to fetch" } }, indicateurs: { data: null, error: { message: "Failed to fetch" } } },
+};

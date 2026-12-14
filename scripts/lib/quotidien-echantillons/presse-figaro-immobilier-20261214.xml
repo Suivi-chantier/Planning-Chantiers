@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ÉCHANTILLON RÉEL reçu le 14/12/2026 de lefigaro.fr/rss/figaro_immobilier.xml : extrait (6 éléments sur 20), titres, liens, dates et visuels tels que reçus ; descriptions, légendes et crédits RETIRÉS (aucun texte d'article au-delà du titre). Voir LISEZMOI.md. -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+    <channel>
+        <atom:link href="https://www.lefigaro.fr/rss/figaro_immobilier.xml" rel="self" type="application/rss+xml"/>
+        <category>Immobilier</category>
+        <title>Le Figaro - Gestion de patrimoine immobilier : Actualité et conseils pour la gestion de patrimoine immobilier : défiscalisation, location meublée</title>
+        <description>Retrouvez toute l&#039;actualité et conseils pour la gestion de votre patrimoine immobilier, ainsi que nos outils de simulation avec Lefigaro.fr</description>
+        <link>http://www.lefigaro.fr</link>
+        <language>fr</language>
+        <copyright>Droits de reproduction et de diffusion réservés LeFigaro.fr</copyright>
+        <lastBuildDate>Mon, 14 Dec 2026 13:39:12 +0100</lastBuildDate>
+        <docs>https://www.lefigaro.fr/rss</docs>
+        <image>
+            <title>Le Figaro - Gestion de patrimoine immobilier : Actualité et conseils pour la gestion de patrimoine immobilier : défiscalisation, location meublée</title>
+            <url>https://static.lefigaro.fr/common/logos/logo-150x150.png</url>
+            <link>http://www.lefigaro.fr</link>
+            <description>Retrouvez toute l&#039;actualité et conseils pour la gestion de votre patrimoine immobilier, ainsi que nos outils de simulation avec Lefigaro.fr</description>
+        </image>
+
+                    <item>
+                <guid>https://immobilier.lefigaro.fr/article/en-cas-de-pannes-d-ascenseur-a-repetition-voici-les-recours-et-les-indemnisations-auxquels-on-peut-pretendre-20261214</guid>
+                <title>En cas de pannes d’ascenseur à répétition, voici les recours et les indemnisations auxquels on peut prétendre</title>
+                                <link>https://immobilier.lefigaro.fr/article/en-cas-de-pannes-d-ascenseur-a-repetition-voici-les-recours-et-les-indemnisations-auxquels-on-peut-pretendre-20261214</link>
+                                    <description>[retiré de l'échantillon]</description>
+                                                    <category>Immobilier</category>
+                                <pubDate>Mon, 14 Dec 2026 06:30:00 +0100</pubDate>
+
+                                                            <media:content url="https://i.f1g.fr/media/cms/3000x2003_crop/2026/12/11/e07ccc2f4f558a57d57c60920ce913488acd488ff5afe4d0ab9a9c133cae5111.jpg" width="3000" height="2003">
+                            
+                            
+                        </media:content>
+                                    
+                            </item>
+<item>
+                <guid>https://immobilier.lefigaro.fr/article/jusqu-a-10-millions-d-euros-ces-690-villes-ont-du-payer-une-amende-car-elles-n-ont-pas-respecte-les-quotas-de-hlm-20261214</guid>
+                <title>Jusqu’à 10 millions d’euros : ces 690 villes ont dû payer une amende car elles n’ont pas respecté les quotas de HLM</title>
+                                <link>https://immobilier.lefigaro.fr/article/jusqu-a-10-millions-d-euros-ces-690-villes-ont-du-payer-une-amende-car-elles-n-ont-pas-respecte-les-quotas-de-hlm-20261214</link>
+                                    <description>[retiré de l'échantillon]</description>
+                                                    <category>Immobilier</category>
+                                <pubDate>Mon, 14 Dec 2026 06:00:00 +0100</pubDate>
+
+                                                            <media:content url="https://i.f1g.fr/media/cms/3000x1997_crop/2026/12/08/1006ed63599a85302adaf58f9e6e2785c3c3cb13d65b0d8efebe0f9656a5470c.jpg" width="3000" height="1997">
+                            
+                            
+                        </media:content>
+                                    
+                            </item>
+<item>
+                <guid>https://immobilier.lefigaro.fr/article/ses-enfants-sont-moins-attaches-a-la-france-que-lui-un-riche-americain-se-separe-de-sa-villa-de-la-cote-d-azur-avec-son-vignoble-face-a-la-mer-20261213</guid>
+                <title>«Ses enfants sont moins attachés à la France que lui» : un riche Américain se sépare de sa villa de la Côte d’Azur avec son vignoble face à la mer</title>
+                                <link>https://immobilier.lefigaro.fr/article/ses-enfants-sont-moins-attaches-a-la-france-que-lui-un-riche-americain-se-separe-de-sa-villa-de-la-cote-d-azur-avec-son-vignoble-face-a-la-mer-20261213</link>
+                                    <description>[retiré de l'échantillon]</description>
+                                                    <category>Immobilier</category>
+                                <pubDate>Sun, 13 Dec 2026 08:30:00 +0100</pubDate>
+
+                
+                            </item>
+<item>
+                <guid>https://immobilier.lefigaro.fr/article/pour-moins-de-2-euros-il-devient-proprietaire-d-un-appartement-qu-il-n-a-jamais-visite-20261213</guid>
+                <title>Pour moins de 2 euros, il devient propriétaire d’un appartement qu’il n’a jamais visité</title>
+                                <link>https://immobilier.lefigaro.fr/article/pour-moins-de-2-euros-il-devient-proprietaire-d-un-appartement-qu-il-n-a-jamais-visite-20261213</link>
+                                    <description>[retiré de l'échantillon]</description>
+                                                    <category>Immobilier</category>
+                                <pubDate>Sun, 13 Dec 2026 08:00:00 +0100</pubDate>
+
+                                                            <media:content url="https://i.f1g.fr/media/cms/3000x864_crop/2026/12/11/87875134a0cc163a3e30e3b8c8997a18ad1ef7159c1d83265028d5763c3d382a.jpg" width="3000" height="864">
+                            
+                            
+                        </media:content>
+                                    
+                            </item>
+<item>
+                <guid>https://immobilier.lefigaro.fr/article/sequestrer-les-loyers-des-proprietaires-qui-ont-les-moyens-et-ne-font-pas-les-travaux-une-mesure-de-coercition-proposee-par-marine-tondelier-20261209</guid>
+                <title>Séquestrer les loyers des propriétaires qui ont les moyens et ne font pas les travaux, une mesure de «coercition» proposée par Marine Tondelier</title>
+                                <link>https://immobilier.lefigaro.fr/article/sequestrer-les-loyers-des-proprietaires-qui-ont-les-moyens-et-ne-font-pas-les-travaux-une-mesure-de-coercition-proposee-par-marine-tondelier-20261209</link>
+                                    <description>[retiré de l'échantillon]</description>
+                                                    <category>Immobilier</category>
+                                <pubDate>Wed, 09 Dec 2026 13:53:39 +0100</pubDate>
+
+                                                            <media:content url="https://i.f1g.fr/media/cms/3000x2001_crop/2026/12/09/22e17c7fe2ab4f5ebfa685c1ac7aec8b9c356d17b53c1498916671741bff4163.jpg" width="3000" height="2001">
+                            
+                            
+                        </media:content>
+                                    
+                            </item>
+<item>
+                <guid>https://immobilier.lefigaro.fr/article/ces-locataires-hlm-modestes-devront-etre-expulses-car-ils-sont-trop-riches-selon-la-justice-20261205</guid>
+                <title>Ces locataires HLM «modestes» devront être expulsés car ils sont trop riches selon la justice</title>
+                                <link>https://immobilier.lefigaro.fr/article/ces-locataires-hlm-modestes-devront-etre-expulses-car-ils-sont-trop-riches-selon-la-justice-20261205</link>
+                                    <description>[retiré de l'échantillon]</description>
+                                                    <category>Immobilier</category>
+                                <pubDate>Sat, 05 Dec 2026 09:28:35 +0100</pubDate>
+
+                                                            <media:content url="https://i.f1g.fr/media/cms/3000x1795_crop/2026/12/04/93c8f796b6f5df557f29af59efb658ef66c7ea345cd08685603292e6366cff89.jpg" width="3000" height="1795">
+                            
+                            
+                        </media:content>
+                                    
+                            </item>
+            </channel>
+</rss>

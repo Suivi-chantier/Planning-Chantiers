@@ -11,7 +11,17 @@
 // Le nombre de sources NON LUES au dernier passage (échec, non configurée, absente) est toujours indiqué, sans détail
 // technique : le détail (motifs, clés) reste dans le panneau des administrateurs (CollecteQuotidien.jsx).
 // Les éléments collectés ne sont PAS des articles : résumés tels que publiés par les sources officielles.
-import { SOURCES_QUOTIDIEN, RUBRIQUES_QUOTIDIEN, LONGUEURS, sourceParId, nettoyerTexte, lienAbsolu, jourParis, ajouterJours, estJourOuvre } from "./quotidienCollecte.mjs";
+//
+// Marché et presse (décision de Matthieu du 14/12/2026), lus à part et affichés en blocs distincts :
+//   - encart « Marché immobilier » : dernière valeur de chaque indicateur INSEE (une source par série) ; une série en
+//     échec au dernier passage est signalée sur sa ligne, sans masquer les autres ;
+//   - « La presse immobilière » (presse nationale) : cartes titre + journal + date + visuel de l'éditeur (ou visuel
+//     neutre Profero) ; jamais de texte d'article. Pas de rubrique locale (Le Monde et Google Actualités retirés le
+//     14/12/2026 pour leurs conditions d'utilisation).
+// États distincts de chaque bloc : lecture impossible (erreur) ≠ journaux non lus au dernier passage (source en panne)
+// ≠ pas encore collecté ≠ rien de nouveau cette semaine.
+import { SOURCES_QUOTIDIEN, RUBRIQUES_QUOTIDIEN, LONGUEURS, sourceParId, nettoyerTexte, lienAbsolu, jourParis, ajouterJours, estJourOuvre,
+  familleSource, imageSure, titreNormalise } from "./quotidienCollecte.mjs";
 
 export const PAGE_ACTUALITES = "actualites";
 export const FENETRE_SEMAINE_JOURS = 7;
@@ -29,7 +39,7 @@ export const LIBELLES_RUBRIQUES = {
 
 export const TEXTES_ACTUALITES = {
   titre: "Actualités immobilières",
-  sousTitre: "Taux, banques, lois, fiscalité, jurisprudence et marché, lus chaque jour ouvré dans les sources officielles.",
+  sousTitre: "Taux, banques, lois, fiscalité, jurisprudence et marché, lus chaque jour ouvré dans les sources officielles, avec les titres de la presse immobilière.",
   avertissement: "Sources officielles, résumés tels que publiés. Les articles rédigés par Profero arriveront plus tard.",
   chargement: "Chargement des actualités…",
   baseNonAJour: "La collecte des actualités n'est pas encore installée. Les actualités apparaîtront ici dès sa mise en service.",
@@ -44,7 +54,22 @@ export const TEXTES_ACTUALITES = {
   tauxTitre: "Taux du mois",
   tauxMentionBdf: "Source : Banque de France, publiée par la BCE — environ deux mois de décalage",
   tauxErreur: "Taux du mois : lecture impossible pour le moment (cela ne veut pas dire qu'il n'y a pas de nouvelle valeur).",
+  marcheTitre: "Marché immobilier",
+  marcheMention: "Source : INSEE (indices trimestriels ou mensuels, publiés avec plusieurs semaines de décalage)",
+  marcheErreur: "Marché immobilier : lecture impossible pour le moment (cela ne veut pas dire qu'il n'y a pas de nouvelle valeur).",
+  marcheEchec: "lecture impossible au dernier passage (source indisponible)",
+  marcheDerniere: "dernière valeur connue",
+  marcheJamais: "pas encore collecté",
+  marcheAucune: "série lue, aucune valeur enregistrée pour le moment",
+  presseTitre: "La presse immobilière",
+  presseAvertissement: "Titres et liens vers les journaux ; aucun texte d'article n'est repris. Pour l'équipe Profero uniquement.",
+  presseErreur: "Lecture impossible pour le moment (cela ne veut pas dire qu'il n'y a pas de titres).",
+  presseJamais: "Pas encore collecté : premier passage prévu un jour ouvré à 6 h 15 (heure de Paris).",
+  presseVide: "Rien de nouveau cette semaine dans les journaux lus.",
+  presseToutEnPanne: "Aucun journal n'a pu être lu lors du dernier passage : les titres manquent (sources indisponibles).",
+  journalInconnu: "journal non indiqué",
 };
+export const PRESSE_MAX = 30;
 
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const jourFr = (j) => (j ? String(j).split("-").reverse().join("/") : "");
@@ -76,13 +101,14 @@ export function debutFenetre(maintenant) {
   return auj ? ajouterJours(auj, -FENETRE_SEMAINE_JOURS) : null;
 }
 
-/** Nombre de sources non lues au passage `p` (échec, non configurée, ou absente d'un passage terminé). */
+/** Nombre de sources non lues au passage `p` (échec, non configurée, ou absente d'un passage terminé alors qu'elle a déjà été collectée). */
 export function sourcesNonLues(p, collectes) {
   if (!p) return 0;
   const ici = (collectes || []).filter((c) => c.passage_id === p.id);
   return SOURCES_QUOTIDIEN.filter((s) => {
     const c = ici.find((x) => x.source_id === s.id);
-    if (!c) return p.statut === "termine";
+    // Absente d'un passage terminé : non lue — sauf source jamais collectée (ajoutée après ce passage).
+    if (!c) return p.statut === "termine" && (collectes || []).some((x) => x.source_id === s.id);
     return c.statut !== "reussie";
   }).length;
 }
@@ -158,8 +184,10 @@ export function etatActualites(lecture, maintenant) {
 
   const aujourdhui = jourParis(maintenant);
   const debut = aujourdhui ? ajouterJours(aujourdhui, -FENETRE_SEMAINE_JOURS) : null;
+  // Sections : sources officielles seulement (presse et indicateurs ont leurs propres blocs).
   const bruts = (Array.isArray(lecture.elements.data) ? lecture.elements.data : [])
-    .filter((e) => !debut || !e.edition || e.edition >= debut);
+    .filter((e) => !debut || !e.edition || e.edition >= debut)
+    .filter((e) => familleSource(sourceParId(e.source_id)) === "officielle");
   const elements = bruts.map(versElement).filter(Boolean);
   const taux = tauxDuMois(lecture.taux, bruts);
   const duJour = elements.filter((e) => e.edition === p.edition);
@@ -200,5 +228,78 @@ export function etatActualites(lecture, maintenant) {
     entete.push(ligneNonLues(nonLues));
     if (ton === "neutre") ton = "attention";
   }
-  return { ...base, etat, ton, entete, nonLues, taux, sections };
+  const marche = marcheImmobilier(lecture.indicateurs, collectes, p);
+  const presse = blocPresse(lecture.presse, collectes, p, "presse", debut);
+  return { ...base, etat, ton, entete, nonLues, taux, sections, marche, presse };
+}
+
+/**
+ * État de chaque source d'une famille au passage `p` : reussie, echec (non lue à ce passage alors qu'elle l'a déjà
+ * été, ou statut ≠ reussie), jamais (aucune collecte connue : source ajoutée après le dernier passage).
+ */
+export function etatsFamille(famille, collectes, p) {
+  return SOURCES_QUOTIDIEN.filter((s) => familleSource(s) === famille).map((s) => {
+    const lignes = (collectes || []).filter((c) => c.source_id === s.id);
+    const ici = p ? lignes.find((c) => c.passage_id === p.id) : null;
+    const etat = ici ? (ici.statut === "reussie" ? "reussie" : "echec") : (!lignes.length ? "jamais" : (p?.statut === "termine" ? "echec" : "reussie"));
+    return { source: s, etat };
+  });
+}
+
+/**
+ * Encart « Marché immobilier » : dernière valeur de chaque indicateur INSEE (`lectureIndicateurs` = {data, error},
+ * sans fenêtre : une valeur trimestrielle n'est collectée qu'une fois). Une ligne par série, dans l'ordre du
+ * catalogue : valeur (titre, lien, résumé de l'INSEE), et, si la série n'a pas pu être lue au dernier passage, la
+ * mention « lecture impossible au dernier passage » — jamais confondue avec « pas de nouvelle valeur ».
+ * Retour : null (lecture non demandée), { erreur }, ou { mention, lignes: [{ id, nom, titre?, lien?, resume?, alerte? }] }.
+ */
+export function marcheImmobilier(lectureIndicateurs, collectes = [], p = null) {
+  const T = TEXTES_ACTUALITES;
+  if (lectureIndicateurs === undefined) return null;
+  if (!lectureIndicateurs || lectureIndicateurs.error) return { erreur: T.marcheErreur };
+  const rows = (Array.isArray(lectureIndicateurs.data) ? lectureIndicateurs.data : [])
+    .slice().sort((a, b) => String(b.edition || "").localeCompare(String(a.edition || "")) || String(b.cle || "").localeCompare(String(a.cle || "")));
+  const lignes = etatsFamille("indicateur", collectes, p).map(({ source, etat }) => {
+    const r = rows.find((x) => x.source_id === source.id);
+    const titre = r ? nettoyerTexte(r.titre, LONGUEURS.titre) : "", lien = r ? lienAbsolu(r.lien) : "";
+    const valeur = titre && lien ? { titre, lien, resume: nettoyerTexte(r.resume, LONGUEURS.resume) || "" } : null;
+    const alerte = etat === "echec" ? (valeur ? `${T.marcheEchec} — ${T.marcheDerniere}` : T.marcheEchec)
+      : !valeur ? (etat === "jamais" ? T.marcheJamais : T.marcheAucune) : null;
+    return { id: source.id, nom: source.serie?.libelle || source.nom, ...(valeur || {}), alerte, ton: etat === "echec" ? "erreur" : "neutre" };
+  });
+  return { mention: T.marcheMention, lignes };
+}
+
+/**
+ * Bloc de presse (`famille` = « presse ») : cartes des 7 derniers jours, le même article une
+ * seule fois (titre normalisé), plus récentes d'abord. Visuel : adresse https de l'éditeur ou null (visuel neutre).
+ * Retour : null (lecture non demandée), { erreur }, ou { cartes, lignes: [états], ton, vide }.
+ */
+export function blocPresse(lecture, collectes = [], p = null, famille = "presse", debut = null) {
+  const T = TEXTES_ACTUALITES;
+  if (lecture === undefined) return null;
+  if (!lecture || lecture.error) return { erreur: T.presseErreur, cartes: [], lignes: [], ton: "erreur" };
+  const vus = new Set();
+  const cartes = (Array.isArray(lecture.data) ? lecture.data : [])
+    .filter((e) => familleSource(sourceParId(e.source_id)) === famille)
+    .filter((e) => !debut || !e.edition || e.edition >= debut)
+    .slice().sort((a, b) => String(b.date_publication || "").localeCompare(String(a.date_publication || "")) || String(b.cree_le || "").localeCompare(String(a.cree_le || "")))
+    .map((e) => {
+      const titre = nettoyerTexte(e.titre, LONGUEURS.titre), lien = lienAbsolu(e.lien);
+      if (!titre || !lien) return null;
+      const src = sourceParId(e.source_id);
+      return { titre, lien, journal: nettoyerTexte(e.journal, LONGUEURS.journal) || src?.journal || T.journalInconnu,
+        date: e.date_publication ? jourFr(e.date_publication) : null, image: imageSure(e.image_url), source_id: e.source_id };
+    })
+    .filter((c) => { if (!c) return false; const k = titreNormalise(c.titre); if (vus.has(k)) return false; vus.add(k); return true; })
+    .slice(0, PRESSE_MAX);
+  const etats = etatsFamille(famille, collectes, p);
+  const enPanne = etats.filter((x) => x.etat === "echec").length, jamais = etats.filter((x) => x.etat === "jamais").length;
+  const lignes = [];
+  let ton = "neutre";
+  if (jamais === etats.length) lignes.push(T.presseJamais);
+  else if (enPanne === etats.length - jamais && enPanne > 0) { lignes.push(T.presseToutEnPanne); ton = "erreur"; }
+  else if (enPanne > 0) { lignes.push(`${enPanne} journal${enPanne > 1 ? "s" : ""} sur ${etats.length} n'${enPanne > 1 ? "ont" : "a"} pas pu être lu${enPanne > 1 ? "s" : ""} lors du dernier passage (source${enPanne > 1 ? "s" : ""} indisponible${enPanne > 1 ? "s" : ""}).`); ton = "attention"; }
+  if (!cartes.length && ton !== "erreur" && jamais < etats.length) lignes.push(T.presseVide);
+  return { cartes, lignes, ton, vide: cartes.length === 0 };
 }
