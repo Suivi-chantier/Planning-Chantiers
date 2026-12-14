@@ -14,8 +14,12 @@
 //   • trait plein   = menuiserie neuve, à l'échelle de ses cotes ;
 //   • pointillés    = ouverture existante, quand elle est plus grande ;
 //   • hachures      = ce qui comble la différence (libellé sous la menuiserie) ;
-//   • de gauche à droite selon « Position » (1 = la plus à gauche), sinon
-//     dans l'ordre du tableau ;
+//   • placement réel quand il est relevé : bas de l'ouverture à la hauteur
+//     d'allège au-dessus du plancher, bord gauche à la distance mesurée depuis
+//     l'angle gauche de la façade ; sinon de gauche à droite selon « Position »
+//     (1 = la plus à gauche), puis dans l'ordre du tableau ;
+//   • en-tête de chaque façade : ses mesures relevées (largeur, égout,
+//     faîtage), ou « mesures non relevées » — jamais une valeur supposée ;
 //   • une menuiserie sans cotes est dessinée en rouge « cotes manquantes » :
 //     une impossibilité reste visible, on n'invente pas une taille.
 
@@ -23,6 +27,13 @@ const txt = (v) => String(v ?? "").trim();
 const num = (v) => {
   const n = parseFloat(String(v ?? "").replace(",", ".").replace(/[^0-9.-]/g, ""));
   return Number.isFinite(n) && n > 0 ? n : null;
+};
+// Comme `num`, mais 0 est une valeur valable (une fenêtre à l'angle, une
+// porte sans allège).
+const num0 = (v) => {
+  if (String(v ?? "").trim() === "") return null;
+  const n = parseFloat(String(v).replace(",", ".").replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(n) && n >= 0 ? n : null;
 };
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -80,6 +91,8 @@ export function organiserSchema(lignesTableau = []) {
       plusGrande:Boolean(L && H && oL && oH && (oL > L || oH > H)),
       comblement:txt(l.comblement),
       position:num(l.position),
+      allege:num0(l.allege),
+      distance:num0(l.distance_angle),
       ordre:i,
     });
   });
@@ -87,7 +100,8 @@ export function organiserSchema(lignesTableau = []) {
     delete f._parNiveau;
     for (const n of f.niveaux) {
       n.menuiseries.sort((a, b) =>
-        (a.position ?? Infinity) - (b.position ?? Infinity) || a.ordre - b.ordre);
+        (a.distance ?? Infinity) - (b.distance ?? Infinity)
+        || (a.position ?? Infinity) - (b.position ?? Infinity) || a.ordre - b.ordre);
     }
     // Du plus haut au plus bas : c'est l'ordre de dessin, de haut en bas.
     // Niveau non reconnu : au-dessus du RDC, dans l'ordre d'apparition.
@@ -157,7 +171,22 @@ const largeurPlace = (m) => {
 
 // Renvoie { svg, largeur, hauteur, nbMenuiseries, alertes }.
 // `titre` : en-tête facultatif (adresse du bien).
-export function schemaMenuiseriesSVG(lignesTableau = [], { titre = "" } = {}) {
+// Mesures d'une façade, à partir de son nom dans le tableau (« Façade
+// principale », « Pignon 1 »…). Façade en mètres.
+const fmtM = (v) => String(v ?? "").trim().replace(".", ",");
+function enteteMesures(nomFacade, vues) {
+  const v = vues?.[String(nomFacade || "").trim().toLowerCase()];
+  if (!v) return { texte:"", manquant:false };
+  if (v.sans_objet) return { texte:"sans objet" + (String(v.motif || "").trim() ? " — " + v.motif : ""), manquant:false };
+  const parts = [];
+  if (String(v.largeur ?? "").trim()) parts.push(`largeur ${fmtM(v.largeur)} m`);
+  if (String(v.hauteur_egout ?? "").trim()) parts.push(`égout ${fmtM(v.hauteur_egout)} m`);
+  if (String(v.hauteur_faitage ?? "").trim()) parts.push(`faîtage ${fmtM(v.hauteur_faitage)} m`);
+  return parts.length ? { texte:parts.join(" · "), manquant:false } : { texte:"mesures de façade non relevées", manquant:true };
+}
+
+// `vues` : { "<nom de façade en minuscules>": { largeur, hauteur_egout, … } }.
+export function schemaMenuiseriesSVG(lignesTableau = [], { titre = "", vues = null } = {}) {
   const facades = organiserSchema(lignesTableau);
   const alertes = [];
   let nb = 0;
@@ -172,18 +201,25 @@ export function schemaMenuiseriesSVG(lignesTableau = [], { titre = "" } = {}) {
     let yCourant = y + H_TITRE;
     let largeurFacade = 0;
     for (const n of f.niveaux) {
-      const hMax = Math.max(...n.menuiseries.map(m => dims(m).h));
+      // Hauteur de la bande : menuiserie la plus haute, allège comprise.
+      const hMax = Math.max(...n.menuiseries.map(m => dims(m).h + (m.allege ?? 0) * ECHELLE));
       const hBande = hMax + 30 + H_LEGENDE_BAS;
       const yBas = yCourant + 30 + hMax;
-      let x = MARGE + H_ETIQUETTE_NIVEAU;
+      const x0 = MARGE + H_ETIQUETTE_NIVEAU;
+      let x = x0;
       const dessins = [];
       for (const m of n.menuiseries) {
         nb++;
         if (m.cotesManquantes) alertes.push(`Menuiserie n°${m.numero} : cotes de la menuiserie neuve manquantes.`);
         if (m.plusGrande && !m.comblement) alertes.push(`Menuiserie n°${m.numero} : ouverture plus grande, comblement à préciser.`);
         const place = largeurPlace(m);
-        dessins.push(dessinerMenuiserie(m, x + (place - dims(m).w) / 2, yBas, "hachure"));
-        x += place + ECART;
+        // Distance à l'angle relevée : la menuiserie est posée à sa place
+        // réelle (sans jamais chevaucher la précédente, si les relevés se
+        // contredisent). Sinon, à la suite.
+        const xCadre = m.distance != null ? Math.max(x0 + m.distance * ECHELLE, x + (place - dims(m).w) / 2) : x + (place - dims(m).w) / 2;
+        const yMenuiserie = yBas - (m.allege ?? 0) * ECHELLE;
+        dessins.push(dessinerMenuiserie(m, xCadre, yMenuiserie, "hachure"));
+        x = Math.max(x + place, xCadre + dims(m).w + (place - dims(m).w) / 2) + ECART;
       }
       largeurFacade = Math.max(largeurFacade, x - ECART + MARGE);
       parts.push(`<line x1="${MARGE}" y1="${yBas}" x2="__LARGEUR__" y2="${yBas}" stroke="#cbd5e1" stroke-width="1"/>`);
@@ -192,9 +228,12 @@ export function schemaMenuiseriesSVG(lignesTableau = [], { titre = "" } = {}) {
       yCourant += hBande;
     }
     largeurMax = Math.max(largeurMax, largeurFacade);
+    const ent = enteteMesures(f.nom, vues);
     blocs.push({
       yDebut, hauteur:yCourant - yDebut,
-      corps:`<text x="${MARGE}" y="${yDebut + 20}" font-size="14" font-weight="800" fill="${f.manquante ? ROUGE : NOIR}">${esc((iF + 1) + ". " + f.nom)}</text>` + parts.join(""),
+      corps:`<text x="${MARGE}" y="${yDebut + 20}" font-size="14" font-weight="800" fill="${f.manquante ? ROUGE : NOIR}">${esc((iF + 1) + ". " + f.nom)}`
+        + (ent.texte ? `<tspan font-size="11" font-weight="600" fill="${ent.manquant ? ROUGE : GRIS}">  —  ${esc(ent.texte)}</tspan>` : "")
+        + `</text>` + parts.join(""),
     });
     y = yCourant + 16;
   });
@@ -221,5 +260,9 @@ export function schemaMenuiseriesSVG(lignesTableau = [], { titre = "" } = {}) {
     + (titre ? `<text x="${MARGE}" y="${MARGE + 8}" font-size="15" font-weight="800" fill="${NOIR}">${esc(titre)}</text>` : "")
     + corps + legende + `</svg>`;
 
-  return { svg, largeur, hauteur, nbMenuiseries:nb, alertes:[...new Set(alertes)] };
+  // Coordonnées arrondies au dixième : 100 × 0,55 donne 55.00000000000001,
+  // ce qui alourdit le fichier sans rien apporter au dessin. On ne touche
+  // qu'aux attributs numériques, jamais aux textes saisis.
+  const propre = svg.replace(/="(-?\d+\.\d{2,})"/g, (_, n) => `="${Math.round(Number(n) * 10) / 10}"`);
+  return { svg:propre, largeur, hauteur, nbMenuiseries:nb, alertes:[...new Set(alertes)] };
 }

@@ -3,7 +3,7 @@ import {
   urbaArchitecte, urbaLignesFacade, urbaTotal, urbaFmtDate, urbaStatut,
   urbaDivisionConcernee, urbaFacadeConcernee, urbaSurfacesConcernees,
   urbaStationnementConcerne, urbaSocieteExistante, urbaPieceStatut,
-  URBA_REGLE_COMMERCIALE,
+  URBA_REGLE_COMMERCIALE, URBA_VUES_FACADE, URBA_MESURES_FACADE, urbaVuesParNom, urbaLigneEnToiture,
 } from "./urbanismeStore";
 import { schemaMenuiseriesSVG } from "./urbanismeSchema";
 
@@ -147,15 +147,26 @@ export function imprimerFDU(row, { pagesAnnexes = [], annexesIgnorees = [] } = {
   if (urbaFacadeConcernee(d)) {
     const lg = urbaLignesFacade(d);
     const fa = d.facade || {};
+    const vues = fa.vues || {};
+    corps.push(bloc("Bloc 6 — Mesures des façades (relevé sur place, en mètres)",
+      tableau(["Façade", ...URBA_MESURES_FACADE.map(m => m.label.replace(/ \(m\)$/, ""))],
+        URBA_VUES_FACADE.map(v => {
+          const x = vues[v.id] || {};
+          return x.sans_objet
+            ? [v.label, "Sans objet — " + (x.motif || "non justifié"), "", "", "", "", ""]
+            : [v.label, ...URBA_MESURES_FACADE.map(m => x[m.id])];
+        }))));
     corps.push(bloc("Bloc 6 — Modifications de façade et toiture",
       tableau(["N°", "Façade", "Niveau", "Pièce", "Existant", "Projeté", "Ouverture existante L × H (cm)",
-        "Menuiserie neuve L × H (cm)", "Ce qui comble la différence", "Matériau", "Couleur / RAL", "Type d'ouverture", "Modèle / réf.", "Visuel"],
+        "Menuiserie neuve L × H (cm)", "Ce qui comble la différence", "Allège (cm)", "Distance à l'angle (cm)", "Matériau", "Couleur / RAL", "Type d'ouverture", "Modèle / réf.", "Visuel"],
         lg.map(l => [
           // Numéro = rang dans le tableau saisi, celui du schéma d'emplacement.
           (d.facade?.lignes || []).indexOf(l) + 1, l.facade, l.niveau, l.piece, l.existant, l.projete,
           [l.ouv_largeur, l.ouv_hauteur].filter(Boolean).join(" × "),
           [l.largeur, l.hauteur].filter(Boolean).join(" × "),
-          l.comblement || "sans objet", l.materiau, l.couleur, l.type_ouverture, l.modele,
+          l.comblement || "sans objet",
+          urbaLigneEnToiture(l) ? "toiture" : l.allege, urbaLigneEnToiture(l) ? "toiture" : l.distance_angle,
+          l.materiau, l.couleur, l.type_ouverture, l.modele,
           (l.visuels || []).length ? "en annexe" : "manquant",
         ]))
       + tableauCV([
@@ -166,7 +177,7 @@ export function imprimerFDU(row, { pagesAnnexes = [], annexesIgnorees = [] } = {
         ["Cotes de positionnement (nu du mur, allège)", fa.cotes_positionnement],
       ])));
     // Schéma généré depuis le même tableau : il ne peut pas le contredire.
-    const sch = schemaMenuiseriesSVG(d.facade?.lignes || [], {});
+    const sch = schemaMenuiseriesSVG(d.facade?.lignes || [], { vues:urbaVuesParNom(d) });
     corps.push(bloc("Schéma d'emplacement des menuiseries (généré depuis le bloc 6)",
       (sch.alertes.length ? '<p class="vide">' + esc(sch.alertes.join(" ")) + '</p>' : "")
       + '<div class="schema-menuiseries">'

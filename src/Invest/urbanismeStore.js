@@ -296,6 +296,47 @@ export const URBA_OUBLIS = [
 
 const txt = (v) => String(v ?? "").trim();
 
+// Les quatre vues relevées sur place. Mêmes identifiants que les photos de
+// face (photo_facade_principale…) : une façade = une photo + ses mesures.
+export const URBA_VUES_FACADE = [
+  { id:"principale", label:"Façade principale" },
+  { id:"arriere",    label:"Façade arrière" },
+  { id:"pignon_1",   label:"Pignon 1" },
+  { id:"pignon_2",   label:"Pignon 2" },
+];
+
+// Choix de la colonne « Façade » du bloc 6. « Toiture » pour les fenêtres de
+// toit, qui n'ont ni allège ni distance à l'angle mesurables depuis le sol.
+export const URBA_FACADES_LIGNE = [...URBA_VUES_FACADE.map(v => v.label), "Toiture"];
+
+// Mesures d'une façade, relevées par l'équipe terrain. Façade en MÈTRES
+// (c'est l'unité d'un relevé au télémètre), menuiseries en centimètres.
+export const URBA_MESURES_FACADE = [
+  { id:"largeur",         label:"Largeur de la façade (m)",               placeholder:"9,50" },
+  { id:"hauteur_egout",   label:"Hauteur à l'égout (m)",                  placeholder:"6,20", aide:"Du sol au bas du toit (gouttière)" },
+  { id:"hauteur_faitage", label:"Hauteur au faîtage (m)",                 placeholder:"9,10", aide:"Du sol au point le plus haut du toit" },
+  { id:"niveaux",         label:"Nombre de niveaux visibles",             placeholder:"R+1 + combles" },
+  { id:"materiau",        label:"Matériau et couleur de la façade",       placeholder:"enduit gratté ton pierre" },
+  { id:"couverture",      label:"Couverture (matériau et teinte)",        placeholder:"ardoise naturelle" },
+];
+
+export const urbaVueFacadeVide = () => ({
+  largeur:"", hauteur_egout:"", hauteur_faitage:"", niveaux:"", materiau:"", couverture:"",
+  sans_objet:false, motif:"",          // pignon mitoyen : sans objet, mais justifié
+});
+
+// Ce qui manque sur une vue de façade. « Sans objet » vaut seulement s'il est
+// justifié — sinon c'est un oubli déguisé, comme pour les photos.
+export function urbaVueFacadeManques(v = {}) {
+  if (v.sans_objet) return txt(v.motif) ? [] : ["motif"];
+  return URBA_MESURES_FACADE.map(m => m.id).filter(k => !txt(v[k]));
+}
+
+// Vues indexées par leur libellé en minuscules — c'est ce que la colonne
+// « Façade » du bloc 6 contient — pour le schéma et l'impression.
+export const urbaVuesParNom = (d) =>
+  Object.fromEntries(URBA_VUES_FACADE.map(v => [v.label.toLowerCase(), d?.facade?.vues?.[v.id] || urbaVueFacadeVide()]));
+
 export const urbaLigneFacadeVide = (n = 1) => ({
   id: "l" + n + "_" + Math.random().toString(36).slice(2, 7),
   facade:"", niveau:"", piece:"", existant:"", projete:"",
@@ -306,6 +347,10 @@ export const urbaLigneFacadeVide = (n = 1) => ({
   largeur:"", hauteur:"", comblement:"",
   materiau:"", couleur:"", type_ouverture:"", modele:"",
   position:"",                     // facultatif : rang sur la façade, 1 = la plus à gauche (schéma)
+  // Placement réel sur la façade, en cm : du sol fini au bas de l'ouverture,
+  // et de l'angle gauche de la façade (vue de face) au bord gauche de
+  // l'ouverture. Ce sont elles qui permettent de dessiner la façade projetée.
+  allege:"", distance_angle:"",
   visuels:[],                      // photo de la référence ou fiche produit (souvent prise sur le devis)
 });
 
@@ -365,6 +410,7 @@ export function urbaDossierVide(base = {}) {
     },
     facade: {
       lignes:[urbaLigneFacadeVide(1)],
+      vues:Object.fromEntries(URBA_VUES_FACADE.map(v => [v.id, urbaVueFacadeVide()])),
       vitrage:"", petits_bois:"", volets:"", velux_precisions:"", cotes_positionnement:"",
     },
     surfaces: { batiments:[urbaBatimentVide()] },
@@ -435,8 +481,16 @@ export function urbaComblementRequis(l = {}) {
   return num(l.ouv_largeur) > num(l.largeur) || num(l.ouv_hauteur) > num(l.hauteur);
 }
 
+// Fenêtre de toit : allège et distance à l'angle n'ont pas de sens.
+export const urbaLigneEnToiture = (l = {}) =>
+  txt(l.facade).toLowerCase() === "toiture" || txt(l.type_ouverture) === "Fenêtre de toit";
+
 export const urbaLigneFacadeManques = (l = {}) => {
   const m = LIGNE_FACADE_CHAMPS.filter(k => !txt(l[k]));
+  if (!urbaLigneEnToiture(l)) {
+    if (!txt(l.allege)) m.push("allege");
+    if (!txt(l.distance_angle)) m.push("distance_angle");
+  }
   if (urbaComblementRequis(l) && !txt(l.comblement)) m.push("comblement");
   if (!(Array.isArray(l.visuels) && l.visuels.length > 0)) m.push("visuels");
   return m;
@@ -449,6 +503,7 @@ export const URBA_LIGNE_FACADE_LIBELLES = {
   largeur:"largeur de la menuiserie neuve", hauteur:"hauteur de la menuiserie neuve",
   comblement:"ce qui comble la différence", materiau:"matériau", couleur:"couleur / RAL",
   type_ouverture:"type d'ouverture", modele:"modèle / réf. fournisseur", visuels:"visuel du modèle",
+  allege:"hauteur d'allège", distance_angle:"distance à l'angle de la façade",
 };
 
 export const urbaLignesFacadeCompletes = (d) => {
@@ -634,6 +689,13 @@ export function urbaChampsRequis(d) {
     lignes.forEach((l, i) => {
       const m = urbaLigneFacadeManques(l);
       if (m.length) add("6", `Menuiserie n°${(d.facade.lignes || []).indexOf(l) + 1} : ${m.map(k => URBA_LIGNE_FACADE_LIBELLES[k] || k).join(", ")}`, false);
+    });
+    // Mesures des quatre façades : sans elles, pas de plan de façade projeté.
+    URBA_VUES_FACADE.forEach(v => {
+      const m = urbaVueFacadeManques(d?.facade?.vues?.[v.id]);
+      if (m.length) add("6", m[0] === "motif"
+        ? `${v.label} : « Sans objet » à justifier`
+        : `${v.label} : ${m.map(k => (URBA_MESURES_FACADE.find(x => x.id === k)?.label || k).replace(/ \(m\)$/, "").toLowerCase()).join(", ")}`, false);
     });
     if (urbaNaturesSet(d).has("velux")) {
       add("6", "Velux : versant, dimensions, modèle", txt(d?.facade?.velux_precisions));
