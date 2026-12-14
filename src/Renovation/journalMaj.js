@@ -64,6 +64,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-14",
+    type: "nouveaute",
+    titre: "Urbanisme : « Dossier pour l'IA », un PDF à donner à Claude ou ChatGPT pour produire les pièces du dépôt",
+    pages: [{ id: "urbanisme", label: "Urbanisme" }],
+    quoi: "Pour préparer les pièces du dépôt (notice descriptive, façades existantes et projetées, insertion…) avec une IA, la fiche urbanisme produit en un clic un PDF complet : des instructions prêtes à l'emploi, la liste des pièces à produire pour ce dossier (avec ce que l'IA ne doit pas faire, comme le plan de situation ou les photos réelles), toutes les données de la fiche en texte, ce qui manque écrit en clair pour que l'IA pose la question au lieu d'inventer, puis le schéma, les photos de façades, les plans et les visuels des menuiseries, chacun légendé avec ses mesures.",
+    comment: "Fiche urbanisme → en haut, bouton « Dossier pour l'IA (PDF) » : le PDF se télécharge. Dans Claude ou ChatGPT, joignez-le et écrivez « Suis les instructions de la première page ». Le bouton « Copier pour l'IA » copie le même contenu en texte (sans les photos), à coller directement. Les pièces produites par l'IA sont à vérifier par Camille avant le dépôt.",
+  },
+  {
+    date: "2026-12-14",
     type: "correctif",
     titre: "Urbanisme : la fiche s'ouvre de nouveau quand le projet touche une façade",
     pages: [{ id: "urbanisme", label: "Urbanisme" }],

@@ -13,6 +13,7 @@
     "exceljs": "^4.4.0",
     "html2canvas": "^1.4.1",
     "html2pdf.js": "^0.14.0",
+    "jspdf": "^4.2.1",
     "konva": "^9.3.22",
     "lucide-react": "^1.14.0",
     "pdfjs-dist": "^4.10.38",
