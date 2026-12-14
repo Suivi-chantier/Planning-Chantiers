@@ -147,10 +147,15 @@ export function imprimerFDU(row, { pagesAnnexes = [], annexesIgnorees = [] } = {
     const lg = urbaLignesFacade(d);
     const fa = d.facade || {};
     corps.push(bloc("Bloc 6 — Modifications de façade et toiture",
-      tableau(["N°", "Façade", "Niveau", "Pièce", "Existant", "Projeté", "L × H (cm)", "Matériau", "Couleur / RAL", "Type d'ouverture", "Modèle / réf."],
-        lg.map((l, i) => [
-          i + 1, l.facade, l.niveau, l.piece, l.existant, l.projete,
-          [l.largeur, l.hauteur].filter(Boolean).join(" × "), l.materiau, l.couleur, l.type_ouverture, l.modele,
+      tableau(["N°", "Façade", "Niveau", "Pièce", "Existant", "Projeté", "Ouverture existante L × H (cm)",
+        "Menuiserie neuve L × H (cm)", "Ce qui comble la différence", "Matériau", "Couleur / RAL", "Type d'ouverture", "Modèle / réf.", "Visuel"],
+        lg.map(l => [
+          // Numéro = rang dans le tableau saisi, celui du schéma d'emplacement.
+          (d.facade?.lignes || []).indexOf(l) + 1, l.facade, l.niveau, l.piece, l.existant, l.projete,
+          [l.ouv_largeur, l.ouv_hauteur].filter(Boolean).join(" × "),
+          [l.largeur, l.hauteur].filter(Boolean).join(" × "),
+          l.comblement || "sans objet", l.materiau, l.couleur, l.type_ouverture, l.modele,
+          (l.visuels || []).length ? "en annexe" : "manquant",
         ]))
       + tableauCV([
         ["Type de vitrage", fa.vitrage],

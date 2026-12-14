@@ -103,9 +103,39 @@ export const URBA_GRILLE = [
 // ctx = { natures:Set, facade:bool, abf:bool, dejaProprietaire, societeExistante,
 //         copro, coproPartiesCommunes, autorisation }
 export const URBA_PIECES = [
-  { id:"plans_niveaux", label:"Plan de chaque niveau avec délimitation des futurs logements, surface et typologie",
-    format:"PDF coté, échelle indiquée", quand:"Toute division / création de logement", producteur:"Commercial (via architecte / métreur / dessinateur)",
-    requis:(c) => c.natures.has("division") || c.natures.has("ouverture") || c.natures.has("velux") || c.natures.has("extension") || c.natures.has("destination") },
+  { id:"plans_niveaux", label:"Plan de chaque niveau, coté, avec les futures découpes (logements, surfaces, typologies)",
+    format:"PDF ou photo — même dessiné à la main, il suffit s'il est coté", quand:"Division, création de logement, modification de façade", producteur:"Commercial ou équipe terrain",
+    terrain:true,
+    consigne:"Un plan par niveau. Toutes les cotes utiles (longueurs, largeurs, ouvertures). Les futures cloisons et découpes de logements doivent apparaître.",
+    requis:(c) => c.facade || c.natures.has("division") || c.natures.has("ouverture") || c.natures.has("velux") || c.natures.has("extension") || c.natures.has("destination") },
+
+  // Pièces TERRAIN : fournies par le commercial ou l'équipe chantier, jamais
+  // par le pôle urbanisme. Ce sont elles qui manquaient le plus souvent et
+  // obligeaient Camille à renvoyer quelqu'un sur place avant de pouvoir
+  // déposer. Elles BLOQUENT la transmission (voir `urbaChampsRequis`) et ne
+  // comptent comme fournies qu'avec un fichier joint ou un lien Drive : un
+  // statut « Reçue » sans rien derrière ne prouve rien.
+  { id:"photo_facade_principale", label:"Photo de la façade principale, de face",
+    format:"Photo JPEG, de jour, façade entière", quand:"Tout dossier", producteur:"Commercial ou équipe terrain",
+    terrain:true, consigne:"Prise sur place, de face, façade entière. Pas de capture Google Maps.",
+    requis:() => true },
+  { id:"photo_facade_arriere", label:"Photo de la façade arrière, de face",
+    format:"Photo JPEG, de jour, façade entière", quand:"Tout dossier", producteur:"Commercial ou équipe terrain",
+    terrain:true, consigne:"Prise sur place, de face, façade entière. Pas de capture Google Maps.",
+    requis:() => true },
+  { id:"photo_pignon_1", label:"Photo du premier pignon, de face",
+    format:"Photo JPEG, de jour, pignon entier", quand:"Tout dossier", producteur:"Commercial ou équipe terrain",
+    terrain:true, consigne:"Pas de capture Google Maps. Pignon mitoyen ou inaccessible : statut « Sans objet » et expliquer pourquoi en commentaire.",
+    requis:() => true },
+  { id:"photo_pignon_2", label:"Photo du second pignon, de face",
+    format:"Photo JPEG, de jour, pignon entier", quand:"Tout dossier", producteur:"Commercial ou équipe terrain",
+    terrain:true, consigne:"Pas de capture Google Maps. Pignon mitoyen ou inaccessible : statut « Sans objet » et expliquer pourquoi en commentaire.",
+    requis:() => true },
+  { id:"schema_menuiseries", label:"Schéma d'emplacement des menuiseries",
+    format:"Image ou PDF — à la main ou généré par IA", quand:"Toute modification de façade", producteur:"Commercial ou équipe terrain",
+    terrain:true,
+    consigne:"Chaque menuiserie porte le même numéro que dans le bloc 6 (façade, niveau, position). Il doit être compréhensible par quelqu'un qui n'est jamais allé sur place.",
+    requis:(c) => c.facade },
 
   { id:"plan_masse", label:"Plan de masse de la parcelle",
     format:"PDF", quand:"PC, division, extension, stationnement", producteur:"Commercial",
@@ -119,9 +149,12 @@ export const URBA_PIECES = [
     format:"PDF", quand:"Toute modification d'aspect extérieur", producteur:"Architecte / dessinateur",
     requis:(c) => c.facade },
 
-  { id:"photos_facades", label:"Photos des façades concernées",
-    format:"JPEG, nettes, de jour, façade entière", quand:"Dès que la façade n'est pas visible depuis la rue (Maps inexploitable)", producteur:"Commercial ou équipe terrain",
-    requis:(c) => c.facade || c.facadeNonVisible },
+  // Remplacée par les quatre photos de face ci-dessus (principale, arrière,
+  // deux pignons), obligatoires sur tout dossier. Conservée pour ne pas perdre
+  // les fichiers déjà joints : elle reçoit désormais les vues complémentaires.
+  { id:"photos_facades", label:"Photos complémentaires des façades (détails, vues de biais)",
+    format:"JPEG, nettes, de jour", quand:"Facultatif — en plus des quatre photos de face", producteur:"Commercial ou équipe terrain",
+    requis:() => false },
 
   { id:"photos_environnement", label:"Photos environnement proche et lointain",
     format:"JPEG", quand:"Toute DP / PC", producteur:"Commercial",
@@ -164,6 +197,17 @@ export const URBA_PIECE_STATUTS = [
 
 export const urbaPieceStatut = (id) =>
   URBA_PIECE_STATUTS.find(s => s.id === id) || URBA_PIECE_STATUTS[0];
+
+export const URBA_PIECES_PHOTOS_FACADES = ["photo_facade_principale", "photo_facade_arriere", "photo_pignon_1", "photo_pignon_2"];
+
+// Une pièce terrain est fournie quand on peut l'ouvrir : un fichier joint ou un
+// lien Drive. « Sans objet » est admis (pignon mitoyen) mais doit être
+// justifié en commentaire, sinon c'est un oubli déguisé.
+export function urbaPieceTerrainFournie(etat) {
+  const e = etat || {};
+  if (e.statut === "sans_objet") return String(e.commentaire ?? "").trim() !== "";
+  return (Array.isArray(e.fichiers) && e.fichiers.length > 0) || String(e.lien ?? "").trim() !== "";
+}
 
 // Cadrage des photos — consigne à transmettre aux équipes terrain.
 export const URBA_CADRAGE_PHOTOS = [
@@ -234,11 +278,8 @@ export const URBA_TODO = [
 export const URBA_OUBLIS = [
   { id:"o1", label:"Le détail précis des menuiseries (nombre, emplacement, dimensions, modèle)", rang:"n°1",
     test:(d) => !urbaFacadeConcernee(d) || urbaLignesFacadeCompletes(d) },
-  { id:"o2", label:"Les photos des façades non visibles depuis la rue",
-    test:(d) => {
-      const p = d?.pieces?.photos_facades;
-      return !urbaFacadeConcernee(d) || urbaPieceStatut(p?.statut).acquise;
-    }},
+  { id:"o2", label:"Les photos de chaque façade de face (principale, arrière, deux pignons — pas de Google Maps)",
+    test:(d) => URBA_PIECES_PHOTOS_FACADES.every(id => urbaPieceTerrainFournie(d?.pieces?.[id])) },
   { id:"o3", label:"Le SIRET ou l'état civil complet du demandeur",
     test:(d) => urbaDemandeurComplet(d) },
   { id:"o4", label:"Les références cadastrales",
@@ -256,7 +297,13 @@ const txt = (v) => String(v ?? "").trim();
 export const urbaLigneFacadeVide = (n = 1) => ({
   id: "l" + n + "_" + Math.random().toString(36).slice(2, 7),
   facade:"", niveau:"", piece:"", existant:"", projete:"",
-  largeur:"", hauteur:"", materiau:"", couleur:"", type_ouverture:"", modele:"",
+  // Cotes de l'ouverture EXISTANTE (baie dans le mur) et de la menuiserie
+  // NEUVE. Quand l'ouverture est plus grande, il faut dire ce qui comble la
+  // différence : c'est un changement d'aspect que la mairie instruit.
+  ouv_largeur:"", ouv_hauteur:"",
+  largeur:"", hauteur:"", comblement:"",
+  materiau:"", couleur:"", type_ouverture:"", modele:"",
+  visuels:[],                      // photo de la référence ou fiche produit (souvent prise sur le devis)
 });
 
 export const urbaLogementVide = (n = 1) => ({
@@ -369,12 +416,37 @@ export const urbaPersonneMorale = (d) =>
 export const urbaLignesFacade = (d) =>
   (d?.facade?.lignes || []).filter(l =>
     txt(l?.facade) || txt(l?.existant) || txt(l?.projete) || txt(l?.largeur) || txt(l?.hauteur)
+    || txt(l?.ouv_largeur) || txt(l?.ouv_hauteur) || (Array.isArray(l?.visuels) && l.visuels.length > 0)
   );
 
-const LIGNE_FACADE_CHAMPS = ["facade", "niveau", "existant", "projete", "largeur", "hauteur", "materiau", "couleur", "type_ouverture"];
+const LIGNE_FACADE_CHAMPS = ["facade", "niveau", "existant", "projete", "ouv_largeur", "ouv_hauteur",
+  "largeur", "hauteur", "materiau", "couleur", "type_ouverture", "modele"];
 
-export const urbaLigneFacadeManques = (l = {}) =>
-  LIGNE_FACADE_CHAMPS.filter(k => !txt(l[k]));
+// L'ouverture existante dépasse la menuiserie neuve (en largeur OU en
+// hauteur) : il faut dire ce qui comble la différence. Tant qu'une des quatre
+// cotes manque, on ne peut pas trancher — et ce sont alors les cotes qui sont
+// signalées manquantes, pas le comblement.
+export function urbaComblementRequis(l = {}) {
+  const v = [l.ouv_largeur, l.ouv_hauteur, l.largeur, l.hauteur].map(x => txt(x));
+  if (v.some(x => x === "")) return false;
+  return num(l.ouv_largeur) > num(l.largeur) || num(l.ouv_hauteur) > num(l.hauteur);
+}
+
+export const urbaLigneFacadeManques = (l = {}) => {
+  const m = LIGNE_FACADE_CHAMPS.filter(k => !txt(l[k]));
+  if (urbaComblementRequis(l) && !txt(l.comblement)) m.push("comblement");
+  if (!(Array.isArray(l.visuels) && l.visuels.length > 0)) m.push("visuels");
+  return m;
+};
+
+// Libellés lisibles des cases du bloc 6, pour dire QUOI manque sur quelle ligne.
+export const URBA_LIGNE_FACADE_LIBELLES = {
+  facade:"façade", niveau:"niveau", existant:"existant", projete:"projeté",
+  ouv_largeur:"largeur de l'ouverture existante", ouv_hauteur:"hauteur de l'ouverture existante",
+  largeur:"largeur de la menuiserie neuve", hauteur:"hauteur de la menuiserie neuve",
+  comblement:"ce qui comble la différence", materiau:"matériau", couleur:"couleur / RAL",
+  type_ouverture:"type d'ouverture", modele:"modèle / réf. fournisseur", visuels:"visuel du modèle",
+};
 
 export const urbaLignesFacadeCompletes = (d) => {
   const lignes = urbaLignesFacade(d);
@@ -473,11 +545,12 @@ export function urbaExigences(d) {
     const etat = d?.pieces?.[p.id] || {};
     const requis = p.requis(ctx);
     const statut = etat.statut || "a_produire";
+    const acquise = p.terrain ? urbaPieceTerrainFournie(etat) : urbaPieceStatut(statut).acquise;
     return {
       ...p,
       requis,
       statut,
-      acquise: urbaPieceStatut(statut).acquise,
+      acquise,
       responsable: etat.responsable || "",
       lien: etat.lien || "",
       commentaire: etat.commentaire || "",
@@ -487,7 +560,7 @@ export function urbaExigences(d) {
       // base. C'est ce qui faisait « le fichier ne se joint pas » — il était
       // téléversé et persisté, mais l'écran lisait un champ absent.
       fichiers: Array.isArray(etat.fichiers) ? etat.fichiers : [],
-      manquante: requis && !urbaPieceStatut(statut).acquise,
+      manquante: requis && !acquise,
     };
   });
 }
@@ -555,6 +628,10 @@ export function urbaChampsRequis(d) {
     const lignes = urbaLignesFacade(d);
     add("6", "Tableau façade / toiture : au moins une ligne", lignes.length > 0);
     add("6", "Tableau façade / toiture : aucune case vide", lignes.length > 0 && urbaLignesFacadeCompletes(d));
+    lignes.forEach((l, i) => {
+      const m = urbaLigneFacadeManques(l);
+      if (m.length) add("6", `Menuiserie n°${(d.facade.lignes || []).indexOf(l) + 1} : ${m.map(k => URBA_LIGNE_FACADE_LIBELLES[k] || k).join(", ")}`, false);
+    });
     if (urbaNaturesSet(d).has("velux")) {
       add("6", "Velux : versant, dimensions, modèle", txt(d?.facade?.velux_precisions));
     }
@@ -582,6 +659,12 @@ export function urbaChampsRequis(d) {
 
   add("9", "Informations complémentaires (champ libre obligatoire)", txt(d?.complement));
 
+  // Pièces terrain : elles bloquent la transmission, contrairement aux pièces
+  // produites par le pôle urbanisme (plans projetés, notice, cadastre).
+  urbaExigences(d).filter(p => p.terrain && p.requis).forEach(p => {
+    add("Pièces terrain", p.label + (p.statut === "sans_objet" && !p.acquise ? " (« Sans objet » à justifier en commentaire)" : ""), p.acquise);
+  });
+
   add("10", "Visa du commercial (fiche complète et vérifiée)",
     txt(d?.validation?.commercial_nom) && txt(d?.validation?.commercial_date) && txt(d?.validation?.commercial_visa));
 
@@ -591,7 +674,10 @@ export function urbaChampsRequis(d) {
 export function urbaCompletude(d) {
   const champs = urbaChampsRequis(d);
   const manquants = champs.filter(c => !c.ok);
-  const pieces = urbaPiecesManquantes(d);
+  // Les pièces terrain manquantes sont déjà dans `manquants` (elles bloquent la
+  // transmission) : on ne les recompte pas ici, `pieces` ne garde que celles
+  // que le pôle urbanisme produit et qui ne bloquent que le dépôt.
+  const pieces = urbaPiecesManquantes(d).filter(p => !p.terrain);
   const total = champs.length;
   const ok = total - manquants.length;
   return {
@@ -945,6 +1031,9 @@ export async function urbaSignerFichiers(donnees) {
   const chemins = [];
   for (const piece of Object.values(donnees?.pieces || {})) {
     for (const f of (piece?.fichiers || [])) if (f?.path) chemins.push(f.path);
+  }
+  for (const l of (donnees?.facade?.lignes || [])) {
+    for (const f of (l?.visuels || [])) if (f?.path) chemins.push(f.path);
   }
   if (!chemins.length) return {};
   const { data, error } = await supabase.storage.from(URBA_BUCKET)
