@@ -432,6 +432,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-prospection-presentation.mjs
 
+      - name: 'Prospection Invest (motif de perte, prochaine action obligatoire, remise à plat des retards)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-prospection-suivi.mjs
+
       # --- verify-invest-prospection-relances.yml
       - name: 'Prospection Invest (étape À relancer, compteur, score et alerte équivalents)'
         if: ${{ !cancelled() }}
