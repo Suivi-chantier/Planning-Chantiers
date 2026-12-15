@@ -1,3 +1,5 @@
+-- Appliquée en production le 15/12/2026 (version enregistrée : 20261215172529, attribuée par l'outil d'application) ;
+-- contenu ci-dessous identique à ce qui a été appliqué (il cite l'ancien numéro prévu, 20261215180000).
 -- 20261215180000_invest_biens_statut_avis — Projet « statut d'un bien = avis du conseiller », tâche 3.
 -- Reprise des biens existants selon la correspondance validée par Matthieu le 15/12/2026
 -- (docs/projets/statuts-biens-avis.md, « Correspondance proposée pour la reprise »).

@@ -79,7 +79,7 @@ attend l'accord de Matthieu (arrêt obligatoire).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur `statutBien.mjs` (4 avis, avancement calculé, traduction des anciens statuts) ; Stock de biens : liste avec avis + avancement, filtres avis / avancement, formulaire à 4 avis, carte, fiche ; la visite terrain n'écrit plus le statut ; `actionBien.mjs` (action selon avis + avancement), transmission à la Rénovation (offre « Acceptée ») et bandeau d'abandon | en ligne | contrôles verts | `verif-invest-statut-bien` vert ; vérifications tableau de bord (décision) et passerelles lots 2 à 4 vertes, adaptées ; un bien « Offre envoyée » non repris s'affiche « Intéressant · Offre envoyée » | Suivi-chantier/Planning-Chantiers#710 |
 | 2 | Autres lecteurs : `tableauBord.mjs` (score, alertes), `Finance.jsx` (offres envoyées / acceptées), décisions du tableau de bord (n'écrivent plus le statut ; « Archiver » pose `archive_le`) | en ligne | contrôles verts | vérifications tableau de bord vertes, adaptées ; les compteurs d'offres du suivi financier lisent l'avancement | Suivi-chantier/Planning-Chantiers#714 |
-| 3 | Reprise des biens existants : table de sauvegarde datée (avec `profero_collaborateurs_seulement`), réécriture du statut et, si vide, du statut de la carte « Offre d'achat » | en attente de Matthieu | **accord de Matthieu** | comptes avant / après = prévus ; plus aucun ancien statut en base | — |
+| 3 | Reprise des biens existants : table de sauvegarde datée (avec `profero_collaborateurs_seulement`), réécriture du statut et, si vide, du statut de la carte « Offre d'achat » | en ligne | **accord de Matthieu** | comptes avant / après = prévus ; plus aucun ancien statut en base | (cette demande de fusion : migration et clôture) |
 
 ### Correspondance proposée pour la reprise (étape 3, relevé du 15/12/2026)
 
@@ -139,6 +139,10 @@ le bien est intéressant ; le conseiller décide (nouvelle offre ou abandon).
   colonne `statut` (« À analyser » → « À qualifier »), repérée en tâche 2.
   Migration écrite et simulée dans une transaction annulée ; arrêt
   obligatoire (reprise de données) : accord de Matthieu demandé.
+- 15/12/2026 — Réponse de Matthieu : « Oui, applique la reprise des 122
+  biens ». Comptes vérifiés juste avant (122 biens, 12 cartes offre,
+  identiques à la simulation), migration appliquée (version enregistrée
+  20261215172529 ; fichier renommé en conséquence).
 
 ## Comptes rendus
 
@@ -216,4 +220,48 @@ déclencheur sur les mises à jour de `invest_biens`. Retour arrière écrit en
 tête de la migration. Si un conseiller enregistre un bien d'ici
 l'application, les comptes attendus seront recalculés avant de l'appliquer.
 
-Question à Matthieu : « J'applique la reprise des 122 biens ? »
+Question à Matthieu : « J'applique la reprise des 122 biens ? » — réponse :
+oui (15/12/2026).
+
+**Appliquée le 15/12/2026** (version 20261215172529). Contrôle après coup sur
+la base : 122 biens repris, exactement selon le tableau ci-dessus ; 12 cartes
+« Offre d'achat » complétées ; 122 lignes dans
+`sauvegarde_20261215_invest_biens_statut` (policy
+`profero_collaborateurs_seulement` présente) ; valeur par défaut
+« À qualifier » ; plus aucun ancien statut en base. L'application s'ouvre.
+Aucun chiffre financier réécrit (prix, travaux, rentabilité, offres : seuls
+le statut et l'étape de la carte offre changent).
+
+## Synthèse du projet — terminé le 15/12/2026
+
+**Ce qui a changé**
+
+- Pour les conseillers et commerciaux Invest : le statut d'un bien est leur
+  avis (À qualifier, Intéressant, À négocier, Pas intéressant), choisi à la
+  main ; l'application ne le change plus seule (ni la visite terrain, ni le
+  tableau de bord). L'avancement (pas encore visité → offre acceptée)
+  s'affiche à côté, calculé à partir de ce qui est déjà saisi. Filtres par
+  avis et par avancement dans le Stock de biens.
+- Pour la direction : tableau de bord Invest et suivi financier lisent l'avis
+  et l'avancement ; une acquisition en cours compte comme offre acceptée ;
+  les biens archivés sortent du tableau de bord ; un bien sans avis est
+  signalé.
+- Côté Rénovation : un bien se transmet quand son offre est « Acceptée »
+  (carte « Offre d'achat ») ; le bandeau « abandonné côté Invest » suit
+  l'avis « Pas intéressant », l'offre refusée / abandonnée ou l'archivage.
+
+**Chiffres avant / après (vrais biens)** : 12 statuts → 4 avis ; 122 biens
+repris (102 + 4 « À qualifier », 9 « Intéressant », 7 « Pas intéressant ») ;
+offres acceptées au suivi financier 1 → 5, taux 50 % → 83 % ; montant des
+offres actives inchangé (10 074 464 €) ; CA et honoraires prévus inchangés.
+
+**Points en suspens** : les biens « À qualifier » (106) attendent l'avis des
+conseillers ; les choix signalés en cours de route (textes d'actions, ordre
+de l'avancement, cas « Pas intéressant » avec offre acceptée) restent tels
+quels faute de retour contraire.
+
+**Entrées du Journal des MAJ** (`src/Renovation/journalMaj.js`, 15/12/2026) :
+« Stock de biens : le statut devient l'avis du conseiller, l'avancement
+s'affiche tout seul » ; « Tableau de bord et suivi financier Invest : l'avis
+et l'avancement des biens remplacent les anciens statuts » ; « Stock de
+biens : les biens existants sont passés aux nouveaux avis ».

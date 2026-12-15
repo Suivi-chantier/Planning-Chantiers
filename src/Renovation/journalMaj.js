@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Stock de biens : les biens existants sont passés aux nouveaux avis",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour que tout le stock parle le même langage : les 122 biens existants portent maintenant l'un des quatre avis (À qualifier, Intéressant, À négocier, Pas intéressant) au lieu de leur ancien statut.",
+    comment: "Les biens « À analyser », « Visité », « Visite programmée », « À relancer » et « Offre refusée » sont « À qualifier » : c'est au conseiller de donner son avis. Les biens dont une offre était à faire, envoyée, acceptée ou en cours d'acquisition sont « Intéressant », et leur étape est notée dans la carte « Offre d'achat » (À préparer, Envoyée, Acceptée ; Refusée pour les offres refusées), si elle était vide. Les biens « Abandonné » sont « Pas intéressant ». Un nouveau bien arrive toujours « À qualifier ». Les anciens statuts sont conservés dans une sauvegarde, ce qui permet de revenir en arrière.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Tableau de bord et suivi financier Invest : l'avis et l'avancement des biens remplacent les anciens statuts",
     pages: [{ id: "dashboard", label: "Tableau de bord" }, { id: "finance", label: "Finance" }, { id: "biens", label: "Biens" }, { id: "sourcing", label: "Sourcing" }],
     quoi: "Après le Stock de biens, le reste de la partie Invest lit maintenant l'avis du conseiller (À qualifier, Intéressant, À négocier, Pas intéressant) et l'avancement du bien, au lieu des anciens statuts. Surtout, une décision prise dans le tableau de bord ne change plus jamais l'avis d'un bien : c'est le conseiller qui le choisit.",
