@@ -11,7 +11,10 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ouEnEstLeProjet, TEXTES_ETAPES, ETAPE_INCONNUE, texteEtape } from "../src/Portail/ouEnEst.mjs";
+import { ouEnEstLeProjet, TEXTES_ETAPES, ETAPE_INCONNUE, texteEtape, repereParcours, infosAttendues, presentationInfos, texteRienAFaire, TEXTES_INFOS, TEXTES_RIEN_A_FAIRE } from "../src/Portail/ouEnEst.mjs";
+import { biensSelectionnes, TEXTES_BIENS } from "../src/Portail/biensVue.mjs";
+import { criteresRecherche, TEXTES_RECHERCHE } from "../src/Portail/rechercheVue.mjs";
+import { propositionsRecues, TEXTES_PROPOSITIONS } from "../src/Portail/propositionsVue.mjs";
 import { propsApercu } from "../src/Portail/apercuVue.mjs";
 import { etatSection, libelleEtape } from "../src/Portail/portailVue.mjs";
 import { motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
@@ -236,7 +239,7 @@ await test("11. rendu identique en lecture seule (aperçu du bureau) : liens de 
   const code = lire("src/Portail/PortailEcran.jsx");
   const lien = code.match(/function LienRubrique[\s\S]*?\n}\n/)[0];
   assert.ok(!/actions|\ba\.|onDeposer|onEnregistrer|rpc|fetch|location/.test(lien), "le lien ne déclenche que la navigation dans la page");
-  assert.match(code, /<OuEnEst espace=\{espace\} infos=\{infos\} pieces=\{pieces\} aujourdhui=\{aujourdhui\} \/>/, "le bloc ne reçoit aucune action");
+  assert.match(code, /<OuEnEst blocs=\{blocs\} \/>/, "le bloc ne reçoit aucune action (seulement les blocs calculés une fois pour toute la page)");
   assert.match(lire("src/Invest/crm/ApercuClient.jsx"), /<EspaceClientEcran [^>]*lectureSeule=\{true\}/, "l'aperçu affiche le même composant");
 });
 
@@ -336,6 +339,123 @@ await test("17. 5b à l'écran : « Nous avons besoin de vous » et lien vers la
   for (const x of [b, sansCarte]) assert.deepEqual(motsInterditsTrouves(texteVisible(x)), [], texteVisible(x));
   const ancien = bloc(html({ espace: { ...ESPACE, taches: S([]), conseiller: CONSEILLER }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
   assert.ok(ancien.includes("Votre conseiller s'en occupe"), "sans l'indication : comportement de la tâche 5");
+});
+
+// ── Lancement 4a : textes qui suivent l'étape réelle, « Vos informations » repliée et cohérente ─────────
+// Exemples issus des tests, données fictives.
+const INFOS_RIEN = { etat: "pret", reponses: {} };
+const SCENARIOS_4A = {
+  sansDossier: { dossiers: S([]), etapes: S([]) },
+  signature: { etapes: S(parcours(["en_cours"])) },
+  collecte: { etapes: S(parcours(["terminee", "en_cours"])) },
+  strategie: { etapes: S(parcours(["terminee", "terminee", "terminee", "terminee", "en_cours"])) },
+  apresStrategie: { etapes: S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee"])) },
+  recherche: {},
+  opportunites: { etapes: S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "terminee", "en_cours"])) },
+  termine: { etapes: S(parcours(Array(11).fill("terminee"))) },
+  inconnue: { etapes: S([etape("etape_inconnue", "en_cours")]) },
+  erreur: { etapes: ERR },
+};
+const rep = (k, o = {}) => repereParcours(calc({ ...SCENARIOS_4A[k], ...o }));
+
+await test("18. 4a : repère du parcours lu dans les blocs du haut de page (avant / pendant / après chaque étape)", () => {
+  const r = Object.fromEntries(Object.keys(SCENARIOS_4A).map((k) => [k, rep(k)]));
+  assert.deepEqual([r.sansDossier.connu, r.sansDossier.rang, r.sansDossier.position.recherche], [true, -1, "avant"], "rien d'affiché : rien n'a commencé");
+  assert.deepEqual([r.signature.rang, r.signature.enCours, r.signature.position.collecte, r.signature.position.signature], [0, ["signature"], "avant", "pendant"]);
+  assert.deepEqual([r.strategie.position.strategie, r.strategie.position.recherche], ["pendant", "avant"]);
+  assert.deepEqual([r.apresStrategie.rang, r.apresStrategie.position.strategie, r.apresStrategie.position.recherche], [4.5, "apres", "avant"], "entre deux étapes");
+  assert.deepEqual([r.recherche.position.recherche, r.recherche.position.strategie], ["pendant", "apres"]);
+  assert.deepEqual([r.termine.rang, r.termine.position.recherche, r.termine.position.suivi], [100, "apres", "apres"]);
+  for (const k of ["inconnue", "erreur"]) assert.deepEqual(r[k], { connu: false, rang: null, enCours: [], position: {} }, `${k} : position jamais devinée`);
+  const deux = repereParcours(calc({ etapes: S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "en_cours", "en_cours"])) }));
+  assert.deepEqual([deux.enCours, deux.position.recherche, deux.position.opportunites], [["recherche", "opportunites"], "pendant", "pendant"], "étapes en parallèle");
+});
+
+await test("19. 4a : biens, critères, propositions — jamais « sélectionne des biens » avant la recherche ; erreur et chargement inchangés", () => {
+  const vide = S([]);
+  const biens = (k) => biensSelectionnes(vide, rep(k)).texte;
+  assert.equal(biens("sansDossier"), TEXTES_BIENS.avantStrategie);
+  assert.equal(biens("signature"), TEXTES_BIENS.avantStrategie);
+  assert.equal(biens("strategie"), TEXTES_BIENS.avantStrategie);
+  assert.equal(biens("apresStrategie"), TEXTES_BIENS.avantRecherche);
+  assert.equal(biens("recherche"), TEXTES_BIENS.vide);
+  assert.equal(biens("opportunites"), TEXTES_BIENS.apresRecherche);
+  assert.equal(biens("termine"), TEXTES_BIENS.apresRecherche);
+  for (const k of ["inconnue", "erreur"]) assert.equal(biens(k), TEXTES_BIENS.neutre);
+  assert.equal(biensSelectionnes(vide).texte, TEXTES_BIENS.vide, "sans repère : texte historique (bureau, anciens appels)");
+  for (const k of Object.keys(SCENARIOS_4A)) if (k !== "recherche") assert.ok(!biens(k).includes("sélectionne"), `${k} : « sélectionne » seulement pendant la recherche`);
+  const crit = (k) => criteresRecherche(S([{}]), rep(k)).texte;
+  assert.deepEqual(["signature", "strategie", "recherche", "inconnue"].map(crit),
+    [TEXTES_RECHERCHE.avantStrategie, TEXTES_RECHERCHE.pendantStrategie, TEXTES_RECHERCHE.apresStrategie, TEXTES_RECHERCHE.vide]);
+  assert.ok(TEXTES_RECHERCHE.avantStrategie.includes(`« ${libelleEtape("strategie")} »`), "nom d'étape repris de libelleEtape()");
+  const prop = (k) => propositionsRecues(vide, JOUR, rep(k)).texte;
+  assert.deepEqual(["sansDossier", "apresStrategie", "recherche", "opportunites", "erreur"].map(prop),
+    [TEXTES_PROPOSITIONS.avantRecherche, TEXTES_PROPOSITIONS.avantRecherche, TEXTES_PROPOSITIONS.vide, TEXTES_PROPOSITIONS.vide, TEXTES_PROPOSITIONS.vide]);
+  for (const k of Object.keys(SCENARIOS_4A)) {
+    const r = rep(k);
+    assert.equal(biensSelectionnes(ERR, r).etat, "erreur"); assert.equal(criteresRecherche(ERR, r).etat, "erreur"); assert.equal(propositionsRecues(ERR, JOUR, r).etat, "erreur");
+    assert.equal(biensSelectionnes(undefined, r).etat, "chargement");
+  }
+  const tous = [...Object.values(TEXTES_BIENS), ...Object.values(TEXTES_RECHERCHE), TEXTES_PROPOSITIONS.avantRecherche, ...Object.values(TEXTES_INFOS), ...Object.values(TEXTES_RIEN_A_FAIRE)];
+  for (const t of tous) assert.deepEqual(motsInterditsTrouves(t), [], t);
+});
+
+await test("20. 4a : « Vos informations » attendue SEULEMENT quand le haut de page le demande ; sinon facultative, avec un texte selon l'étape", () => {
+  const pres = (k, infos = INFOS_RIEN, o = {}) => { const blocs = calc({ ...SCENARIOS_4A[k], infos, ...o }); return { blocs, p: presentationInfos({ infos, blocs }) }; };
+  const sig = pres("signature");
+  assert.deepEqual([sig.p.etat, sig.p.texte, sig.p.bouton, sig.blocs[0].qui.acteur], ["facultatif", TEXTES_INFOS.avantCollecte, TEXTES_INFOS.ouvrir, "conseiller"],
+    "signature : « Votre conseiller s'en occupe » en haut, donc facultatif plus bas");
+  assert.ok(TEXTES_INFOS.avantCollecte.includes(`« ${libelleEtape("collecte")} »`));
+  const col = pres("collecte");
+  assert.deepEqual([col.p.etat, col.p.bouton, col.blocs[0].qui.acteur], ["attendu", TEXTES_INFOS.ouvrirAttendu, "client"], "collecte : demandé en haut ET ici");
+  assert.equal(col.p.progression, "0 partie sur 5 envoyée");
+  assert.deepEqual([pres("collecte", INFOS_ENVOYEES).p.etat, pres("collecte", INFOS_ENVOYEES).p.texte], ["facultatif", TEXTES_INFOS.toutEnvoye]);
+  assert.equal(pres("collecte", INFOS_ENVOYEES).p.progression, "5 parties sur 5 envoyées");
+  const refuse = { etat: "pret", reponses: { ...INFOS_ENVOYEES.reponses, flux: { section: "flux", statut: "refuse" } } };
+  assert.equal(pres("recherche", refuse).p.etat, "attendu", "une partie à revoir est toujours demandée");
+  assert.deepEqual([pres("recherche").p.etat, pres("recherche").p.texte], ["facultatif", TEXTES_INFOS.facultatif]);
+  assert.equal(pres("inconnue").p.texte, TEXTES_INFOS.facultatif);
+  assert.equal(pres("signature", { etat: "erreur" }).p.etat, "erreur"); assert.equal(pres("signature", { etat: "chargement" }).p.etat, "chargement");
+  assert.equal(presentationInfos({ infos: undefined, blocs: [] }).etat, "chargement");
+  // Cohérence d'ensemble, sur tous les cas : « attendu » ⇔ le haut de page demande ces informations ; jamais « attendu » sous « s'en occupe ».
+  for (const k of Object.keys(SCENARIOS_4A)) for (const infos of [INFOS_RIEN, INFOS_ENVOYEES, refuse]) {
+    const { blocs, p } = pres(k, infos);
+    assert.equal(p.etat === "attendu", infosAttendues(blocs), `${k}`);
+    if (blocs.every((b) => b.qui?.acteur === "conseiller")) assert.notEqual(p.etat, "attendu", `${k} : « rien à faire » en haut`);
+  }
+});
+
+await test("21. 4a : « Ce qui vous concerne » vide ne dit plus « rien à faire » quand le haut de page dit « Nous avons besoin de vous »", () => {
+  assert.equal(texteRienAFaire(calc({})), TEXTES_RIEN_A_FAIRE.conseiller);
+  assert.equal(texteRienAFaire(calc({ pieces: PIECES })), TEXTES_RIEN_A_FAIRE.voirHaut);
+  assert.equal(texteRienAFaire(calc({ ...SCENARIOS_4A.collecte, infos: INFOS_RIEN })), TEXTES_RIEN_A_FAIRE.voirHaut);
+  assert.equal(texteRienAFaire(calc({ pieces: { etat: "erreur" } })), TEXTES_RIEN_A_FAIRE.neutre, "« À vérifier de votre côté » en haut");
+  assert.equal(texteRienAFaire([]), TEXTES_RIEN_A_FAIRE.conseiller);
+});
+
+await test("22. 4a à l'écran : « Vos informations » repliée, texte selon l'étape, lien du haut de page qui la déplie ; aperçu sans écriture", () => {
+  const carteInfos = (h) => { const m = h.match(/<section class="pc-carte" id="pc-infos"[\s\S]*?<\/section>/); assert.ok(m, "rubrique rendue"); return m[0]; };
+  const sig = html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["en_cours"])), recherche: S([{}]), biens: S([]), propositions: S([]) }, infos: INFOS_RIEN, pieces: PIECES_VIDES });
+  const c = carteInfos(sig);
+  assert.match(c, /<details class="pc-depliable" data-depliable="">/, "repliée par défaut (pas d'attribut open)");
+  assert.ok(c.includes(TEXTES_INFOS.avantCollecte) && c.includes(">Voir mes informations</summary>") && c.includes('data-attendu="non"'));
+  assert.ok(bloc(sig).includes("Votre conseiller s'en occupe"), "aucune contradiction : facultatif sous « s'en occupe »");
+  assert.ok(texteVisible(sig).includes(TEXTES_RIEN_A_FAIRE.conseiller));
+  const col = html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES });
+  const cc = carteInfos(col);
+  assert.ok(cc.includes(">Compléter mes informations</summary>") && cc.includes('data-attendu="oui"') && cc.includes(TEXTES_INFOS.attendu) && !/<details[^>]*\sopen/.test(cc));
+  assert.ok(bloc(col).includes('href="#pc-infos"') && bloc(col).includes("Nous avons besoin de vous"), "le haut de page renvoie à la rubrique");
+  assert.ok(texteVisible(col).includes(TEXTES_RIEN_A_FAIRE.voirHaut) && !texteVisible(col).includes("Rien à faire de votre côté"));
+  const err = carteInfos(html({ espace: ESPACE, infos: { etat: "erreur" }, pieces: PIECES }));
+  assert.ok(/role="alert"[^>]*>Impossible d'afficher vos informations/.test(err) && !err.includes("<details"), "erreur visible sans rien déplier");
+  assert.ok(carteInfos(html({ espace: ESPACE, infos: { etat: "chargement" }, pieces: PIECES })).includes(TEXTES_INFOS.chargement));
+  const apercu = carteInfos(html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES, lectureSeule: true }));
+  assert.ok(apercu.includes(">Compléter mes informations</summary>") && !/Envoyer à mon conseiller|Enregistrer le brouillon/.test(apercu), "aperçu : même rubrique, sans écriture");
+  const lien = lire("src/Portail/PortailEcran.jsx").match(/function LienRubrique[\s\S]*?\n}\n/)[0];
+  assert.match(lien, /querySelector\("details\[data-depliable\]"\)[\s\S]*\.open = true/, "le lien « Compléter vos informations » déplie la rubrique");
+  // Textes des rubriques vides à l'écran : même repère que le haut de page.
+  const t = texteVisible(sig);
+  assert.ok(t.includes(TEXTES_BIENS.avantStrategie) && t.includes(TEXTES_RECHERCHE.avantStrategie) && t.includes(TEXTES_PROPOSITIONS.avantRecherche) && !t.includes("sélectionne des biens"));
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);

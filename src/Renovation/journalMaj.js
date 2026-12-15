@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Espace client Invest : des textes qui suivent l'étape du client, « Vos informations » repliée",
+    pages: [],
+    quoi: "Avant le lancement de l'espace client, les textes ne disent plus ce qui n'a pas encore commencé : « Votre conseiller sélectionne des biens pour vous… » n'apparaît que pendant la recherche de biens ; avant, le client lit que la recherche commencera une fois sa stratégie définie. Le formulaire « Vos informations » ne contredit plus « Vous n'avez rien à faire » : il est replié, présenté comme facultatif, et mis en avant seulement quand le haut de page dit « Nous avons besoin de vous ». Le prénom s'affiche en forme (« Bonjour François » au lieu de « Bonjour FRANÇOIS »), le numéro du conseiller est espacé (06 87 63 48 56) et « Les dernières nouvelles » devient « Les nouvelles de votre dossier », pour ne plus la confondre avec les actualités immobilières.",
+    comment: "Rien à faire au bureau : l'espace client lit l'étape en cours du dossier (celle affichée dans « Où en est votre projet ? ») et adapte les rubriques vides (biens, critères de recherche, propositions, « Ce qui vous concerne »). Le client déplie « Vos informations » d'un clic ; le lien « Compléter vos informations » du haut de page la déplie directement. L'aperçu « Voir comme le client » montre exactement la même chose, toujours en lecture seule.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Prospection : garde-fous contre les relances repoussées sans rien faire",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Pour que le suivi des prospects reflète vraiment le travail fait : on ne peut plus repousser indéfiniment une relance sans avoir eu le prospect, une prochaine action se fixe à un mois au plus (sauf prospect long terme justifié), et déclarer une action « faite » demande d'en dire le résultat.",

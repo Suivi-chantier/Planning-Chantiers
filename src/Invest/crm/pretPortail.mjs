@@ -186,7 +186,7 @@ export function pretPourPortail({ client = {}, dossiers = [], etapes = [], propo
   if (!montres.zones) manquesCriteres.push("zone recherchée");
   if (!montres.strategie && !montres.travaux_acceptes && !montres.rendement_vise) manquesCriteres.push("stratégie, travaux acceptés ou rendement visé (au moins un)");
   points.push(manquesCriteres.length
-    ? point("criteres", "manque", `Manque : ${manquesCriteres.join(", ")}.${vue.etat === "pret" ? ` Le client verrait seulement : ${vue.criteres.map((c) => `${c.libelle.toLowerCase()} ${c.valeur}`).join(", ")}.` : " Le client lirait « Vos critères seront précisés avec votre conseiller »."}`,
+    ? point("criteres", "manque", `Manque : ${manquesCriteres.join(", ")}.${vue.etat === "pret" ? ` Le client verrait seulement : ${vue.criteres.map((c) => `${c.libelle.toLowerCase()} ${c.valeur}`).join(", ")}.` : " Le client lirait que ses critères de recherche ne sont pas encore définis."}`,
       `${parConseiller} — fiche client, carte « Dossier investisseur »`)
     : point("criteres", "ok", vue.criteres.map((c) => `${c.libelle} : ${c.valeur}`).join(" · ")));
 
@@ -204,9 +204,9 @@ export function pretPourPortail({ client = {}, dossiers = [], etapes = [], propo
       points.push(point("biens", "manque", `${pluriel(liste.length, "bien étudié", "biens étudiés")}, aucun montré au client : il verrait une rubrique vide. Cochez « Montrer au client » (montré, ou écarté avec sa raison).`,
         `${parConseiller} — mission, onglet « Recherche & biens »`));
     } else if (rangActuel !== null && rangActuel < RANG_RECHERCHE) {
-      points.push(point("biens", "sans_objet", "La recherche de biens n'a pas commencé : le client lira « Votre conseiller sélectionne des biens pour vous… »."));
+      points.push(point("biens", "sans_objet", "La recherche de biens n'a pas commencé : le client lira qu'elle n'a pas encore commencé."));
     } else {
-      points.push(point("biens", "a_confirmer", "Aucun bien étudié enregistré pour ce client : ni prêt, ni vide. Le client lira « Votre conseiller sélectionne des biens pour vous… » — à confirmer, ou enregistrer les biens déjà étudiés.",
+      points.push(point("biens", "a_confirmer", "Aucun bien étudié enregistré pour ce client : ni prêt, ni vide. Le client lira que son conseiller sélectionne des biens pour lui (pendant la recherche) ou que les biens étudiés n'ont pas encore été ajoutés à son espace — à confirmer, ou enregistrer les biens déjà étudiés.",
         `${parConseiller} — mission, onglet « Recherche & biens »`));
     }
   }

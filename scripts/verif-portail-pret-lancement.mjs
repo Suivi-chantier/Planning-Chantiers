@@ -145,7 +145,7 @@ test("6. critères : budget + zone + (stratégie | travaux | rendement visé), m
   const seul = c({}, 260000);
   assert.equal(seul.etat, "manque");
   assert.match(seul.detail, /^Manque : zone recherchée, stratégie, travaux acceptés ou rendement visé \(au moins un\)\. Le client verrait seulement : budget 260\s000\s€\.$/);
-  assert.match(c({ budget_max: "", zones: "", objectif: "", travaux_acceptes: "" }, 0).detail, /^Manque : budget, zone recherchée, .*« Vos critères seront précisés avec votre conseiller »\.$/);
+  assert.match(c({ budget_max: "", zones: "", objectif: "", travaux_acceptes: "" }, 0).detail, /^Manque : budget, zone recherchée, .*ses critères de recherche ne sont pas encore définis\.$/);
   assert.equal(c({ budget_max: 200000, zones: "Angers", objectif: "À préciser" }).etat, "manque", "valeur hors liste : non montrée, non comptée");
   assert.equal(c({ budget_max: 200000, zones: "Angers", rendement_min: 150 }).etat, "manque", "rendement incohérent : non montré");
   assert.equal(c({ budget_max: 200000, zones: "  ", travaux_acceptes: "Lourd" }).etat, "manque", "zone vide");

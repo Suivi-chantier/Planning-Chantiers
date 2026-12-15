@@ -100,8 +100,15 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 1 | Liste de contrôle « Prêt pour le portail » (module pur) et pastille sur la fiche client | en ligne (15/12/2026) | auto | 18 contrôles verts ; module = requête SQL indépendante, client par client (21/21) ; application et `/espace-client` ouvertes après déploiement | #686 |
 | 2 | Tableau « Préparation du lancement » : clients × points manquants, responsable, lien vers la fiche | en ligne (15/12/2026) | auto (aucune nouvelle page : placé dans « CRM Clients », droits inchangés) | 18 contrôles verts ; tableau réel identique point par point à la tâche 1 ; application et `/espace-client` ouvertes après déploiement | #689 |
 | 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | en ligne (15/12/2026) | auto (lecture seule) | `docs/projets/lancement-portail-audit.md` + 29 captures (`captures/lancement-t3/`), vraies données de FRANÇOIS TEST | #692 |
-| — | **Démonstration étape 2** | en attente de Matthieu | arrêt | choix de Matthieu noté | |
-| 4… | Améliorations retenues (une tâche par amélioration) | à faire | selon la tâche | | |
+| — | **Démonstration étape 2** | en ligne (15/12/2026) | arrêt | « OUI, lance toutes les améliorations » | |
+| 4a | Textes et petites corrections : I2 « Vos informations » replié et cohérent, I3 textes qui suivent l'étape réelle, U6 numéro mis en forme, U7 « Les nouvelles de votre dossier », C4 prénom mis en forme | en cours | auto | contrôles verts ; captures avant / après sur les vraies données de FRANÇOIS TEST | |
+| 4b | I1 rubriques vides regroupées « Bientôt dans votre espace », contenu d'abord ; U5 actualités remontées, résumés plus courts | à faire | auto | page plus courte sur téléphone (nombre d'écrans avant / après) | |
+| 4c | U1 frise d'avancement « Étape N sur M » | à faire | auto | captures téléphone / ordinateur | |
+| 4d | I4 icône « écran d'accueil » propre à l'espace client (nom, point d'entrée `/espace-client`) | à faire | auto | manifeste vérifié ; essai sur téléphone à faire par Matthieu | |
+| 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | à faire | auto | captures | |
+| 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | à faire | auto | captures | |
+| 4g | C1 deux colonnes sur ordinateur | à faire | auto | captures 1440 px | |
+| 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | à faire | auto | captures | |
 | 5 | Invitation finale + page de première connexion + mot d'accueil du conseiller | à faire | auto, envoi réel = arrêt | e-mail d'essai reçu sur l'adresse Profero de Matthieu seulement | |
 | — | **Démonstration étape 4** | à faire | arrêt | | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
@@ -161,6 +168,13 @@ Premier découpage, à revoir après la validation de Matthieu.
   seconde série simule la case « Montrer au client » cochée (non cochée en
   base). Arrêt : démonstration de l'étape 2, Matthieu choisit les
   améliorations (I1 à I4, U1 à U7, C1 à C5 de l'audit).
+- **15/12/2026** — Démonstration de l'étape 2. Claude recommandait I1 à I4,
+  U1, U3, U5, U6, U7, C4. Réponse de Matthieu : « OUI, lance toutes les
+  améliorations ». Toutes sont donc retenues, découpées en tâches 4a à 4h.
+  U4 (mot d'accueil du conseiller) est rattachée à la tâche 5 (étape 4), comme
+  prévu par l'audit. Garde-fous maintenus : U3 sans envoi d'e-mail de « mot de
+  passe oublié » (un envoi réel reste un arrêt) ; U2 et C5 mémorisés sur le
+  téléphone du client, sans migration ni e-mail. Prochaine tâche : 4a.
 
 ## Comptes rendus
 

@@ -319,7 +319,7 @@ test("17. écran du client complet : sans section ou masquée, aucune trace de l
   for (const actualites of [undefined, sectionActualites(undefined), sectionActualites({ data: { visible: false }, error: null }), sectionActualites({ data: null, error: { message: "x" } })])
     assert.ok(!/Actualités immobilières|pc-actualites/.test(espace({ espace: { ...base, actualites }, ...props })), "rubrique révélée alors qu'elle est fermée");
   const h = espace({ espace: { ...base, actualites: PRET }, ...props });
-  assert.ok(h.indexOf('id="pc-actualites"') > h.indexOf("Les dernières nouvelles"), "en fin de page");
+  assert.ok(h.indexOf('id="pc-actualites"') > h.indexOf("Les nouvelles de votre dossier"), "en fin de page");
 });
 
 // ── 5. Branchement, workflow, journal ───────────────────────────────────────────────────────────

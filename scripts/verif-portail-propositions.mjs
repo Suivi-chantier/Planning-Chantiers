@@ -392,10 +392,11 @@ test("20. carte juste après les biens ; détail dépliable ; chaque bloc de chi
   assert.equal((c.match(/<details>/g) || []).length, 2, "un détail par proposition");
 });
 test("21. vide, erreur, chargement : textes distincts ; l'erreur est annoncée comme telle", () => {
-  assert.ok(texteVisible(carte(html(CAS.vide))).includes(TEXTES_PROPOSITIONS.vide));
+  // Aucun dossier affiché (recherche de biens pas commencée) : le texte le dit (tâche 4a du lancement).
+  assert.ok(texteVisible(carte(html(CAS.vide))).includes(TEXTES_PROPOSITIONS.avantRecherche));
   const e = carte(html(CAS.erreur));
   assert.match(e, /role="alert"/);
-  assert.ok(texteVisible(e).includes(TEXTES_PROPOSITIONS.erreur) && !texteVisible(e).includes(TEXTES_PROPOSITIONS.vide));
+  assert.ok(texteVisible(e).includes(TEXTES_PROPOSITIONS.erreur) && !texteVisible(e).includes(TEXTES_PROPOSITIONS.vide) && !texteVisible(e).includes(TEXTES_PROPOSITIONS.avantRecherche));
   assert.ok(texteVisible(carte(html(CAS.chargement))).includes(TEXTES_PROPOSITIONS.chargement));
 });
 test("22. lecture seule : aucun bouton, aucun champ, aucun lien ; rendu identique pour le client et dans l'aperçu ; aucun mot interdit ; aucun compteur", () => {
@@ -494,7 +495,7 @@ test("26. l'écran du client ne lit que les colonnes présentables ; erreur de l
     assert.ok(!/\bimport\b|supabase|fetch\(|Date\.now|new Date/.test(lire(f).replace(/\/\/.*$/gm, "")), `${f} : module pur, sans import ni horloge`);
   assert.equal(lire("src/Portail/propositionsVue.js").trim(), 'export * from "./propositionsVue.mjs";');
   assert.equal(lire("src/Invest/opportunites/envoiClient.js").trim(), 'export * from "./envoiClient.mjs";');
-  assert.match(sansCommentaires(ECRAN), /<CartePropositions section=\{espace\.propositions\} aujourdhui=\{aujourdhui\} memorandums=\{espace\.memorandums\} lecture=\{lecture\}\s+lectureSeule=\{lectureSeule\} onRepondre=\{a\.repondreProposition\}( conseiller=\{espace\.conseiller\})? \/>/); // tâche 11 : lien de réservation après « Intéressé »
+  assert.match(sansCommentaires(ECRAN), /<CartePropositions section=\{espace\.propositions\} aujourdhui=\{aujourdhui\} memorandums=\{espace\.memorandums\} lecture=\{lecture\}\s+lectureSeule=\{lectureSeule\} repere=\{repere\} onRepondre=\{a\.repondreProposition\}( conseiller=\{espace\.conseiller\})? \/>/); // tâche 11 : lien de réservation après « Intéressé »
   assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"propositions"[,\]]/, "aperçu : même section");
 });
 test("27. branché : workflow, journal des mises à jour", () => {

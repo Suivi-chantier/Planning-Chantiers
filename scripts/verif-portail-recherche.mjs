@@ -259,11 +259,12 @@ test("15. partiel, vide, erreur, chargement : textes distincts ; l'erreur est an
   for (const absent of ["Apport", "Rendement", "Stratégie", "Travaux"]) assert.ok(!partiel.includes(absent), `critère absent affiché : ${absent}`);
   for (const k of ["zeros", "vide", "aucuneLigne"]) {
     const c = carte(html(CAS[k]));
-    assert.ok(texteVisible(c).includes("Vos critères seront précisés avec votre conseiller.") && !/role="alert"/.test(c), `${k} : texte « vide »`);
+    // Aucun dossier affiché (stratégie pas commencée) : le texte suit l'étape (tâche 4a du lancement).
+    assert.ok(texteVisible(c).includes(TEXTES_RECHERCHE.avantStrategie) && !/role="alert"/.test(c), `${k} : texte « vide »`);
   }
   const err = carte(html(CAS.erreur));
   assert.match(err, /role="alert"[^>]*>Impossible d'afficher vos critères de recherche pour le moment/);
-  assert.ok(!err.includes("précisés") && !/<a\b/.test(err), "erreur jamais présentée comme une carte vide");
+  assert.ok(!err.includes("précisés") && !err.includes("seront définis") && !/<a\b/.test(err), "erreur jamais présentée comme une carte vide");
   assert.ok(carte(html(CAS.chargement)).includes("Chargement de vos critères de recherche…"));
   for (const [k, s] of Object.entries(CAS)) {
     const t = texteVisible(carte(html(s)));
@@ -296,7 +297,7 @@ test("18. l'écran du client ne lit que les colonnes présentables ; erreur de l
   const pur = lire("src/Portail/rechercheVue.mjs");
   assert.ok(!/\bimport\b|supabase|fetch\(|Date\.now|new Date/.test(pur.replace(/\/\/.*$/gm, "")), "module pur, sans import ni horloge");
   assert.equal(lire("src/Portail/rechercheVue.js").trim(), 'export * from "./rechercheVue.mjs";', "façade .js");
-  assert.match(sansCommentaires(ECRAN), /<CarteRecherche section=\{espace\.recherche\} conseiller=\{espace\.conseiller\} \/>/);
+  assert.match(sansCommentaires(ECRAN), /<CarteRecherche section=\{espace\.recherche\} conseiller=\{espace\.conseiller\} repere=\{repere\} \/>/);
   assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"recherche"[,\]]/, "aperçu : même section");
 });
 test("19. branché : workflow, journal des mises à jour", () => {

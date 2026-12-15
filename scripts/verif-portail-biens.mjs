@@ -325,11 +325,11 @@ test("17. l'écran se construit avec la carte (bundle esbuild, sans supabase)", 
 });
 const ESPACE = { client: { prenom: "Alice" }, dossiers: S([]), etapes: S([]), taches: S([]), documents: S([]), evenements: S([]), conseiller: S([]),
   recherche: S([{ budget: 250000, apport: null, rendement_vise: null, zones: "Ville fictive", strategie: null, travaux_acceptes: null }]) };
-const html = (biens, { lectureSeule = false } = {}) => {
+const html = (biens, { lectureSeule = false, ...autres } = {}) => {
   if (!M2) throw new Error("rendu indisponible (contrôle 17 en échec)");
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
-  return renderToStaticMarkup(React.createElement(M2.EspaceClientEcran, { espace: { ...ESPACE, biens }, infos: { etat: "chargement" }, pieces: { etat: "chargement" },
+  return renderToStaticMarkup(React.createElement(M2.EspaceClientEcran, { espace: { ...ESPACE, ...autres, biens }, infos: { etat: "chargement" }, pieces: { etat: "chargement" },
     aujourdhui: "2026-12-10", lectureSeule, actions: {} })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 };
 const carte = (h) => { const m = h.match(/<section class="pc-carte" id="pc-biens"[\s\S]*?<\/section>/); assert.ok(m, "carte rendue"); return m[0]; };
@@ -351,11 +351,15 @@ test("18. carte juste après « Votre recherche » ; biens lisibles ; écarté a
   assert.ok(e.includes("Écarté") && e.includes("Travaux trop lourds") && e.includes("Toiture et charpente"), "écarté avec motif");
 });
 test("19. vide, erreur, chargement : textes distincts ; l'erreur est annoncée comme telle", () => {
+  // Aucun dossier affiché : la recherche n'a pas commencé, le texte le dit (tâche 4a du lancement) ; pendant la
+  // recherche seulement, « Votre conseiller sélectionne des biens pour vous… ».
   const vide = carte(html(CAS.vide));
-  assert.ok(texteVisible(vide).includes("Votre conseiller sélectionne des biens pour vous…") && !/role="alert"/.test(vide));
+  assert.ok(texteVisible(vide).includes(TEXTES_BIENS.avantStrategie) && !texteVisible(vide).includes("sélectionne") && !/role="alert"/.test(vide));
+  const pendant = carte(html(CAS.vide, { dossiers: S([{ id: "d1", statut: "actif" }]), etapes: S([{ id: 1, dossier_id: "d1", etape: "recherche", statut: "en_cours" }]) }));
+  assert.ok(texteVisible(pendant).includes("Votre conseiller sélectionne des biens pour vous…") && !/role="alert"/.test(pendant));
   const err = carte(html(CAS.erreur));
   assert.match(err, /role="alert"[^>]*>Impossible d'afficher les biens sélectionnés pour le moment/);
-  assert.ok(!err.includes("sélectionne des biens pour vous"), "erreur jamais présentée comme « aucun bien »");
+  assert.ok(!err.includes("sélectionne des biens pour vous") && !err.includes(TEXTES_BIENS.avantStrategie), "erreur jamais présentée comme « aucun bien »");
   assert.ok(carte(html(CAS.chargement)).includes("Chargement des biens sélectionnés…"));
   assert.ok(carte(html(S(null, { message: "x" }))).includes("Impossible"), "vue absente (base pas encore à jour) : erreur lisible, sans plantage");
 });
@@ -423,7 +427,7 @@ test("23. l'écran du client ne lit que les colonnes présentables ; erreur de l
   assert.equal(lire("src/Portail/biensVue.js").trim(), 'export * from "./biensVue.mjs";', "façade .js");
   assert.equal(lire("src/Invest/dossiers/biensMontresVue.js").trim(), 'export * from "./biensMontresVue.mjs";', "façade .js (bureau)");
   assert.ok(!/supabase|fetch\(|Date\.now|new Date/.test(lire("src/Invest/dossiers/biensMontresVue.mjs").replace(/\/\/.*$/gm, "")), "module bureau pur");
-  assert.match(sansCommentaires(ECRAN), /<CarteBiens section=\{espace\.biens\} \/>/);
+  assert.match(sansCommentaires(ECRAN), /<CarteBiens section=\{espace\.biens\} repere=\{repere\} \/>/);
   assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"biens"\]/, "aperçu : même section");
 });
 test("24. branché : workflow, journal des mises à jour", () => {

@@ -25,7 +25,7 @@
 // Une impossibilité reste visible : erreur de chargement, étape inconnue, aucune étape en cours,
 // dossier terminé ou arrêté ont chacun leur texte ; jamais un code brut, jamais un bloc vide.
 import { libelleEtape, ordreEtape, tachesClient, dateFr } from "./portailVue.mjs";
-import { SECTIONS } from "./portailChamps.mjs";
+import { SECTIONS, avancementClient } from "./portailChamps.mjs";
 
 /**
  * Textes client, une entrée par étape du parcours Dossier Invest (src/Invest/dossiers/parcours.mjs,
@@ -99,6 +99,9 @@ export const texteEtape = (cle) => TEXTES_ETAPES[cle] ?? ETAPE_INCONNUE;
 const ACTIFS = new Set(["en_cours", "en_attente", "bloquee"]);
 const FINIS = new Set(["terminee", "non_applicable"]);
 const A_VENIR = "a_venir";
+
+/** Rang « au-delà de la dernière étape » : accompagnement terminé ou arrêté. */
+const RANG_FIN = 100;
 
 const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
 
@@ -178,16 +181,16 @@ const prochaineApres = (triees, rang) => {
 /** Bloc « Où en est votre projet ? » d'un dossier. */
 function blocDossier(d, etapesDossier, ctx) {
   const triees = [...etapesDossier].sort((a, b) => ordreEtape(a.etape) - ordreEtape(b.etape));
-  const base = { dossierId: d.id, dossierLibelle: d.libelle || null, enAttente: "", depuis: "", paralleles: [], prochaine: null };
+  const base = { dossierId: d.id, dossierLibelle: d.libelle || null, enAttente: "", depuis: "", paralleles: [], prochaine: null, rang: null, etapesEnCours: [] };
   const qui = (acteurEtape, opts, etapesClient = []) => quiAgit({ ...ctx, dossierId: d.id, acteurEtape, etapesClient }, opts);
 
   if (d.statut === "clos") {
-    return { ...base, etat: "termine", titre: "Votre accompagnement est terminé",
+    return { ...base, etat: "termine", rang: RANG_FIN, titre: "Votre accompagnement est terminé",
       texte: "Toutes les étapes de votre projet sont terminées. Merci de votre confiance : votre conseiller reste à votre disposition pour vos prochains projets.",
       qui: qui("conseiller", { silencieuxSansBesoin: true }) };
   }
   if (d.statut === "abandonne") {
-    return { ...base, etat: "arrete", titre: "Votre accompagnement est arrêté",
+    return { ...base, etat: "arrete", rang: RANG_FIN, titre: "Votre accompagnement est arrêté",
       texte: "Votre accompagnement a pris fin. Votre conseiller reste à votre disposition pour toute question.",
       qui: qui("conseiller", { silencieuxSansBesoin: true }) };
   }
@@ -202,7 +205,10 @@ function blocDossier(d, etapesDossier, ctx) {
     // Étapes en cours que le bureau indique en attente du client (strictement vrai : colonne absente = non).
     const etapesClient = actives.filter((e) => e.client_doit_agir === true).map((e) => ({ cle: e.etape }))
       .filter((e, i, l) => l.findIndex((x) => texteEtape(x.cle) === texteEtape(e.cle)) === i);
+    const connues = actives.filter((e) => TEXTES_ETAPES[e.etape]);
     return { ...base, etat: TEXTES_ETAPES[cur.etape] ? "en_cours" : "inconnu", cle: cur.etape, titre: t.titre, texte: t.maintenant,
+      rang: connues.length ? Math.max(...connues.map((e) => ordreEtape(e.etape))) : null,
+      etapesEnCours: connues.map((e) => e.etape).filter((x, i, l) => l.indexOf(x) === i),
       depuis: cur.date_debut ? `En cours depuis le ${dateFr(cur.date_debut)}` : "",
       enAttente: pause || (cur.statut === "en_cours" ? ""
         : cur.client_doit_agir === true ? "Cette étape attend un retour de votre part pour avancer."
@@ -218,7 +224,7 @@ function blocDossier(d, etapesDossier, ctx) {
   const inconnus = triees.length - connus.length;
   const finies = triees.filter((e) => FINIS.has(e.statut));
   if (triees.length && inconnus === 0 && finies.length === triees.length) {
-    return { ...base, etat: "termine", titre: "Toutes les étapes sont terminées",
+    return { ...base, etat: "termine", rang: RANG_FIN, titre: "Toutes les étapes sont terminées",
       texte: "Chaque étape de votre accompagnement est terminée. Merci de votre confiance : votre conseiller reste à votre disposition pour la suite.",
       qui: qui("conseiller", { silencieuxSansBesoin: true }) };
   }
@@ -228,13 +234,13 @@ function blocDossier(d, etapesDossier, ctx) {
   }
   if (!finies.some((e) => e.statut === "terminee")) {
     const p = prochaineApres(triees, -1);
-    return { ...base, etat: "pas_commence", titre: "Votre projet va bientôt démarrer",
+    return { ...base, etat: "pas_commence", rang: -1, titre: "Votre projet va bientôt démarrer",
       texte: "Votre conseiller prépare votre dossier. La première étape s'affichera ici dès qu'elle commencera.", enAttente: pause,
       prochaine: p, qui: qui(p ? texteEtape(p.cle).acteur : "conseiller") };
   }
   const derniereFinie = [...triees].reverse().find((e) => e.statut === "terminee");
   const p = prochaineApres(triees, ordreEtape(derniereFinie.etape));
-  return { ...base, etat: "entre_deux", titre: "Votre conseiller prépare la suite",
+  return { ...base, etat: "entre_deux", rang: TEXTES_ETAPES[derniereFinie.etape] ? ordreEtape(derniereFinie.etape) + 0.5 : null, titre: "Votre conseiller prépare la suite",
     texte: `L'étape « ${texteEtape(derniereFinie.etape).titre} » est terminée. Votre conseiller prépare la prochaine étape de votre projet.`,
     enAttente: pause, prochaine: p, qui: qui("conseiller") };
 }
@@ -251,7 +257,11 @@ function blocDossier(d, etapesDossier, ctx) {
  *     titre, texte, depuis, enAttente, paralleles[], prochaine: { titre, texte } | null, derniere,
  *     qui: { acteur: "client"|"conseiller"|"verification"|"inconnu", titre, texte,
  *            besoins: [{ cle, texte, ancre, lien }] (ancre et lien nuls : pas de lien) } | null,
- *     dossierId, dossierLibelle }
+ *     dossierId, dossierLibelle,
+ *     rang: position dans le parcours (ordreEtape) — rang de l'étape en cours la plus avancée ; -1 rien de
+ *           commencé ; rang de la dernière étape terminée + 0,5 entre deux étapes ; 100 terminé ou arrêté ;
+ *           null inconnu (étape inconnue, erreur de lecture),
+ *     etapesEnCours: clés connues des étapes en cours (en cours, en attente ou bloquées) }
  *
  * Plusieurs dossiers : la base n'autorise qu'UN dossier non clos par client (index unique
  * invest_dossiers_un_non_clos_par_client) ; les dossiers clos sont l'historique. On montre donc le
@@ -263,18 +273,103 @@ export function ouEnEstLeProjet({ dossiers, etapes, taches, pieces, infos, aujou
   const ctx = { taches, pieces, infos, aujourdhui, conseillerAffiche };
   if (!dossiers || dossiers.etat === "erreur" || !etapes || etapes.etat === "erreur") {
     return [{ etat: "indisponible", titre: "Où en est votre projet ?", texte: "Impossible d'afficher où en est votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.",
-      depuis: "", enAttente: "", paralleles: [], prochaine: null, qui: null, dossierId: null, dossierLibelle: null }];
+      depuis: "", enAttente: "", paralleles: [], prochaine: null, qui: null, dossierId: null, dossierLibelle: null, rang: null, etapesEnCours: [] }];
   }
   const lignes = Array.isArray(dossiers.lignes) ? dossiers.lignes : [];
   const etapesDe = (id) => (Array.isArray(etapes.lignes) ? etapes.lignes : []).filter((e) => e.dossier_id === id);
   if (!lignes.length) {
     return [{ etat: "pas_commence", titre: "Votre projet va bientôt démarrer",
       texte: "Votre conseiller prépare votre dossier. Il apparaîtra ici, avec chaque étape de votre accompagnement, dès qu'il sera prêt.",
-      depuis: "", enAttente: "", paralleles: [], prochaine: null, dossierId: null, dossierLibelle: null,
+      depuis: "", enAttente: "", paralleles: [], prochaine: null, dossierId: null, dossierLibelle: null, rang: -1, etapesEnCours: [],
       qui: quiAgit({ ...ctx, dossierId: null, acteurEtape: "conseiller" }) }];
   }
   const enCours = lignes.filter((d) => !["clos", "abandonne"].includes(d.statut));
   const retenus = enCours.length ? enCours
     : [[...lignes].sort((a, b) => String(b.date_ouverture || "").localeCompare(String(a.date_ouverture || "")))[0]];
   return retenus.map((d) => blocDossier(d, etapesDe(d.id), ctx));
+}
+
+/**
+ * Repère du parcours pour les textes des autres rubriques (tâche 4a du lancement : un texte ne doit pas
+ * présupposer une étape qui n'a pas commencé). Lu dans les blocs d'ouEnEstLeProjet(), pour que toutes les
+ * rubriques suivent exactement l'étape affichée en haut de page.
+ * @returns { connu: false } quand aucune position n'est sûre (erreur, étape inconnue) — les rubriques
+ *          gardent alors un texte neutre — sinon { connu: true, rang, enCours: [clés], position } (le dossier
+ *          le plus avancé s'il y en a plusieurs), où position[clé d'étape] vaut « avant » (pas encore
+ *          commencée), « pendant » (en cours, en attente ou bloquée) ou « apres » (dépassée).
+ */
+export function repereParcours(blocs) {
+  const surs = (Array.isArray(blocs) ? blocs : []).filter((b) => b && typeof b.rang === "number");
+  if (!surs.length) return { connu: false, rang: null, enCours: [], position: {} };
+  const rang = Math.max(...surs.map((b) => b.rang));
+  const enCours = surs.flatMap((b) => b.etapesEnCours || []).filter((x, i, l) => l.indexOf(x) === i);
+  const position = Object.fromEntries(Object.keys(TEXTES_ETAPES).map((cle) =>
+    [cle, enCours.includes(cle) ? "pendant" : rang < ordreEtape(cle) ? "avant" : "apres"]));
+  return { connu: true, rang, enCours, position };
+}
+
+/** Vrai quand « Où en est votre projet ? » affiche « Nous avons besoin de vous » (au moins un bloc). */
+export const clientAttendu = (blocs) => (Array.isArray(blocs) ? blocs : []).some((b) => b?.qui?.acteur === "client");
+
+/** Vrai quand « Nous avons besoin de vous » demande de compléter ou revoir « Vos informations ». */
+export const infosAttendues = (blocs) => (Array.isArray(blocs) ? blocs : [])
+  .some((b) => b?.qui?.acteur === "client" && b.qui.besoins.some((x) => x.cle === "infos"));
+
+/** Phrase « rien à faire » de la rubrique « Ce qui vous concerne », cohérente avec le haut de page. */
+export const TEXTES_RIEN_A_FAIRE = Object.freeze({
+  conseiller: "Rien à faire de votre côté pour le moment : votre conseiller avance pour vous.",
+  voirHaut: "Aucune autre action pour le moment. Ce que votre conseiller attend de vous est indiqué en haut de page, dans « Nous avons besoin de vous ».",
+  neutre: "Aucune action à faire ici pour le moment.",
+});
+
+/**
+ * Texte de « Ce qui vous concerne » quand aucune action n'y est listée : jamais « rien à faire » quand le
+ * haut de page dit « Nous avons besoin de vous » (pièces, informations, retour attendu), ni quand il n'a
+ * pas pu vérifier (« À vérifier de votre côté »).
+ */
+export function texteRienAFaire(blocs) {
+  const qui = (Array.isArray(blocs) ? blocs : []).map((b) => b?.qui?.acteur).filter(Boolean);
+  if (qui.includes("client")) return TEXTES_RIEN_A_FAIRE.voirHaut;
+  if (qui.some((x) => x !== "conseiller")) return TEXTES_RIEN_A_FAIRE.neutre;
+  return TEXTES_RIEN_A_FAIRE.conseiller;
+}
+
+export const TEXTES_INFOS = Object.freeze({
+  chargement: "Chargement de vos informations…",
+  erreur: "Impossible d'afficher vos informations pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.",
+  attendu: "Votre conseiller vous demande de compléter ou de revoir ces informations, comme indiqué en haut de page dans « Nous avons besoin de vous ».",
+  maintenant: "Facultatif : vous pouvez dès maintenant compléter ces informations, votre conseiller s'en servira pour bâtir votre projet.",
+  avantCollecte: `Facultatif pour le moment : votre conseiller vous proposera de compléter ces informations à l'étape « ${libelleEtape("collecte")} ». Vous pouvez aussi commencer dès maintenant, à votre rythme.`,
+  facultatif: "Facultatif : vous pouvez compléter ou corriger vos informations à tout moment. Votre conseiller relit chaque envoi.",
+  toutEnvoye: "Merci : toutes vos informations ont été envoyées à votre conseiller. Vous pouvez les corriger à tout moment.",
+  ouvrirAttendu: "Compléter mes informations",
+  ouvrir: "Voir mes informations",
+  replier: "Replier mes informations",
+});
+
+/**
+ * Présentation de la rubrique « Vos informations » (tâche 4a du lancement, I2) : le formulaire est replié par
+ * défaut, et la phrase au-dessus suit l'étape réelle et le haut de page, pour ne jamais contredire « Vous
+ * n'avez rien à faire pour le moment » :
+ *   - « attendu » : le haut de page demande de compléter ou revoir ces informations (infosAttendues) ;
+ *   - sinon « facultatif », avec un texte selon l'étape : avant la collecte, pendant une étape où le client
+ *     fournit ses informations, après ; toutes les parties envoyées : un remerciement ;
+ *   - « chargement » et « erreur » restent distincts (une erreur n'est jamais présentée comme facultative).
+ * @param infos  { etat: "chargement"|"pret"|"erreur", reponses }
+ * @param blocs  résultat d'ouEnEstLeProjet() (le même que le haut de page)
+ * @returns { etat, texte, bouton?, progression? } — progression = avancementClient() (même calcul que le formulaire)
+ */
+export function presentationInfos({ infos, blocs } = {}) {
+  if (infos?.etat === "erreur") return { etat: "erreur", texte: TEXTES_INFOS.erreur };
+  if (infos?.etat !== "pret") return { etat: "chargement", texte: TEXTES_INFOS.chargement };
+  const p = avancementClient(infos.reponses || {});
+  const progression = `${p.envoyees} partie${p.envoyees > 1 ? "s" : ""} sur ${p.total} envoyée${p.envoyees > 1 ? "s" : ""}`;
+  if (infosAttendues(blocs)) return { etat: "attendu", texte: TEXTES_INFOS.attendu, bouton: TEXTES_INFOS.ouvrirAttendu, progression };
+  const fin = { etat: "facultatif", bouton: TEXTES_INFOS.ouvrir, progression };
+  if (p.envoyees >= p.total) return { ...fin, texte: TEXTES_INFOS.toutEnvoye };
+  const r = repereParcours(blocs);
+  if (!r.connu) return { ...fin, texte: TEXTES_INFOS.facultatif };
+  if (r.enCours.some((cle) => texteEtape(cle).acteur === "client")) return { ...fin, texte: TEXTES_INFOS.maintenant };
+  if (r.position.collecte === "avant") return { ...fin, texte: TEXTES_INFOS.avantCollecte };
+  return { ...fin, texte: TEXTES_INFOS.facultatif };
 }

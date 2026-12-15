@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ID, J, jeton, lire, nouvelleBase, sous, lanceur } from "./lib/banc-invest.mjs";
 import {
-  carteConseiller, initiales, lienTelephone, lienWhatsApp, lienRendezVous, photoSure, validerCarteConseiller,
+  carteConseiller, initiales, lienTelephone, lienWhatsApp, lienRendezVous, photoSure, validerCarteConseiller, telephoneLisible,
   COLONNES_CONSEILLER, TEXTES_CONSEILLER,
 } from "../src/Portail/conseillerVue.mjs";
 import { etatSection } from "../src/Portail/portailVue.mjs";
@@ -231,6 +231,16 @@ test("13. sans photo, sans lien, liens invalides : initiales, aucun bouton, mess
   assert.equal(lienRendezVous("https://calendar.google.com/calendar/appointments/schedules/AbC"), "https://calendar.google.com/calendar/appointments/schedules/AbC");
   assert.deepEqual(["06 12 34 56 78", "+33 6 12 34 56 78", "12", "abc", ""].map(lienTelephone), ["tel:+33612345678", "tel:+33612345678", null, null, null]);
   assert.deepEqual(["33612345678", "+33 6 12 34 56 78", "0612345678", "12", null].map(lienWhatsApp), ["https://wa.me/33612345678", "https://wa.me/33612345678", null, null, null]);
+});
+test("13b. numéro affiché lisible (lancement 4a) : 06 87 63 48 56 ; +33 6 … ; tout autre format laissé tel quel ; lien d'appel inchangé", () => {
+  // Exemple issu des tests, données fictives.
+  assert.deepEqual(["0600000001", "06.00.00.00.01", "06 00 00 00 01", "+33600000001", "+33 6 00 00 00 01", "(0)6 00 00 00 01"].map(telephoneLisible),
+    ["06 00 00 00 01", "06 00 00 00 01", "06 00 00 00 01", "+33 6 00 00 00 01", "+33 6 00 00 00 01", "06 00 00 00 01"]);
+  for (const tel of ["+41 22 000 00 00", "06 00 00", "poste 12", "0033 6 00 00 00 01"]) assert.equal(telephoneLisible(tel), tel, `format inattendu laissé tel quel : ${tel}`);
+  assert.deepEqual([null, undefined, "", "  "].map(telephoneLisible), ["", "", "", ""]);
+  const c = carteConseiller(S([{ ...COMPLET, telephone: "0600000001" }]));
+  assert.deepEqual(c.telephone, { texte: "06 00 00 00 01", href: "tel:+33600000001" }, "affiché espacé, lien d'appel identique");
+  assert.deepEqual(carteConseiller(S([{ ...COMPLET, telephone: "+33600000001" }])).telephone, { texte: "+33 6 00 00 00 01", href: "tel:+33600000001" });
 });
 test("14. saisie de la fiche collaborateur : mêmes règles que la base ; valeurs nettoyées ; vide permis", () => {
   assert.deepEqual(validerCarteConseiller({}), { valeurs: { photo: null, telephone_pro: null, whatsapp: null, lien_rdv: null }, erreurs: [] });

@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { populationDuJeton, bonjour, etapesTriees, tachesClient, etatSection, libelleEtape, statutEtape, dateFr } from "../src/Portail/portailVue.mjs";
+import { populationDuJeton, bonjour, nomAffiche, etapesTriees, tachesClient, etatSection, libelleEtape, statutEtape, dateFr } from "../src/Portail/portailVue.mjs";
 import { C as CHARTE_PORTAIL, MOTS_INTERDITS_CLIENT, motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
 import { CHARTE_FICHE } from "../src/Invest/charteFiche.mjs";
 
@@ -35,6 +35,15 @@ await test("2. message d'accueil : prénom, sinon nom, sinon « Bonjour » seul"
   assert.equal(bonjour({ prenom: " ", nom: "Laurent Martin" }), "Bonjour Laurent Martin");
   assert.equal(bonjour({ prenom: null, nom: null }), "Bonjour");
   assert.equal(bonjour(null), "Bonjour");
+  // Lancement 4a (C4) : prénom mis en forme, sans jamais le vider ni le casser (exemples issus des tests, données fictives).
+  assert.equal(bonjour({ prenom: "ALICE", nom: "EXEMPLE" }), "Bonjour Alice");
+  assert.equal(bonjour({ prenom: "", nom: "EXEMPLE" }), "Bonjour Exemple");
+  const cas = [["FRANÇOIS", "François"], ["ÉLODIE", "Élodie"], ["JEAN-BAPTISTE", "Jean-Baptiste"], ["jean-baptiste", "Jean-Baptiste"],
+    ["LEO et LEA", "Leo et Lea"], ["MAËLYS ET LUCAS", "Maëlys et Lucas"], ["jean d'ormesson", "Jean d'Ormesson"], ["D'ARTAGNAN", "D'Artagnan"],
+    ["LÉA DE LA TOUR", "Léa de la Tour"], ["Stéphane MARET", "Stéphane Maret"], ["Alice", "Alice"], ["McKenzie", "McKenzie"],
+    ["CGP49 Marius and co", "CGP49 Marius and co"], ["J.", "J."], ["  ALICE   EXEMPLE ", "Alice Exemple"], ["ß", "ß"], ["", ""], [null, ""]];
+  for (const [entree, attendu] of cas) assert.equal(nomAffiche(entree), attendu, `nomAffiche(${JSON.stringify(entree)})`);
+  for (const x of ["X", "Æ", "Ω", "ÑÚÑEZ", "李", "O'NEIL"]) assert.ok(nomAffiche(x).length > 0 && nomAffiche(x).toLocaleLowerCase("fr-FR") === x.toLocaleLowerCase("fr-FR"), `jamais vidé ni altéré : ${x}`);
 });
 await test("3. étapes dans l'ordre du parcours, vocabulaire client, « bloquée » jamais affichée", () => {
   const e = etapesTriees([{ id: 3, etape: "acquisition", statut: "a_venir" }, { id: 1, etape: "signature", statut: "terminee" },
@@ -302,9 +311,9 @@ await test("20. aucun mot interdit (skill portail-client) dans les textes lus pa
 await test("21. ton chaleureux : vouvoiement et formulations claires (« Votre projet avance », libellés client)", () => {
   const { html } = exiger();
   const h = texteVisible(html({ espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: false }));
-  for (const t of ["Votre espace client", "Votre projet avance", "Votre projet", "Ce qui vous concerne", "Vos informations", "Documents à nous transmettre", "Documents de votre conseiller", "Les dernières nouvelles"])
+  for (const t of ["Votre espace client", "Votre projet avance", "Votre projet", "Ce qui vous concerne", "Vos informations", "Documents à nous transmettre", "Documents de votre conseiller", "Les nouvelles de votre dossier"])
     assert.ok(h.includes(t), `libellé attendu : ${t}`);
-  for (const t of ["Mes informations", "Pièces à nous transmettre", "Dernières nouvelles", "Voici l'avancement"]) assert.ok(!h.includes(t), `ancien libellé encore présent : ${t}`);
+  for (const t of ["Mes informations", "Pièces à nous transmettre", "Dernières nouvelles", "dernières nouvelles", "Voici l'avancement"]) assert.ok(!h.includes(t), `ancien libellé encore présent : ${t}`);
   const code = sansCommentaires(JSX);
   for (const t of ["Bienvenue", "Connexion", "Se connecter", "Ce lien n'est plus valable", "Espace réservé aux clients"]) assert.ok(code.includes(t), `connexion : ${t}`);
   assert.ok(!/>Connexion<\/h1>/.test(code), "la connexion accueille le client (« Bienvenue ») au lieu d'un titre technique");

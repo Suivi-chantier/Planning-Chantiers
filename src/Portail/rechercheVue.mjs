@@ -8,7 +8,10 @@
 // Règles (projet portail-client-invest, tâche 7) :
 //   - critères définis avec le conseiller, en LECTURE SEULE : le client ne les modifie pas ;
 //   - un critère absent n'est pas affiché : ni « — », ni « 0 € », ni ligne vide ;
-//   - aucun critère renseigné : « Vos critères seront précisés avec votre conseiller » ;
+//   - aucun critère renseigné : un texte qui suit l'étape réelle (tâche 4a du lancement) — avant la
+//     stratégie, les critères « seront définis à l'étape Stratégie d'investissement » ; pendant, « en cours
+//     de définition » ; après, « pas encore ajoutés à votre espace » ; étape inconnue : « Vos critères
+//     seront précisés avec votre conseiller » ;
 //   - erreur de lecture : affichée comme une erreur, jamais comme une carte vide ;
 //   - montants au format français (« 250 000 € »), pourcentages avec virgule (« 6,5 % »).
 
@@ -21,6 +24,10 @@ export const TEXTES_RECHERCHE = Object.freeze({
   chargement: "Chargement de vos critères de recherche…",
   erreur: "Impossible d'afficher vos critères de recherche pour le moment. Réessayez dans quelques instants.",
   vide: "Vos critères seront précisés avec votre conseiller.",
+  // Nom d'étape identique à libelleEtape("strategie") (portailVue.mjs) : contrôlé par verif-portail-ou-en-est (module sans import).
+  avantStrategie: "Vos critères de recherche seront définis avec votre conseiller à l'étape « Stratégie d'investissement ». Ils apparaîtront alors ici.",
+  pendantStrategie: "Vos critères de recherche sont en cours de définition avec votre conseiller. Ils apparaîtront ici dès qu'ils seront arrêtés.",
+  apresStrategie: "Vos critères de recherche n'ont pas encore été ajoutés à votre espace. Votre conseiller les complétera ; n'hésitez pas à lui en parler.",
   changement: "Un changement ? Parlez-en à votre conseiller.",
   lienConseiller: "Contacter votre conseiller",
 });
@@ -56,13 +63,23 @@ export function pourcentageFr(v) {
   return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n)} %`;
 }
 
+/** Texte d'une carte sans critère, selon l'étape réelle (repereParcours() de ouEnEst.mjs) ; repère absent ou inconnu : texte historique. */
+export function texteRechercheVide(repere) {
+  const p = repere && repere.connu ? repere.position?.strategie : null;
+  if (p === "avant") return TEXTES_RECHERCHE.avantStrategie;
+  if (p === "pendant") return TEXTES_RECHERCHE.pendantStrategie;
+  if (p === "apres") return TEXTES_RECHERCHE.apresStrategie;
+  return TEXTES_RECHERCHE.vide;
+}
+
 /**
  * Critères à afficher.
  * @param section  résultat d'etatSection() sur la vue portail_recherche ; undefined = encore en chargement.
+ * @param repere   repereParcours() (ouEnEst.mjs) : choisit le texte d'une carte sans critère ; absent = texte historique.
  * @returns { etat: "chargement" | "erreur" | "vide", texte }
  *        | { etat: "pret", criteres: [{ cle, libelle, valeur }…] } — seulement les critères renseignés.
  */
-export function criteresRecherche(section) {
+export function criteresRecherche(section, repere) {
   if (section === undefined || section === null || section.etat === "chargement") return { etat: "chargement", texte: TEXTES_RECHERCHE.chargement };
   if (section.etat === "erreur" || !Array.isArray(section.lignes)) return { etat: "erreur", texte: TEXTES_RECHERCHE.erreur };
   const l = section.lignes[0] || {};
@@ -76,6 +93,6 @@ export function criteresRecherche(section) {
     ["apport", "Apport prévu", montantFr(l.apport)],
   ];
   const criteres = candidats.filter(([, , valeur]) => valeur).map(([cle, libelle, valeur]) => ({ cle, libelle, valeur }));
-  if (!criteres.length) return { etat: "vide", texte: TEXTES_RECHERCHE.vide };
+  if (!criteres.length) return { etat: "vide", texte: texteRechercheVide(repere) };
   return { etat: "pret", criteres };
 }
