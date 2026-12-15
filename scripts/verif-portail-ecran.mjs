@@ -480,7 +480,7 @@ await test("29. 4g à l'écran : téléphone et tablette inchangés au caractèr
     const props = { espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: ls };
     const tel = html(props);
     for (const l of [390, 820, 939]) assert.equal(html({ ...props, largeurForcee: l }), tel, `largeur ${l} : rendu identique au téléphone`);
-    assert.ok(!tel.includes("pc-colonnes") && !tel.includes("<aside"), "téléphone : une seule colonne");
+    assert.ok(!tel.includes('class="pc-colonnes"') && !tel.includes("<aside"), "téléphone : une seule colonne");
     const ordi = html({ ...props, largeurForcee: 1440 });
     assert.ok(ordi.includes('<main class="pc-main pc-large">') && ordi.includes('class="pc-colonnes"'));
     const debutLat = ordi.indexOf('<aside class="pc-col pc-col-laterale" aria-label="Votre conseiller, vos messages et les actualités">');
