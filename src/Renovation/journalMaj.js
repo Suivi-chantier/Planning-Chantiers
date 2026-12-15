@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "nouveaute",
+    titre: "Invest : à partir du 4 janvier 2027, un commercial doit mettre à jour ses prospects en retard avant d'accéder à la partie Invest",
+    pages: [{ id: "prospection", label: "Prospection" }, { id: "admin", label: "Réglages Invest" }],
+    quoi: "Le CRM doit refléter la réalité chaque jour, sans relance de la direction. Jusqu'ici, l'écran « À mettre à jour » pouvait être remis à plus tard. À partir de la date réglée par l'administrateur (le lundi 4 janvier 2027 au départ), un commercial qui a au moins un prospect en retard ou sans prochaine action n'a plus accès qu'à cet écran dans la partie Invest, jusqu'à ce que la liste soit terminée. Les autres profils (administrateur, direction, conseillers…) et la partie Rénovation ne sont jamais bloqués.",
+    comment: "Avant la date : rien ne change, l'écran garde son bouton « Plus tard ». À partir de la date : à l'ouverture de la partie Invest, le commercial concerné voit seulement l'écran « À mettre à jour », sans « Plus tard » ; pour chaque prospect il reporte, note ce qui a été fait avec la prochaine étape, ou classe perdu. Dès que la liste est vide, la partie Invest s'ouvre normalement, sans recharger la page. Besoin urgent d'une fiche (client au téléphone) ? Le bouton « Consultation d'urgence » ouvre UNE fiche prospect ou client en lecture seule, après avoir indiqué un motif ; chaque consultation est notée (qui, quand, quelle fiche, motif) pour la direction. Si la liste des prospects ne peut pas être vérifiée (souci de connexion), la partie Invest reste fermée, l'écran l'explique et propose « Réessayer ». La date se règle dans Réglages Invest › Utilisateurs › « Blocage des commerciaux ».",
+  },
+  {
+    date: "2026-12-15",
+    type: "nouveaute",
     titre: "Invest : activer les notifications sur son téléphone pour recevoir le rappel du matin",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Les commerciaux n'ont accès qu'à la partie Invest, où il n'y avait aucun moyen d'activer les notifications sur leur téléphone : le rappel du matin ne pouvait donc leur arriver que par e-mail. Ils peuvent maintenant les activer eux-mêmes, appareil par appareil, sans passer par la partie Rénovation.",

@@ -452,6 +452,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-notifications.mjs
 
+      - name: 'Prospection Invest (blocage des commerciaux à la date réglée : seul l''écran « À mettre à jour », consultation d''urgence notée et en lecture seule, impossibilité visible avec « Réessayer »)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-blocage-commerciaux.mjs
+
       - name: 'Prospection Invest (Fluidify plus proposé comme source, conseiller et source obligatoires à la création)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-prospection-sources.mjs
@@ -1066,6 +1070,10 @@ jobs:
       - name: 'Hook d''accès — populations, fermé par défaut, sessions révoquées'
         if: ${{ !cancelled() }}
         run: node scripts/verif-acces-profero-hook.mjs
+
+      - name: 'Consultations d''urgence Invest — le commercial note ses propres consultations, seuls admin et direction les lisent, rien ne se modifie ni ne s''efface (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-consultations-urgence-base.mjs
 
   base-embarquee-6:
     name: 'Vérifications base embarquée — réservé aux collaborateurs, schéma Invest, tables de la division (6/7)'
