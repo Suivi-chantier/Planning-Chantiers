@@ -268,6 +268,7 @@ const NON_CLIENT = {
   "api/_lib/autorisationServeur.js": "autorisation des appels serveur",
   "api/_lib/opportuniteEmails.js": "canal de la confirmation prospect (contenu dans emailsDemande.mjs, inventorié)",
   "supabase/functions/send-mission-daily-reminders/index.ts": "canal de la relance quotidienne (contenu client dans _partage/emailsMissionClient.mjs, inventorié) ; relance interne aux collaborateurs",
+  "supabase/functions/invest-rappel-matin/index.ts": "rappel du matin aux commerciaux Invest (interne, destinataires = comptes au rôle commercial actifs)",
   "api/cron-dispatcher.js": "aiguillage des tâches planifiées",
   "api/_cron/cron-invest-echeances.js": "récapitulatif des échéances aux collaborateurs Invest (inventaire : probablement aucun envoi à un client)",
   "api/_cron/cron-rappel-rapport.js": "Rénovation, interne",
