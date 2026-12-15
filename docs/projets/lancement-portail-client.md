@@ -109,6 +109,7 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4f/`) ; application ouverte après déploiement | #705 |
 | 4g | C1 deux colonnes sur ordinateur | en ligne (15/12/2026) | auto | 17 contrôles verts ; téléphone identique au pixel près ; captures 1440 / 1280 px (`captures/lancement-t4g/`) ; application ouverte après déploiement | #707 |
 | 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4h/`) ; application ouverte après déploiement | #709 |
+| 4i | « Vos informations » ouverte d'office pendant la collecte (réponse de Matthieu) | en cours | auto | captures avant / après | |
 | 5 | Invitation finale + page de première connexion + mot d'accueil du conseiller | à faire | auto, envoi réel = arrêt | e-mail d'essai reçu sur l'adresse Profero de Matthieu seulement | |
 | — | **Démonstration étape 4** | à faire | arrêt | | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
@@ -227,6 +228,12 @@ Premier découpage, à revoir après la validation de Matthieu.
   démonstration : ouvrir « Vos informations » d'office pendant la collecte ?
   afficher le 06 87 63 48 56 sur la page de connexion ? boîte e-mail propre à
   Invest ? Essai de l'icône sur iPhone par Matthieu.
+- **15/12/2026** — Réponses de Matthieu : « Oui, lance la tâche 5 » ;
+  « Vos informations » ouverte d'office pendant la collecte : « OUI » ;
+  afficher son portable sur la page de connexion : « NON » ; adresse e-mail
+  propre à Invest : « NON c'est la même adresse » (contact@groupe-profero.com
+  reste le contact de la page de connexion). Ajout de la petite tâche 4i
+  (ouverture d'office) avant la tâche 5. Prochaine tâche : 4i, puis 5.
 
 ## Comptes rendus
 
