@@ -1,7 +1,7 @@
 # Projet : statut d'un bien = l'avis du conseiller, avancement affiché à côté
 
 Fichier rédigé par Claude le 15/12/2026 à partir des décisions de Matthieu,
-prises en conversation le même jour. **À valider par Matthieu.**
+prises en conversation le même jour, et validé par Matthieu le 15/12/2026.
 
 ---
 
@@ -77,8 +77,8 @@ attend l'accord de Matthieu (arrêt obligatoire).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Module pur `statutBien.mjs` (4 avis, avancement calculé, traduction des anciens statuts) ; Stock de biens : liste avec avis + avancement, filtres avis / avancement, formulaire à 4 avis, carte, fiche ; la visite terrain n'écrit plus le statut | à faire | contrôles verts | `verif-invest-statut-bien` vert ; un bien « Offre envoyée » non repris s'affiche « Intéressant · Offre envoyée » | — |
-| 2 | Lecteurs : `actionBien.mjs` (action selon avis + avancement), `tableauBord.mjs` (score, alertes), `Finance.jsx` (offres), décisions du tableau de bord (n'écrivent plus le statut ; « Archiver » pose `archive_le`), transmission et bandeau d'abandon (`actionBien.mjs`, `passerellesTransmission.mjs`) | à faire | contrôles verts | vérifications passerelles lots 2 à 4 et tableau de bord vertes, adaptées aux nouvelles règles | — |
+| 1 | Module pur `statutBien.mjs` (4 avis, avancement calculé, traduction des anciens statuts) ; Stock de biens : liste avec avis + avancement, filtres avis / avancement, formulaire à 4 avis, carte, fiche ; la visite terrain n'écrit plus le statut ; `actionBien.mjs` (action selon avis + avancement), transmission à la Rénovation (offre « Acceptée ») et bandeau d'abandon | en cours | contrôles verts | `verif-invest-statut-bien` vert ; vérifications tableau de bord (décision) et passerelles lots 2 à 4 vertes, adaptées ; un bien « Offre envoyée » non repris s'affiche « Intéressant · Offre envoyée » | — |
+| 2 | Autres lecteurs : `tableauBord.mjs` (score, alertes), `Finance.jsx` (offres envoyées / acceptées), décisions du tableau de bord (n'écrivent plus le statut ; « Archiver » pose `archive_le`) | à faire | contrôles verts | vérifications tableau de bord vertes, adaptées ; les compteurs d'offres du suivi financier lisent l'avancement | — |
 | 3 | Reprise des biens existants : table de sauvegarde datée (avec `profero_collaborateurs_seulement`), réécriture du statut et, si vide, du statut de la carte « Offre d'achat » | à faire | **accord de Matthieu** | comptes avant / après = prévus ; plus aucun ancien statut en base | — |
 
 ### Correspondance proposée pour la reprise (étape 3, relevé du 15/12/2026)
@@ -108,6 +108,15 @@ le bien est intéressant ; le conseiller décide (nouvelle offre ou abandon).
   conseiller choisit l'avis ; l'avancement est affiché.
 - 15/12/2026 — Claude ajoute « À qualifier » (bien sans avis) : sans lui, un
   bien nouveau porterait un avis que personne n'a donné.
+- 15/12/2026 — Matthieu valide le projet tel quel (avis, avancement,
+  transmission sur offre « Acceptée », correspondance de reprise) et demande
+  de lancer l'étape 1. Mode projet.
+- 15/12/2026 — Découpage revu avant de coder : `actionBien.mjs` et la
+  transmission à la Rénovation passent de la tâche 2 à la tâche 1. Raison :
+  dès que le formulaire propose les 4 avis, un conseiller peut passer un bien
+  « Offre acceptée » en « Intéressant » ; sans la nouvelle règle, ce bien ne
+  pourrait plus être transmis, et la vérification du tableau de bord exige une
+  action pour chaque statut de la liste.
 
 ## Comptes rendus
 
