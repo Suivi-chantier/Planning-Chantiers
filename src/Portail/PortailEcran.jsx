@@ -14,10 +14,11 @@ import React, { useEffect, useState } from "react";
 import MonDossierEcran from "./MonDossierEcran";
 import MesPiecesEcran from "./MesPiecesEcran";
 import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
-import { bonjour, etapesTriees, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
+import { bonjour, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
 import { C, TON } from "./portailCharte";
 import { ouEnEstLeProjet, repereParcours, texteRienAFaire, presentationInfos, TEXTES_INFOS } from "./ouEnEst";
 import { rubriquesEspace, TEXTES_RUBRIQUES } from "./rubriquesVue";
+import { friseEspace, TEXTES_FRISE } from "./friseVue";
 import { carteConseiller } from "./conseillerVue";
 import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
 import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
@@ -72,9 +73,37 @@ export const CSS_ESPACE = `
   .pc-meta{color:${C.doux};font-size:14px}
   .pc-info{color:${C.doux};font-size:15px}
   .pc-erreur{color:${C.rouge};font-size:15px;font-weight:500}
-  .pc-etapes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+  .pc-etapes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
   .pc-etape{background:${C.creme};border-radius:12px;padding:10px 14px;min-height:52px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px}
-  .pc-etape-titre{font-weight:600;overflow-wrap:anywhere}
+  .pc-etape-titre{font-weight:600;overflow-wrap:break-word;min-width:0}
+  .pc-etapes .pc-etape{flex-wrap:nowrap;padding:8px 12px;min-height:48px}
+  .pc-etape .pc-pastille{flex:none}
+  .pc-etape-gauche{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+  .pc-etape-num{flex:none;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;line-height:1;border:2px solid rgba(7,20,38,.22);color:${C.doux};background:#fff}
+  .pc-etape[data-marque="fait"] .pc-etape-num{background:${C.or};border-color:${C.or};color:${C.marine}}
+  .pc-etape[data-marque="actuelle"]{background:#fff;box-shadow:inset 0 0 0 2px ${C.marine}}
+  .pc-etape[data-marque="actuelle"] .pc-etape-num,.pc-etape[data-marque="en_cours"] .pc-etape-num{background:${C.marine};border-color:${C.marine};color:#fff}
+  .pc-etape[data-marque="attente"] .pc-etape-num{border-color:${C.marine};color:${C.marine}}
+  .pc-etape[data-marque="sans_objet"]{background:transparent;border:1px dashed ${C.bord}}
+  .pc-etape[data-marque="sans_objet"] .pc-etape-titre{font-weight:500;color:${C.doux}}
+  .pc-etape-actuelle{display:block;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:${C.orFonce}}
+  .pc-frise{margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid ${C.bord}}
+  .pc-frise-compteur{margin:0 0 10px;font-family:${TITRES};font-size:21px;font-weight:700;line-height:1.15;color:${C.marine}}
+  .pc-frise-barre{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:4px}
+  .pc-frise-seg{flex:1 1 0;min-width:0;height:10px;border-radius:4px;background:rgba(7,20,38,.12)}
+  .pc-frise-seg[data-marque="fait"]{background:${C.or}}
+  .pc-frise-seg[data-marque="en_cours"]{background:${C.marine}}
+  .pc-frise-seg[data-marque="actuelle"]{background:${C.marine};height:16px;box-shadow:0 0 0 2px #fff,0 0 0 4px ${C.or}}
+  .pc-frise-seg[data-marque="attente"]{background:repeating-linear-gradient(135deg,${C.marine} 0 3px,rgba(7,20,38,.35) 3px 6px)}
+  .pc-frise-seg[data-marque="inconnu"]{background:transparent;border:2px dashed rgba(7,20,38,.3)}
+  .pc-frise-legende{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:${C.doux}}
+  .pc-frise-legende li{display:inline-flex;align-items:center;gap:6px}
+  .pc-frise-legende li::before{content:"";width:10px;height:10px;border-radius:3px;background:rgba(7,20,38,.12);flex:none}
+  .pc-frise-legende li[data-marque="fait"]::before{background:${C.or}}
+  .pc-frise-legende li[data-marque="en_cours"]::before{background:${C.marine}}
+  .pc-frise-legende li[data-marque="attente"]::before{background:repeating-linear-gradient(135deg,${C.marine} 0 2px,rgba(7,20,38,.35) 2px 4px)}
+  .pc-frise-legende li[data-marque="sans_objet"]::before,.pc-frise-legende li[data-marque="inconnu"]::before{background:transparent;border:1px dashed rgba(7,20,38,.4)}
+  .pc-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .pc-carte[id]{scroll-margin-top:16px}
   .pc-oe-bloc+.pc-oe-bloc{border-top:1px solid ${C.bord};margin-top:18px;padding-top:18px}
   .pc-oe-dossier{font-weight:600;color:${C.doux};font-size:15px;margin:0 0 10px;overflow-wrap:anywhere}
@@ -218,13 +247,33 @@ function LienRubrique({ ancre, children }) {
   return <a className="pc-btn" href={`#${ancre}`} onClick={aller} style={{ fontSize: 15, padding: "8px 14px" }}>{children}</a>;
 }
 
+/**
+ * Frise d'avancement (tâche 4c du lancement, U1) : « Étape N sur M », une barre segmentée (une case par étape comptée,
+ * or = terminée, bleu nuit = en cours, rayée = en attente, grise = à venir) et sa légende. Calcul : friseDuBloc()
+ * de friseVue.mjs, à partir du MÊME bloc que le haut de page. Sans frise (null) : rien n'est rendu.
+ */
+function Frise({ f }) {
+  if (!f) return null;
+  const libelle = { fait: "terminée", actuelle: "étape actuelle", en_cours: "en cours", attente: "en attente", a_venir: "à venir", inconnu: "à préciser" };
+  return (
+    <div className="pc-frise" data-frise={f.numero ?? "sans-numero"}>
+      <p className="pc-frise-compteur">{f.compteur}</p>
+      {f.barre && <ol className="pc-frise-barre" aria-label="Avancement de votre accompagnement">{f.segments.map((s) => (
+        <li key={s.id} className="pc-frise-seg" data-marque={s.marque} aria-current={s.marque === "actuelle" ? "step" : undefined}>
+          <span className="pc-sr">{`Étape ${s.numero} : ${s.titre}, ${libelle[s.marque] || "à préciser"}`}</span></li>))}</ol>}
+      {f.legende.length > 0 && <ul className="pc-frise-legende">{f.legende.map((l) => <li key={l.marque} data-marque={l.marque}>{l.texte}</li>)}</ul>}
+    </div>
+  );
+}
+
 /** Un bloc « Où en est votre projet ? » (voir ouEnEst.mjs : étape en cours, prochaine étape, qui agit). */
-function BlocOuEnEst({ b, plusieurs }) {
+function BlocOuEnEst({ b, plusieurs, frise }) {
   if (b.etat === "indisponible") return <div className="pc-oe-bloc" data-ou-en-est="indisponible"><Erreur>{b.texte}</Erreur></div>;
   const enCours = b.etat === "en_cours" || b.etat === "inconnu";
   return (
     <div className="pc-oe-bloc" data-ou-en-est={b.etat}>
       {plusieurs && <p className="pc-oe-dossier">{b.dossierLibelle || "Votre accompagnement Profero Invest"}</p>}
+      <Frise f={frise} />
       <p className="pc-oe-repere">{enCours ? "En ce moment" : "Votre projet"}</p>
       <h3 className="pc-oe-etape">{b.titre}</h3>
       {b.depuis && <div className="pc-meta" style={{ marginTop: 4 }}>{b.depuis}</div>}
@@ -250,10 +299,10 @@ function BlocOuEnEst({ b, plusieurs }) {
  * Les blocs sont calculés une seule fois par EspaceClientEcran : les autres rubriques (textes selon l'étape,
  * « Vos informations », « Ce qui vous concerne ») lisent exactement les mêmes.
  */
-function OuEnEst({ blocs }) {
+function OuEnEst({ blocs, frises = {} }) {
   return (
     <Carte titre="Où en est votre projet ?" id="pc-ou-en-est">
-      {blocs.map((b, i) => <BlocOuEnEst key={b.dossierId || i} b={b} plusieurs={blocs.length > 1} />)}
+      {blocs.map((b, i) => <BlocOuEnEst key={b.dossierId || i} b={b} plusieurs={blocs.length > 1} frise={b.dossierId ? frises[b.dossierId] : null} />)}
     </Carte>
   );
 }
@@ -519,7 +568,7 @@ function CarteInfos({ infos, blocs, lectureSeule, actions }) {
  * Sans dossier affiché, elle n'est pas rendue : « Où en est votre projet ? » le dit déjà (tâche 4b, doublon).
  * Une erreur de lecture reste affichée ici, avec son message.
  */
-function CarteProjet({ dossiers, etapes }) {
+function CarteProjet({ dossiers, etapes, reperes }) {
   if (dossiers.etat === "erreur") return <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>;
   return dossiers.lignes.map((d) => (
     <Carte key={d.id} titre="Votre projet">
@@ -534,9 +583,16 @@ function CarteProjet({ dossiers, etapes }) {
       </div>
       {etapes.etat === "erreur"
         ? <Erreur>Impossible d'afficher les étapes de votre projet pour le moment.</Erreur>
-        : <ol className="pc-etapes" aria-label="Étapes de votre accompagnement">{etapesTriees(etapes.lignes.filter((e) => e.dossier_id === d.id)).map((e) => (
-            <li key={e.id} className="pc-etape">
-              <span className="pc-etape-titre">{e.titre}</span>
+        : <ol className="pc-etapes" aria-label="Étapes de votre accompagnement">{reperes(d.id).map((e) => (
+            // Tâche 4c : mêmes repères que la frise (numéro de l'étape comptée, coche or si terminée, étape actuelle encadrée).
+            <li key={e.id} className="pc-etape" data-marque={e.marque} aria-current={e.marque === "actuelle" ? "step" : undefined}>
+              <span className="pc-etape-gauche">
+                <span className="pc-etape-num" aria-hidden="true">{e.marque === "fait" ? "✓" : e.numero ?? "–"}</span>
+                <span style={{ minWidth: 0 }}>
+                  {e.marque === "actuelle" && <span className="pc-etape-actuelle">{TEXTES_FRISE.actuelle}</span>}
+                  <span className="pc-etape-titre">{e.titre}</span>
+                </span>
+              </span>
               <Pastille ton={e.ton}>{e.statut}</Pastille>
             </li>))}</ol>}
     </Carte>
@@ -608,6 +664,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
   const repere = repereParcours(blocs);
   const rienAFaire = texteRienAFaire(blocs);
   const plan = rubriquesEspace({ espace, infos, pieces, aujourdhui, blocs });
+  // Frise d'avancement et repères de « Votre projet » (tâche 4c) : mêmes blocs, donc même étape actuelle.
+  const parcours = friseEspace({ blocs, etapes });
   const CARTES = {
     conseiller: () => <CarteConseiller section={espace.conseiller} />,
     recherche: () => <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} repere={repere} />,
@@ -617,7 +675,7 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
       lectureSeule={lectureSeule} repere={repere} onRepondre={a.repondreProposition} conseiller={espace.conseiller} />,
     // Fil de messages avec le conseiller (tâche 12) : en lecture seule (aperçu admin), le fil sans saisie.
     messages: () => <CarteMessages section={espace.messages} lectureSeule={lectureSeule} onEnvoyer={a.envoyerMessage} />,
-    projet: () => <CarteProjet dossiers={dossiers} etapes={etapes} />,
+    projet: () => <CarteProjet dossiers={dossiers} etapes={etapes} reperes={parcours.reperes} />,
     taches: () => (
       <Carte titre="Ce qui vous concerne" id="pc-taches">
         {taches.etat === "erreur" ? <Erreur>Impossible d'afficher vos prochaines actions pour le moment.</Erreur>
@@ -663,7 +721,7 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
         <div className="pc-filet" />
       </section>
 
-      <OuEnEst blocs={blocs} />
+      <OuEnEst blocs={blocs} frises={parcours.frises} />
 
       {/* Tâche 4b du lancement : ce qu'on attend du client, son conseiller, ce qui a du contenu, les actualités,
           puis « Bientôt dans votre espace » (rubriques vides en une ligne). Ordre calculé par rubriquesEspace(). */}
