@@ -113,8 +113,10 @@ test("12. fiche client : le bloc s'ouvre depuis le menu « ••• », réserv
   assert.match(FICHE, /portailOuvert && gestionnaire/);
 });
 test("13. portail : lien lu une seule fois, retiré de l'adresse avant validation, mot de passe 8 caractères", () => {
-  assert.match(PORTAIL, /const \[lienInitial\] = useState\(\(\) => lireLienInvitation\(window\.location\.search\)\)/);
-  assert.match(PORTAIL, /lienTraite\.current = true;\s*window\.history\.replaceState\(\{\}, "", window\.location\.pathname\);\s*supabase\.auth\.verifyOtp/);
+  // Lancement 5b : l'adresse est lue une fois (jeton OU erreur ramenée par Supabase), nettoyée avant tout appel ;
+  // détail des cas dans scripts/verif-portail-premiere-connexion.mjs.
+  assert.match(PORTAIL, /const \[arrivee\] = useState\(\(\) => lireArrivee\(window\.location\.search, window\.location\.hash\)\)/);
+  assert.match(PORTAIL, /lienTraite\.current = true;\s*window\.history\.replaceState\(\{\}, "", window\.location\.pathname\);/);
   assert.equal(validerMotDePasse("1234567", "1234567"), "Le mot de passe doit contenir au moins 8 caractères.");
   assert.equal(validerMotDePasse("12345678", "12345679"), "Les deux mots de passe ne sont pas identiques.");
   assert.equal(validerMotDePasse("12345678", "12345678"), "");

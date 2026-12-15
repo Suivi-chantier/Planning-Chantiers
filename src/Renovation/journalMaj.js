@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Espace client Invest : création du mot de passe depuis l'e-mail d'invitation, plus claire et sans impasse",
+    pages: [],
+    quoi: "Quand le client appuie sur « Créer mon mot de passe » dans l'e-mail d'invitation, il arrive sur une page « Créez votre mot de passe » (ou « Choisissez un nouveau mot de passe » s'il a reçu un nouveau lien) qui lui rappelle son adresse de connexion et lui montre la règle avant qu'il tape (au moins 8 caractères), cochée au fil de la saisie. Une fois le mot de passe enregistré, un écran lui confirme qu'il pourra revenir avec son adresse et ce mot de passe, puis « Découvrir mon espace » ouvre l'espace et la présentation de la première connexion. Chaque problème a maintenant son message clair, en français, avec une solution : lien expiré ou déjà utilisé, lien coupé ou abîmé, lien rouvert alors que le mot de passe est déjà créé, téléphone déjà connecté avec un autre compte, mot de passe refusé (trop court, trop simple, déjà piraté sur internet, identique à l'ancien), deux saisies différentes, connexion internet coupée.",
+    comment: "La solution proposée est toujours la même : demander un nouveau lien à son conseiller ou écrire à contact@groupe-profero.com (le bouton ouvre la messagerie du client, rien ne part tout seul), et « Aller à la connexion » s'il a déjà créé son mot de passe. Si le réseau coupe, « Réessayer » suffit : le lien n'a pas encore servi et ce qui a été tapé n'est pas effacé. Si un autre compte est déjà connecté sur le téléphone, le client choisit d'utiliser son lien (l'autre compte est déconnecté de ce téléphone seulement) ou de rester sur le compte ouvert. Le lien personnel est retiré de la barre d'adresse dès l'arrivée : il ne reste ni dans l'historique du navigateur ni sur une capture d'écran. La durée de validité du lien ne change pas (réglage à décider par Matthieu).",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Stock de biens : les biens existants sont passés aux nouveaux avis",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Pour que tout le stock parle le même langage : les 122 biens existants portent maintenant l'un des quatre avis (À qualifier, Intéressant, À négocier, Pas intéressant) au lieu de leur ancien statut.",
