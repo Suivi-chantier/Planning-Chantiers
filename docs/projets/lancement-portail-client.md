@@ -4,8 +4,7 @@ Proposition rédigée par Claude le 15/12/2026, à la demande de Matthieu
 (« Nous devons finaliser le portail client. Il faut que tout soit à jour et que
 le portail client soit intéressant et ergonomique. Nous ne devons pas louper le
 lancement du portail client à nos clients »). Les sections de François
-ci-dessous sont une proposition : elles ne font foi qu'une fois validées par
-Matthieu (tâche 0).
+ci-dessous ont été validées par Matthieu le 15/12/2026 : elles font foi.
 
 Projet précédent, terminé : `docs/projets/portail-client-invest.md`.
 
@@ -97,7 +96,7 @@ Premier découpage, à revoir après la validation de Matthieu.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 0 | Validation de ce fichier par Matthieu | en attente de François | arrêt | réponse notée dans le journal | |
+| 0 | Validation de ce fichier par Matthieu | en ligne (validé le 15/12/2026) | arrêt | « Oui, je valide le plan, lance le projet » | #681 |
 | 1 | Liste de contrôle « Prêt pour le portail » (module pur) et pastille sur la fiche client | à faire | auto | contrôles verts ; chiffres du tableau égaux à une requête sur la base | |
 | 2 | Tableau « Préparation du lancement » : clients × points manquants, responsable, lien vers la fiche | à faire | auto (droits si nouvelle page : visible admin, autres rôles à confirmer) | tableau recopié dans le compte rendu (vraies données) | |
 | 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | à faire | auto (lecture seule) | document d'audit + captures | |
@@ -114,6 +113,9 @@ Premier découpage, à revoir après la validation de Matthieu.
 - **15/12/2026** — Projet proposé par Claude (demande trop grosse pour une
   session : transformée en fichier projet, règle « Hors mode projet » de
   `CLAUDE.md`).
+- **15/12/2026** — Matthieu : « Oui, je valide le plan, lance le projet ».
+  Le projet est mené dans une conversation Claude séparée, à sa demande
+  (« Peux tu lancer le plan dans une autre page claude ? »). Prochaine tâche : 1.
 
 ## Comptes rendus
 
