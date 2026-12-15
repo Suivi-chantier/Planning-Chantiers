@@ -15,8 +15,13 @@
 // via invitation.mjs). Le modèle n'accepte qu'un lien https vers l'application : l'adresse
 // PORTAIL_SITE_URL est vérifiée AVANT toute création de compte, pour qu'une adresse refusée
 // n'ouvre jamais un accès sans courriel. Jamais de courriel au format libre en secours.
+// Tâche 5a (projet lancement-portail-client) : l'e-mail nomme le conseiller du client et porte
+// sa carte (nom, téléphone pro, WhatsApp, page de réservation : les champs de la carte « Votre
+// conseiller » de l'espace client, même choix de dossier que la vue portail_conseiller). Ces
+// lectures se font APRÈS les contrôles 1 et 2 (inchangés), avec le service_role, et AVANT toute
+// création de compte ; illisibles = e-mail à la formulation neutre (« votre conseiller »).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { adresseInvitable, decisionCompte, estUuid, lienPortail, construireCourriel } from "./invitation.mjs";
+import { adresseInvitable, decisionCompte, estUuid, lienPortail, construireCourriel, choisirConseillerDossier, conseillerInvitation } from "./invitation.mjs";
 
 const MODELE_REFUSE = "Le courriel d'invitation n'a pas pu être préparé (adresse du portail refusée par le modèle des e-mails clients). Aucun accès n'a été créé : prévenez l'administrateur.";
 
@@ -75,6 +80,19 @@ Deno.serve(async (req) => {
   const { data: collab } = await admin.from("utilisateurs").select("id").ilike("email", email).limit(1);
   if (collab?.length) return json({ ok: false, error: "Cette adresse est celle d'un collaborateur Profero : elle ne peut pas servir à un compte client." }, 409);
 
+  // Conseiller présenté dans l'e-mail (lecture seule ; aucune écriture)
+  let conseiller: { nom: string; telephone: string; whatsapp: string; lienRdv: string } | null = null;
+  const { data: dossiers, error: eDossiers } = await admin.from("invest_dossiers").select("conseiller_id, statut, date_ouverture, created_at").eq("client_id", clientId);
+  const conseillerId = eDossiers ? null : choisirConseillerDossier(dossiers);
+  if (conseillerId) {
+    const { data: utilisateur } = await admin.from("utilisateurs").select("nom, actif").eq("id", conseillerId).maybeSingle();
+    const { data: carte } = await admin.from("invest_conseiller_cartes").select("telephone_pro, whatsapp, lien_rdv").eq("utilisateur_id", conseillerId).maybeSingle();
+    conseiller = conseillerInvitation({ utilisateur, carte });
+  }
+  // L'e-mail complet doit pouvoir être construit AVANT de créer quoi que ce soit.
+  try { construireCourriel({ prenom: client.prenom, nom: client.nom, lien: lienPortail(SITE, "verification", "invite"), renvoi: false, conseiller }); }
+  catch { return json({ ok: false, error: "Le courriel d'invitation n'a pas pu être préparé (refusé par le modèle des e-mails clients). Aucun accès n'a été créé : prévenez l'administrateur." }, 500); }
+
   // Compte de connexion : création (invitation) ou compte déjà existant (lien de réinitialisation)
   let compte: { id: string; last_sign_in_at?: string | null } | null = null;
   let nouveau: { id: string } | null = null;
@@ -110,7 +128,7 @@ Deno.serve(async (req) => {
   // 5. Courriel
   const renvoi = decision.action === "renvoyer" || type === "recovery";
   let courriel: { sujet: string; texte: string; html: string };
-  try { courriel = construireCourriel({ prenom: client.prenom, nom: client.nom, lien: lienPortail(SITE, jeton, type), renvoi }); }
+  try { courriel = construireCourriel({ prenom: client.prenom, nom: client.nom, lien: lienPortail(SITE, jeton, type), renvoi, conseiller }); }
   catch { return json({ ok: false, error: "L'accès est prêt mais le courriel n'a pas pu être préparé (refusé par le modèle des e-mails clients). Prévenez l'administrateur.", accesPret: true }, 500); }
   let envoye = false;
   try {

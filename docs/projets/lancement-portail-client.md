@@ -109,8 +109,10 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4f/`) ; application ouverte après déploiement | #705 |
 | 4g | C1 deux colonnes sur ordinateur | en ligne (15/12/2026) | auto | 17 contrôles verts ; téléphone identique au pixel près ; captures 1440 / 1280 px (`captures/lancement-t4g/`) ; application ouverte après déploiement | #707 |
 | 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4h/`) ; application ouverte après déploiement | #709 |
-| 4i | « Vos informations » ouverte d'office pendant la collecte (réponse de Matthieu) | en cours | auto | captures avant / après | |
-| 5 | Invitation finale + page de première connexion + mot d'accueil du conseiller | à faire | auto, envoi réel = arrêt | e-mail d'essai reçu sur l'adresse Profero de Matthieu seulement | |
+| 4i | « Vos informations » ouverte d'office pendant la collecte (réponse de Matthieu) | en ligne (15/12/2026) | auto | 17 contrôles verts ; captures réel + simulation collecte (`captures/lancement-t4i/`) ; application ouverte après déploiement | #715 |
+| 5a | E-mail d'invitation final au modèle bleu nuit et or (modèle unique des e-mails clients) ; aperçu au bureau ; un e-mail d'essai à l'adresse Profero de Matthieu seulement, sans lien d'invitation valable | en cours | auto, envoi à un client ou invitation réelle = arrêt | e-mail d'essai reçu par Matthieu seulement | |
+| 5b | Page de première connexion (création du mot de passe depuis le lien d'invitation) : relue et finalisée, cas lien expiré / déjà utilisé | à faire | auto | captures ; contrôles | |
+| 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | à faire | auto (migration additive possible ; droits = arrêt) | captures | |
 | — | **Démonstration étape 4** | à faire | arrêt | | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
 | 7 | Vague pilote (2 à 5 clients choisis par Matthieu) | à faire | arrêt (envoi réel) | connexions des pilotes constatées | |
@@ -234,6 +236,14 @@ Premier découpage, à revoir après la validation de Matthieu.
   propre à Invest : « NON c'est la même adresse » (contact@groupe-profero.com
   reste le contact de la page de connexion). Ajout de la petite tâche 4i
   (ouverture d'office) avant la tâche 5. Prochaine tâche : 4i, puis 5.
+- **15/12/2026** — Tâche 4i en ligne (#715) : « Vos informations » ouverte
+  d'office quand le haut de page dit « Nous avons besoin de vous » ; le client
+  peut la replier, son choix est respecté. Tâche 5 découpée en 5a (e-mail
+  d'invitation), 5b (page de première connexion), 5c (mot d'accueil du
+  conseiller). L'essai complet d'une invitation, même sur un compte interne,
+  est réservé à la démonstration de l'étape 4 (arrêt « tout envoi
+  d'invitation ») ; en 5a, seul un e-mail d'essai sans lien valable part, vers
+  l'adresse Profero de Matthieu. Prochaine tâche : 5a.
 
 ## Comptes rendus
 
@@ -567,3 +577,20 @@ dossier montré (simulation) 11,8 → 8,1 avec la frise. Sur ordinateur : deux
 colonnes. Le client a désormais une présentation à la première connexion, une
 frise « Étape N sur M », une icône « Profero Invest » pour son écran
 d'accueil, de l'aide sur la page de connexion et des pastilles « Nouveau ».
+
+### Tâche 4i — « Vos informations » ouverte pendant la collecte (15/12/2026, en ligne)
+
+Demande de fusion #715, 17 contrôles verts (une correction), fusionnée ;
+déploiement terminé ; application et `/espace-client` ouvertes sans erreur.
+Aucune migration, aucun droit modifié, aucun e-mail.
+
+- Ouverte d'office exactement quand la 4a la met en avant (collecte en cours
+  ou partie à revoir) ; repliée sinon. Le client peut la replier ou la
+  rouvrir ; son choix est gardé, même au passage une / deux colonnes ; une
+  saisie en cours n'est pas perdue en repliant.
+- FRANÇOIS TEST (étape Signature) : inchangé au pixel près. Simulation
+  « collecte en cours » sur ses vraies données : 8,2 → 10,1 écrans sur iPhone
+  (le formulaire ouvert).
+- Risque hérité de la 4g, signalé : une saisie faite puis quittée sans
+  enregistrer peut être perdue si la tablette est tournée au-delà du seuil
+  des deux colonnes.
