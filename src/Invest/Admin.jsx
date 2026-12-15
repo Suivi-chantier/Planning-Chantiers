@@ -6,6 +6,7 @@ import { loadAccessConfig, canAccess as canAccessInvest, ROLE_PAGES_DEFAULT_INVE
 import { OngletAcces } from "../Renovation/Admin";
 import ReglageCarteConseiller from "./ReglageCarteConseiller";
 import ReglageResponsableEquipe from "./ReglageResponsableEquipe";
+import ReglageBlocageCommerciaux from "./ReglageBlocageCommerciaux";
 import {
   LayoutDashboard, Users, Building2, BarChart3, Settings, Plus, Trash2,
   Pencil, ChevronRight, ChevronLeft, Search, RefreshCw, Save, Download,
@@ -59,6 +60,8 @@ function AdminInvest({ profil, T, theme, setTheme }) {
       {/* Réglage « Responsable d'équipe » (tâche 11a du projet portail-client-invest) : modifiable
           seulement si la base le permet (admin, super admin, direction). */}
       {onglet === "utilisateurs" && <ReglageResponsableEquipe T={T} />}
+      {/* Date de blocage des commerciaux (tâche 3b du projet crm-rigueur-commerciaux). */}
+      {onglet === "utilisateurs" && <ReglageBlocageCommerciaux T={T} />}
       {onglet === "utilisateurs" && <OngletUtilisateursInvest T={T} monId={profil?.id} />}
 
       {/* Onglet Accès — composant partagé avec les Réglages Rénovation */}

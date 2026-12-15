@@ -327,8 +327,9 @@ ok("page : écran en mode « À mettre à jour » sans « Passer », avec « Plu
   assert.match(jsx, /obligatoire = false, explication = ""/);
   assert.match(jsx, /\$\{obligatoire \? "À mettre à jour" : "Remise à plat"\}/);
   assert.match(jsx, /Bientôt, cet écran devra être terminé avant d'accéder à la partie Invest\./);
-  // « Passer » n'existe que hors mode obligatoire ; « Plus tard » referme l'écran.
-  assert.match(jsx, /\{obligatoire \? \(\s*<button[^>]*onClick=\{onFermer\}[\s\S]*?Plus tard\s*<\/button>\s*\) : \(\s*<button className="inv-btn inv-btn-out" type="button" disabled=\{envoi\} onClick=\{\(\) => suivant\("passes"\)\}/);
+  // « Passer » n'existe que hors mode obligatoire ; « Plus tard » referme l'écran
+  // (période d'essai ; en mode bloquant, tâche 3b, ni l'un ni l'autre).
+  assert.match(jsx, /\{bloquant \? null : obligatoire \? \(\s*<button[^>]*onClick=\{onFermer\}[\s\S]*?Plus tard\s*<\/button>\s*\) : \(\s*<button className="inv-btn inv-btn-out" type="button" disabled=\{envoi\} onClick=\{\(\) => suivant\("passes"\)\}/);
   assert.equal((jsx.match(/suivant\("passes"\)/g) || []).length, 1, "un seul bouton « Passer »");
   assert.match(jsx, /<FenetreRemiseAPlat\s+obligatoire\s+explication=\{miseAJourOuverte\.explication\}/);
   assert.match(jsx, /etatMiseAJour\(\{ role: profil\?\.role, nom: profil\?\.nom,/);

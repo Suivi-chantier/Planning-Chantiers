@@ -21,12 +21,14 @@ import {
   validerLongTerme, validerSuiteEtLongTerme,
   VUE_JOURNEE, vueParDefaut, peutChoisirConseillerJournee, journeeConseiller, propositionsApresAppel, validerAppel, resumeAppel,
   cleConseiller, memeConseiller, etatMiseAJour, texteMiseAJour, miseAJourRepoussee, CLE_MISE_A_JOUR_PLUS_TARD,
+  etatBlocageInvest,
 } from "./prospectionSuivi.mjs";
 import { sourcesPourFiche, validerCreation } from "./prospectionSources.mjs";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
 import { fichesCrmEnProspects, chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
 import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
 import { BanniereNotificationsInvest } from "./NotificationsInvest";
+import ConsultationUrgence from "./ConsultationUrgence";
 import { rattacherInteretsAuClient } from "./opportunites/carteCrmSupabase";
 import { messageRattachement } from "./opportunites/carteCrm";
 import { normaliserEmail, normaliserTelephone, motifIlikeExact, trouverParTelephone } from "./crm/rapprochement";
@@ -2316,20 +2318,24 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
 // Règles dans prospectionSuivi.mjs (module pur) ; ces composants n'écrivent rien
 // eux-mêmes : ils rendent la main au parent, qui enregistre.
 
+// onFermer absent (null) : fenêtre non fermable (écran de blocage de la partie
+// Invest) — ni croix, ni clic à côté.
 function FenetreSuivi({ titre, children, onFermer, largeur = 520 }) {
   return (
     <div
       role="dialog"
       aria-modal="true"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onFermer(); }}
+      onMouseDown={(e) => { if (onFermer && e.target === e.currentTarget) onFermer(); }}
       style={{ position: "fixed", inset: 0, zIndex: 10000, background: "rgba(2,6,23,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}
     >
       <div className="inv-card" onMouseDown={(e) => e.stopPropagation()} style={{ width: `min(${largeur}px, 96vw)`, maxHeight: "92vh", overflowY: "auto", padding: 0 }}>
         <div className="inv-card-hd blue" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <span style={{ fontWeight: 900 }}>{titre}</span>
-          <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={onFermer} aria-label="Fermer">
-            <Icon as={X} size={12} />
-          </button>
+          {onFermer && (
+            <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={onFermer} aria-label="Fermer">
+              <Icon as={X} size={12} />
+            </button>
+          )}
         </div>
         <div style={{ padding: 14 }}>{children}</div>
       </div>
@@ -2514,7 +2520,11 @@ function FenetrePerte({ prospect, onValider, onAnnuler }) {
 // Mode « obligatoire » (écran « À mettre à jour » des commerciaux) : titre et
 // explication propres, pas de bouton « Passer » ; pendant la période d'essai,
 // « Plus tard » (et la croix) referment l'écran via onFermer.
-function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPerdu, onFermer, obligatoire = false, explication = "" }) {
+// Mode « bloquant » (à partir de la date de bascule, tâche 3b) : ni « Plus
+// tard » ni croix ; seul « Continuer », une fois la file terminée, appelle
+// onFermer (relecture de la liste). `urgence` : bouton « Consultation
+// d'urgence » affiché sous la fiche.
+function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPerdu, onFermer, obligatoire = false, explication = "", bloquant = false, urgence = null }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState("choix"); // choix | fait | perdu
   const [suite, setSuite] = useState(() => suiteDepart(file[0]));
@@ -2547,7 +2557,7 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
 
   if (!p) {
     return (
-      <FenetreSuivi titre={obligatoire ? "Mise à jour terminée" : "Remise à plat terminée"} onFermer={onFermer}>
+      <FenetreSuivi titre={obligatoire ? "Mise à jour terminée" : "Remise à plat terminée"} onFermer={bloquant ? null : onFermer}>
         <div style={{ fontSize: 13, display: "grid", gap: 6 }}>
           {file.length === 0
             ? <div>Aucun prospect en retard : toutes les prochaines actions sont à jour.</div>
@@ -2572,11 +2582,13 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
   // « Répondeur » sans changement d'étape compte comme un report : refusé au 3e.
   const repondeurBloque = resultat === "repondeur" && !nouveauStatut && !report.ok;
   return (
-    <FenetreSuivi titre={`${obligatoire ? "À mettre à jour" : "Remise à plat"} — ${index + 1} / ${file.length}`} onFermer={onFermer} largeur={560}>
+    <FenetreSuivi titre={`${obligatoire ? "À mettre à jour" : "Remise à plat"} — ${index + 1} / ${file.length}`} onFermer={bloquant ? null : onFermer} largeur={560}>
       {obligatoire && (
         <div style={{ display: "grid", gap: 4, marginBottom: 12, fontSize: 12.5 }}>
           <div>{explication}</div>
-          <div style={{ color: "#9CA3AF" }}>Période d'essai : tu peux encore remettre à plus tard. Bientôt, cet écran devra être terminé avant d'accéder à la partie Invest.</div>
+          {bloquant
+            ? <div style={{ color: WA, fontWeight: 800 }}>La partie Invest est fermée tant que cette liste n'est pas terminée. Dès qu'elle l'est, tu retrouves l'accès normal.</div>
+            : <div style={{ color: "#9CA3AF" }}>Période d'essai : tu peux encore remettre à plus tard. Bientôt, cet écran devra être terminé avant d'accéder à la partie Invest.</div>}
         </div>
       )}
       <div style={{ height: 4, background: "rgba(148,163,184,.2)", borderRadius: 4, marginBottom: 12 }}>
@@ -2627,7 +2639,7 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
             <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => { setMode("perdu"); setErreur(""); }}>
               <Icon as={XCircle} size={13} /> Classer perdu
             </button>
-            {obligatoire ? (
+            {bloquant ? null : obligatoire ? (
               <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={onFermer} style={{ marginLeft: "auto" }}
                 title="Période d'essai : l'écran se rouvrira demain (ou à la prochaine ouverture de l'application)">
                 Plus tard
@@ -2708,6 +2720,7 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
       )}
 
       {erreur && <div style={{ color: DA, fontWeight: 800, fontSize: 12, marginTop: 10 }}>{erreur}</div>}
+      {urgence && <div style={{ borderTop: "1px solid rgba(148,163,184,.2)", marginTop: 14, paddingTop: 10 }}>{urgence}</div>}
     </FenetreSuivi>
   );
 }
@@ -3697,7 +3710,13 @@ function ActionRow({ action, T }) {
   );
 }
 
-export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null, peutOpportunites = false, onNavigate = null }) {
+// Blocage de la partie Invest (tâche 3b) :
+//   dateBascule   — date de bascule réglée par l'admin (lue par PageInvest) ;
+//   onEtatBlocage — PageInvest est prévenue de l'état du blocage (même calcul
+//                   que l'écran : etatBlocageInvest) ;
+//   modeBlocage   — la page n'affiche que l'écran de blocage (mise à jour
+//                   obligatoire, consultation d'urgence), rien d'autre.
+export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null, peutOpportunites = false, onNavigate = null, dateBascule = null, onEtatBlocage = null, modeBlocage = false }) {
   const [prospects, setProspects] = useState([]);
   const [selected, setSelected] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -4772,16 +4791,46 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     () => journeeConseiller({ prospects, jour: jourSuivi, nom: nomJournee, chargement: chargementListe, score: priorityScore }),
     [prospects, jourSuivi, nomJournee, chargementListe],
   );
+  // ── Blocage réel (tâche 3b) : à partir de la date de bascule ──
+  // Même file que l'écran « À mettre à jour » (etatMiseAJour → fileMiseAJourCommercial).
+  const etatBlocage = useMemo(
+    () => etatBlocageInvest({ role: profil?.role, nom: profil?.nom, prospects, jour: jourSuivi, chargement: chargementListe, dateBascule }),
+    [profil?.role, profil?.nom, prospects, jourSuivi, chargementListe, dateBascule],
+  );
+  useEffect(() => {
+    if (onEtatBlocage) onEtatBlocage({ etat: etatBlocage.etat, bloque: etatBlocage.bloque, jour: jourSuivi });
+  }, [etatBlocage.etat, etatBlocage.bloque, jourSuivi]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Séance de l'écran bloquant : file figée à l'ouverture (comme la remise à plat),
+  // renouvelée après « Continuer » si des prospects restent à mettre à jour.
+  const [seanceBlocage, setSeanceBlocage] = useState(null); // { n, file, explication }
+  const [urgenceOuverte, setUrgenceOuverte] = useState(false);
+  const seancesBlocageRef = useRef(0);
+  useEffect(() => {
+    if (!modeBlocage || etatBlocage.etat !== "bloque" || seanceBlocage) return;
+    seancesBlocageRef.current += 1;
+    setSeanceBlocage({ n: seancesBlocageRef.current, file: etatBlocage.file, explication: texteMiseAJour(etatBlocage.file, jourSuivi) });
+  }, [modeBlocage, etatBlocage, seanceBlocage, jourSuivi]);
+  const continuerBlocage = () => { setSeanceBlocage(null); loadProspects(); };
+  const boutonUrgence = (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+      <span style={{ color: "#9CA3AF" }}>Besoin urgent d'une fiche (client au téléphone…) ?</span>
+      <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => setUrgenceOuverte(true)}>Consultation d'urgence (lecture seule)</button>
+    </div>
+  );
+
   const [miseAJourOuverte, setMiseAJourOuverte] = useState(null); // { etat, file, explication } figé à l'ouverture
   const miseAJourVueRef = useRef(false);
   useEffect(() => {
     if (miseAJourVueRef.current || !etatMaj.ouvrir) return;
+    // À partir de la date de bascule, l'écran fermable de la période d'essai ne
+    // s'ouvre plus : c'est l'écran de blocage (PageInvest) qui prend le relais.
+    if (etatBlocage.etat !== "essai") return;
     let repousse = false;
     try { repousse = miseAJourRepoussee(sessionStorage.getItem(CLE_MISE_A_JOUR_PLUS_TARD), jourSuivi); } catch { /* stockage indisponible */ }
     if (repousse) return;
     miseAJourVueRef.current = true;
     setMiseAJourOuverte({ ...etatMaj, explication: etatMaj.file.length ? texteMiseAJour(etatMaj.file, jourSuivi) : "" });
-  }, [etatMaj, jourSuivi]);
+  }, [etatMaj, jourSuivi, etatBlocage.etat]);
   const fermerMiseAJour = (recharger = true) => {
     try { sessionStorage.setItem(CLE_MISE_A_JOUR_PLUS_TARD, jourSuivi); } catch { /* stockage indisponible */ }
     setMiseAJourOuverte(null);
@@ -5519,6 +5568,59 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const mailLink = form.email ? `mailto:${form.email}` : null;
   const waLink = form.telephone ? `https://wa.me/${String(form.telephone).replace(/\D/g, "")}` : null;
   const currentProspect = selected ? { ...selected, ...formToPayload(form, profil, false) } : form;
+
+  // ── Écran de blocage (tâche 3b) : rien d'autre que la mise à jour obligatoire ──
+  // « verification » et « impossible » gardent la partie Invest fermée : on ne
+  // débloque jamais sans avoir pu vérifier, et on dit toujours pourquoi.
+  if (modeBlocage) {
+    return (
+      <div style={{ padding: "32px 18px", maxWidth: 640, margin: "0 auto", display: "grid", gap: 14 }}>
+        <div style={{ fontSize: 22, fontWeight: 900, color: T.text }}>À mettre à jour</div>
+        <div style={{ fontSize: 13.5, color: T.textSub }}>
+          Depuis le {fmtDate(dateBascule)}, la partie Invest s'ouvre une fois tes prospects en retard ou sans prochaine action mis à jour.
+          La partie Rénovation n'est pas concernée.
+        </div>
+        {etatBlocage.etat === "verification" && (
+          <div className="inv-card" style={{ padding: 14, fontSize: 13 }}>Vérification de tes prospects en retard…</div>
+        )}
+        {etatBlocage.etat === "impossible" && (
+          <div className="inv-card" style={{ padding: 14, display: "grid", gap: 8, fontSize: 13 }}>
+            <div style={{ color: DA, fontWeight: 800 }}>Impossible de vérifier tes prospects en retard : {etatBlocage.raison}.</div>
+            <div style={{ color: "#9CA3AF" }}>
+              Par sécurité, la partie Invest reste fermée tant que la vérification n'a pas abouti : cela ne veut pas dire que tout est à jour.
+              Réessaie dans un instant ; si cela persiste, préviens Matthieu.
+            </div>
+            {error && <div style={{ color: "#9CA3AF", fontSize: 12 }}>Détail : {error}</div>}
+            <div><button className="inv-btn inv-btn-gold" type="button" onClick={loadProspects}>Réessayer</button></div>
+            {boutonUrgence}
+          </div>
+        )}
+        {(etatBlocage.etat === "libre" || etatBlocage.etat === "essai" || etatBlocage.etat === "non_concerne") && (
+          <div className="inv-card" style={{ padding: 14, fontSize: 13 }}>Tout est à jour : ouverture de la partie Invest…</div>
+        )}
+        {etatBlocage.etat === "bloque" && !seanceBlocage && (
+          <div className="inv-card" style={{ padding: 14, fontSize: 13 }}>Préparation de la liste…</div>
+        )}
+        {seanceBlocage && (
+          <FenetreRemiseAPlat
+            key={seanceBlocage.n}
+            obligatoire
+            bloquant
+            urgence={boutonUrgence}
+            explication={seanceBlocage.explication}
+            file={seanceBlocage.file}
+            crmEnRetard={0}
+            jour={jourSuivi}
+            onReporter={reporterSuite}
+            onFait={faitSuite}
+            onPerdu={perduRemiseAPlat}
+            onFermer={continuerBlocage}
+          />
+        )}
+        {urgenceOuverte && <ConsultationUrgence profil={profil} onFermer={() => setUrgenceOuverte(false)} />}
+      </div>
+    );
+  }
 
   return (
     <div style={{ padding: "16px 18px", maxWidth: 1680, margin: "0 auto" }}>
