@@ -56,6 +56,8 @@ export const POINTS_PRET = Object.freeze([
 
 export const ETATS_POINT = Object.freeze(["ok", "manque", "a_confirmer", "illisible", "sans_objet"]);
 export const ETATS_CLIENT = Object.freeze(["pret", "pas_pret", "a_verifier", "hors_lancement"]);
+/** Libellé d'un état de point, le même sur la pastille de la fiche et dans le tableau « Préparation du lancement ». */
+export const LIBELLES_ETAT_POINT = Object.freeze({ ok: "Fait", manque: "Manque", a_confirmer: "À confirmer", sans_objet: "Pas encore attendu", illisible: "Non vérifiable" });
 
 /** Dossier « en cours » : comme l'espace client (un seul dossier non clos par client en base). */
 export const STATUTS_DOSSIER_EN_COURS = Object.freeze(["ouvert", "actif", "suspendu"]);

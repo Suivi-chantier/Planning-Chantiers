@@ -29,6 +29,7 @@ import {
 import CrmAvancement from "./CrmAvancement";
 import CrmEtapePanneau from "./CrmEtapePanneau";
 import CrmProspectsProspection from "./CrmProspectsProspection";
+import PreparationLancement from "./PreparationLancement";
 import { estUtilisateurCourant } from "../annuaire.mjs";
 import { Discret, Vide, dateFr, aujourdhuiIso, ROUGE, ORANGE, GRIS } from "./ui";
 
@@ -152,9 +153,14 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
     </div>
   );
 
+  // « Préparation du lancement » du portail client (projet lancement-portail-client, tâche 2) : dans la page CRM Clients,
+  // lecture seule ; un clic sur un client ouvre sa fiche, le retour ramène au tableau.
+  if (ecran.type === "lancement") {
+    return cadre(<PreparationLancement T={T} profil={profil} onRetour={retourCrm} onClient={(clientId) => setEcran({ type: "client", clientId, depuis: "lancement" })} />);
+  }
   if (ecran.type === "client") {
     return cadre(<FicheClientV2 key={ecran.clientId + (ecran.missionInitiale || "")} clientId={ecran.clientId} ongletInitial={ecran.onglet} missionInitiale={ecran.missionInitiale || null} profil={profil} T={T}
-      onRetour={retourCrm} renderModifierClient={renderModifierClient} onOpenBien={onOpenBien} peutOpportunites={peutOpportunites} />);
+      onRetour={ecran.depuis === "lancement" ? () => setEcran({ type: "lancement" }) : retourCrm} renderModifierClient={renderModifierClient} onOpenBien={onOpenBien} peutOpportunites={peutOpportunites} />);
   }
   return cadre(
     <>
@@ -167,7 +173,11 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
             <button className="inv-btn inv-btn-out" type="button" onClick={charger} disabled={chargement} style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}>
               <RefreshCw size={14} />{chargement ? "Chargement…" : "Actualiser"}
             </button>
-            
+            <button className="inv-btn inv-btn-out" type="button" onClick={() => setEcran({ type: "lancement" })} data-bouton-lancement="oui"
+              title="Client par client : ce qui manque avant d'inviter le client dans son espace, et qui doit agir"
+              style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}>
+              Préparation du lancement
+            </button>
             {renderNouveauClient && <button className="inv-btn inv-btn-blue" type="button" onClick={() => setNouveauClient(true)} style={{ background: MARQUE.or500, borderColor: MARQUE.or500, color: MARQUE.marine900, fontWeight: 700 }}>＋ Nouveau client</button>}
           </>
         )}
