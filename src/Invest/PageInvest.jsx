@@ -36,6 +36,7 @@ import BarreOnglets, { MAX_ONGLETS } from "../Renovation/BarreOnglets";
 import BoutonAIFlottant from "./AI/BoutonAIFlottant";
 import { ClocheNotifications } from "./notifications";
 import PanneauAI from "./AI/PanneauAI";
+import { conduireVersMiseAJour, CLE_MISE_A_JOUR_PLUS_TARD } from "./prospectionSuivi.js";
 
 const INVEST_PAGES_BASE = [
   { id: "dashboard", label: "Tableau de bord" },
@@ -681,6 +682,14 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
       return;
     }
     bootstrapFait.current = true;
+    // Écran « À mettre à jour » (période d'essai) : un commercial arrive sur la
+    // Prospection, qui charge ses prospects et ouvre l'écran s'il en a en retard
+    // ou sans suite. Aucun changement pour les autres rôles ; rien n'est bloqué.
+    let plusTard = null;
+    try { plusTard = window.sessionStorage.getItem(CLE_MISE_A_JOUR_PLUS_TARD); } catch { /* stockage indisponible */ }
+    if (conduireVersMiseAJour({ role, peutVoirProspection: canSee("prospection"), valeurStockee: plusTard, jour: new Date().toISOString().slice(0, 10) })) {
+      setPage("prospection");
+    }
   }, [rolePages]);
 
   // Un filtre de navigation ne vaut que pour l'onglet qui l'a produit.

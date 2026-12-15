@@ -302,3 +302,103 @@ export function repartitionMotifsPerte(prospects) {
   if (sansMotif) res.push({ id: "sans_motif", label: "Sans motif (classés avant la règle)", value: sansMotif });
   return res.sort((a, b) => b.value - a.value);
 }
+
+// ── Conseiller responsable d'un prospect ──
+//
+// Le responsable est saisi à la main (« Tom Fourmond », « TOM FOURMOND »,
+// parfois un prénom seul « Tom »). Même règle que la vue « Par conseiller » :
+// clé sans accents ni majuscules ; deux clés désignent la même personne si
+// elles sont égales ou si l'une est le début de l'autre suivi d'un espace
+// (« tom » ↔ « tom fourmond »). Les variantes de Matthieu sont regroupées.
+
+/** Clé de comparaison d'un nom de conseiller ("" si vide). */
+export function cleConseiller(nom) {
+  const n = String(nom || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!n) return "";
+  if (n === "matthieu" || n === "matthieu fumoleau" || n.includes("mf.centralisation") || (n.includes("matthieu") && n.includes("fumoleau"))) {
+    return "matthieu-fumoleau";
+  }
+  return n;
+}
+
+/** Deux clés de conseiller désignent-elles la même personne ? (clé vide : jamais) */
+export function memeConseiller(cleA, cleB) {
+  if (!cleA || !cleB) return false;
+  return cleA === cleB || cleA.startsWith(cleB + " ") || cleB.startsWith(cleA + " ");
+}
+
+/** La personne `nom` est-elle le responsable saisi `responsable` ? */
+export function estResponsable(nom, responsable) {
+  return memeConseiller(cleConseiller(nom), cleConseiller(responsable));
+}
+
+// ── Écran « À mettre à jour » des commerciaux ──
+
+/** Seul ce rôle est conduit à l'écran « À mettre à jour ». */
+export const ROLE_MISE_A_JOUR = "commercial";
+
+/**
+ * File « à mettre à jour » d'un commercial : la file de la remise à plat
+ * (actifs en retard dès le 1er jour, ou sans suite ; fiches du CRM exclues)
+ * restreinte aux prospects dont il est responsable. Un prospect sans
+ * responsable ou d'un autre conseiller n'y est pas.
+ */
+export function fileMiseAJourCommercial(prospects, jour, nomCommercial) {
+  const cle = cleConseiller(nomCommercial);
+  if (!cle) return [];
+  return fileRemiseAPlat(prospects, jour).file.filter((p) => memeConseiller(cle, cleConseiller(p.responsable)));
+}
+
+/**
+ * État de l'écran « À mettre à jour » pour l'utilisateur.
+ *   chargement : "en_cours" | "erreur" | "ok" (liste des prospects)
+ * Renvoie { etat, ouvrir, file } avec etat :
+ *   "non_concerne"  — rôle autre que commercial : jamais d'écran ;
+ *   "en_attente"    — liste pas encore chargée : on ne conclut rien ;
+ *   "impossible"    — liste non chargée, ou commercial sans nom : on ne peut
+ *                     pas vérifier, et on le dit (jamais « rien à mettre à jour ») ;
+ *   "a_jour"        — rien en retard : pas d'écran ;
+ *   "a_mettre_a_jour" — au moins un prospect : l'écran s'ouvre.
+ */
+export function etatMiseAJour({ role, nom, prospects, jour, chargement } = {}) {
+  if (role !== ROLE_MISE_A_JOUR) return { etat: "non_concerne", ouvrir: false, file: [] };
+  if (chargement === "erreur") return { etat: "impossible", ouvrir: true, file: [], raison: "la liste des prospects n'a pas pu être chargée" };
+  if (chargement !== "ok") return { etat: "en_attente", ouvrir: false, file: [] };
+  if (!cleConseiller(nom)) return { etat: "impossible", ouvrir: true, file: [], raison: "ton nom n'est pas renseigné dans ton compte : impossible de retrouver tes prospects" };
+  const file = fileMiseAJourCommercial(prospects, jour, nom);
+  if (!file.length) return { etat: "a_jour", ouvrir: false, file };
+  return { etat: "a_mettre_a_jour", ouvrir: true, file };
+}
+
+/** Texte d'explication de l'écran (n prospects en retard ou sans suite). */
+export function texteMiseAJour(file, jour) {
+  const sansSuite = file.filter((p) => joursRetardSuite(p, jour) === null || !String(p.prochaine_action || "").trim()).length;
+  const enRetard = file.length - sansSuite;
+  const morceaux = [];
+  if (enRetard) morceaux.push(`${enRetard} prospect${enRetard > 1 ? "s" : ""} en retard`);
+  if (sansSuite) morceaux.push(`${sansSuite} sans prochaine action datée`);
+  return `Tu es responsable de ${morceaux.join(" et ")}. Mets-les à jour un par un : reporter, noter ce qui a été fait avec la prochaine étape, ou classer perdu.`;
+}
+
+/** Clé (stockage de session du navigateur) du jour où « Plus tard » a été choisi. */
+export const CLE_MISE_A_JOUR_PLUS_TARD = "profero.invest.miseAJour.plusTard";
+
+/** « Plus tard » : l'écran reste fermé pour la journée dans cette session. */
+export function miseAJourRepoussee(valeurStockee, jour) {
+  return Boolean(valeurStockee) && String(valeurStockee).slice(0, 10) === String(jour).slice(0, 10);
+}
+
+/**
+ * À l'ouverture de la partie Invest : conduire l'utilisateur sur la page
+ * Prospection (où l'écran « À mettre à jour » s'ouvre) ? Oui pour un commercial
+ * qui voit la Prospection et n'a pas choisi « Plus tard » aujourd'hui. Les
+ * autres rôles gardent leur page d'arrivée habituelle.
+ */
+export function conduireVersMiseAJour({ role, peutVoirProspection, valeurStockee, jour } = {}) {
+  return role === ROLE_MISE_A_JOUR && Boolean(peutVoirProspection) && !miseAJourRepoussee(valeurStockee, jour);
+}

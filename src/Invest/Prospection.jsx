@@ -19,6 +19,7 @@ import {
   RESULTATS_FAIT, MESSAGE_TROP_LOIN, dateMaxSuite, depasseHorizon, donneesAvecSuivi, estLongTerme,
   estUnReport, libelleReports, longTermeAEcrire, reportAutorise, reportsSansEchange, validerFait,
   validerLongTerme, validerSuiteEtLongTerme,
+  cleConseiller, memeConseiller, etatMiseAJour, texteMiseAJour, miseAJourRepoussee, CLE_MISE_A_JOUR_PLUS_TARD,
 } from "./prospectionSuivi.mjs";
 import { sourcesPourFiche, validerCreation } from "./prospectionSources.mjs";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
@@ -183,22 +184,11 @@ function normalizeSearch(v) {
     .trim();
 }
 
+// Clé de rapprochement d'un conseiller (sans accents ni majuscules ; variantes
+// de Matthieu regroupées) : règle partagée avec l'écran « À mettre à jour »,
+// dans le module pur prospectionSuivi.mjs.
 function conseillerKey(name) {
-  const normalized = normalizeSearch(name);
-
-  if (!normalized) return "";
-
-  // Matthieu, Matthieu Fumoleau, mf.centralisation et variantes doivent être regroupés.
-  if (
-    normalized === "matthieu" ||
-    normalized === "matthieu fumoleau" ||
-    normalized.includes("mf.centralisation") ||
-    (normalized.includes("matthieu") && normalized.includes("fumoleau"))
-  ) {
-    return "matthieu-fumoleau";
-  }
-
-  return normalized;
+  return cleConseiller(name);
 }
 
 function conseillerDisplayName(name) {
@@ -2519,7 +2509,10 @@ function FenetrePerte({ prospect, onValider, onAnnuler }) {
 
 // Remise à plat : les prospects en retard un par un. La file est figée à
 // l'ouverture : un prospect traité ne revient pas dans la même séance.
-function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPerdu, onFermer }) {
+// Mode « obligatoire » (écran « À mettre à jour » des commerciaux) : titre et
+// explication propres, pas de bouton « Passer » ; pendant la période d'essai,
+// « Plus tard » (et la croix) referment l'écran via onFermer.
+function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPerdu, onFermer, obligatoire = false, explication = "" }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState("choix"); // choix | fait | perdu
   const [suite, setSuite] = useState(() => suiteDepart(file[0]));
@@ -2552,7 +2545,7 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
 
   if (!p) {
     return (
-      <FenetreSuivi titre="Remise à plat terminée" onFermer={onFermer}>
+      <FenetreSuivi titre={obligatoire ? "Mise à jour terminée" : "Remise à plat terminée"} onFermer={onFermer}>
         <div style={{ fontSize: 13, display: "grid", gap: 6 }}>
           {file.length === 0
             ? <div>Aucun prospect en retard : toutes les prochaines actions sont à jour.</div>
@@ -2565,7 +2558,7 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
           )}
         </div>
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
-          <button className="inv-btn inv-btn-gold" type="button" onClick={onFermer}>Fermer</button>
+          <button className="inv-btn inv-btn-gold" type="button" onClick={onFermer}>{obligatoire ? "Continuer" : "Fermer"}</button>
         </div>
       </FenetreSuivi>
     );
@@ -2577,7 +2570,13 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
   // « Répondeur » sans changement d'étape compte comme un report : refusé au 3e.
   const repondeurBloque = resultat === "repondeur" && !nouveauStatut && !report.ok;
   return (
-    <FenetreSuivi titre={`Remise à plat — ${index + 1} / ${file.length}`} onFermer={onFermer} largeur={560}>
+    <FenetreSuivi titre={`${obligatoire ? "À mettre à jour" : "Remise à plat"} — ${index + 1} / ${file.length}`} onFermer={onFermer} largeur={560}>
+      {obligatoire && (
+        <div style={{ display: "grid", gap: 4, marginBottom: 12, fontSize: 12.5 }}>
+          <div>{explication}</div>
+          <div style={{ color: "#9CA3AF" }}>Période d'essai : tu peux encore remettre à plus tard. Bientôt, cet écran devra être terminé avant d'accéder à la partie Invest.</div>
+        </div>
+      )}
       <div style={{ height: 4, background: "rgba(148,163,184,.2)", borderRadius: 4, marginBottom: 12 }}>
         <div style={{ height: 4, width: `${(index / file.length) * 100}%`, background: SU, borderRadius: 4 }} />
       </div>
@@ -2626,9 +2625,16 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
             <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => { setMode("perdu"); setErreur(""); }}>
               <Icon as={XCircle} size={13} /> Classer perdu
             </button>
-            <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => suivant("passes")} style={{ marginLeft: "auto" }}>
-              Passer
-            </button>
+            {obligatoire ? (
+              <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={onFermer} style={{ marginLeft: "auto" }}
+                title="Période d'essai : l'écran se rouvrira demain (ou à la prochaine ouverture de l'application)">
+                Plus tard
+              </button>
+            ) : (
+              <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => suivant("passes")} style={{ marginLeft: "auto" }}>
+                Passer
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -3530,6 +3536,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const telephone = useIsMobile();
   const [bulkImportText, setBulkImportText] = useState(() => loadDraft("invest-prospection-import") || "");
   const [loading, setLoading] = useState(true);
+  // État du chargement de la liste : "en_cours" | "erreur" | "ok". Sert à ne
+  // jamais conclure « rien à mettre à jour » quand la liste n'a pas pu être lue.
+  const [chargementListe, setChargementListe] = useState("en_cours");
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
   const importInputRef = useRef(null);
@@ -3574,6 +3583,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
   const loadProspects = useCallback(async () => {
     setLoading(true);
+    setChargementListe("en_cours");
     setError("");
 
     const { data, error: err } = await supabase
@@ -3585,6 +3595,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     if (err) {
       setError(err.message || "Erreur de chargement");
       setProspects([]);
+      setChargementListe("erreur");
     } else {
       // Les fiches « Prospect » du CRM Clients apparaissent aussi ici (en lecture,
       // sans copie) ; une personne déjà présente dans la table n'est pas doublée.
@@ -3597,6 +3608,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       } else {
         setProspects([...(data || []), ...fichesCrmEnProspects({ prospects: data || [], clients: clients || [] })]);
       }
+      // Les fiches du CRM ne sont jamais dans la file « À mettre à jour » :
+      // leur échec de chargement n'empêche pas la vérification.
+      setChargementListe("ok");
     }
 
     setLoading(false);
@@ -3940,8 +3954,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const conseillerColumns = useMemo(() => {
     const equipe = (annuaireProspection?.personnes || []).map((pe) => pe.nom).filter(Boolean);
     const colonnes = [];
-    const trouver = (clef) => colonnes.find((c) =>
-      c.key === clef || c.key.startsWith(clef + " ") || clef.startsWith(c.key + " "));
+    const trouver = (clef) => colonnes.find((c) => memeConseiller(c.key, clef));
     equipe.forEach((nom) => {
       const clef = conseillerKey(nom);
       if (clef && !trouver(clef)) colonnes.push({ key: clef, label: conseillerDisplayName(nom), prospects: [] });
@@ -4546,6 +4559,31 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   // ── Suivi : « Et ensuite ? », « Classer perdu », remise à plat ──
   const jourSuivi = todayIso();
   const remiseAPlat = useMemo(() => fileRemiseAPlat(prospects, jourSuivi), [prospects, jourSuivi]);
+
+  // ── Écran « À mettre à jour » (rôle commercial seulement, période d'essai) ──
+  // S'ouvre une fois à l'arrivée sur la page si le commercial est responsable
+  // d'au moins un prospect en retard ou sans suite. « Plus tard » le referme
+  // pour la journée, dans cette session du navigateur. Aucun effet pour les
+  // autres rôles (etatMiseAJour renvoie « non_concerne »).
+  const etatMaj = useMemo(
+    () => etatMiseAJour({ role: profil?.role, nom: profil?.nom, prospects, jour: jourSuivi, chargement: chargementListe }),
+    [profil?.role, profil?.nom, prospects, jourSuivi, chargementListe],
+  );
+  const [miseAJourOuverte, setMiseAJourOuverte] = useState(null); // { etat, file, explication } figé à l'ouverture
+  const miseAJourVueRef = useRef(false);
+  useEffect(() => {
+    if (miseAJourVueRef.current || !etatMaj.ouvrir) return;
+    let repousse = false;
+    try { repousse = miseAJourRepoussee(sessionStorage.getItem(CLE_MISE_A_JOUR_PLUS_TARD), jourSuivi); } catch { /* stockage indisponible */ }
+    if (repousse) return;
+    miseAJourVueRef.current = true;
+    setMiseAJourOuverte({ ...etatMaj, explication: etatMaj.file.length ? texteMiseAJour(etatMaj.file, jourSuivi) : "" });
+  }, [etatMaj, jourSuivi]);
+  const fermerMiseAJour = (recharger = true) => {
+    try { sessionStorage.setItem(CLE_MISE_A_JOUR_PLUS_TARD, jourSuivi); } catch { /* stockage indisponible */ }
+    setMiseAJourOuverte(null);
+    if (recharger) loadProspects();
+  };
 
   const libelleSuite = (suite) => ` · prochaine action : ${suite.prochaine_action} le ${fmtDate(suite.date_prochaine_action)}`;
 
@@ -6142,6 +6180,31 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       )}
       {demandePerte && (
         <FenetrePerte prospect={demandePerte.prospect} onValider={validerPerteFenetre} onAnnuler={() => setDemandePerte(null)} />
+      )}
+      {miseAJourOuverte?.etat === "a_mettre_a_jour" && (
+        <FenetreRemiseAPlat
+          obligatoire
+          explication={miseAJourOuverte.explication}
+          file={miseAJourOuverte.file}
+          crmEnRetard={0}
+          jour={jourSuivi}
+          onReporter={reporterSuite}
+          onFait={faitSuite}
+          onPerdu={perduRemiseAPlat}
+          onFermer={() => fermerMiseAJour()}
+        />
+      )}
+      {miseAJourOuverte?.etat === "impossible" && (
+        <FenetreSuivi titre="À mettre à jour — vérification impossible" onFermer={() => fermerMiseAJour(false)}>
+          <div style={{ fontSize: 13, display: "grid", gap: 6 }}>
+            <div style={{ color: DA, fontWeight: 800 }}>Impossible de vérifier tes prospects en retard : {miseAJourOuverte.raison}.</div>
+            <div style={{ color: "#9CA3AF" }}>Cela ne veut pas dire que tout est à jour.</div>
+          </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+            <button className="inv-btn inv-btn-out" type="button" onClick={() => fermerMiseAJour(false)}>Plus tard</button>
+            <button className="inv-btn inv-btn-gold" type="button" onClick={() => { miseAJourVueRef.current = false; setMiseAJourOuverte(null); loadProspects(); }}>Réessayer</button>
+          </div>
+        </FenetreSuivi>
       )}
       {remiseAPlatOuverte && (
         <FenetreRemiseAPlat

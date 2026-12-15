@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Prospection : écran « À mettre à jour » pour les commerciaux",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Pour que le suivi des prospects soit tenu chaque jour : en ouvrant la partie Invest, un commercial qui a des prospects en retard ou sans prochaine action arrive sur la Prospection et voit l'écran « À mettre à jour », qui les lui présente un par un. Seuls les prospects dont il est le responsable comptent. Les autres profils (direction, conseillers, administrateurs) ne voient rien de nouveau.",
+    comment: "Un prospect compte dès le lendemain de la date prévue pour sa prochaine action, ou s'il n'a pas de prochaine action. Pour chacun : reporter, « Fait, prochaine étape » avec le résultat, ou classer perdu ; il n'y a pas de bouton « Passer ». Période d'essai : le bouton « Plus tard » referme l'écran jusqu'au lendemain (ou jusqu'à la prochaine ouverture de l'application) ; bientôt, l'écran devra être terminé avant d'accéder à la partie Invest. Si la liste des prospects n'a pas pu être chargée, l'écran le dit au lieu d'annoncer que tout est à jour.",
+  },
+  {
+    date: "2026-12-15",
     type: "amelioration",
     titre: "Prospection : garde-fous contre les relances repoussées sans rien faire",
     pages: [{ id: "prospection", label: "Prospection" }],
