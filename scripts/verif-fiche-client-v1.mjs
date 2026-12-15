@@ -180,9 +180,11 @@ test("12. missions : Offre 2 et Offre 3 coexistent ; une étude sans dossier d'O
   const rien = F.construireMissions({ vue: sans, dossiers: [], etapes: [], acquisitions: [], structuration: null, client, aujourdhui: AUJ });
   assert.deepEqual([rien.enCours.length, rien.terminees.length], [0, 0], "client sans mission : états vides, pas d'erreur");
 });
-test("13. onglets : cinq, anciennes clés redirigées, plus de bouton « Sujet de structuration » ni d'onglet Structuration", () => {
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Vue d'ensemble", "Missions", "Patrimoine", "Documents", "Activité"]);
-  assert.equal(V.ongletValide("historique"), "activite"); assert.equal(V.ongletValide("structuration"), "missions"); assert.equal(V.ongletValide(undefined), "ensemble");
+test("13. onglets : trois (simplification-crm, tâche 2), anciennes clés redirigées, plus de bouton « Sujet de structuration » ni d'onglet Structuration", () => {
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Suivi", "Patrimoine & documents", "Activité"]);
+  assert.equal(V.ongletValide("historique"), "activite"); assert.equal(V.ongletValide("structuration"), "ensemble"); assert.equal(V.ongletValide(undefined), "ensemble");
+  assert.equal(V.ongletValide("missions"), "ensemble"); assert.equal(V.ongletValide("patrimoine"), "patrimoine_documents"); assert.equal(V.ongletValide("documents"), "patrimoine_documents");
+  assert.deepEqual(V.cibleOnglet("structuration"), { onglet: "ensemble", ancre: "missions" }, "l'ancienne clé mène au bloc des missions, où s'ouvre l'étude");
 });
 test("14. câblage : en-tête, ordre de la vue d'ensemble, aucun envoi sans confirmation, aucune écriture hors périmètre", () => {
   const f = (n) => sansCommentaires(lire(`src/Invest/crm/${n}.jsx`));

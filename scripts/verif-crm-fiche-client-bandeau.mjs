@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+// Vérifie la tâche 2 du projet simplification-crm : fiche client en 3 onglets + bandeau clés façon Salesforce.
+//
+//   node scripts/verif-crm-fiche-client-bandeau.mjs
+//
+// Sans base ni réseau : modules purs exécutés (crmV2Vue.mjs, ficheOffres.mjs) + lecture statique des écrans.
+//   - 3 onglets : Suivi · Patrimoine & documents · Activité ;
+//   - chaque ancien nom d'onglet (liens, notifications, écrans mission) mène au nouvel onglet ET au bloc visé ;
+//   - aucun ancien bloc perdu : missions dans Suivi, patrimoine puis documents dans le 2e onglet ;
+//   - bandeau clés : téléphone en tel:, e-mail en mailto:, budget / étape / prochaine action relus des calculs existants,
+//     donnée absente écrite « Non renseigné » (jamais 0), échéance en rouge si en retard ;
+//   - boutons rapides Appeler / E-mail désactivés avec explication quand la coordonnée manque.
+// Données fictives uniquement.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import * as V from "../src/Invest/crm/crmV2Vue.mjs";
+import * as F from "../src/Invest/crm/ficheOffres.mjs";
+import { besoinClient } from "../src/Invest/crm/avancementVue.mjs";
+
+const racine = fileURLToPath(new URL("..", import.meta.url));
+const lire = (rel) => readFileSync(join(racine, rel), "utf8");
+const sansCommentaires = (s) => s.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+const FICHE = sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx"));
+const ENTETE = sansCommentaires(lire("src/Invest/crm/FicheEntete.jsx"));
+const ENSEMBLE = sansCommentaires(lire("src/Invest/crm/FicheEnsemble.jsx"));
+const MISSION = sansCommentaires(lire("src/Invest/crm/MissionPleinePage.jsx"));
+const CRM = sansCommentaires(lire("src/Invest/crm/CrmV2.jsx"));
+
+let echecs = 0;
+const test = (nom, f) => {
+  try { f(); console.log(`OK  ${nom}`); } catch (e) { echecs++; console.error(`KO  ${nom}\n    ${e.message}`); }
+};
+const CLES = V.ONGLETS_CLIENT.map((o) => o.cle);
+
+test("1. trois onglets : Suivi · Patrimoine & documents · Activité (les mêmes pour tous les clients)", () => {
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Suivi", "Patrimoine & documents", "Activité"]);
+  assert.deepEqual(CLES, ["ensemble", "patrimoine_documents", "activite"], "clé « ensemble » conservée pour Suivi (fil d'Ariane, écrans mission)");
+  assert.deepEqual(V.ongletsClient({ sujet_structuration: true }), V.ONGLETS_CLIENT);
+  assert.match(FICHE, /<Onglets T=\{T\} compact onglets=\{ONGLETS_CLIENT\} actif=\{onglet\} onChange=\{allerA\} \/>/);
+});
+
+test("2. chaque ancien nom d'onglet → nouvel onglet + bloc visé ; nom inconnu ou absent → Suivi", () => {
+  const attendu = {
+    ensemble: ["ensemble", null], missions: ["ensemble", "missions"], structuration: ["ensemble", "missions"], operations: ["ensemble", null],
+    patrimoine: ["patrimoine_documents", "patrimoine"], documents: ["patrimoine_documents", "documents"],
+    activite: ["activite", null], historique: ["activite", null], patrimoine_documents: ["patrimoine_documents", null],
+    inconnu: ["ensemble", null], "": ["ensemble", null], undefined: ["ensemble", null], null: ["ensemble", null],
+  };
+  for (const [cle, [onglet, ancre]] of Object.entries(attendu)) {
+    const c = cle === "undefined" ? undefined : cle === "null" ? null : cle;
+    assert.equal(V.ongletValide(c), onglet, `ongletValide(${cle})`);
+    assert.deepEqual(V.cibleOnglet(c), { onglet, ancre }, `cibleOnglet(${cle})`);
+  }
+  for (const [ancienne, nouvelle] of Object.entries(V.ONGLET_HERITE)) assert.ok(CLES.includes(nouvelle), `${ancienne} → ${nouvelle} doit être un onglet existant`);
+});
+
+test("3. aucun ancien onglet perdu : les 5 anciennes clés sont toutes redirigées vers un onglet existant", () => {
+  for (const ancienne of ["ensemble", "missions", "patrimoine", "documents", "activite"]) {
+    assert.ok(CLES.includes(V.ongletValide(ancienne)), ancienne);
+    assert.ok(CLES.includes(ancienne) || ancienne in V.ONGLET_HERITE, `${ancienne} : clé connue (onglet ou redirection)`);
+  }
+});
+
+test("4. valeurs envoyées par les écrans mission (onClientOnglet) et le fil d'Ariane : toutes reconnues", () => {
+  const dir = join(racine, "src/Invest/dossiers");
+  const envoyees = new Set();
+  for (const f of readdirSync(dir).filter((x) => /\.(jsx?|mjs)$/.test(x))) {
+    const src = readFileSync(join(dir, f), "utf8");
+    for (const m of src.matchAll(/onClientOnglet\?\.\(\s*"([a-z_]+)"\s*\)/g)) envoyees.add(m[1]);
+    for (const m of src.matchAll(/cible: "client:([a-z_]+)"/g)) envoyees.add(m[1]);   // alertes de mission → fiche client
+  }
+  for (const v of ["ensemble", "patrimoine", "documents"]) assert.ok(envoyees.has(v), `${v} attendu parmi les valeurs envoyées`);
+  for (const v of envoyees) assert.ok(CLES.includes(v) || v in V.ONGLET_HERITE, `onClientOnglet("${v}") doit être reconnu`);
+  assert.match(MISSION, /onClick: \(\) => onClient\("ensemble"\)/, "fil d'Ariane : le nom du client ramène au Suivi");
+  assert.match(CRM, /\{ type: "client", clientId: cible\.id, onglet: initialFilter\?\.onglet \}/, "liens tableau de bord / notifications / ?crm_client= : onglet transmis à la fiche");
+  assert.match(FICHE, /useState\(\(\) => cibleOnglet\(ongletInitial\)\.onglet\)/, "onglet de départ traduit par cibleOnglet (donc ongletValide)");
+});
+
+test("5. aucun bloc perdu : Suivi = vue d'ensemble + missions ; Patrimoine puis Documents ; Activité inchangée", () => {
+  for (const k of (FICHE.match(/onglet === "([a-z_]+)"/g) || []).map((x) => x.match(/"([a-z_]+)"/)[1])) assert.ok(CLES.includes(k), `onglet === "${k}" : clé d'onglet inexistante`);
+  const suivi = FICHE.indexOf('onglet === "ensemble" && <FicheEnsemble');
+  const missions = FICHE.search(/onglet === "ensemble" && \(\s*<div id="fiche-missions"[\s\S]*?<FicheMissions /);
+  assert.ok(suivi > 0 && missions > suivi, "la liste des missions est dans Suivi, sous la vue d'ensemble");
+  for (const bloc of ["CarteOpportunitesCrm", "PropositionsEnvoyeesClient", "SansReponseClient", "MessagesClient", "RecapHebdoClient", "BlocRenovationInvest"]) assert.ok(FICHE.includes(`<${bloc} `), bloc);
+  const pd = FICHE.slice(FICHE.indexOf('onglet === "patrimoine_documents"'));
+  assert.ok(pd.indexOf('id="fiche-patrimoine"') < pd.indexOf("<FichePatrimoine ") && pd.indexOf("<FichePatrimoine ") < pd.indexOf('id="fiche-documents"') && pd.indexOf('id="fiche-documents"') < pd.indexOf("<FicheDocuments "), "patrimoine puis documents, chacun avec son ancre");
+  assert.match(FICHE, /\{onglet === "activite" && <FicheActivite /);
+  assert.ok(!/onglet === "(missions|patrimoine|documents)"/.test(FICHE), "plus d'ancien onglet affiché seul");
+});
+
+test("6. navigation interne : tout passe par cibleOnglet ; « Nouvelle mission » ouvre le formulaire dans Suivi", () => {
+  assert.match(FICHE, /const allerA = \(cle\) => \{ const c = cibleOnglet\(cle\); setOnglet\(c\.onglet\);/);
+  assert.match(FICHE, /const onNouvelleMission = \(\) => \{ setSignalNouvelle\(\(n\) => n \+ 1\); allerA\("missions"\); \};/);
+  assert.match(FICHE, /<FicheMissions key=\{signalNouvelle\} [\s\S]*?ouvrirNouvelle=\{signalNouvelle > 0\}/);
+  assert.match(FICHE, /<FicheEnsemble [\s\S]*?onOnglet=\{allerA\} onNouvelleMission=\{onNouvelleMission\}/);
+  assert.ok(!/setOnglet\("(missions|patrimoine|documents|ensemble)"\)/.test(FICHE), "aucun saut direct vers une ancienne clé");
+  assert.match(ENSEMBLE, /onNouvelleMission \? onNouvelleMission\(\) : onOnglet\("missions"\)/, "« ＋ Nouvelle mission » du Suivi ouvre le formulaire");
+  assert.match(FICHE, /document\.getElementById\(`fiche-\$\{ancre\.cle\}`\)/, "la fiche se place sur le bloc visé");
+});
+
+// ── Bandeau clés (données fictives) ──────────────────────────────────────────────────────────────
+const ENTETE_OK = { nom: "Client Fictif", statutRelation: "Actif", conseiller: "Conseiller Test", telephone: "06 00 00 00 01", email: "fictif@example.test" };
+const CLIENT = { budget: 150000, strategie_data: { budget_max: 280000 } };
+const MISSIONS = [{ cle: "d1", dossierId: "d1", intitule: "Projet locatif", etape: "Analyse", offreLibelle: "Offre 2" }, { cle: "d2", dossierId: "d2", intitule: "Autre", etape: "Recherche" }];
+const ACTIONS = { tout: [{ id: "a1", titre: "Rappeler le client", echeance: "2026-12-10", retardJours: 5 }, { id: "a2", titre: "Autre", echeance: null, retardJours: 0 }], visibles: [], total: 2 };
+
+test("7. bandeau : téléphone en tel:, e-mail en mailto:, coordonnées absentes ou inutilisables expliquées", () => {
+  const b = F.bandeauClient({ entete: ENTETE_OK, client: CLIENT, missions: MISSIONS, actions: ACTIONS });
+  assert.deepEqual(b.telephone, { valeur: "06 00 00 00 01", lien: "tel:0600000001", manque: null });
+  assert.deepEqual(b.email, { valeur: "fictif@example.test", lien: "mailto:fictif@example.test", manque: null });
+  assert.equal(F.lienTelephone("+33 6.00-00 00 01"), "tel:+33600000001");
+  const vide = F.bandeauClient({ entete: { nom: "X", statutRelation: "Non renseigné" }, client: {}, missions: [], actions: { tout: [] } });
+  assert.deepEqual([vide.telephone.lien, vide.telephone.manque], [null, "Téléphone non renseigné"]);
+  assert.deepEqual([vide.email.lien, vide.email.manque], [null, "E-mail non renseigné"]);
+  const casse = F.bandeauClient({ entete: { telephone: "pas de numéro", email: "sans-arobase" } });
+  assert.equal(casse.telephone.lien, null); assert.equal(casse.email.lien, null);
+  assert.ok(casse.telephone.manque && casse.email.manque, "coordonnée inutilisable : explication, jamais un lien mort");
+});
+
+test("8. bandeau : budget, étape, prochaine action relus des calculs existants (même chiffre = même service), absence ≠ 0", () => {
+  const b = F.bandeauClient({ entete: ENTETE_OK, client: CLIENT, missions: MISSIONS, actions: ACTIONS });
+  assert.equal(b.budget.valeur, besoinClient(CLIENT).budget, "même fonction que la liste CRM");
+  assert.equal(b.budget.valeur, F.champsOffre2({ dossier: {}, client: CLIENT }).find((c) => c.cle === "budget").valeur, "même budget que la carte de mission");
+  assert.equal(b.budget.source, F.SOURCE_BUDGET, "même explication que la carte de mission");
+  assert.deepEqual(b.etape, { etat: "ok", libelle: "Analyse", mission: "Projet locatif" }, "étape de la mission principale (1re du Suivi)");
+  assert.deepEqual(b.prochaineAction, { etat: "ok", libelle: "Rappeler le client", echeance: "2026-12-10", retardJours: 5, enRetard: true }, "même « Prochaine action » que le Suivi");
+  const vide = F.bandeauClient({ entete: {}, client: { budget: null }, missions: [], actions: { tout: [] } });
+  assert.equal(vide.budget.valeur, null, "budget absent : null, jamais 0");
+  assert.equal(vide.statut, "Non renseigné");
+  assert.equal(vide.etape.etat, "aucune"); assert.equal(vide.prochaineAction.etat, "aucune");
+  const sansEtape = F.bandeauClient({ missions: [{ intitule: "P", etape: null }], actions: { tout: [{ titre: "T", echeance: null }] } });
+  assert.equal(sansEtape.etape.etat, "inconnue"); assert.equal(sansEtape.prochaineAction.enRetard, false);
+  const illisible = F.bandeauClient({ entete: ENTETE_OK, missions: MISSIONS, actions: ACTIONS, illisible: true });
+  assert.equal(illisible.etape.etat, "illisible"); assert.equal(illisible.prochaineAction.etat, "illisible", "lecture impossible ≠ « aucune action »");
+});
+
+test("9. écran : bandeau branché sur bandeauClient, liens tel: / mailto:, boutons rapides, « Non renseigné », retard en rouge", () => {
+  assert.match(FICHE, /const bandeau = bandeauClient\(\{ entete: vue\.entete, client: donnees\.client, missions: missions\.enCours, actions, illisible: donnees\.dossiersIllisibles \}\);/);
+  assert.match(FICHE, /<FicheEntete T=\{T\} entete=\{entete\} bandeau=\{modele\.bandeau\}/);
+  assert.match(ENTETE, /<BandeauAccueil /, "charte : même bandeau que le reste de l'application");
+  assert.match(ENTETE, /<a href=\{b\.telephone\.lien\}/); assert.match(ENTETE, /<a href=\{b\.email\.lien\}/);
+  assert.match(ENTETE, /<Rapide lien=\{b\.telephone\.lien\} manque=\{b\.telephone\.manque\} libelle="Appeler"/);
+  assert.match(ENTETE, /<Rapide lien=\{b\.email\.lien\} manque=\{b\.email\.manque\} libelle="E-mail"/);
+  assert.match(ENTETE, /<span title=\{manque\}[^>]*><button [^>]*disabled/, "coordonnée manquante : bouton désactivé avec infobulle");
+  const ordre = ["＋ Nouvelle mission", "＋ Note", "libelle=\"Appeler\"", "libelle=\"E-mail\"", "•••"].map((t) => ENTETE.indexOf(t));
+  assert.ok(ordre.every((i, k) => i > 0 && (k === 0 || i > ordre[k - 1])), "gestes rapides : Nouvelle mission · Note · Appeler · E-mail · •••");
+  for (const l of ["Téléphone", "E-mail", "Budget", "Étape en cours", "Prochaine action"]) assert.ok(ENTETE.includes(`libelle="${l}"`), l);
+  assert.ok((ENTETE.match(/<Manque>Non renseigné<\/Manque>/g) || []).length >= 3, "donnée absente écrite « Non renseigné »");
+  assert.match(ENTETE, /b\.budget\.valeur != null \? eur\(b\.budget\.valeur\)/, "budget : montant seulement s'il existe");
+  assert.match(ENTETE, /color: pa\.enRetard \? ROUGE/, "échéance en rouge si en retard");
+  assert.match(ENTETE, /@media \(max-width:700px\)\{\.fiche-cles\{grid-template-columns:1fr/, "une colonne sur téléphone");
+  assert.ok(!/supabase|\.(insert|update|upsert|delete)\(/.test(ENTETE), "aucune lecture ni écriture dans l'en-tête");
+  assert.equal((sansCommentaires(lire("src/Invest/crm/ficheOffres.mjs")).match(/Date\.now|new Date\(\)|supabase/g) || []).length, 0, "module pur");
+});
+
+if (echecs) { console.error(`\n${echecs} vérification(s) en échec`); process.exit(1); }
+console.log("\nToutes les vérifications passent.");

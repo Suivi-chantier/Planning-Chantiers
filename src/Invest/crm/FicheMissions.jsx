@@ -1,4 +1,4 @@
-// src/Invest/crm/FicheMissions.jsx — onglet « Missions » de la fiche client.
+// src/Invest/crm/FicheMissions.jsx — liste des missions de la fiche client (dans l’onglet « Suivi » depuis le projet simplification-crm, tâche 2).
 // MISSIONS EN COURS puis TERMINÉES. Offre 2 (accompagnement à l'investissement, un projet par mission) et
 // Offre 3 (structuration patrimoniale) peuvent figurer ensemble : l'Offre 3 s'appuie sur le dossier de structuration.
 // « Nouvelle mission » est l'unique point d'entrée : plus de bouton « Sujet de structuration ».

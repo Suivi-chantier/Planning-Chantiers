@@ -169,9 +169,9 @@ test("8. page Client : missions en cours, terminées, à faire (5 max), synthès
   assert.equal(vide.patrimoine.vide, true); assert.equal(vide.missionsEnCours.length, 0); assert.equal(vide.entete.conseiller, null);
 });
 
-test("9. navigation : 3 vues CRM (Avancement par défaut depuis la tâche 8), 5 onglets Client ; pas de frise V20.4 dans la V2", () => {
+test("9. navigation : 3 vues CRM (Avancement par défaut depuis la tâche 8), 3 onglets Client (simplification-crm, tâche 2) ; pas de frise V20.4 dans la V2", () => {
   assert.deepEqual(V.VUES_CRM.map((v) => v.libelle), ["Synthèse", "Avancement", "Actions & planning"]);
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Vue d'ensemble", "Missions", "Patrimoine", "Documents", "Activité"]);
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Suivi", "Patrimoine & documents", "Activité"]);
   assert.ok(!/Frise d'avancement|renderCrmTimeline/.test(CRMV2 + FICHE));
 });
 
@@ -246,11 +246,12 @@ test("14. refonte : écran CRM — trois vues compactes, aucune écriture, pilot
   assert.ok(!/Missions qui suivent leur cours|Ce que l'équipe doit traiter, les clients suivis/.test(CRMV2), "blocs et textes explicatifs supprimés");
 });
 
-test("15. structuration : plus d'onglet à part, l'étude s'ouvre depuis Missions ; anciennes clés d'onglet redirigées", () => {
-  const cinq = V.ONGLETS_CLIENT.map((o) => o.cle);
-  for (const c of [{ sujet_structuration: false }, null, { sujet_structuration: "true" }, { sujet_structuration: true }]) assert.deepEqual(V.ongletsClient(c).map((o) => o.cle), cinq);
-  assert.deepEqual(cinq, ["ensemble", "missions", "patrimoine", "documents", "activite"]);
-  assert.deepEqual(["historique", "structuration", "operations", "ensemble", "inconnu", undefined].map(V.ongletValide), ["activite", "missions", "ensemble", "ensemble", "ensemble", "ensemble"]);
+test("15. structuration : plus d'onglet à part, l'étude s'ouvre depuis les missions du Suivi ; anciennes clés d'onglet redirigées", () => {
+  const trois = V.ONGLETS_CLIENT.map((o) => o.cle);
+  for (const c of [{ sujet_structuration: false }, null, { sujet_structuration: "true" }, { sujet_structuration: true }]) assert.deepEqual(V.ongletsClient(c).map((o) => o.cle), trois);
+  assert.deepEqual(trois, ["ensemble", "patrimoine_documents", "activite"]);
+  assert.deepEqual(["historique", "structuration", "operations", "ensemble", "missions", "patrimoine", "documents", "activite", "inconnu", undefined].map(V.ongletValide),
+    ["activite", "ensemble", "ensemble", "ensemble", "ensemble", "patrimoine_documents", "patrimoine_documents", "activite", "ensemble", "ensemble"]);
   assert.ok(!/SujetStructuration/.test(FICHE), "plus de bouton « Sujet de structuration » dans la fiche");
 });
 

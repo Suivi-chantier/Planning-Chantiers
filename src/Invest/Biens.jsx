@@ -1798,7 +1798,8 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
 }
 
 // Archiver / désarchiver un bien : UNE seule écriture, partagée par le bouton
-// de la liste (Stock de biens) et celui du formulaire « Modifier le bien ».
+// de la liste (Stock de biens), celui de l'en-tête de la fiche et celui du
+// formulaire « Modifier le bien ».
 // Renvoie { archive_le } si c'est fait, null si annulé ou en erreur (alerte affichée).
 async function basculerArchiveBien(b) {
   const archiver = !b?.archive_le;
@@ -4129,6 +4130,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
   const [edlDuBien, setEdlDuBien] = useState([]);
   const [clients, setClients] = useState([]);
   const [showEdit, setShowEdit] = useState(false);
+  const [archivageFiche, setArchivageFiche] = useState(false);
   const [showProp, setShowProp] = useState(false);
   const [newProp, setNewProp] = useState(() => loadDraft("invest-bien-prop-" + id) || { client_id:"", statut:"proposé", commentaire:"", lien_dossier:"" });
   const [savingProp, setSavingProp] = useState(false);
@@ -4483,6 +4485,17 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
     onRetour();
   };
 
+  // Bouton « Archiver » de l'en-tête : même écriture que la liste et le
+  // formulaire (basculerArchiveBien). Archivé → retour au Stock de biens ;
+  // désarchivé → la fiche se recharge.
+  const archiverDepuisFiche = async () => {
+    setArchivageFiche(true);
+    const r = await basculerArchiveBien(bien);
+    setArchivageFiche(false);
+    if (!r) return;
+    if (r.archive_le) onRetour(); else charger();
+  };
+
   // Depuis une opportunité : ouvre l'onglet Simulateur sur la simulation source.
   const ouvrirSimulateurDepuisOpp = (simId) => { if (simId) setSelectedSimulationId(simId); setFicheTab("simulateur"); };
   const changerOngletFiche = async (key) => {
@@ -4613,6 +4626,10 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
         </button>
         <button className="inv-btn inv-btn-gold inv-btn-sm" onClick={() => setShowEdit(true)}>
           <Icon as={Pencil} size={12} strokeWidth={2.2}/> Modifier
+        </button>
+        <button className="inv-btn inv-btn-out inv-btn-sm" onClick={archiverDepuisFiche} disabled={archivageFiche}
+          title={bien.archive_le ? `Archivé le ${new Date(bien.archive_le).toLocaleDateString("fr-FR")} — remettre dans le stock` : "Retirer ce bien du stock sans le supprimer"}>
+          <Icon as={bien.archive_le ? ArchiveRestore : Archive} size={12} strokeWidth={2.2}/> {archivageFiche ? "…" : bien.archive_le ? "Désarchiver" : "Archiver"}
         </button>
         <button
           className="inv-btn inv-btn-blue inv-btn-sm"

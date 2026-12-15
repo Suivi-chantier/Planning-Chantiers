@@ -24,19 +24,29 @@ export const VUES_CRM = Object.freeze([
   { cle: "planning", libelle: "Actions & planning" },
 ]);
 
+// Fiche client en trois onglets (projet simplification-crm, tâche 2, 15/12/2026). La clé « ensemble » est conservée
+// pour « Suivi » : c'est celle qu'envoient déjà le fil d'Ariane de la mission et les écrans mission.
 export const ONGLETS_CLIENT = Object.freeze([
-  { cle: "ensemble", libelle: "Vue d'ensemble" },
-  { cle: "missions", libelle: "Missions" },
-  { cle: "patrimoine", libelle: "Patrimoine" },
-  { cle: "documents", libelle: "Documents" },
+  { cle: "ensemble", libelle: "Suivi" },
+  { cle: "patrimoine_documents", libelle: "Patrimoine & documents" },
   { cle: "activite", libelle: "Activité" },
 ]);
 
-/** Anciennes clés d'onglet (liens existants, onglet « Structuration » retiré) → onglet actuel. */
-export const ONGLET_HERITE = Object.freeze({ historique: "activite", structuration: "missions", operations: "ensemble" });
+/**
+ * Anciennes clés d'onglet (liens existants, écrans mission, notifications) → onglet actuel.
+ * Missions est regroupé dans Suivi ; Patrimoine et Documents dans « Patrimoine & documents ».
+ */
+export const ONGLET_HERITE = Object.freeze({
+  historique: "activite", structuration: "ensemble", operations: "ensemble",
+  missions: "ensemble", patrimoine: "patrimoine_documents", documents: "patrimoine_documents",
+});
 export const ongletValide = (cle) => (ONGLETS_CLIENT.some((o) => o.cle === cle) ? cle : ONGLET_HERITE[cle] ?? "ensemble");
 
-/** Les cinq onglets sont les mêmes pour tous les clients : la structuration s'ouvre depuis les missions (Offre 3). */
+/** Bloc visé par une ancienne clé, dans son nouvel onglet : la fiche s'y place directement (aucun bloc perdu). */
+export const ANCRE_ONGLET = Object.freeze({ missions: "missions", structuration: "missions", patrimoine: "patrimoine", documents: "documents" });
+export const cibleOnglet = (cle) => ({ onglet: ongletValide(cle), ancre: ANCRE_ONGLET[cle] ?? null });
+
+/** Les trois onglets sont les mêmes pour tous les clients : la structuration s'ouvre depuis les missions du Suivi (Offre 3). */
 export function ongletsClient() {
   return ONGLETS_CLIENT;
 }

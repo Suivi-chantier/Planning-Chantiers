@@ -1,7 +1,9 @@
 // src/Invest/crm/FicheClientV2.jsx — Fiche client : le poste de pilotage quotidien du conseiller.
 //
 // Un client = une fiche qui centralise toutes ses missions (Offre 2 : accompagnement à l'investissement, un projet par
-// mission ; Offre 3 : structuration patrimoniale). Cinq onglets : Vue d'ensemble · Missions · Patrimoine · Documents · Activité.
+// mission ; Offre 3 : structuration patrimoniale). Trois onglets (projet simplification-crm, tâche 2) : Suivi (vue d'ensemble
+// + liste des missions) · Patrimoine & documents · Activité. Les anciennes clés (missions, patrimoine, documents…) mènent au
+// nouvel onglet ET au bloc visé (cibleOnglet, crmV2Vue.mjs). En tête : bandeau clés (bandeauClient, ficheOffres.mjs).
 // Ce fichier charge les données et orchestre ; l'affichage est dans Fiche*.jsx, la logique dans ficheOffres.mjs (pure).
 // Une mission ou l'étude patrimoniale ne s'ouvre plus DANS l'onglet Missions : `onOuvrirMission(dossierId | ETUDE)`
 // remonte au CRM, qui l'affiche en pleine page (MissionPleinePage, fil d'Ariane CRM › Client › Mission).
@@ -11,8 +13,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
 import { clientStrategy } from "../_shared";
-import { ONGLETS_CLIENT, ongletValide, construireClient } from "./crmV2Vue";
-import { construireMissions, completudePatrimoine, syntheseDocuments, actionsAFaire, etatDossier, filtrerActivite, piecesEtude } from "./ficheOffres";
+import { ONGLETS_CLIENT, cibleOnglet, construireClient } from "./crmV2Vue";
+import { construireMissions, completudePatrimoine, syntheseDocuments, actionsAFaire, etatDossier, filtrerActivite, piecesEtude, bandeauClient } from "./ficheOffres";
 import AccesPortail, { ROLES_GESTIONNAIRES } from "./AccesPortail";
 import ApercuClient from "./ApercuClient";
 import DemandeTelephoneClient from "./DemandeTelephoneClient";
@@ -40,7 +42,9 @@ const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engag
 export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRetour, onOuvrirMission: ouvrirMissionCrm, renderModifierClient, peutOpportunites = false }) {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState("");
-  const [onglet, setOnglet] = useState(ongletValide(ongletInitial));
+  // Onglet affiché + bloc où se placer (ancienne clé « documents » → onglet Patrimoine & documents, bloc Documents).
+  const [onglet, setOnglet] = useState(() => cibleOnglet(ongletInitial).onglet);
+  const [ancre, setAncre] = useState(() => (cibleOnglet(ongletInitial).ancre ? { cle: cibleOnglet(ongletInitial).ancre, n: 0 } : null));
   const [rev, setRev] = useState(0);
   const [modifie, setModifie] = useState(false);
   const [portailOuvert, setPortailOuvert] = useState(false);
@@ -62,7 +66,10 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
 
   const onOuvrirMission = (dossierId) => ouvrirMissionCrm?.(dossierId);
   const onOuvrirEtude = () => ouvrirMissionCrm?.(ETUDE);
-  const onNouvelleMission = () => { setSignalNouvelle((n) => n + 1); setOnglet("missions"); };
+  // Toute navigation interne passe par cibleOnglet : les anciennes clés restent valables (missions, patrimoine, documents…).
+  const allerA = (cle) => { const c = cibleOnglet(cle); setOnglet(c.onglet); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
+  // « Nouvelle mission » : le formulaire s'ouvre dans la liste des missions du Suivi.
+  const onNouvelleMission = () => { setSignalNouvelle((n) => n + 1); allerA("missions"); };
 
   const charger = useCallback(async () => {
     const [rc, rd, ru, rt, rn, rv, rs, ra, ...r2c] = await Promise.all([
@@ -95,6 +102,12 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       collecte: Object.fromEntries(TABLES_2C.map((t, i) => [t, r2c[i].data || []])), lectureIncomplete: manques.join(" · "), dossiersIllisibles: !!(rd.error || re.error), structurationIllisible: !!rs.error });
   }, [clientId, rev, gestionnaire]);
   useEffect(() => { charger(); }, [charger]);
+  const pret = !!donnees;
+  useEffect(() => {
+    if (!ancre || !pret) return;
+    const el = typeof document !== "undefined" ? document.getElementById(`fiche-${ancre.cle}`) : null;
+    if (el?.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [ancre, onglet, pret]);
   const rafraichir = () => setRev((x) => x + 1);
 
   const telephoneAVerifier = demandesTel === null ? null : demandesTel.length;
@@ -109,7 +122,8 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
     const actions = actionsAFaire({ missions: missions.enCours, taches: donnees.taches.filter((t) => !t.dossier_id || ouverts.has(t.dossier_id)), dossiers: donnees.dossiers,
       documents: docs, patrimoine: completude, donnees: donnees.structuration?.donnees, aVerifier: { depots: depotsClient, reponses: reponsesClient, telephone: telephoneAVerifier }, aujourdhui });
     const etat = etatDossier({ patrimoine: completude, documents: docs, portail, missions: missions.enCours, client: donnees.client, depotsAVerifier: depotsClient, reponsesAVerifier: reponsesClient, telephoneAVerifier });
-    return { missions, docs, completude, actions, etat, activite: filtrerActivite(vue.historique, { filtre: "tout", technique: false }), piecesEtude: piecesEtude(donnees.structuration?.donnees) };
+    const bandeau = bandeauClient({ entete: vue.entete, client: donnees.client, missions: missions.enCours, actions, illisible: donnees.dossiersIllisibles });
+    return { missions, docs, completude, actions, etat, bandeau, activite: filtrerActivite(vue.historique, { filtre: "tout", technique: false }), piecesEtude: piecesEtude(donnees.structuration?.donnees) };
   }, [donnees, vue, depotsClient, reponsesClient, telephoneAVerifier, portail, aujourdhui]);
 
   if (erreur) return (<><FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: "Client" }]} /><Vide T={T} titre="Client illisible" texte={erreur} /></>);
@@ -133,7 +147,7 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   return (
     <>
       <FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: entete.nom }]} />
-      <FicheEntete T={T} entete={entete} onNouvelleMission={onNouvelleMission} onNote={() => { setOnglet("activite"); setSignalNote((n) => n + 1); }} actionsMenu={menu} />
+      <FicheEntete T={T} entete={entete} bandeau={modele.bandeau} onNouvelleMission={onNouvelleMission} onNote={() => { setOnglet("activite"); setSignalNote((n) => n + 1); }} actionsMenu={menu} />
       {/* Liste de contrôle « Prêt pour le portail » (projet lancement-portail-client, tâche 1) : bureau seulement, lecture seule. */}
       <PretPortailClient T={T} clientId={clientId} profil={profil} aujourdhui={aujourdhui} rev={rev} />
       {modifie && renderModifierClient && renderModifierClient({ client, onFerme: () => setModifie(false), onSauve: () => { setModifie(false); rafraichir(); } })}
@@ -145,12 +159,18 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       )}
       <DemandeTelephoneClient T={T} demandes={demandesTel} telephoneActuel={client.telephone} onTraite={rafraichir} />
       {apercu && admin && <ApercuClient T={T} client={client} onFermer={() => setApercu(false)} />}
-      <Onglets T={T} compact onglets={ONGLETS_CLIENT} actif={onglet} onChange={setOnglet}
-        compteurs={{ missions: illisible ? null : modele.missions.enCours.length + modele.missions.terminees.length }} />
+      <Onglets T={T} compact onglets={ONGLETS_CLIENT} actif={onglet} onChange={allerA} />
       {donnees.lectureIncomplete && <Discret T={T} style={{ color: ROUGE, marginBottom: 14 }}>Lecture incomplète : {donnees.lectureIncomplete}</Discret>}
 
       {onglet === "ensemble" && <FicheEnsemble T={T} clientId={clientId} commentaire={donnees.client?.notes_rapides} vue={vue} activite={modele.activite} cartes={modele.missions.enCours} actions={modele.actions} etat={modele.etat} illisible={illisible}
-        onOnglet={setOnglet} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onChange={rafraichir} />}
+        onOnglet={allerA} onNouvelleMission={onNouvelleMission} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onChange={rafraichir} />}
+      {/* Liste des missions (ancien onglet Missions) : en cours, préconisations, terminées, formulaire « Nouvelle mission ». */}
+      {onglet === "ensemble" && (
+        <div id="fiche-missions" style={{ scrollMarginTop: 12 }}>
+          <FicheMissions key={signalNouvelle} T={T} vue={vue} donnees={donnees} cartes={modele.missions.enCours} structuration={donnees.structuration} profil={profil} illisible={illisible}
+            ouvrirNouvelle={signalNouvelle > 0} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onCree={onOuvrirMission} onChange={rafraichir} />
+        </div>
+      )}
       {onglet === "ensemble" && peutOpportunites && (
         <SectionBloc T={T} titre="Opportunités">
           <Carte T={T}><CarteOpportunitesCrm T={T} personne={{ type: "client", id: clientId }} profil={profil} onChange={rafraichir} /></Carte>
@@ -170,11 +190,18 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
         </SectionBloc>
       )}
 
-      {onglet === "missions" && <FicheMissions key={signalNouvelle} T={T} vue={vue} donnees={donnees} cartes={modele.missions.enCours} structuration={donnees.structuration} profil={profil} illisible={illisible}
-        ouvrirNouvelle={signalNouvelle > 0} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onCree={onOuvrirMission} onChange={rafraichir} />}
 
-      {onglet === "patrimoine" && <FichePatrimoine T={T} client={client} vue={vue} completude={modele.completude} dossierEnCours={dossierEnCours} onNouvelleMission={onNouvelleMission} />}
-      {onglet === "documents" && <FicheDocuments T={T} client={client} profil={profil} depotsClient={depotsClient} etude={etude} onChange={rafraichir} onOuvrirEtude={onOuvrirEtude} />}
+      {/* Patrimoine & documents : le patrimoine, puis la liste de pièces, l'un sous l'autre. */}
+      {onglet === "patrimoine_documents" && (
+        <>
+          <div id="fiche-patrimoine" style={{ scrollMarginTop: 12 }}>
+            <FichePatrimoine T={T} client={client} vue={vue} completude={modele.completude} dossierEnCours={dossierEnCours} onNouvelleMission={onNouvelleMission} />
+          </div>
+          <div id="fiche-documents" style={{ scrollMarginTop: 12, marginTop: 18 }}>
+            <FicheDocuments T={T} client={client} profil={profil} depotsClient={depotsClient} etude={etude} onChange={rafraichir} onOuvrirEtude={onOuvrirEtude} />
+          </div>
+        </>
+      )}
       {onglet === "activite" && <FicheActivite T={T} vue={vue} client={client} profil={profil} onAjoute={rafraichir} journal={journal} onJournal={setJournal} signalNote={signalNote} />}
     </>
   );
