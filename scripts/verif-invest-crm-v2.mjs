@@ -22,6 +22,8 @@ const sansSuiviDocuments = (src) => src.replace(/from\("invest_clients"\)\.updat
 const CRMV2 = lire("src/Invest/crm/CrmV2.jsx") + lire("src/Invest/crm/CrmCartes.jsx");
 const FICHE = ["FicheClientV2", "FicheEntete", "FicheEnsemble", "FicheMissions", "FichePatrimoine", "FicheDocuments", "FicheActivite", "FicheUi"].map((f) => lire(`src/Invest/crm/${f}.jsx`)).join("\n");
 const VUE = lire("src/Invest/crm/crmV2Vue.mjs");
+// Projet simplification-crm, tâche 1 : la mission et l'étude s'ouvrent en pleine page (plus dans l'onglet Missions).
+const MISSION = lire("src/Invest/crm/MissionPleinePage.jsx");
 const SHARED = lire("src/Invest/_shared.jsx");
 const PAGEINVEST = lire("src/Invest/PageInvest.jsx");
 const ACCESS = lire("src/access.js");
@@ -181,8 +183,8 @@ test("10. intégration : V2 seule interface (bouton « Ancienne vue CRM » retir
   assert.match(FICHE, /<SituationPatrimonialeCard client=\{client\} T=\{T\} dossierEnCoursId=\{dossierEnCours\?\.id \?\? null\} dossierReference=\{dossierEnCours\?\.reference \?\? null\} integre \/>/);
   assert.match(FICHE, /<DocumentsSection folder=\{`clients\/\$\{client\.id\}`\} T=\{T\} lectureSeule \/>/);
   assert.match(SHARED, /\{!lectureSeule && <button\s+onClick=\{\(\) => supprimer/);
-  assert.match(FICHE, /<FicheDossier client=\{client\} T=\{T\} profil=\{profil\} dossierIdInitial=\{missionOuverte\}/, "la mission s'ouvre dans l'onglet Missions");
-  assert.ok(!/from\("invest_clients"\)\.(update|insert|delete|upsert)/.test(sansSuiviDocuments(CRMV2 + FICHE)), "la V2 ne modifie pas la fiche client, hors suivi des pièces");
+  assert.match(MISSION, /<FicheDossier client=\{client\} T=\{T\} profil=\{profil\} dossierIdInitial=\{dossierId\}/, "la mission s'ouvre en pleine page");
+  assert.ok(!/from\("invest_clients"\)\.(update|insert|delete|upsert)/.test(sansSuiviDocuments(CRMV2 + FICHE + MISSION)), "la V2 ne modifie pas la fiche client, hors suivi des pièces");
   assert.ok(!/from\("invest_dossiers"\)\.(update|insert|delete|upsert)|from\("invest_dossier_etapes"\)\.(update|insert|delete|upsert)/.test(CRMV2 + FICHE));
   assert.ok(!/supabase|Date\.now|new Date\(\)/.test(VUE.replace(/^\/\/.*$/gm, "")), "module pur : ni base ni horloge");
   for (const imp of ["pilotageDossier", "actionDuJour", "calculerSituation"]) assert.match(VUE, new RegExp(`\\b${imp}\\b`));
@@ -274,13 +276,13 @@ test("17. structuration : plus de page dans le menu, anciens liens redirigés ve
   assert.match(STRUCT, /filter\(d => !clientIdFixe \|\| d\.client_id === clientIdFixe\)/);
   assert.match(STRUCT, /if \(clientIdFixe \|\| !initialClientId \|\| initialHandledRef\.current \|\| loading\) return;/);
   assert.match(STRUCT, /onClick=\{\(\) => creerDossier\(clientIdFixe\)\}>Créer le dossier de structuration/);
-  assert.match(FICHE, /<StructurationPatrimoniale key=\{client\.id\} profil=\{profil\} T=\{T\} clientIdFixe=\{client\.id\} \/>/);
+  assert.match(MISSION, /<StructurationPatrimoniale key=\{client\.id\} profil=\{profil\} T=\{T\} clientIdFixe=\{client\.id\} \/>/);
 });
 
 test("18. structuration : la case n'écrit que invest_clients.sujet_structuration, et les blocs du menu sont posés", () => {
   assert.match(CASE, /\.update\(\{ sujet_structuration: !actif \}\)\.eq\("id", client\.id\)/);
   assert.ok(!/\.(insert|delete|upsert)\(/.test(CASE));
-  assert.ok(!/from\("invest_clients"\)\.(update|insert|delete|upsert)/.test(sansSuiviDocuments(CRMV2 + FICHE)), "l'écriture reste hors du CRM et de la page Client, hors suivi des pièces");
+  assert.ok(!/from\("invest_clients"\)\.(update|insert|delete|upsert)/.test(sansSuiviDocuments(CRMV2 + FICHE + MISSION)), "l'écriture reste hors du CRM et de la page Client, hors suivi des pièces");
   for (const [id, g] of [["dashboard", "Pilotage"], ["crm", "Pilotage"], ["biens", "Biens"], ["urbanisme", "Biens"], ["simulateur", "Finance"], ["suivi_financier", "Finance"]])
     assert.match(PAGEINVEST, new RegExp(`${id}: "${g}"`));
   for (const id of ["simulateur", "finance", "suivi_financier", "sourcing", "biens", "etat_des_lieux", "urbanisme", "admin"]) assert.match(PAGEINVEST, new RegExp(`\\{ id: "${id}",`), `${id} toujours dans le menu`);
