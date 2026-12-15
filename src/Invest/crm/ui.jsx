@@ -122,3 +122,29 @@ export function Vide({ T, titre, texte, action, compact = false }) {
     </div>
   );
 }
+
+/**
+ * Panneau latéral (tiroir) qui s'ouvre sur place, à droite, au-dessus de la page : même présentation que le panneau
+ * d'une étape (PanneauEtape, dossiers/DossierInvestCard.jsx) — fond voilé, volet blanc, bouton « Fermer » en tête.
+ * Fermeture : bouton « Fermer », clic sur le fond voilé, touche Échap. Aucune donnée ici : le contenu arrive en enfant.
+ */
+export function PanneauLateral({ T, titre, onFermer, children, largeur = 760 }) {
+  React.useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const touche = (e) => { if (e.key === "Escape") onFermer(); };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [onFermer]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={titre} style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "flex-end", background: "rgba(15,23,42,.25)" }} onClick={onFermer}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: `min(${largeur}px,100%)`, height: "100%", overflowY: "auto", background: T.bg || T.surface || "#fff", color: T.text,
+        borderLeft: `1px solid ${T.border}`, padding: 16, display: "flex", flexDirection: "column", gap: 10, boxShadow: "-12px 0 32px rgba(15,23,42,.15)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <div style={{ fontSize: 16, fontWeight: 900 }}>{titre}</div>
+          <button className="inv-btn inv-btn-sm" onClick={onFermer}>Fermer</button>
+        </div>
+        <div style={{ minWidth: 0 }}>{children}</div>
+      </div>
+    </div>
+  );
+}

@@ -7,6 +7,10 @@
 // Ce fichier charge les données et orchestre ; l'affichage est dans Fiche*.jsx, la logique dans ficheOffres.mjs (pure).
 // Une mission ou l'étude patrimoniale ne s'ouvre plus DANS l'onglet Missions : `onOuvrirMission(dossierId | ETUDE)`
 // remonte au CRM, qui l'affiche en pleine page (MissionPleinePage, fil d'Ariane CRM › Client › Mission).
+// Tâche 3 : colonne de droite permanente « À faire & activité » (FicheColonneActivite : saisie rapide, prochaines actions,
+// activité récente) à côté des onglets Suivi et Patrimoine & documents ; sous ~1100 px elle passe sous le contenu.
+// Patrimoine et Documents s'ouvrent dans un panneau latéral sur place (PanneauLateral) au lieu de changer d'onglet ;
+// à la fermeture du panneau, la fiche est relue (rafraichir). « ＋ Note » place le curseur dans la saisie rapide.
 //
 // Les données existantes ne sont jamais réécrites silencieusement : la checklist de pièces reste dans
 // invest_clients.strategie_data, les préconisations dans le dossier de structuration, les tâches dans invest_mission_actions.
@@ -25,6 +29,7 @@ import FicheMissions from "./FicheMissions";
 import FichePatrimoine from "./FichePatrimoine";
 import FicheDocuments from "./FicheDocuments";
 import FicheActivite from "./FicheActivite";
+import FicheColonneActivite from "./FicheColonneActivite";
 import { ETUDE } from "./MissionPleinePage";
 import CarteOpportunitesCrm from "../opportunites/CarteOpportunitesCrm";
 import PropositionsEnvoyeesClient from "./PropositionsEnvoyeesClient";
@@ -32,10 +37,18 @@ import SansReponseClient from "./SansReponseClient";
 import MessagesClient from "./MessagesClient";
 import RecapHebdoClient from "./RecapHebdoClient";
 import PretPortailClient from "./PretPortailClient";
-import { FilAriane, Onglets, SectionBloc, Carte, Discret, Vide, aujourdhuiIso, ROUGE } from "./ui";
+import { FilAriane, Onglets, SectionBloc, Carte, Discret, Vide, PanneauLateral, aujourdhuiIso, ROUGE } from "./ui";
 // Passerelles Invest ↔ Rénovation (lot 1) : bloc « Rénovation », monté seulement si l'interrupteur des Réglages est actif.
 import { usePasserellesActives } from "../../Passerelles/passerellesDonnees.js";
 import BlocRenovationInvest from "../../Passerelles/BlocRenovationInvest.jsx";
+
+// Deux colonnes (contenu · « À faire & activité ») ; une seule sous 1100 px, la colonne de droite passant sous le contenu.
+const CSS_FICHE = `
+  .fiche-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:20px;align-items:start}
+  .fiche-centre,.fiche-colonne{min-width:0}
+  .fiche-colonne{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+  @media (max-width:1100px){.fiche-grille{grid-template-columns:minmax(0,1fr)}.fiche-colonne{position:static;max-height:none;overflow:visible}}
+`;
 
 const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engagements", "invest_actifs_patrimoniaux", "invest_structures"];
 
@@ -52,6 +65,9 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const [journal, setJournal] = useState(false);          // « ••• → Journal système » : événements techniques visibles
   const [signalNote, setSignalNote] = useState(0);
   const [signalNouvelle, setSignalNouvelle] = useState(0);
+  // Panneau latéral ouvert sur place : "patrimoine" | "documents" | null. Fermeture → la fiche est relue.
+  const [panneau, setPanneau] = useState(null);
+  const fermerPanneau = useCallback(() => { setPanneau(null); setRev((x) => x + 1); }, []);
   // Pièces déposées / parties envoyées par le client depuis son espace, à vérifier.
   // Nombre lu, ou null si la lecture a échoué : « illisible » ne doit jamais s'afficher comme « 0 ».
   const [depotsClient, setDepotsClient] = useState(0);
@@ -70,6 +86,9 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const allerA = (cle) => { const c = cibleOnglet(cle); setOnglet(c.onglet); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
   // « Nouvelle mission » : le formulaire s'ouvre dans la liste des missions du Suivi.
   const onNouvelleMission = () => { setSignalNouvelle((n) => n + 1); allerA("missions"); };
+  // « Compléter », « Demander », tuiles Patrimoine / Documents : panneau latéral sur place. Déjà dans l'onglet
+  // Patrimoine & documents, le bloc est à l'écran : on s'y place simplement (pas de second exemplaire en panneau).
+  const ouvrirPanneau = (cle) => (onglet === "patrimoine_documents" ? allerA(cle) : setPanneau(cle));
 
   const charger = useCallback(async () => {
     const [rc, rd, ru, rt, rn, rv, rs, ra, ...r2c] = await Promise.all([
@@ -147,7 +166,7 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   return (
     <>
       <FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: entete.nom }]} />
-      <FicheEntete T={T} entete={entete} bandeau={modele.bandeau} onNouvelleMission={onNouvelleMission} onNote={() => { setOnglet("activite"); setSignalNote((n) => n + 1); }} actionsMenu={menu} />
+      <FicheEntete T={T} entete={entete} bandeau={modele.bandeau} onNouvelleMission={onNouvelleMission} onNote={() => setSignalNote((n) => n + 1)} actionsMenu={menu} />
       {/* Liste de contrôle « Prêt pour le portail » (projet lancement-portail-client, tâche 1) : bureau seulement, lecture seule. */}
       <PretPortailClient T={T} clientId={clientId} profil={profil} aujourdhui={aujourdhui} rev={rev} />
       {modifie && renderModifierClient && renderModifierClient({ client, onFerme: () => setModifie(false), onSauve: () => { setModifie(false); rafraichir(); } })}
@@ -162,15 +181,18 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       <Onglets T={T} compact onglets={ONGLETS_CLIENT} actif={onglet} onChange={allerA} />
       {donnees.lectureIncomplete && <Discret T={T} style={{ color: ROUGE, marginBottom: 14 }}>Lecture incomplète : {donnees.lectureIncomplete}</Discret>}
 
-      {onglet === "ensemble" && <FicheEnsemble T={T} clientId={clientId} commentaire={donnees.client?.notes_rapides} vue={vue} activite={modele.activite} cartes={modele.missions.enCours} actions={modele.actions} etat={modele.etat} illisible={illisible}
-        onOnglet={allerA} onNouvelleMission={onNouvelleMission} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onChange={rafraichir} />}
-      {/* Liste des missions (ancien onglet Missions) : en cours, préconisations, terminées, formulaire « Nouvelle mission ». */}
+      <style>{CSS_FICHE}</style>
+      <div className={onglet === "activite" ? undefined : "fiche-grille"}>
+      <div className="fiche-centre">
+      {/* Missions (ancien onglet Missions) : en cours d'emblée, préconisations et terminées repliables, formulaire « Nouvelle mission ». */}
       {onglet === "ensemble" && (
         <div id="fiche-missions" style={{ scrollMarginTop: 12 }}>
           <FicheMissions key={signalNouvelle} T={T} vue={vue} donnees={donnees} cartes={modele.missions.enCours} structuration={donnees.structuration} profil={profil} illisible={illisible}
             ouvrirNouvelle={signalNouvelle > 0} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onCree={onOuvrirMission} onChange={rafraichir} />
         </div>
       )}
+      {onglet === "ensemble" && <FicheEnsemble T={T} clientId={clientId} commentaire={donnees.client?.notes_rapides} etat={modele.etat}
+        onPanneau={ouvrirPanneau} onVoirMissions={() => allerA("missions")} onChange={rafraichir} />}
       {onglet === "ensemble" && peutOpportunites && (
         <SectionBloc T={T} titre="Opportunités">
           <Carte T={T}><CarteOpportunitesCrm T={T} personne={{ type: "client", id: clientId }} profil={profil} onChange={rafraichir} /></Carte>
@@ -202,7 +224,28 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
           </div>
         </>
       )}
+      </div>
+      {/* Colonne de droite « À faire & activité » : sur Suivi et Patrimoine & documents (l'onglet Activité est sa version complète). */}
+      {onglet !== "activite" && (
+        <aside className="fiche-colonne" aria-label="À faire et activité">
+          <FicheColonneActivite T={T} client={client} profil={profil} actions={modele.actions} illisible={illisible} activite={modele.activite} signalNote={signalNote}
+            onAjoute={rafraichir} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onPanneau={ouvrirPanneau} onChange={rafraichir} onHistorique={() => allerA("activite")} />
+        </aside>
+      )}
+      </div>
       {onglet === "activite" && <FicheActivite T={T} vue={vue} client={client} profil={profil} onAjoute={rafraichir} journal={journal} onJournal={setJournal} signalNote={signalNote} />}
+
+      {/* Panneaux latéraux ouverts sur place depuis le Suivi (Compléter, Demander, tuiles Patrimoine / Documents). */}
+      {panneau === "patrimoine" && (
+        <PanneauLateral T={T} titre="Patrimoine du client" onFermer={fermerPanneau}>
+          <FichePatrimoine T={T} client={client} vue={vue} completude={modele.completude} dossierEnCours={dossierEnCours} onNouvelleMission={() => { fermerPanneau(); onNouvelleMission(); }} />
+        </PanneauLateral>
+      )}
+      {panneau === "documents" && (
+        <PanneauLateral T={T} titre="Documents du client" onFermer={fermerPanneau}>
+          <FicheDocuments T={T} client={client} profil={profil} depotsClient={depotsClient} etude={etude} onChange={rafraichir} onOuvrirEtude={onOuvrirEtude} />
+        </PanneauLateral>
+      )}
     </>
   );
 }

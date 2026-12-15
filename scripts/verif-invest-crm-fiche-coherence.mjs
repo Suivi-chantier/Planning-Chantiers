@@ -95,9 +95,10 @@ ok("documents : un seul statut par pièce (liste modifiable), plus d'étiquette 
 });
 
 ok("prochaine action en évidence avec « C'est fait » et « Reporter » (même mise à jour que l'action existante)", () => {
-  const src = lire("src/Invest/crm/FicheEnsemble.jsx");
-  assert.match(src, /function ProchaineAction/);
-  assert.match(src, /<ProchaineAction /);
+  const src = lire("src/Invest/crm/FicheEnsemble.jsx"), col = lire("src/Invest/crm/FicheColonneActivite.jsx");
+  assert.match(col, /function ProchaineAction/, "tâche 3 (simplification-crm) : en tête de la colonne de droite");
+  assert.match(col, /<ProchaineAction /);
+  assert.match(col, /import \{ LigneAction, COULEUR_PRIORITE \} from "\.\/FicheEnsemble";/, "même ligne d'action, donc même mise à jour");
   assert.match(src, /enEvidence \? "C'est fait" : "Terminer"/);
   assert.equal((src.match(/from\("invest_mission_actions"\)\.update/g) || []).length, 1, "une seule logique de mise à jour d'une action");
   assert.match(src, /code === "reporter"/);
@@ -113,7 +114,7 @@ ok("style Rénovation : en-tête de fiche en bandeau, blocs et tuiles du socle",
   assert.match(lire("src/Invest/crm/FicheEntete.jsx"), /<BandeauAccueil /);
   assert.match(lire("src/Invest/crm/FicheEnsemble.jsx"), /<TuileChiffre /);
   assert.match(lire("src/Invest/crm/ui.jsx"), /export function SectionBloc[\s\S]*<BlocCarte /);
-  for (const f of ["FicheEnsemble", "FicheDocuments", "FicheMissions", "FichePatrimoine", "FicheActivite", "CommentaireGeneral"]) assert.ok(!/\bSection\b/.test(lire(`src/Invest/crm/${f}.jsx`)), f);
+  for (const f of ["FicheEnsemble", "FicheDocuments", "FicheMissions", "FichePatrimoine", "FicheActivite", "FicheColonneActivite", "CommentaireGeneral"]) assert.ok(!/\bSection\b/.test(lire(`src/Invest/crm/${f}.jsx`)), f);
 });
 
 ok("aucune donnée réelle dans les fichiers de la tâche", () => {

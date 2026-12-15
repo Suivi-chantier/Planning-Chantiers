@@ -45,7 +45,8 @@ test("2. FicheClientV2 n'imbrique plus la mission : elle remonte au CRM", () => 
   assert.match(FICHE, /const onOuvrirMission = \(dossierId\) => ouvrirMissionCrm\?\.\(dossierId\);/);
   assert.match(FICHE, /const onOuvrirEtude = \(\) => ouvrirMissionCrm\?\.\(ETUDE\);/);
   assert.match(FICHE, /<FicheMissions [\s\S]*?onOuvrirMission=\{onOuvrirMission\} onOuvrirEtude=\{onOuvrirEtude\} onCree=\{onOuvrirMission\}/, "nouvelle mission créée → ouverte en pleine page");
-  assert.match(FICHE, /<FicheEnsemble [\s\S]*?onOuvrirMission=\{onOuvrirMission\} onOuvrirEtude=\{onOuvrirEtude\}/);
+  // tâche 3 (simplification-crm) : les actions « Ouvrir » sont dans la colonne de droite, les cartes de mission dans FicheMissions.
+  assert.match(FICHE, /<FicheColonneActivite [^>]*?onOuvrirMission=\{onOuvrirMission\} onOuvrirEtude=\{onOuvrirEtude\}/);
   assert.match(CRM, /<FicheClientV2 [\s\S]*?onOuvrirMission=\{\(dossierId\) => ouvrirMission\(ecran\.clientId, dossierId, ecran\.depuis\)\}/);
 });
 

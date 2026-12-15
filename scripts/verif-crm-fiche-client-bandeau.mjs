@@ -82,7 +82,7 @@ test("5. aucun bloc perdu : Suivi = vue d'ensemble + missions ; Patrimoine puis 
   for (const k of (FICHE.match(/onglet === "([a-z_]+)"/g) || []).map((x) => x.match(/"([a-z_]+)"/)[1])) assert.ok(CLES.includes(k), `onglet === "${k}" : clé d'onglet inexistante`);
   const suivi = FICHE.indexOf('onglet === "ensemble" && <FicheEnsemble');
   const missions = FICHE.search(/onglet === "ensemble" && \(\s*<div id="fiche-missions"[\s\S]*?<FicheMissions /);
-  assert.ok(suivi > 0 && missions > suivi, "la liste des missions est dans Suivi, sous la vue d'ensemble");
+  assert.ok(missions > 0 && suivi > missions, "tâche 3 : les missions ouvrent le Suivi, l'état du dossier vient dessous (même onglet)");
   for (const bloc of ["CarteOpportunitesCrm", "PropositionsEnvoyeesClient", "SansReponseClient", "MessagesClient", "RecapHebdoClient", "BlocRenovationInvest"]) assert.ok(FICHE.includes(`<${bloc} `), bloc);
   const pd = FICHE.slice(FICHE.indexOf('onglet === "patrimoine_documents"'));
   assert.ok(pd.indexOf('id="fiche-patrimoine"') < pd.indexOf("<FichePatrimoine ") && pd.indexOf("<FichePatrimoine ") < pd.indexOf('id="fiche-documents"') && pd.indexOf('id="fiche-documents"') < pd.indexOf("<FicheDocuments "), "patrimoine puis documents, chacun avec son ancre");
@@ -94,9 +94,10 @@ test("6. navigation interne : tout passe par cibleOnglet ; « Nouvelle mission �
   assert.match(FICHE, /const allerA = \(cle\) => \{ const c = cibleOnglet\(cle\); setOnglet\(c\.onglet\);/);
   assert.match(FICHE, /const onNouvelleMission = \(\) => \{ setSignalNouvelle\(\(n\) => n \+ 1\); allerA\("missions"\); \};/);
   assert.match(FICHE, /<FicheMissions key=\{signalNouvelle\} [\s\S]*?ouvrirNouvelle=\{signalNouvelle > 0\}/);
-  assert.match(FICHE, /<FicheEnsemble [\s\S]*?onOnglet=\{allerA\} onNouvelleMission=\{onNouvelleMission\}/);
+  assert.match(FICHE, /<FicheEnsemble [^>]*?onPanneau=\{ouvrirPanneau\} onVoirMissions=\{\(\) => allerA\("missions"\)\}/, "tâche 3 : panneau sur place, tuile Missions → liste du même onglet");
   assert.ok(!/setOnglet\("(missions|patrimoine|documents|ensemble)"\)/.test(FICHE), "aucun saut direct vers une ancienne clé");
-  assert.match(ENSEMBLE, /onNouvelleMission \? onNouvelleMission\(\) : onOnglet\("missions"\)/, "« ＋ Nouvelle mission » du Suivi ouvre le formulaire");
+  assert.ok(!/onOnglet\(/.test(ENSEMBLE), "tâche 3 : plus aucun changement d'onglet depuis le Suivi");
+  assert.match(sansCommentaires(lire("src/Invest/crm/FicheMissions.jsx")), /onClick=\{\(\) => setNouvelle\(true\)\}>＋ Nouvelle mission<\/button>/, "« ＋ Nouvelle mission » du Suivi ouvre le formulaire");
   assert.match(FICHE, /document\.getElementById\(`fiche-\$\{ancre\.cle\}`\)/, "la fiche se place sur le bloc visé");
 });
 
