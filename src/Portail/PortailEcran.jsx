@@ -86,7 +86,7 @@ export const CSS_ESPACE = `
   .pc-etape[data-marque="attente"] .pc-etape-num{border-color:${C.marine};color:${C.marine}}
   .pc-etape[data-marque="sans_objet"]{background:transparent;border:1px dashed ${C.bord}}
   .pc-etape[data-marque="sans_objet"] .pc-etape-titre{font-weight:500;color:${C.doux}}
-  .pc-etape-actuelle{display:block;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:${C.orFonce}}
+  .pc-etape-actuelle{display:block;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:${C.orFonce}}
   .pc-frise{margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid ${C.bord}}
   .pc-frise-compteur{margin:0 0 10px;font-family:${TITRES};font-size:21px;font-weight:700;line-height:1.15;color:${C.marine}}
   .pc-frise-barre{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:4px}

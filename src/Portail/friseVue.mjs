@@ -30,6 +30,7 @@ export const marqueStatut = (statut) => MARQUE_STATUT[statut] ?? "inconnu";
 export const TEXTES_FRISE = Object.freeze({
   termine: "Accompagnement terminé",
   actuelle: "Étape actuelle",
+  etapeInconnue: "étape à préciser par votre conseiller",
 });
 
 const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
@@ -61,7 +62,9 @@ export function etapesReperees(etapes, bloc = null) {
 export function friseDuBloc(bloc, etapes) {
   if (!bloc || !bloc.dossierId || ["indisponible", "arrete"].includes(bloc.etat)) return null;
   const reperees = etapesReperees(etapes, bloc);
-  const segments = reperees.filter((e) => e.marque !== "sans_objet").map(({ id, titre, marque, numero }) => ({ id, titre, marque, numero }));
+  // Étape que le portail ne connaît pas (ordreEtape 99) : jamais sa clé brute dans la frise.
+  const segments = reperees.filter((e) => e.marque !== "sans_objet")
+    .map(({ id, cle, titre, marque, numero }) => ({ id, titre: ordreEtape(cle) === 99 ? TEXTES_FRISE.etapeInconnue : titre, marque, numero }));
   const total = segments.length;
   if (!total) return null;
   const compte = (...m) => segments.filter((s) => m.includes(s.marque)).length;

@@ -241,7 +241,7 @@ await test("11. rendu identique en lecture seule (aperçu du bureau) : liens de 
   const code = lire("src/Portail/PortailEcran.jsx");
   const lien = code.match(/function LienRubrique[\s\S]*?\n}\n/)[0];
   assert.ok(!/actions|\ba\.|onDeposer|onEnregistrer|rpc|fetch|location/.test(lien), "le lien ne déclenche que la navigation dans la page");
-  assert.match(code, /<OuEnEst blocs=\{blocs\} \/>/, "le bloc ne reçoit aucune action (seulement les blocs calculés une fois pour toute la page)");
+  assert.match(code, /<OuEnEst blocs=\{blocs\} frises=\{parcours\.frises\} \/>/, "le bloc ne reçoit aucune action (seulement les blocs et la frise calculés une fois pour toute la page, lancement 4c)");
   assert.match(lire("src/Invest/crm/ApercuClient.jsx"), /<EspaceClientEcran [^>]*lectureSeule=\{true\}/, "l'aperçu affiche le même composant");
 });
 
