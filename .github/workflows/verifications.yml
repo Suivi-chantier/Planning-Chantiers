@@ -436,6 +436,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-prospection-suivi.mjs
 
+      - name: 'Prospection Invest (rappel du matin des commerciaux : mêmes chiffres que « Ma journée », commerciaux actifs seulement, rien envoyé si la lecture échoue)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-rappel-matin.mjs
+
       - name: 'Prospection Invest (Fluidify plus proposé comme source, conseiller et source obligatoires à la création)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-prospection-sources.mjs
