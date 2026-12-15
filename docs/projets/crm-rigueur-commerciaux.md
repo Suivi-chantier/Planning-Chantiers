@@ -102,8 +102,8 @@ Découpage proposé ; il sera revu après chaque tâche.
 | 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | en ligne | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | #691 |
 | 1b | Responsable « Matthieu » unifié en « Matthieu Fumoleau » (reprise de données) | en ligne | **arrêt obligatoire** : reprise de données appliquée pour de vrai | simulation : nombre de lignes touchées ; sauvegarde datée | migration 20261215110725 |
 | 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | en ligne | contrôles verts | verif dédiée | #694 |
-| 2 | Garde-fous : 3e report sans échange bloqué, 30 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | en cours | contrôles verts | verif dédiée (module pur) | |
-| 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | à faire | contrôles verts | verif dédiée ; seuls les prospects du commercial | |
+| 2 | Garde-fous : 3e report sans échange bloqué, 31 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | en ligne | contrôles verts | verif dédiée (module pur) | #695 |
+| 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | en cours | contrôles verts | verif dédiée ; seuls les prospects du commercial | |
 | 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | à faire | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
 | 4 | « Ma journée » + saisie rapide d'un appel | à faire | contrôles verts | verif dédiée | |
 | 5 | Rappel du matin | à faire | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | |
@@ -132,8 +132,35 @@ Découpage proposé ; il sera revu après chaque tâche.
 - 15/12/2026 — Point relevé pendant 1a : la fiche client du CRM Clients
   (`src/Invest/CRM.jsx`, liste des sources client) propose encore Fluidify.
   Hors périmètre de 1a ; ajouté comme tâche courte 1c.
+- 15/12/2026 — Tâche 2 : maximum fixé à **31 jours** (au lieu de 30) pour que
+  le report « +1 mois » reste toujours possible. « Répondeur / pas de réponse »
+  ne remet pas le compteur de reports à zéro et compte lui-même comme un
+  report (sinon on contourne la règle). Annoncé à Matthieu ; réversible s'il
+  préfère plus souple.
 
 ## Comptes rendus
+
+### Tâche 2 — en ligne (15/12/2026, demande de fusion #695)
+
+- Compteur « reports sans échange » (`donnees.suivi.reports_sans_echange`,
+  colonne jsonb existante, aucune migration) : +1 à chaque report (remise à
+  plat ; fiche qui repousse une date existante sans changer d'étape ;
+  « Fait » avec résultat « Répondeur »). Remis à 0 par un échange noté, un
+  changement d'étape, ou « Fait » avec un autre résultat. Au 3e report :
+  boutons grisés avec la raison écrite ; fiche refusée avec message clair.
+- Prochaine action à 31 jours maximum (attribut max + mention « au plus tard
+  le … ») sauf « Prospect long terme » avec justification obligatoire
+  (`donnees.suivi.long_terme`). Une date lointaine déjà enregistrée n'est pas
+  un retard et n'empêche pas de modifier une ancienne fiche.
+- « Fait, prochaine étape » : résultat obligatoire (Répondeur, Échange, RDV
+  pris, Pas intéressé, Autre), écrit dans l'historique ; « Pas intéressé »
+  propose « Classer perdu ».
+- `donnees` relu en base avant chaque écriture et fusionné clé par clé
+  (corrige au passage un écrasement possible des données complémentaires par
+  la copie affichée).
+- 17 contrôles verts (`verif-invest-prospection-suivi` : 18 vérifications dont
+  9 nouvelles) ; fusionné ; déploiement terminé. Pas encore essayé dans
+  l'application réelle.
 
 ### Tâche 1c — en ligne (15/12/2026, demande de fusion #694)
 
