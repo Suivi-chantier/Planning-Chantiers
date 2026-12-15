@@ -22,9 +22,7 @@ import EcranPortail, { Carte, Erreur, Info, CadrePortail as Cadre } from "./Port
 import { LECTURE_PORTAIL } from "./lecturePortail";
 import { lireActualites } from "./lectureActualites";
 import { sectionActualites } from "./actualitesVue";
-import {
-  POPULATION_CLIENT, populationDuJeton, etatSection, lireLienInvitation, validerMotDePasse,
-} from "./portailVue";
+import { POPULATION_CLIENT, populationDuJeton, etatSection } from "./portailVue";
 // Un sous-traitant porte la même étiquette de jeton qu'un client : il est renvoyé vers son espace
 // (projet « Chantiers sous-traités », tâche 12). Rien ne change pour un client.
 import { destinationExterne } from "../SousTraitant/routageSousTraitant";
@@ -36,6 +34,14 @@ import { cleAccueil, etatMemoire, doitAfficherAccueil, appareilDuNavigateur, est
 // Lancement 4h : pastille « Nouveau » ; la date de la visite précédente est mémorisée sur le téléphone seulement.
 import { cleVisite, visiteAOuverture } from "./nouveautesVue";
 import { lireMemoireVisite, ecrireMemoireVisite } from "./memoireVisite";
+// Lancement 5b : arrivée par le lien de l'e-mail d'invitation, création du mot de passe, erreurs traduites
+// (module pur premiereConnexionVue.mjs) ; ce qu'est devenu le lien est mémorisé sur le téléphone (empreinte seulement).
+import {
+  lireArrivee, adresseANettoyer, decisionArrivee, casErreurLien, casErreurMotDePasse, casMotDePasseVersEcran,
+  ecranLien, ecranAutreCompte, textesCreation, textesConfirmation, reglesMotDePasse, controleAvantEnvoi,
+  messageMotDePasse, CONSEIL_MOT_DE_PASSE, AIDE_LIEN, cleMemoireLien, lireMemoireLien, valeurMemoireLien,
+} from "./premiereConnexionVue";
+import { lireMemoireLienBrute, ecrireMemoireLien } from "./memoireLien";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 /** Colonnes des étapes avant la tâche 5b (vue sans client_doit_agir). */
@@ -47,13 +53,13 @@ const COLONNES_PROPOSITIONS_T9 = "id,envoye_le,titre,accroche,description,strate
  * Champ mot de passe avec un bouton « Afficher / Masquer » (lancement 4e, C3).
  * Le bouton est de type « button » : il ne valide jamais le formulaire.
  */
-function ChampMotDePasse({ id, value, onChange, autoComplete, nomChamp }) {
+function ChampMotDePasse({ id, value, onChange, autoComplete, nomChamp, decritPar }) {
   const [visible, setVisible] = useState(false);
   const l = libelleVoirMotDePasse(visible, nomChamp);
   return (
     <div className="pc-mdp">
       <input id={id} className="pc-input" type={typeChampMotDePasse(visible)} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false}
-        value={value} onChange={onChange} />
+        aria-describedby={decritPar} value={value} onChange={onChange} />
       <button type="button" className="pc-mdp-voir" aria-controls={id} aria-label={l.aria} onClick={() => setVisible((v) => !v)}>{l.texte}</button>
     </div>
   );
@@ -111,38 +117,140 @@ function Connexion({ onConnecte }) {
   );
 }
 
-function ChoixMotDePasse({ onTermine }) {
+/** Le téléphone se dit-il connecté à internet ? (inconnu = oui : seul un « non » explicite compte) */
+const enLigne = () => (typeof navigator === "undefined" || navigator.onLine !== false);
+
+/** Bloc « Besoin d'un nouveau lien ? » (lancement 5b) : conseiller ou contact@groupe-profero.com, rien ne part tout seul. */
+function AideLien() {
+  return (
+    <div className="pc-aide">
+      <p className="pc-aide-titre">{AIDE_LIEN.titre}</p>
+      <p className="pc-aide-texte">{AIDE_LIEN.texte}</p>
+      <a className="pc-aide-lien" href={AIDE_LIEN.lien}>{AIDE_LIEN.email}</a>
+    </div>
+  );
+}
+
+/**
+ * Création du mot de passe depuis le lien de l'e-mail (lancement 5b) : règles affichées AVANT la saisie et
+ * cochées au fil de la frappe, erreurs traduites (premiereConnexionVue.mjs), saisie conservée en cas d'échec,
+ * puis confirmation qui rappelle l'adresse de connexion. « Découvrir mon espace » ouvre l'espace et la
+ * présentation de la première connexion (4f).
+ */
+function ChoixMotDePasse({ type, email, cleLien, onTermine, onLienPerime }) {
+  const t = textesCreation(type);
   const [mdp, setMdp] = useState("");
   const [conf, setConf] = useState("");
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
+  const [cree, setCree] = useState(null); // { session, email } une fois le mot de passe enregistré
+  const regles = reglesMotDePasse(mdp, conf);
   const valider = async (ev) => {
     ev.preventDefault();
-    const probleme = validerMotDePasse(mdp, conf);
+    if (envoi) return;
+    const probleme = controleAvantEnvoi(mdp, conf);
     if (probleme) { setErreur(probleme); return; }
+    if (!enLigne()) { setErreur(messageMotDePasse({ cas: "reseau" })); return; }
     setEnvoi(true); setErreur("");
-    const { error } = await supabase.auth.updateUser({ password: mdp });
-    if (error) { setEnvoi(false); setErreur("Votre mot de passe n'a pas pu être enregistré. Réessayez ou demandez un nouveau lien à votre conseiller."); return; }
+    let error = null;
+    try { ({ error } = await supabase.auth.updateUser({ password: mdp })); } catch (e) { error = e; }
+    if (error) {
+      setEnvoi(false);
+      const c = casErreurMotDePasse(error, { enLigne: enLigne() });
+      const ecran = casMotDePasseVersEcran(c.cas);
+      if (ecran) { onLienPerime(ecran); return; }
+      setErreur(messageMotDePasse(c));
+      return;
+    }
     const { data } = await supabase.auth.getSession();
-    onTermine(data.session);
+    if (cleLien) ecrireMemoireLien(cleLien, valeurMemoireLien("cree", data.session?.user?.id));
+    setCree({ session: data.session, email: data.session?.user?.email || email });
   };
+  if (cree) {
+    const c = textesConfirmation(type, cree.email);
+    return (
+      <main className="pc-main" style={{ maxWidth: 460 }}>
+        <section className="pc-hero">
+          <p className="pc-surtitre">{t.surtitre}</p>
+          <h1 className="pc-titre">{c.titre}</h1>
+          <div className="pc-filet" />
+        </section>
+        <div className="pc-carte" role="status">
+          <p style={{ margin: "0 0 16px" }}>{c.texte}</p>
+          <button className="pc-btn pc-btn-or" type="button" style={{ width: "100%", minHeight: 50 }} onClick={() => onTermine(cree.session)}>{c.bouton}</button>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="pc-main" style={{ maxWidth: 460 }}>
       <section className="pc-hero">
-        <p className="pc-surtitre">Votre espace client</p>
-        <h1 className="pc-titre">Bienvenue chez Profero Invest</h1>
-        <p className="pc-intro">Une dernière étape : choisissez votre mot de passe. Il vous servira à revenir dans votre espace quand vous le souhaitez.</p>
+        <p className="pc-surtitre">{t.surtitre}</p>
+        <h1 className="pc-titre">{t.titre}</h1>
+        <p className="pc-intro">{t.intro}</p>
         <div className="pc-filet" />
       </section>
       <form className="pc-carte" onSubmit={valider} noValidate>
-        <h2 className="pc-h2">Choisissez votre mot de passe</h2>
-        <label className="pc-libelle" htmlFor="pc-nmdp">Nouveau mot de passe (8 caractères minimum)</label>
-        <ChampMotDePasse id="pc-nmdp" autoComplete="new-password" nomChamp="le nouveau mot de passe" value={mdp} onChange={(e) => setMdp(e.target.value)} />
-        <label className="pc-libelle" style={{ marginTop: 16 }} htmlFor="pc-cmdp">Confirmez le mot de passe</label>
-        <ChampMotDePasse id="pc-cmdp" autoComplete="new-password" nomChamp="la confirmation du mot de passe" value={conf} onChange={(e) => setConf(e.target.value)} />
+        {email && <p className="pc-compte">{t.compte} : <strong>{email}</strong></p>}
+        {/* Adresse lue par les gestionnaires de mots de passe du téléphone (enregistrement au bon compte). */}
+        <input type="email" name="username" autoComplete="username" value={email || ""} readOnly hidden aria-hidden="true" />
+        <div className="pc-regles" id="pc-regles">
+          <p className="pc-regles-titre">Votre mot de passe doit contenir</p>
+          <ul>
+            {regles.map((r) => (
+              <li key={r.cle} data-ok={r.ok ? "oui" : "non"}>
+                <span className="pc-regles-coche" aria-hidden="true">{r.ok ? "✓" : "•"}</span>
+                <span>{r.texte}<span className="pc-sr">{r.ok ? " : c'est bon" : " : pas encore"}</span></span>
+              </li>
+            ))}
+          </ul>
+          <p className="pc-regles-conseil">{CONSEIL_MOT_DE_PASSE}</p>
+        </div>
+        <label className="pc-libelle" htmlFor="pc-nmdp">{t.champ}</label>
+        <ChampMotDePasse id="pc-nmdp" autoComplete="new-password" nomChamp="le nouveau mot de passe" decritPar="pc-regles" value={mdp} onChange={(e) => setMdp(e.target.value)} />
+        <label className="pc-libelle" style={{ marginTop: 16 }} htmlFor="pc-cmdp">{t.confirmation}</label>
+        <ChampMotDePasse id="pc-cmdp" autoComplete="new-password" nomChamp="la confirmation du mot de passe" decritPar="pc-regles" value={conf} onChange={(e) => setConf(e.target.value)} />
         {erreur && <div style={{ marginTop: 12 }}><Erreur>{erreur}</Erreur></div>}
-        <button className="pc-btn pc-btn-or" type="submit" disabled={envoi} style={{ width: "100%", marginTop: 20, minHeight: 50 }}>{envoi ? "Enregistrement…" : "Enregistrer et accéder à mon espace"}</button>
+        <button className="pc-btn pc-btn-or" type="submit" disabled={envoi} style={{ width: "100%", marginTop: 20, minHeight: 50 }}>{envoi ? t.boutonEnCours : t.bouton}</button>
       </form>
+    </main>
+  );
+}
+
+/** Écran d'un lien qui ne peut pas servir (lancement 5b) : titre, explication, issue ; jamais un écran vide. */
+function EcranLien({ cas, session, peutReessayer, onAction }) {
+  const e = ecranLien(cas, { session, peutReessayer });
+  return (
+    <main className="pc-main" style={{ maxWidth: 520 }}>
+      <Carte titre={e.titre}>
+        <div role="alert">
+          <p style={{ margin: "0 0 12px" }}>{e.texte}</p>
+          {e.complement && <p style={{ margin: "0 0 16px" }}>{e.complement}</p>}
+        </div>
+        <div className="pc-actions-lien">
+          <button className="pc-btn pc-btn-or" type="button" onClick={() => onAction(e.principal.action)}>{e.principal.texte}</button>
+        </div>
+        {e.aide && <AideLien />}
+      </Carte>
+    </main>
+  );
+}
+
+/** Un compte est déjà connecté sur ce téléphone (lancement 5b) : le client choisit, le lien n'est pas encore utilisé. */
+function EcranAutreCompte({ email, onUtiliser, onRester }) {
+  const e = ecranAutreCompte(email);
+  return (
+    <main className="pc-main" style={{ maxWidth: 520 }}>
+      <Carte titre={e.titre}>
+        <p style={{ margin: "0 0 16px", overflowWrap: "anywhere" }}>{e.texte}</p>
+        <div className="pc-actions-lien">
+          <div>
+            <button className="pc-btn pc-btn-or" type="button" style={{ width: "100%", minHeight: 50 }} onClick={onUtiliser}>{e.utiliser}</button>
+            <p className="pc-detail" style={{ overflowWrap: "anywhere" }}>{e.utiliserDetail}</p>
+          </div>
+          <button className="pc-btn" type="button" style={{ overflowWrap: "anywhere" }} onClick={onRester}>{e.rester}</button>
+        </div>
+      </Carte>
     </main>
   );
 }
@@ -307,16 +415,24 @@ function Espace({ onDeconnexion, idCompte = null, premiereConnexion = false }) {
 }
 
 export default function PortailClient() {
-  const [phase, setPhase] = useState("chargement"); // chargement | connexion | refuse | espace | motdepasse | lieninvalide
   // Lancement 4f : compte connecté (clé de la mémoire de l'accueil) et vraie première connexion (mot de passe
   // tout juste créé depuis le lien d'invitation : connue même quand le téléphone ne peut rien mémoriser).
   const [idCompte, setIdCompte] = useState(null);
   const [premiereConnexion, setPremiereConnexion] = useState(false);
   useEffect(() => { document.title = "Espace client · Profero Invest"; }, []);
-  // Le lien est lu UNE fois (état initial) et validé UNE fois (le jeton est à usage unique,
-  // même si React rejoue l'effet en développement).
-  const [lienInitial] = useState(() => lireLienInvitation(window.location.search));
+  // Lancement 5b : l'adresse est lue UNE fois (état initial) ; le lien est vérifié au plus une fois par
+  // geste du client (le jeton est à usage unique, même si React rejoue l'effet en développement).
+  // Le jeton reste en mémoire de la page seulement (bouton « Réessayer » après une coupure de réseau).
+  const [arrivee] = useState(() => lireArrivee(window.location.search, window.location.hash));
+  // chargement | verification | connexion | refuse | espace | motdepasse | lieninvalide | autrecompte
+  const [phase, setPhase] = useState(() => (adresseANettoyer(arrivee) ? "verification" : "chargement"));
   const lienTraite = useRef(false);
+  const cleLien = arrivee.etat === "lien" ? cleMemoireLien(arrivee.tokenHash) : null;
+  const [casLien, setCasLien] = useState(null);
+  const [emailCompte, setEmailCompte] = useState("");
+  const [sessionExistante, setSessionExistante] = useState(null);
+  // « Utiliser mon lien » déconnecte d'abord l'autre compte : cette déconnexion-là ne renvoie pas à la connexion.
+  const deconnexionVoulue = useRef(false);
 
   const decider = useCallback(async (session) => {
     if (!session) { setPhase("connexion"); return; }
@@ -331,42 +447,83 @@ export default function PortailClient() {
     setPhase("refuse");
   }, []);
 
+  const montrerEcranLien = useCallback((cas) => { setCasLien(cas); setPhase("lieninvalide"); }, []);
+
+  // Vérification du lien par Supabase (seul juge : lien expiré, déjà utilisé, abîmé). Toute erreur est traduite.
+  const verifierLien = useCallback(async () => {
+    if (arrivee.etat !== "lien") { setPhase("connexion"); return; }
+    setPhase("verification");
+    let reponse;
+    try { reponse = await supabase.auth.verifyOtp({ token_hash: arrivee.tokenHash, type: arrivee.type }); }
+    catch (e) { reponse = { data: null, error: e }; }
+    const { data, error } = reponse || {};
+    if (error || !data?.session) { montrerEcranLien(casErreurLien(error || null, { tokenHash: arrivee.tokenHash, enLigne: enLigne() })); return; }
+    if (populationDuJeton(data.session.access_token) !== POPULATION_CLIENT) { setPhase("refuse"); return; }
+    ecrireMemoireLien(cleLien, valeurMemoireLien("ouvert", data.session.user?.id));
+    setEmailCompte(data.session.user?.email || "");
+    setPhase("motdepasse");
+  }, [arrivee, cleLien, montrerEcranLien]);
+
   useEffect(() => {
-    // Lien reçu par courriel (?token_hash=…&type=invite|recovery) : retiré de l'adresse AVANT
-    // toute vérification (à usage unique, jamais gardé dans l'historique du navigateur), puis
-    // validé par Supabase. Le hook d'accès refuse tout compte qui n'est pas un client lié.
-    if (lienInitial) {
+    // Lien reçu par courriel (?token_hash=…&type=invite|recovery) ou erreur ramenée par Supabase (#error=…) :
+    // retiré de l'adresse AVANT toute vérification (à usage unique, jamais gardé dans l'historique du
+    // navigateur ni visible sur une capture d'écran), puis traité. Le hook d'accès refuse tout compte qui
+    // n'est pas un client lié.
+    if (adresseANettoyer(arrivee)) {
       if (!lienTraite.current) {
         lienTraite.current = true;
         window.history.replaceState({}, "", window.location.pathname);
-        supabase.auth.verifyOtp({ token_hash: lienInitial.tokenHash, type: lienInitial.type }).then(({ data, error }) => {
-          if (error || !data?.session) { setPhase("lieninvalide"); return; }
-          setPhase(populationDuJeton(data.session.access_token) === POPULATION_CLIENT ? "motdepasse" : "refuse");
-        });
+        (async () => {
+          const memoire = cleLien ? lireMemoireLien(lireMemoireLienBrute(cleLien)) : null;
+          const { data } = await supabase.auth.getSession();
+          const s = data?.session || null;
+          setSessionExistante(s);
+          const d = decisionArrivee({ arrivee, memoire, session: s ? { id: s.user?.id, email: s.user?.email } : null });
+          if (d.action === "ecran") { montrerEcranLien(d.cas); return; }
+          if (d.action === "motdepasse") { setEmailCompte(s.user?.email || ""); setPhase("motdepasse"); return; }
+          if (d.action === "autreCompte") { setPhase("autrecompte"); return; }
+          verifierLien();
+        })();
       }
     } else {
       supabase.auth.getSession().then(({ data }) => decider(data.session));
     }
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") setPhase("connexion"); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT" && !deconnexionVoulue.current) setPhase("connexion"); });
     return () => subscription.unsubscribe();
-  }, [decider, lienInitial]);
+  }, [decider, arrivee, cleLien, montrerEcranLien, verifierLien]);
 
   const deconnexion = useCallback(async () => { await supabase.auth.signOut(); setPhase("connexion"); }, []);
+  // Autre compte connecté : déconnecté de CE téléphone seulement (ses autres appareils restent connectés), puis lien vérifié.
+  const utiliserLien = useCallback(async () => {
+    setPhase("verification");
+    deconnexionVoulue.current = true;
+    try { await supabase.auth.signOut({ scope: "local" }); } catch { /* sans conséquence : la session du lien remplacera l'ancienne */ }
+    deconnexionVoulue.current = false;
+    setSessionExistante(null);
+    verifierLien();
+  }, [verifierLien]);
+  const actionEcranLien = useCallback((action) => {
+    if (action === "reessayer") { verifierLien(); return; }
+    if (action === "espace" && sessionExistante) { decider(sessionExistante); return; }
+    setPhase("connexion");
+  }, [verifierLien, decider, sessionExistante]);
 
   if (phase === "chargement") return <Cadre><main className="pc-main" style={{ maxWidth: 460 }}><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main></Cadre>;
+  if (phase === "verification") return <Cadre><main className="pc-main" style={{ maxWidth: 460 }}><div className="pc-carte" role="status"><Info>Vérification de votre lien…</Info></div></main></Cadre>;
   if (phase === "connexion") return <Cadre><Connexion onConnecte={decider} /></Cadre>;
-  if (phase === "motdepasse") return <Cadre><ChoixMotDePasse onTermine={(session) => { setPremiereConnexion(true); decider(session); }} /></Cadre>;
-  if (phase === "lieninvalide") {
+  if (phase === "motdepasse") {
     return (
       <Cadre>
-        <main className="pc-main" style={{ maxWidth: 520 }}>
-          <Carte titre="Ce lien n'est plus valable">
-            <p style={{ margin: "0 0 16px" }}>Il a peut-être déjà servi, ou il a expiré. Pas d'inquiétude : votre conseiller Profero peut vous en envoyer un nouveau. Si vous avez déjà choisi votre mot de passe, connectez-vous directement.</p>
-            <button className="pc-btn pc-btn-or" onClick={() => setPhase("connexion")}>Aller à la connexion</button>
-          </Carte>
-        </main>
+        <ChoixMotDePasse type={arrivee.type} email={emailCompte} cleLien={cleLien} onLienPerime={montrerEcranLien}
+          onTermine={(session) => { setPremiereConnexion(true); decider(session); }} />
       </Cadre>
     );
+  }
+  if (phase === "autrecompte") {
+    return <Cadre><EcranAutreCompte email={sessionExistante?.user?.email || ""} onUtiliser={utiliserLien} onRester={() => decider(sessionExistante)} /></Cadre>;
+  }
+  if (phase === "lieninvalide") {
+    return <Cadre><EcranLien cas={casLien} session={!!sessionExistante} peutReessayer={arrivee.etat === "lien"} onAction={actionEcranLien} /></Cadre>;
   }
   if (phase === "refuse") {
     return (

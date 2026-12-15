@@ -83,6 +83,18 @@ export const CSS_ESPACE = `
   .pc-aide-texte{margin:0;font-size:15px;color:${C.texte}}
   .pc-aide-lien{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:16px;color:${C.bleu};text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
   .pc-aide-lien:focus-visible{outline:3px solid ${C.or};outline-offset:2px;border-radius:4px}
+  .pc-regles{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:${C.creme};border-left:4px solid ${C.or}}
+  .pc-regles-titre{margin:0 0 6px;font-weight:700;color:${C.marine}}
+  .pc-regles ul{list-style:none;margin:0;padding:0}
+  .pc-regles li{display:flex;align-items:flex-start;gap:8px;font-size:15px;color:${C.texte};padding:2px 0}
+  .pc-regles li[data-ok="oui"]{color:${C.vert};font-weight:600}
+  .pc-regles-coche{flex:none;width:20px;text-align:center;font-weight:700}
+  .pc-regles-conseil{margin:8px 0 0;font-size:14px;color:${C.doux}}
+  .pc-compte{margin:0 0 16px;font-size:15px;color:${C.doux};overflow-wrap:anywhere}
+  .pc-compte strong{color:${C.texte};font-weight:600}
+  .pc-actions-lien{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .pc-actions-lien .pc-btn{width:100%;min-height:50px}
+  .pc-detail{margin:6px 0 0;font-size:14px;color:${C.doux}}
   .pc-pied{border-top:1px solid ${C.bordSurFond}}
   .pc-pied-in{max-width:760px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
   .pc-pied-marque{color:${C.surFondDoux};font-size:14px}

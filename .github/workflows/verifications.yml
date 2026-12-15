@@ -854,6 +854,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-accueil.mjs
 
+      # --- première connexion de l'espace client : lien de l'e-mail d'invitation, création du mot de passe (lancement du portail, tâche 5b)
+      - name: 'Première connexion de l''espace client par le lien de l''e-mail (lien reconnu, invitation comme nouveau lien ; lien coupé ou abîmé, expiré ou déjà utilisé, erreur ramenée dans l''adresse, réseau coupé, service indisponible, trop d''essais, accès fermé, mot de passe trop faible ou identique, délai dépassé : chacun traduit en français clair avec une issue — conseiller ou contact@groupe-profero.com, connexion si le mot de passe existe —, jamais un message technique ; compte déjà connecté jamais remplacé sans le choix du client, déconnecté de ce téléphone seulement ; jeton retiré de l''adresse avant toute vérification, jamais mémorisé ; règles du mot de passe affichées avant la saisie ; durée du lien jamais écrite en dur ; aucun e-mail, aucune invitation ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-premiere-connexion.mjs
+
       # --- pastille « Nouveau » de l'espace client (lancement du portail, tâche 4h)
       - name: 'Pastille « Nouveau » de l''espace client (ce qui est arrivé depuis la visite précédente sur ce téléphone, d''après les seules dates déjà reçues ; première visite, mémoire illisible ou stockage indisponible : aucune pastille ; date sans heure comparée au jour, jamais devinée ; jamais sur ce que le client a fait lui-même ; rubriques sans date jamais marquées ; rien en base, aucun e-mail ; aperçu « Voir comme le client » sans mémoire ni pastille ; texte « Nouveau » lu par les lecteurs d''écran, contraste suffisant ; données fictives)'
         if: ${{ !cancelled() }}
