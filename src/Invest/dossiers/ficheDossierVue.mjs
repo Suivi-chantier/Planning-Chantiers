@@ -18,18 +18,48 @@ import { calculerSituation, SECTIONS as SECTIONS_2C } from "./situationPatrimoni
 import { syntheseObjectifs, progression, STATUTS_QUESTIONNAIRE } from "./questionnaireDossier.mjs";
 import { parcoursOffre, honorairesMission, offreCible, offreDe } from "./offres.mjs";
 
-/** Navigation de la fiche. `etapes` : étapes du parcours auxquelles l'onglet se rattache. */
+/**
+ * Navigation de la fiche : 5 onglets (projet simplification-crm, tâche 4). Les 9 blocs d'avant sont TOUS conservés,
+ * empilés dans l'onglet qui les regroupe (`blocs`, dans l'ordre d'affichage, chacun avec un titre et une ancre).
+ * `etapes` : étapes du parcours auxquelles l'onglet se rattache = union des onglets regroupés.
+ */
 export const ONGLETS_FICHE = Object.freeze([
   { cle: "ensemble", libelle: "Vue d'ensemble" },
-  { cle: "projet", libelle: "Projet", etapes: ["collecte"] },
-  { cle: "situation", libelle: "Situation patrimoniale", etapes: ["collecte"] },
-  { cle: "documents", libelle: "Documents", etapes: ["documents"] },
-  { cle: "analyse", libelle: "Analyse", etapes: ["analyse"] },
-  { cle: "strategie", libelle: "Stratégie", etapes: ["strategie"] },
-  { cle: "opportunites", libelle: "Opportunités", etapes: ["recherche", "opportunites"] },
-  { cle: "financement", libelle: "Financement", etapes: ["financement"] },
-  { cle: "acquisition", libelle: "Acquisition", etapes: ["structuration", "acquisition", "suivi"] },
+  { cle: "preparation", libelle: "Préparation", etapes: ["collecte", "documents"],
+    blocs: [{ cle: "projet", libelle: "Projet" }, { cle: "situation", libelle: "Situation patrimoniale" }, { cle: "documents", libelle: "Documents" }] },
+  { cle: "etude", libelle: "Étude", etapes: ["analyse", "strategie"],
+    blocs: [{ cle: "analyse", libelle: "Analyse" }, { cle: "strategie", libelle: "Stratégie" }] },
+  { cle: "recherche", libelle: "Recherche", etapes: ["recherche", "opportunites"],
+    blocs: [{ cle: "opportunites", libelle: "Opportunités" }] },
+  { cle: "achat", libelle: "Achat", etapes: ["financement", "structuration", "acquisition", "suivi"],
+    blocs: [{ cle: "financement", libelle: "Financement" }, { cle: "acquisition", libelle: "Acquisition" }] },
 ]);
+
+/** Anciennes clés d'onglet (les 9 onglets d'avant : liens internes, alertes, écrans) → onglet qui porte désormais le bloc. */
+export const ONGLET_FICHE_HERITE = Object.freeze(Object.fromEntries(
+  ONGLETS_FICHE.flatMap((o) => (o.blocs || []).map((b) => [b.cle, o.cle]))));
+
+export const ongletFicheValide = (cle) => (ONGLETS_FICHE.some((o) => o.cle === cle) ? cle : ONGLET_FICHE_HERITE[cle] ?? "ensemble");
+
+/** Cible d'une clé d'onglet, ancienne ou nouvelle : l'onglet à ouvrir et le bloc jusqu'auquel défiler (null = haut de l'onglet). */
+export const cibleOngletFiche = (cle) => ({ onglet: ongletFicheValide(cle), ancre: ONGLET_FICHE_HERITE[cle] ? cle : null });
+
+/**
+ * Chemin d'étapes (« path ») en tête de mission : les 11 étapes du parcours (mêmes lignes que le ruban), dans l'ordre.
+ * L'étape en cours est l'étape principale du pilotage, c'est-à-dire `etapeCourante` — la même fonction que la frise
+ * de la fiche client (friseDossier) et la vue Avancement : même chiffre = même service, rien n'est recalculé ici.
+ * état : fait · na (non applicable) · bloque · cours (entamée, pas principale) · avenir ; `courante` marque l'étape en cours.
+ * Une étape sans ligne n'est pas cliquable et reste « Étape absente » (jamais présentée comme faite).
+ */
+export function cheminEtapes(parcours = [], principaleCle = null) {
+  return parcours.map((e) => ({
+    cle: e.cle, numero: e.numero, libelle: e.libelle, statutLibelle: e.statutLibelle,
+    etat: e.statut === "terminee" ? "fait" : e.statut === "non_applicable" ? "na" : e.statut === "bloquee" ? "bloque"
+      : e.statut === "en_cours" || e.statut === "en_attente" ? "cours" : "avenir",
+    courante: !!principaleCle && e.cle === principaleCle,
+    cliquable: !!e.present, aConfirmer: !!e.aConfirmer, balle: e.balle ?? null,
+  }));
+}
 
 const TACHE_OUVERTE = new Set(["a_faire", "en_cours", "bloque"]);
 const jour = (v) => (v ? String(v).slice(0, 10) : null);
@@ -62,6 +92,7 @@ export function alertesFiche({ pilotage = null, collecte = {}, questionnaire = n
     .map((a) => ({ code: a.code, libelle: a.label, niveau: a.level, echeance: a.due_date || null, onglet: "ensemble" }));
   for (const a of offre?.alertes || []) out.push({ ...a, onglet: "ensemble" });
   const aCorriger2c = SECTIONS_2C.reduce((n, s) => n + actifs(collecte[s.table]).filter((r) => r.verification_statut === "a_corriger").length, 0);
+  // `onglet` : ancienne clé de bloc, redirigée vers son nouvel onglet par cibleOngletFiche (l'écran défile jusqu'au bloc).
   if (aCorriger2c) out.push({ code: "situation_a_corriger", libelle: `Situation patrimoniale : ${aCorriger2c} élément${aCorriger2c > 1 ? "s" : ""} à corriger`, niveau: "warning", onglet: "situation" });
   if (questionnaire) {
     const p = progression(questionnaire.data || {});
@@ -124,6 +155,7 @@ export function construireFiche({ client, dossiers = [], idChoisi = null, etapes
       sansAction: !p.actives.some((a) => a.prochaineAction),
     } : null,
     parcours,
+    chemin: cheminEtapes(parcours, p?.principale?.etape ?? null),
     projet: { ...syntheseObjectifs(questionnaire.data), statut: questionnaire.statut, statutLibelle: STATUTS_QUESTIONNAIRE[questionnaire.statut],
       pourcentage: prog.pourcentage, repondues: prog.repondues, visibles: prog.visibles, aCorriger: prog.aCorriger },
     situation: {

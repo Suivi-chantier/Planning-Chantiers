@@ -22,14 +22,23 @@ const joursEntre = (de, a) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.pa
 export const nombreOuNull = (v) => { if (v === null || v === undefined || v === "") return null; const n = Number(String(v).replace(/[\s  €%]/g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
 
 // ── Navigation et parcours ──────────────────────────────────────────────────────────────────────
+/**
+ * Navigation de la mission Offre 2 : 5 onglets (projet simplification-crm, tâche 4), comme la fiche historique.
+ * Les 7 écrans d'avant restent TOUS là : « Achat » empile Offre & acquisition puis Financement, « Travaux & transmission »
+ * empile Travaux puis Transmission (`blocs` : titre et ancre de chaque bloc).
+ */
 export const NAV_OFFRE2 = Object.freeze([
   { cle: "ensemble", libelle: "Vue d'ensemble" }, { cle: "projet", libelle: "Projet" }, { cle: "biens", libelle: "Recherche & biens" },
-  { cle: "offre", libelle: "Offre & acquisition" }, { cle: "financement", libelle: "Financement" }, { cle: "travaux", libelle: "Travaux" },
-  { cle: "transmission", libelle: "Transmission" },
+  { cle: "achat", libelle: "Achat", blocs: [{ cle: "offre", libelle: "Offre & acquisition" }, { cle: "financement", libelle: "Financement" }] },
+  { cle: "suite", libelle: "Travaux & transmission", blocs: [{ cle: "travaux", libelle: "Travaux" }, { cle: "transmission", libelle: "Transmission" }] },
 ]);
 /** Anciennes clés d'onglet de la mission → onglet actuel (aucune entrée de navigation n'est perdue). */
-export const ONGLET_MISSION_HERITE = Object.freeze({ situation: "projet", documents: "ensemble", analyse: "projet", strategie: "projet", opportunites: "biens", acquisition: "offre" });
+export const ONGLET_MISSION_HERITE = Object.freeze({ situation: "projet", documents: "ensemble", analyse: "projet", strategie: "projet", opportunites: "biens",
+  acquisition: "achat", offre: "achat", financement: "achat", travaux: "suite", transmission: "suite" });
 export const ongletMissionValide = (cle) => (NAV_OFFRE2.some((o) => o.cle === cle) ? cle : ONGLET_MISSION_HERITE[cle] ?? "ensemble");
+/** Bloc visé par une ancienne clé dans son nouvel onglet : la mission y défile directement. */
+export const ANCRE_MISSION = Object.freeze({ offre: "offre", acquisition: "offre", financement: "financement", travaux: "travaux", transmission: "transmission" });
+export const cibleMission = (cle) => ({ onglet: ongletMissionValide(cle), ancre: ANCRE_MISSION[cle] ?? null });
 
 export const JALONS_MISSION = Object.freeze([
   { cle: "projet", libelle: "Projet", onglet: "projet" }, { cle: "recherche", libelle: "Recherche", onglet: "biens" }, { cle: "bien", libelle: "Bien", onglet: "biens" },
@@ -41,6 +50,17 @@ export const ETAPE_VERS_JALON = Object.freeze({
   signature: "projet", collecte: "projet", documents: "projet", analyse: "projet", strategie: "projet",
   recherche: "recherche", opportunites: "bien", financement: "financement", structuration: "acquisition", acquisition: "acquisition", suivi: "suivi",
 });
+/**
+ * Étape du parcours à ouvrir quand on clique sur un jalon du chemin : l'étape principale si elle appartient au jalon,
+ * sinon la première étape active, sinon la première non terminée, sinon la première présente. null = aucune étape
+ * historique n'existe pour ce jalon (Offre, Travaux, Transmission…) : l'écran ouvre alors l'onglet du jalon.
+ * @param parcours ruban des 11 étapes (fiche.parcours) ; lecture seule, rien n'est écrit.
+ */
+export function etapeDuJalon(jalon, parcours = [], principaleCle = null) {
+  const siennes = parcours.filter((e) => e.present && ETAPE_VERS_JALON[e.cle] === jalon);
+  return (siennes.find((e) => e.cle === principaleCle) || siennes.find((e) => e.active)
+    || siennes.find((e) => !["terminee", "non_applicable"].includes(e.statut)) || siennes[0])?.cle ?? null;
+}
 export const ETATS_JALON = Object.freeze({ termine: "Terminé", cours: "En cours", avenir: "À venir", bloque: "Bloqué", na: "Non applicable" });
 
 const FINIE = new Set(["terminee", "non_applicable"]);

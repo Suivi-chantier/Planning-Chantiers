@@ -1,6 +1,9 @@
 // src/Invest/dossiers/MissionOffre2.jsx — l'intérieur d'une mission Offre 2 (accompagnement à l'investissement).
 //
-// Sept onglets : Vue d'ensemble · Projet · Recherche & biens · Offre & acquisition · Financement · Travaux · Transmission.
+// Cinq onglets (projet simplification-crm, tâche 4) : Vue d'ensemble · Projet · Recherche & biens · Achat (Offre & acquisition,
+// Financement) · Travaux & transmission (Travaux, Transmission). Les sept écrans d'avant restent tous là, empilés avec un
+// titre et une ancre ; les anciennes clés d'onglet ouvrent le nouvel onglet et défilent jusqu'au bloc (cibleMission).
+// En tête : chemin d'étapes (jalons de la frise de la mission) ; un clic ouvre le panneau de l'étape du jalon.
 // La situation patrimoniale et les documents appartiennent au CLIENT : la mission n'en affiche que la complétude et renvoie
 // vers les onglets de la fiche client. Aucune donnée n'est dupliquée : les biens viennent du Stock, l'offre de la fiche du
 // bien, l'acquisition de invest_dossier_acquisitions, le financement de invest_dossier_financements / banques.
@@ -11,8 +14,8 @@ import { clientStrategy } from "../_shared";
 import { champsNouvelleTache } from "./dossierVue";
 import { ETAPES_PARCOURS } from "./parcours";
 import { besoinClient } from "../crm/avancementVue";
-import { NAV_OFFRE2, ongletMissionValide, construireModeleMission } from "./offre2Vue";
-import { FriseMission, Bloc, Pastille, Donnee, COULEURS, dateFr, aujourdhuiIso } from "./MissionUi";
+import { NAV_OFFRE2, cibleMission, etapeDuJalon, ETAPE_VERS_JALON, construireModeleMission } from "./offre2Vue";
+import { CheminEtapes, SectionEmpilee, useDefilerVersBloc, Bloc, Pastille, Donnee, COULEURS, dateFr, aujourdhuiIso } from "./MissionUi";
 import MissionEnsemble from "./MissionEnsemble";
 import MissionProjet from "./MissionProjet";
 import MissionBiens from "./MissionBiens";
@@ -52,7 +55,10 @@ function NouvelleAction({ T, fiche, client, profil, utilisateurs, etapeDefaut, o
 }
 
 export default function MissionOffre2({ T, client, profil, fiche, donnees, onRafraichir, onMessage, onOuvrirEtape, onGeste, onClientOnglet, onOpenBien, parcoursDetail, honorairesCard, ongletInitial = "ensemble" }) {
-  const [onglet, setOnglet] = useState(ongletMissionValide(ongletInitial));
+  const [onglet, setOngletBrut] = useState(() => cibleMission(ongletInitial).onglet);
+  const [ancre, setAncre] = useState(() => (cibleMission(ongletInitial).ancre ? { cle: cibleMission(ongletInitial).ancre, n: 0 } : null));
+  // Toute clé d'onglet, ancienne ou nouvelle, mène au bon onglet et au bon bloc.
+  const setOnglet = (cle) => { const c = cibleMission(cle); setOngletBrut(c.onglet); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
   const [menu, setMenu] = useState(false);
   const [details, setDetails] = useState(null);       // null | "parcours" | "honoraires"
   const [nouvelle, setNouvelle] = useState(false);
@@ -79,10 +85,12 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
       hypotheses: rh.data?.hypotheses || {}, notes: rn.data || [] });
   }, [client.id, d.id, rev]);
   useEffect(() => { charger(); }, [charger]);
-  useEffect(() => { setOnglet(ongletMissionValide(ongletInitial)); setNouvelle(false); setDetails(null); }, [d.id]);
+  useEffect(() => { setOnglet(ongletInitial); setNouvelle(false); setDetails(null); }, [d.id]);
   const recharger = () => { setRev((x) => x + 1); onRafraichir?.(); };
 
   const m = useMemo(() => (extra ? construireModeleMission({ extra, donnees, fiche, strategieClient: clientStrategy(client), budgetFiche: besoinClient(client).budget, aujourdhui }) : null), [extra, donnees, fiche, client, aujourdhui]);
+
+  useDefilerVersBloc(ancre, onglet, !!m);
 
   if (!m) return <Bloc T={T}><div style={{ fontSize: 13, color: T.textMuted }}>Chargement de la mission…</div></Bloc>;
   const e = fiche.entete, p = fiche.pilotage, af = fiche.aFaire;
@@ -92,8 +100,21 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
     if (cible === "definir") ouvrirDefinir();
     else if (cible === "etape") ouvrirDefinir();
     else if (String(cible).startsWith("client:")) onClientOnglet?.(String(cible).slice(7));
-    else setOnglet(ongletMissionValide(cible));
+    else setOnglet(cible);
   };
+  // Chemin d'étapes : les jalons de la frise de la mission (m.frise, aucun recalcul). L'étape principale du pilotage — celle
+  // qu'affiche le bandeau de la fiche client (carte.etape) — est rappelée sous le jalon en cours qui la contient.
+  const principale = p?.principale || null;
+  const pastilles = m.frise.jalons.map((j) => {
+    const etape = etapeDuJalon(j.cle, fiche.parcours, principale?.cle ?? null);
+    return {
+      cle: j.cle, libelle: j.libelle, courante: !!j.courant && !e.clos,
+      etat: j.etat === "termine" ? "fait" : j.etat === "bloque" ? "bloque" : j.etat === "na" ? "na" : j.etat === "cours" ? "cours" : "avenir",
+      sous: j.courant && principale && ETAPE_VERS_JALON[principale.cle] === j.cle ? principale.libelle : null,
+      cliquable: true, etape, titre: `${j.libelle} — ${j.etatLibelle}${etape ? " · ouvrir l'étape" : " · ouvrir l'onglet"}`,
+    };
+  });
+  const ouvrirJalon = (pa) => (pa.etape ? onOuvrirEtape(pa.etape) : setOnglet(m.frise.jalons.find((j) => j.cle === pa.cle)?.onglet));
   const ctx = { fiche, donnees, client, profil, m, extra, modifiable, recharger, onMessage, naviguer, onOuvrirEtape, ouvrirDefinir, onClientOnglet, onOpenBien, setOnglet };
   const balle = af?.balle || af?.responsable || null;
 
@@ -101,10 +122,11 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
     <div id="mission-offre2" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {/* ── Bandeau ── */}
       <section style={{ background: T.surface || T.card, border: `1px solid ${T.border}`, borderTop: `3px solid ${T.accent}`, borderRadius: 12, padding: "11px 16px" }}>
+        <div style={{ marginBottom: 10 }}><CheminEtapes T={T} pastilles={pastilles} onClic={ouvrirJalon} /></div>
+        {/* Le nom du client n'est pas répété : le fil d'Ariane le porte déjà. */}
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: 1, textTransform: "uppercase", color: T.textSub }}>{e.reference} · {e.offre.court ? `${e.offre.court} — ${e.offre.libelle}` : e.offre.libelle}</div>
-            <div style={{ fontSize: 19, fontWeight: 900, color: T.text, marginTop: 1 }}>{fiche.client.nom}</div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 3, fontSize: 12.5, color: T.textSub }}>
               <Pastille couleur={e.clos ? "#64748b" : COULEURS.cours}>{e.statutLibelle}</Pastille>
               <span>Conseiller : <b style={{ color: T.text }}>{e.conseiller || "non défini"}</b></span>
@@ -152,7 +174,6 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
             {p.blocages.map((b) => <Pastille key={b.etape} couleur={COULEURS.bloque}>Bloqué : {b.etape}{b.motif ? ` — ${b.motif}` : ""}</Pastille>)}
           </div>
         )}
-        <div style={{ marginTop: 10 }}><FriseMission T={T} frise={m.frise} onOuvrir={(o) => setOnglet(ongletMissionValide(o))} /></div>
       </section>
 
       {nouvelle && modifiable && <NouvelleAction T={T} fiche={fiche} client={client} profil={profil} utilisateurs={donnees.utilisateurs} etapeDefaut={m.etapeDefinir}
@@ -176,10 +197,14 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
       {onglet === "ensemble" && <MissionEnsemble T={T} {...ctx} />}
       {onglet === "projet" && <MissionProjet T={T} {...ctx} />}
       {onglet === "biens" && <MissionBiens T={T} {...ctx} />}
-      {onglet === "offre" && <MissionOffreAcquisition T={T} {...ctx} />}
-      {onglet === "financement" && <MissionFinancement T={T} {...ctx} />}
-      {onglet === "travaux" && <MissionTravaux T={T} {...ctx} />}
-      {onglet === "transmission" && <MissionTransmission T={T} {...ctx} />}
+      {onglet === "achat" && <>
+        <SectionEmpilee T={T} cle="offre" libelle="Offre & acquisition"><MissionOffreAcquisition T={T} {...ctx} /></SectionEmpilee>
+        <SectionEmpilee T={T} cle="financement" libelle="Financement"><MissionFinancement T={T} {...ctx} /></SectionEmpilee>
+      </>}
+      {onglet === "suite" && <>
+        <SectionEmpilee T={T} cle="travaux" libelle="Travaux"><MissionTravaux T={T} {...ctx} /></SectionEmpilee>
+        <SectionEmpilee T={T} cle="transmission" libelle="Transmission"><MissionTransmission T={T} {...ctx} /></SectionEmpilee>
+      </>}
     </div>
   );
 }

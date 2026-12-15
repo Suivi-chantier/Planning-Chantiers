@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "CRM Clients simplifié : tout le suivi d'un client à portée de main",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Pour suivre un client sans chercher : ses coordonnées, où en est son projet, ce qu'il reste à faire et les dernières nouvelles sont réunis sur un seul écran, et chaque action courante (appeler, écrire, noter, ouvrir une mission) se fait en un clic, sans quitter la fiche.",
+    comment: "Depuis le tableau du CRM, un clic sur un dossier ouvre directement la mission ; le fil « CRM › Client › Mission » en haut ramène au tableau ou à la fiche client. La fiche client tient en 3 onglets (Suivi · Patrimoine & documents · Activité) sous un bandeau qui donne l'essentiel : téléphone et e-mail cliquables, budget, étape en cours et prochaine action (en rouge si elle est en retard), avec les boutons Appeler · E-mail · Note · Nouvelle mission. À droite, la colonne « À faire & activité » reste toujours visible : saisie rapide d'une note, d'un appel ou d'un rendez-vous, prochaines actions et activité récente. « Compléter » et « Demander » s'ouvrent dans un panneau sur le côté, sans perdre la fiche de vue. La mission tient en 5 onglets, Offre 2 comprise, avec en tête un chemin d'étapes cliquable : vert = fait, bleu = en cours, rouge = bloqué ; un clic sur une étape ouvre son détail. Les phases de l'offre sont rangées sous « Phases et jalons de l'offre ». Les anciens liens (tableau de bord, notifications, liens déjà enregistrés) mènent toujours au bon endroit.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Fiche bien : la carte « Clients associés » n'affiche plus que le client final",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Pour ne plus se perdre entre les clients à qui un bien a été proposé : la fiche du bien affiche maintenant le seul client final, c'est-à-dire la proposition la plus avancée (offre en cours, puis intéressé, en analyse, proposé). Une proposition refusée n'est jamais retenue. Toutes les propositions restent consultables dans « Historique des propositions ».",
