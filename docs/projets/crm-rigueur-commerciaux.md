@@ -104,11 +104,11 @@ Découpage proposé ; il sera revu après chaque tâche.
 | 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | en ligne | contrôles verts | verif dédiée | #694 |
 | 2 | Garde-fous : 3e report sans échange bloqué, 31 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | en ligne | contrôles verts | verif dédiée (module pur) | #695 |
 | 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | en ligne | contrôles verts | verif dédiée ; seuls les prospects du commercial | #697 |
-| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | en attente de Matthieu (date validée : 04/01/2027) | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | #708 (non fusionnée) |
+| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | en ligne (blocage effectif le 04/01/2027) | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | #708 + migration 20261215164444 |
 | 4 | « Ma journée » + saisie rapide d'un appel | en ligne | contrôles verts | verif dédiée | #699 |
 | 5 | Rappel du matin | en ligne | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | #701 + migration 20261215143340 |
 | 5b | Bouton « Activer les notifications » dans la partie Invest (les commerciaux n'ont aucun appareil enregistré) | en ligne | contrôles verts | verif dédiée ; aucun changement d'accès | #706 |
-| 6 | Tableau de suivi de la discipline (direction) | à faire | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | |
+| 6 | Tableau de suivi de la discipline (direction) | en cours | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | |
 
 ## Journal des décisions
 
@@ -160,7 +160,18 @@ Découpage proposé ; il sera revu après chaque tâche.
 
 - 15/12/2026 — 3b préparée (demande de fusion #708, migration `invest_consultations_urgence` non appliquée). Arrêt obligatoire : question posée à Matthieu « Je mets en ligne le blocage et j'ouvre le journal des consultations d'urgence (écriture : commerciaux, à leur nom ; lecture : admin et direction) ? ». Points à trancher en même temps : nombre de consultations d'urgence illimité (une fiche à la fois) ; si la liste ne peut pas être vérifiée, Invest reste fermé avec explication et « Réessayer ».
 
+- 15/12/2026 — Réponse de Matthieu : « Oui, mets en ligne le blocage du 4 janvier » (droits du journal des consultations et les deux choix acceptés).
+
 ## Comptes rendus
+
+### Tâche 3b — en ligne (15/12/2026, demande de fusion #708, validée par Matthieu)
+
+- À partir du 04/01/2027 (réglable : Réglages Invest › Utilisateurs › « Blocage des commerciaux », clé `planning_config.invest_blocage_commerciaux`), un commercial avec au moins un prospect en retard ou sans suite ne voit que l'écran « À mettre à jour » (sans « Plus tard ») ; Invest se rouvre dès que la liste est vide. Rénovation jamais bloquée ; autres rôles jamais bloqués.
+- Liste invérifiable → Invest reste fermé, avec explication, « Réessayer » et consultation d'urgence.
+- Consultation d'urgence : motif obligatoire, journalisée avant ouverture, fiche en lecture seule, nombre illimité.
+- Migration appliquée (version 20261215164444 ; fichier 20261215170000) : table `invest_consultations_urgence` — écriture par le commercial à son nom, lecture admin/super_admin/direction, `profero_collaborateurs_seulement` vérifiée ; réglage initialisé à 2027-01-04. Contrôles verts, déploiement terminé, application s'ouvre (200).
+- Limites connues (dites à Matthieu) : blocage d'écran seulement ; `planning_config` modifiable par tout collaborateur de bureau (donc la date) ; aucun compte « direction » aujourd'hui.
+- Le module partagé `_partage/prospectionSuivi.mjs` a reçu des ajouts : la fonction `invest-rappel-matin` déployée garde l'ancienne version (comportement identique pour le rappel).
 
 ### Tâche 5b — en ligne (15/12/2026, demande de fusion #706)
 
