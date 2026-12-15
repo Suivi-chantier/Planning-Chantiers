@@ -104,7 +104,7 @@ Découpage proposé ; il sera revu après chaque tâche.
 | 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | en ligne | contrôles verts | verif dédiée | #694 |
 | 2 | Garde-fous : 3e report sans échange bloqué, 31 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | en ligne | contrôles verts | verif dédiée (module pur) | #695 |
 | 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | en ligne | contrôles verts | verif dédiée ; seuls les prospects du commercial | #697 |
-| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | en attente de Matthieu | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
+| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | à faire (date validée : 04/01/2027) | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
 | 4 | « Ma journée » + saisie rapide d'un appel | en ligne | contrôles verts | verif dédiée | #699 |
 | 5 | Rappel du matin | à faire | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | |
 | 6 | Tableau de suivi de la discipline (direction) | à faire | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | |
@@ -153,6 +153,8 @@ Découpage proposé ; il sera revu après chaque tâche.
 - 15/12/2026 — Changement d'ordre : en attendant la réponse sur 3b, la tâche
   4 (« Ma journée », aucune modification d'accès) démarre. Raison : ne pas
   bloquer le projet ; 3b ne dépend pas de 4 et 4 ne dépend pas de 3b.
+
+- 15/12/2026 — Réponse de Matthieu (3b) : blocage réel à partir du **lundi 4 janvier 2027**. Il demande une fiche ou un e-mail pour informer les commerciaux (texte rédigé dans la conversation). 3b démarre après la mise en ligne de la tâche 5 (une tâche à la fois) ; la mise en ligne reste soumise à sa validation (modification des accès).
 
 ## Comptes rendus
 
