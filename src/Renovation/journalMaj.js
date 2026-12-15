@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Fiche bien : la carte « Clients associés » n'affiche plus que le client final",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour ne plus se perdre entre les clients à qui un bien a été proposé : la fiche du bien affiche maintenant le seul client final, c'est-à-dire la proposition la plus avancée (offre en cours, puis intéressé, en analyse, proposé). Une proposition refusée n'est jamais retenue. Toutes les propositions restent consultables dans « Historique des propositions ».",
+    comment: "Fiche d'un bien, carte « Client final ». Si deux clients sont « offre en cours » sur le même bien, le plus récent est affiché avec un bandeau « À vérifier » : passez l'autre en « refusé » pour lever le doute. Le bouton « Historique des propositions » déplie la liste complète, la plus récente en premier.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Stock de biens : les biens existants sont passés aux nouveaux avis",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Pour que tout le stock parle le même langage : les 122 biens existants portent maintenant l'un des quatre avis (À qualifier, Intéressant, À négocier, Pas intéressant) au lieu de leur ancien statut.",
