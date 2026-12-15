@@ -1785,6 +1785,9 @@ jobs:
       - name: 'Rubrique « Actualités immobilières » de l''espace client (articles validés seulement, jamais un brouillon ni un refusé ; interrupteur « portail_actualites_clients » fermé par défaut = le client ne voit rien, pas même une carte vide ; colonnes publiables seulement, deux clients reçoivent le même contenu sans donnée de l''un ou de l''autre ; fonction de lecture sans aucune écriture ; aperçu administrateur même fermé, avec bandeau ; mention « Information générale » sur chaque article, sources avec lien ; états distincts ; retour arrière ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-actualites.mjs
+      - name: 'Rubrique « Actualités » du site www.groupe-profero.com (source publique en lecture seule : interrupteur « site_actualites_public » fermé par défaut = aucun article, la table n''est même pas lue ; ouvert seulement pour exactement {"visible_public": true} ; articles validés seulement, jamais un brouillon ni un refusé ; colonnes privées jamais lues ni servies ; mention « Information générale » imposée, sources avec lien http(s) ; base illisible = indisponible, jamais « aucun article » ; une adresse par article ; aucune nouvelle fonction, aucune migration, aucun droit pour anon ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-actualites-publiques.mjs
 
   pglite-0-3:
     name: 'Vérifications avec PGlite 0.3 — restauration de la bibliothèque'

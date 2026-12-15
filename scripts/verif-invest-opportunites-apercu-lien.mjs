@@ -307,10 +307,12 @@ test("5. paramètres chemin / path / bucket / support / version ajoutés à la r
   assert.equal(r2.statut, 404);
   assert.deepEqual(r2.base.journal.telechargements, []);
 });
-test("5b. code source : la route ne lit de la requête que jeton / format / image / formulaire ; le téléchargement prend support.chemin", () => {
+test("5b. code source : la route ne lit de la requête que jeton / format / image / formulaire / actualites ; le téléchargement prend support.chemin", () => {
   const route = lire("api/opportunite-publique.js");
   const params = [...route.matchAll(/req\.query\.(\w+)/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(params)].sort(), ["format", "formulaire", "image", "jeton"]);
+  // « actualites » : aiguillage vers la source publique des Actualités du site (tâche 17b portail-client-invest),
+  // qui ne lit aucun autre paramètre (contrôlé par verif-actualites-publiques).
+  assert.deepEqual([...new Set(params)].sort(), ["actualites", "format", "formulaire", "image", "jeton"]);
   const lib = lire("api/_lib/opportunitePublique.js");
   assert.match(lib, /\.download\(support\.chemin\)/);
   assert.equal((lib.match(/\.download\(/g) || []).length, 1);

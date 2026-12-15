@@ -18,6 +18,12 @@
 //   GET  /api/opportunite-publique?jeton=…&formulaire=1 → horodatage signé + texte de consentement
 //   POST /api/opportunite-publique                      → demande d'intérêt (table d'attente)
 //
+// Tâche 17b du projet portail-client-invest, même fonction (même réserve) — « Actualités » du site
+// www.groupe-profero.com, voir api/_lib/actualitesPubliquesRoute.js :
+//   GET  /api/opportunite-publique?actualites=1 → articles du quotidien au statut « valide » seulement,
+//        et seulement si planning_config « site_actualites_public » vaut {"visible_public": true} (absent = fermé :
+//        { ouvert: false, articles: [] }). Lecture seule, aucun autre paramètre lu.
+//
 // Ce qui devient public : uniquement la liste blanche `reponsePublique`
 // (src/Invest/opportunites/pagePublique.mjs), lue dans `donnees_publiques` de la
 // version validée courante, non expirée, d'une opportunité en commercialisation
@@ -31,6 +37,7 @@ const { createClient } = require("@supabase/supabase-js");
 const { lirePagePublique, lireImageApercu } = require("./_lib/opportunitePublique");
 const { creerLimiteur, ipDe } = require("./_lib/limiteDebit");
 const { creerGestionnaireInteret } = require("./_lib/opportuniteInteretRoute");
+const { creerGestionnaireActualites } = require("./_lib/actualitesPubliquesRoute");
 
 const limiteurParDefaut = creerLimiteur({ max: 60, fenetreMs: 60_000 });
 
@@ -92,6 +99,8 @@ function creerHandler(surcharges = {}) {
     // Formulaire d'intérêt (tâche 18) : POST, ou GET avec formulaire=1.
     if (req.method === "POST" || (req.method === "GET" && String((req.query && req.query.formulaire) || "") === "1")) return gererInteret(req, res);
     const deps = { ...dependancesParDefaut(), ...surcharges };
+    // Actualités du site public (tâche 17b) : lecture seule, aucun jeton, aucun autre paramètre.
+    if (String((req.query && req.query.actualites) || "") === "1") return creerGestionnaireActualites({ ...deps, ipDe })(req, res, ENTETES_COMMUNS);
     const html = String((req.query && req.query.format) || "") === "html";
     const image = String((req.query && req.query.image) || "") === "apercu"; // = PARAM_IMAGE_APERCU (pagePublique.mjs)
 
