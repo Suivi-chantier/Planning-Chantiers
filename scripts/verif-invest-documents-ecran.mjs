@@ -96,8 +96,10 @@ test("12. composants stables : Carte hors du composant principal (le curseur ne 
   assert.ok(!/const (Carte|Fichier|SelectStatut) = \(/.test(COMP));
 });
 test("13. fiche Mission : l'onglet Documents affiche le composant, n'est plus « en préparation », les autres modules le restent", () => {
-  assert.match(FICHE, /\{onglet === "documents" && <DocumentsMission T=\{T\} client=\{client\} dossier=\{fiche\.dossier\} profil=\{profil\} modifiable=\{fiche\.modifiable\} onRestitution=\{\(\) => setGeste\("restitution"\)\} \/>\}/);
-  assert.equal(ONGLETS_FICHE.find((o) => o.cle === "documents").enPreparation, undefined);
+  // Tâche 4 simplification-crm : le bloc Documents est empilé dans l'onglet « Préparation », avec son ancre.
+  assert.match(FICHE, /\{onglet === "preparation" && <>[\s\S]*?<SectionEmpilee T=\{T\} cle="documents" libelle="Documents"><DocumentsMission T=\{T\} client=\{client\} dossier=\{fiche\.dossier\} profil=\{profil\} modifiable=\{fiche\.modifiable\} onRestitution=\{\(\) => setGeste\("restitution"\)\} \/><\/SectionEmpilee>[\s\S]*?<\/>\}/);
+  assert.equal(ONGLETS_FICHE.find((o) => o.cle === "preparation").enPreparation, undefined);
+  assert.ok(ONGLETS_FICHE.find((o) => o.cle === "preparation").etapes.includes("documents"));
   assert.deepEqual(ONGLETS_FICHE.filter((o) => o.enPreparation).map((o) => o.cle), []);
 });
 

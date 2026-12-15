@@ -98,9 +98,11 @@ test("11. mise en page : champs contenus dans leur carte ; composants stables ho
   assert.ok(COMP.indexOf("function Carte({ T,") < COMP.indexOf("export default function AcquisitionMission") && !/const (Carte|Chiffre) = \(/.test(COMP));
 });
 test("12. fiche Mission : l'onglet Acquisition affiche le composant ; plus aucun onglet « en préparation »", () => {
-  assert.match(FICHE, /\{onglet === "acquisition" && <AcquisitionMission T=\{T\} fiche=\{fiche\} client=\{client\} dossier=\{fiche\.dossier\} profil=\{profil\} modifiable=\{fiche\.modifiable\} \/>\}/);
+  // Tâche 4 simplification-crm : le bloc Acquisition est empilé dans l'onglet « Achat », avec son ancre.
+  assert.match(FICHE, /\{onglet === "achat" && <>[\s\S]*?<SectionEmpilee T=\{T\} cle="acquisition" libelle="Acquisition"><AcquisitionMission T=\{T\} fiche=\{fiche\} client=\{client\} dossier=\{fiche\.dossier\} profil=\{profil\} modifiable=\{fiche\.modifiable\} \/><\/SectionEmpilee>[\s\S]*?<\/>\}/);
   assert.deepEqual(ONGLETS_FICHE.filter((o) => o.enPreparation).map((o) => o.cle), []);
-  assert.ok(ONGLETS_FICHE.some((o) => o.cle === "acquisition" && o.etapes.join() === "structuration,acquisition,suivi"));
+  // L'onglet « Achat » reprend les étapes des anciens onglets Financement + Acquisition (union, rien de perdu).
+  assert.ok(ONGLETS_FICHE.some((o) => o.cle === "achat" && o.etapes.join() === "financement,structuration,acquisition,suivi"));
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);

@@ -883,6 +883,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-suivi-sur-place.mjs
 
+      # --- CRM : mission en 5 onglets + chemin d'étapes (projet simplification-crm, tâche 4)
+      - name: 'CRM Clients — mission en 5 onglets et chemin d''étapes (Vue d''ensemble, Préparation, Étude, Recherche, Achat ; mission Offre 2 en 5 onglets aussi ; les blocs d''avant tous présents, empilés avec titre et ancre ; anciens onglets Projet, Situation, Documents, Analyse, Stratégie, Opportunités, Financement, Acquisition redirigés vers le nouvel onglet et le bon bloc ; chemin d''étapes en tête de mission, clic = panneau de l''étape, même étape en cours que la fiche client ; étape absente jamais montrée comme faite ; nom du client non répété dans l''en-tête ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-mission-chemin.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

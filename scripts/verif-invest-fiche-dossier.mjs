@@ -136,8 +136,9 @@ test("8. tâches : en retard / à faire / terminées, avec étape, responsable e
   assert.ok(![...t.enRetard, ...t.aFaire, ...t.terminees].some((x) => x.titre === "Ancien dossier"));
 });
 
-test("9. navigation : 9 onglets ; modules non développés « en préparation », sans faux contenu", () => {
-  assert.deepEqual(F.ONGLETS_FICHE.map((o) => o.libelle), ["Vue d'ensemble", "Projet", "Situation patrimoniale", "Documents", "Analyse", "Stratégie", "Opportunités", "Financement", "Acquisition"]);
+test("9. navigation : 5 onglets regroupant les 9 blocs d'avant (simplification-crm, tâche 4) ; modules non développés « en préparation », sans faux contenu", () => {
+  assert.deepEqual(F.ONGLETS_FICHE.map((o) => o.libelle), ["Vue d'ensemble", "Préparation", "Étude", "Recherche", "Achat"]);
+  assert.deepEqual(F.ONGLETS_FICHE.flatMap((o) => (o.blocs || []).map((b) => b.libelle)), ["Projet", "Situation patrimoniale", "Documents", "Analyse", "Stratégie", "Opportunités", "Financement", "Acquisition"], "les 8 blocs de travail restent, dans le même ordre");
   assert.deepEqual(F.ONGLETS_FICHE.filter((o) => o.enPreparation).map((o) => o.cle), []);
   assert.match(FICHE, /Module en préparation/);
 });
