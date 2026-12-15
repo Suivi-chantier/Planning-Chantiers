@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-15",
+    type: "amelioration",
+    titre: "Espace client Invest : deux colonnes sur ordinateur",
+    pages: [],
+    quoi: "Sur un ordinateur, l'espace client restait une colonne étroite au milieu de l'écran, à faire défiler longtemps. Il occupe maintenant la largeur de l'écran en deux colonnes : à gauche le projet du client, à droite son conseiller, ses messages et les actualités. Sur téléphone et tablette tenue en hauteur, rien ne change.",
+    comment: "Colonne de gauche : « Où en est votre projet ? », ce que nous attendons du client (toujours en premier), « Votre projet », ses documents et informations, puis « Bientôt dans votre espace ». Colonne de droite : « Votre conseiller », « Messages », « Actualités immobilières ». La mise en page suit la place réellement disponible : l'aperçu « Voir comme le client » de la fiche client montre la même chose que le client sur un écran de même taille. Un message commencé n'est jamais perdu si la fenêtre change de taille ou si la tablette est tournée.",
+  },
+  {
+    date: "2026-12-15",
     type: "nouveaute",
     titre: "Espace client Invest : une courte présentation à la première connexion",
     pages: [],

@@ -106,8 +106,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4c | U1 frise d'avancement « Étape N sur M » | en ligne (15/12/2026) | auto | 17 contrôles verts ; captures téléphone / ordinateur (`captures/lancement-t4c/`) ; application ouverte après déploiement | #700 |
 | 4d | I4 icône « écran d'accueil » propre à l'espace client (nom, point d'entrée `/espace-client`) | en ligne (15/12/2026) — essai sur iPhone à faire par Matthieu | auto | 18 contrôles verts ; manifeste servi en production vérifié (`/espace-client` → « Profero Invest », ouverture `/espace-client` ; bureau inchangé) | #703 |
 | 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4e/`) ; application ouverte après déploiement | #704 |
-| 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | en cours | auto | captures | |
-| 4g | C1 deux colonnes sur ordinateur | à faire | auto | captures 1440 px | |
+| 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4f/`) ; application ouverte après déploiement | #705 |
+| 4g | C1 deux colonnes sur ordinateur | en cours | auto | captures 1440 px | |
 | 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | à faire | auto | captures | |
 | 5 | Invitation finale + page de première connexion + mot d'accueil du conseiller | à faire | auto, envoi réel = arrêt | e-mail d'essai reçu sur l'adresse Profero de Matthieu seulement | |
 | — | **Démonstration étape 4** | à faire | arrêt | | |
@@ -208,6 +208,12 @@ Premier découpage, à revoir après la validation de Matthieu.
   Questions pour Matthieu (non bloquantes, à poser à la démonstration de
   l'étape 4) : afficher ce numéro sur la page de connexion ? une boîte e-mail
   propre à Invest est-elle prévue ? Prochaine tâche : 4f.
+- **15/12/2026** — Tâche 4f en ligne (#705, après résolution d'un conflit
+  avec une autre demande fusionnée entre-temps dans le journal des mises à
+  jour). Choix : la présentation est marquée « vue » dès son ouverture (aucune
+  boucle possible ; lien « Revoir la présentation » en bas de page) ; sur un
+  téléphone qui ne peut rien mémoriser, elle ne s'ouvre qu'après la création
+  du mot de passe depuis l'invitation. Prochaine tâche : 4g.
 
 ## Comptes rendus
 
@@ -473,3 +479,24 @@ migration, aucun droit modifié, aucun e-mail envoyé.
 - Page sur téléphone (FRANÇOIS TEST) : 3 990 → 4 073 px (6,0 → 6,1 écrans de
   664 px), le bas de page.
 - Contrôle `scripts/verif-portail-connexion.mjs` (lot `rapides-3`).
+
+### Tâche 4f — première connexion guidée (15/12/2026, en ligne)
+
+Demande de fusion #705, 18 contrôles verts (une correction, puis un conflit
+avec main résolu en gardant les deux entrées du journal), fusionnée ;
+déploiement terminé ; application et `/espace-client` ouvertes sans erreur.
+Aucune migration, aucun droit modifié, aucun e-mail, rien en base.
+
+- À la première ouverture : présentation de 3 écrans au plus (« Passer »,
+  « Commencer », Échap) : 1. « Bienvenue François » + carte du conseiller
+  (mêmes règles que la carte existante, jamais un bouton mort) ; 2. « Votre
+  espace en 3 points » (avancement, ce que nous attendons de vous, messages
+  « Réponse sous 72 h ouvrées ») ; 3. ajouter l'espace à l'écran d'accueil
+  (gestes iPhone / Android ; écran masqué si l'espace est déjà ouvert depuis
+  l'icône).
+- Mémorisé sur le téléphone par compte de connexion ; « Revoir la
+  présentation » en bas de page.
+- Aperçu « Voir comme le client » : jamais d'ouverture automatique ; bouton
+  « Voir l'accueil de la première connexion », sans écriture.
+- Chaque écran tient sans défilement sur iPhone 13 (565, 610, 635 px sur 664).
+- Contrôle `scripts/verif-portail-accueil.mjs` (lot `rapides-3`).
