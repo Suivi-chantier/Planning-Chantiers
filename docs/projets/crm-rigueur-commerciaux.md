@@ -108,7 +108,7 @@ Découpage proposé ; il sera revu après chaque tâche.
 | 4 | « Ma journée » + saisie rapide d'un appel | en ligne | contrôles verts | verif dédiée | #699 |
 | 5 | Rappel du matin | en ligne | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | #701 + migration 20261215143340 |
 | 5b | Bouton « Activer les notifications » dans la partie Invest (les commerciaux n'ont aucun appareil enregistré) | en ligne | contrôles verts | verif dédiée ; aucun changement d'accès | #706 |
-| 6 | Tableau de suivi de la discipline (direction) | en cours | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | |
+| 6 | Tableau de suivi de la discipline (direction) | en ligne | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | #711 |
 
 ## Journal des décisions
 
@@ -162,7 +162,53 @@ Découpage proposé ; il sera revu après chaque tâche.
 
 - 15/12/2026 — Réponse de Matthieu : « Oui, mets en ligne le blocage du 4 janvier » (droits du journal des consultations et les deux choix acceptés).
 
+- 15/12/2026 — Tâche 6 : tableau visible par le rôle admin seulement (contrôle à l'affichage, `src/access.js` non modifié) ; la direction n'a pas la lecture de la liste des utilisateurs. Réponse de Matthieu : « Garde les règles actuelles pour les reports et les notes » (date repoussée après un échange = report ; note manuelle = échange).
+
 ## Comptes rendus
+
+### Synthèse — projet terminé (15/12/2026)
+
+**Ce qui a changé pour les commerciaux (Tom, Benjamin)**
+- La Prospection s'ouvre sur « Ma journée » : en retard, aujourd'hui, 7 prochains jours ; bouton « Appelé » pour noter un appel en quelques secondes depuis le téléphone.
+- Garde-fous : prochaine action obligatoire, 31 jours maximum sauf « long terme » justifié, résultat obligatoire pour « Fait », 3e report sans échange refusé, motif obligatoire pour un perdu.
+- Écran « À mettre à jour » à l'ouverture d'Invest, fermable jusqu'au 3 janvier ; **à partir du lundi 4 janvier 2027, Invest reste fermé tant qu'il reste un prospect en retard ou sans suite** (consultation d'urgence en lecture seule, journalisée).
+- Rappel chaque jour ouvré à 7h30 par e-mail (et notification une fois activée sur le téléphone).
+- Source « Fluidify » retirée pour les nouveaux prospects et clients ; conseiller et source obligatoires.
+
+**Ce qui a changé pour la direction**
+- Tableau « Discipline CRM » (admin) : par commercial et par semaine, échanges notés, reports, RDV obtenus, consultations d'urgence ; retards et sans suite du jour.
+- Réglage de la date de blocage dans Réglages Invest › Utilisateurs.
+- Responsable « Matthieu » unifié en « Matthieu Fumoleau » (36 fiches).
+
+**Chiffres avant / après (base, 15/12/2026)**
+- Prospects actifs en retard ou sans suite : 83 au démarrage du projet ; ce soir Tom 62, Benjamin 2, 9 au nom de Matthieu, 12 sans responsable.
+- Échanges notés sur 8 semaines : Tom 16, Benjamin 9 ; aucun RDV obtenu enregistré.
+
+**Points en suspens**
+- 12 prospects actifs sans responsable : à attribuer (ils ne bloquent personne et personne ne les suit).
+- Réattribution d'une partie des prospects de Tom avant le 04/01 (il est en cours de mise à jour).
+- Notifications jamais essayées sur un vrai téléphone ; à activer par Tom et Benjamin.
+- Limites connues : blocage d'écran seulement ; date de blocage modifiable techniquement par tout collaborateur de bureau ; pas de compte « direction » ; retards des semaines passées non mesurables.
+- Mélange tutoiement / vouvoiement dans le panneau des notifications Invest.
+
+**Entrées ajoutées dans `src/Renovation/journalMaj.js`**
+- Prospection : les colonnes « Signé » et « Perdu » peuvent être masquées
+- Prospection : remise à plat des retards, prochaine action obligatoire et motif de perte
+- Prospection : Fluidify n'est plus proposé comme source, conseiller et source obligatoires
+- CRM Clients : Fluidify n'est plus proposé comme source d'un nouveau client
+- Prospection : garde-fous contre les relances repoussées sans rien faire
+- Prospection : écran « À mettre à jour » pour les commerciaux
+- Prospection : « Ma journée » et saisie rapide d'un appel
+- Prospection : rappel du matin des commerciaux
+- Invest : activer les notifications sur son téléphone pour recevoir le rappel du matin
+- Invest : à partir du 4 janvier 2027, un commercial doit mettre à jour ses prospects en retard avant d'accéder à la partie Invest
+- Invest : tableau « Discipline CRM »
+
+### Tâche 6 — en ligne (15/12/2026, demande de fusion #711)
+
+- Bouton « Discipline CRM » dans la Prospection, rôle admin seulement (Matthieu, Camille, François, Loris). Aucun changement d'accès.
+- Colonnes : échanges notés, reports (règle de la tâche 2), RDV obtenus (aller-retour annulé dans la semaine non compté), consultations d'urgence (non mesurable avant le 15/12), en retard / sans suite (aujourd'hui seulement, même liste que « À mettre à jour »).
+- Tableau réel présenté à Matthieu dans la conversation. Conflit avec main résolu (vérifications 28 et 13 OK). Contrôles verts, déploiement terminé, application s'ouvre (200).
 
 ### Tâche 3b — en ligne (15/12/2026, demande de fusion #708, validée par Matthieu)
 
