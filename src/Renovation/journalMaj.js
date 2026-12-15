@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "nouveaute",
+    titre: "Prospection : rappel du matin des commerciaux",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Rappel du matin des commerciaux : pour que chaque commercial commence sa journée en sachant ce qui l'attend. Du lundi au vendredi vers 7h30, chaque commercial actif reçoit le nombre d'actions prévues aujourd'hui et de prospects en retard parmi SES prospects, par e-mail et par notification sur le téléphone. Les chiffres sont exactement ceux de « Ma journée ».",
+    comment: "Exemple de message : « Bonjour Tom — aujourd'hui : 5 actions prévues, 12 prospects en retard. Ouvre Ma journée pour les traiter. » Les actions du jour comptent les prochaines actions et les rendez-vous datés d'aujourd'hui ; un prospect est en retard dès le lendemain de la date prévue, ou s'il n'a pas de prochaine action. Un commercial qui n'a ni action ni retard ne reçoit rien. Si la liste des prospects ne peut pas être lue, aucun message ne part (jamais un faux « 0 retard »). La notification n'arrive que sur un téléphone où les notifications Profero sont activées ; l'e-mail part dans tous les cas. Un seul rappel par jour et par commercial.",
+  },
+  {
+    date: "2026-12-15",
+    type: "nouveaute",
     titre: "Prospection : « Ma journée » et saisie rapide d'un appel",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Pour que chaque commercial démarre sa journée sur sa propre liste : la Prospection s'ouvre sur « Ma journée », qui montre seulement les prospects dont il est le responsable, en trois blocs — en retard, aujourd'hui (actions prévues et rendez-vous du jour), et les 7 prochains jours. Un appel se note en quelques secondes, y compris depuis un téléphone. La vue est aussi disponible pour les autres profils ; l'administrateur et la direction peuvent afficher la journée d'un conseiller.",
