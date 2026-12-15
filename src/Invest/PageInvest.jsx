@@ -36,6 +36,7 @@ import BarreOnglets, { MAX_ONGLETS } from "../Renovation/BarreOnglets";
 import BoutonAIFlottant from "./AI/BoutonAIFlottant";
 import { ClocheNotifications } from "./notifications";
 import PanneauAI from "./AI/PanneauAI";
+import { BoutonNotificationsInvest, PanneauNotificationsInvest } from "./NotificationsInvest";
 import { conduireVersMiseAJour, CLE_MISE_A_JOUR_PLUS_TARD } from "./prospectionSuivi.js";
 
 const INVEST_PAGES_BASE = [
@@ -298,7 +299,7 @@ function BarreBasInvest({ nav, page, setPage, T }) {
   );
 }
 
-function SidebarInvest({ page, setPage, theme, setTheme, profil, onRetourPortail, onLogout, rolePages = null, onNaviguer = null, onNavItems = null, onOuvrirAI = null, onOuvrirDansNouvelOnglet = null }) {
+function SidebarInvest({ page, setPage, theme, setTheme, profil, onRetourPortail, onLogout, rolePages = null, onNaviguer = null, onNavItems = null, onOuvrirAI = null, onOuvrirDansNouvelOnglet = null, onOuvrirNotifications = null }) {
   const role = profil?.role || "admin";
   const T = THEMES_INV[theme];
   const [replieChoisi, setCollapsed] = useState(() => localStorage.getItem("invest_sidebar_collapsed") === "1");
@@ -475,6 +476,11 @@ function SidebarInvest({ page, setPage, theme, setTheme, profil, onRetourPortail
         {/* Notifications : l'e-mail de la veille quotidienne va chercher ceux
             qui ne sont pas dans l'application, la cloche sert ceux qui y sont. */}
         <ClocheNotifications profil={profil} theme={theme} onNaviguer={onNaviguer} collapsed={collapsed}/>
+        {/* Notifications sur CE téléphone (tâche 5b) : activer / tester /
+            désactiver, même mécanisme que « Mon profil » côté Rénovation. */}
+        {onOuvrirNotifications && (
+          <BoutonNotificationsInvest role={profil?.role} onOuvrir={onOuvrirNotifications} style={sidebarBtnStyle(T.accent)}/>
+        )}
         {/* Profero AI — consultation en langage naturel, lecture seule.
             Placé près de la cloche : les deux servent à savoir ce qui se passe
             sans changer d'onglet. Raccourci ⌘K / Ctrl K, indiqué dans l'info-bulle. */}
@@ -562,6 +568,8 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
   const [urbanismeInitialFilter, setUrbanismeInitialFilter] = useState(null);
   const [edlInitialFilter, setEdlInitialFilter] = useState(null);
   const [aiOuvert, setAiOuvert] = useState(false);
+  // Panneau « Notifications sur ce téléphone » (tâche 5b) : ce n'est pas une page.
+  const [notifOuvert, setNotifOuvert] = useState(false);
 
   // Config d'accès Invest (chargée depuis planning_config, fallback hardcodé)
   const role = profil?.role || "admin";
@@ -779,7 +787,7 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
   return (
     <div className="inv" style={{ position:"fixed", inset:0, zIndex:9999, display:"flex", background:T.bg }}>
       <style>{CSS}</style>
-      <SidebarInvest page={page} setPage={changerPage} theme={theme} setTheme={setTheme} profil={profil} onRetourPortail={onRetourPortail} onLogout={onLogout} rolePages={rolePages} onNaviguer={naviguer} onNavItems={setNavItems} onOuvrirAI={() => setAiOuvert(true)} onOuvrirDansNouvelOnglet={ouvrirOnglet} />
+      <SidebarInvest page={page} setPage={changerPage} theme={theme} setTheme={setTheme} profil={profil} onRetourPortail={onRetourPortail} onLogout={onLogout} rolePages={rolePages} onNaviguer={naviguer} onNavItems={setNavItems} onOuvrirAI={() => setAiOuvert(true)} onOuvrirDansNouvelOnglet={ouvrirOnglet} onOuvrirNotifications={() => setNotifOuvert(true)} />
       <div style={{ flex:1, minWidth:0, minHeight:0, display:"flex", flexDirection:"column" }}>
       <BarreOnglets onglets={onglets} actifId={ongletActif} onSelect={choisirOnglet} onFermer={fermerOnglet}
         onNouveau={() => ouvrirOnglet("dashboard")} labels={Object.fromEntries(navItems.map(n => [n.id, n.label]))}
@@ -822,6 +830,9 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
           de la barre du bas, et la page reste montée derrière — on ne perd ni
           saisie ni filtre en posant une question. */}
       {!aiOuvert && <BoutonAIFlottant onOuvrir={() => setAiOuvert(true)} T={T} estMobile={estMobile} />}
+      {notifOuvert && (
+        <PanneauNotificationsInvest role={profil?.role} T={T} onClose={() => setNotifOuvert(false)}/>
+      )}
       <PanneauAI ouvert={aiOuvert} onFermer={() => setAiOuvert(false)}
         T={T} profil={profil} contexte={contexteAI} onNaviguer={naviguer} estMobile={estMobile} />
     </div>

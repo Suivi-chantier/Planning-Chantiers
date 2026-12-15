@@ -26,6 +26,7 @@ import { sourcesPourFiche, validerCreation } from "./prospectionSources.mjs";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
 import { fichesCrmEnProspects, chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
 import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
+import { BanniereNotificationsInvest } from "./NotificationsInvest";
 import { rattacherInteretsAuClient } from "./opportunites/carteCrmSupabase";
 import { messageRattachement } from "./opportunites/carteCrm";
 import { normaliserEmail, normaliserTelephone, motifIlikeExact, trouverParTelephone } from "./crm/rapprochement";
@@ -2749,11 +2750,14 @@ function LigneJournee({ ligne, onOuvrir, onAppele, T }) {
   );
 }
 
-function VueMaJournee({ journee, nomAffiche, autrePersonne, peutChoisir, conseillerChoisi, options, onChoisirConseiller, onOuvrir, onAppele, onRecharger, T }) {
+function VueMaJournee({ journee, nomAffiche, autrePersonne, peutChoisir, conseillerChoisi, options, onChoisirConseiller, onOuvrir, onAppele, onRecharger, role, T }) {
   const aQui = autrePersonne ? `au nom de ${nomAffiche}` : "à ton nom";
   return (
     <BlocCarte T={T} titre={autrePersonne ? `Journée de ${nomAffiche}` : "Ma journée"} icone={ListChecks} ton="bleu" padding="12px 14px">
       <div style={{ display: "grid", gap: 12 }} data-vue-journee>
+        {/* Rappel du matin (tâche 5b) : invite le commercial à activer les
+            notifications sur cet appareil, ou dit pourquoi c'est impossible ici. */}
+        <BanniereNotificationsInvest role={role} T={T} autrePersonne={autrePersonne}/>
         {peutChoisir && (
           <label style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 800 }}>
             Voir la journée de
@@ -5852,6 +5856,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
               onOuvrir={selectProspect}
               onAppele={(p) => setAppelEnCours(p)}
               onRecharger={loadProspects}
+              role={profil?.role}
               T={T}
             />
           ) : viewMode === "analyse" ? (

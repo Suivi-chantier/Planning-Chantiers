@@ -36,6 +36,12 @@ import MonOrganisation from "./MonOrganisation";
 const FONCTION_ABONNEMENT = "push-abonnement";
 const FONCTION_ENVOI = "send-push";
 const FONCTION_BOITE = "notifications-boite";
+// Prévient les autres blocs de la fenêtre (ex. bannière « Ma journée » et
+// panneau Invest) qu'un abonnement vient de changer.
+const EVENEMENT_CHANGEMENT = "profero-notifications-appareil";
+function signalerChangement() {
+  try { window.dispatchEvent(new Event(EVENEMENT_CHANGEMENT)); } catch { /* sans objet */ }
+}
 
 // ── Appels aux Edge Functions (session obligatoire, statut HTTP conservé) ────
 // Exporté : aussi utilisé par la cloche (ClocheNotifications.jsx) et l'onglet
@@ -95,7 +101,7 @@ function memeCle(bufferAbonnement, octetsCle) {
   return true;
 }
 
-const TONS = {
+export const TONS = {
   ok:        { couleur: "#22c55e", fond: "rgba(34,197,94,0.10)",  bord: "rgba(34,197,94,0.35)" },
   attention: { couleur: "#f59e0b", fond: "rgba(245,158,11,0.10)", bord: "rgba(245,158,11,0.35)" },
   erreur:    { couleur: "#ef4444", fond: "rgba(239,68,68,0.10)",  bord: "rgba(239,68,68,0.35)" },
@@ -113,8 +119,14 @@ function bouton(T, couleur, desactive) {
   };
 }
 
-/** Bloc « Notifications sur ce téléphone ». Rien pour un rôle non concerné. */
-export function BlocNotificationsTelephone({ role, T }) {
+/**
+ * État et actions des notifications sur CET appareil (lecture des capacités du
+ * navigateur, de l'abonnement local et du serveur push-abonnement ; activer,
+ * tester, désactiver). Extrait tel quel du bloc ci-dessous pour être partagé
+ * avec la partie Invest (projet crm-rigueur-commerciaux, tâche 5b) : même
+ * mécanisme, mêmes messages, mêmes Edge Functions.
+ */
+export function useNotificationsAppareil(role) {
   const [serveur, setServeur] = useState("inconnu");
   const [cleServeur, setCleServeur] = useState(null);
   const [swActif, setSwActif] = useState(null);
@@ -157,15 +169,17 @@ export function BlocNotificationsTelephone({ role, T }) {
     // Retour depuis les réglages du téléphone : on relit l'état réel.
     const surVisible = () => { if (document.visibilityState === "visible") actualiser(); };
     document.addEventListener("visibilitychange", surVisible);
-    return () => document.removeEventListener("visibilitychange", surVisible);
+    // Un autre bloc de la même fenêtre a activé / désactivé : on relit aussi.
+    window.addEventListener(EVENEMENT_CHANGEMENT, actualiser);
+    return () => {
+      document.removeEventListener("visibilitychange", surVisible);
+      window.removeEventListener(EVENEMENT_CHANGEMENT, actualiser);
+    };
   }, [actualiser]);
-
-  if (!concerne) return null;
 
   const e = etatNotifications({
     role, ...cap, serviceWorkerActif: swActif, serveur, abonnementLocal, appareilEnregistre,
   });
-  const ton = TONS[e.ton] || TONS.neutre;
 
   const activer = async () => {
     setMessage(null);
@@ -199,6 +213,7 @@ export function BlocNotificationsTelephone({ role, T }) {
     } finally {
       setOccupe(false);
       actualiser();
+      signalerChangement();
     }
   };
 
@@ -240,8 +255,22 @@ export function BlocNotificationsTelephone({ role, T }) {
     } finally {
       setOccupe(false);
       actualiser();
+      signalerChangement();
     }
   };
+
+  return { concerne, e, occupe, message, activer, tester, desactiver, actualiser };
+}
+
+/**
+ * Bloc « Notifications sur ce téléphone ». Rien pour un rôle non concerné.
+ * `introduction` (facultatif) remplace le paragraphe d'explication : la partie
+ * Invest y décrit le rappel du matin ; la partie Rénovation garde son texte.
+ */
+export function BlocNotificationsTelephone({ role, T, introduction = null }) {
+  const { concerne, e, occupe, message, activer, tester, desactiver, actualiser } = useNotificationsAppareil(role);
+  if (!concerne) return null;
+  const ton = TONS[e.ton] || TONS.neutre;
 
   const tonMessage = message ? (TONS[message.ton] || TONS.neutre) : null;
 
@@ -252,7 +281,7 @@ export function BlocNotificationsTelephone({ role, T }) {
         <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: T.text }}>Notifications sur ce téléphone</h3>
       </div>
       <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: T.textSub }}>
-        {phraseRole(role)} Les envois automatiques arriveront prochainement ; pour l'instant, vous pouvez activer les notifications et recevoir une notification de test. Tout ce qui vous est envoyé reste visible dans la cloche.
+        {introduction ?? `${phraseRole(role)} Les envois automatiques arriveront prochainement ; pour l'instant, vous pouvez activer les notifications et recevoir une notification de test. Tout ce qui vous est envoyé reste visible dans la cloche.`}
       </p>
 
       <div role="status" style={{
