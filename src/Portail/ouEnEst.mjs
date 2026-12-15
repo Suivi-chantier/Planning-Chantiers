@@ -105,6 +105,18 @@ const RANG_FIN = 100;
 
 const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
 
+/**
+ * Pièces demandées encore à transmettre : sans dépôt en cours de vérification ni validé (un dépôt refusé est à
+ * renvoyer). Seule règle, partagée par « Nous avons besoin de vous » et par le classement des rubriques
+ * (rubriquesVue.mjs, tâche 4b du lancement). `pieces` : { etat: "pret", demandees, depots } ; autre état → [].
+ */
+export function piecesATransmettre(pieces) {
+  if (pieces?.etat !== "pret") return [];
+  const depots = Array.isArray(pieces.depots) ? pieces.depots : [];
+  return (Array.isArray(pieces.demandees) ? pieces.demandees : [])
+    .filter((p) => !depots.some((d) => d.piece_cle === p.id && (d.statut === "a_verifier" || d.statut === "accepte")));
+}
+
 /** Ce que le client a concrètement à faire (lien vers la rubrique de l'écran). */
 function besoinsClient({ dossierId, taches, pieces, infos, aujourdhui, acteurEtape }) {
   const besoins = [];
@@ -123,9 +135,7 @@ function besoinsClient({ dossierId, taches, pieces, infos, aujourdhui, acteurEta
   // Pièces demandées : à transmettre tant qu'aucun dépôt n'est en vérification ni validé (un dépôt refusé est à renvoyer).
   if (pieces?.etat === "erreur") incertain.push("pieces");
   else if (pieces?.etat === "pret") {
-    const depots = Array.isArray(pieces.depots) ? pieces.depots : [];
-    const reste = (Array.isArray(pieces.demandees) ? pieces.demandees : [])
-      .filter((p) => !depots.some((d) => d.piece_cle === p.id && (d.statut === "a_verifier" || d.statut === "accepte")));
+    const reste = piecesATransmettre(pieces);
     if (reste.length) besoins.push({ cle: "pieces", ancre: "pc-pieces", lien: "Voir les documents demandés",
       texte: `${pluriel(reste.length, "document à nous transmettre", "documents à nous transmettre")}` });
   } else incertain.push("pieces-chargement");

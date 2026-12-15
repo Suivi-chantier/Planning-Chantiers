@@ -17,6 +17,7 @@ import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
 import { bonjour, etapesTriees, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
 import { C, TON } from "./portailCharte";
 import { ouEnEstLeProjet, repereParcours, texteRienAFaire, presentationInfos, TEXTES_INFOS } from "./ouEnEst";
+import { rubriquesEspace, TEXTES_RUBRIQUES } from "./rubriquesVue";
 import { carteConseiller } from "./conseillerVue";
 import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
 import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
@@ -135,6 +136,13 @@ export const CSS_ESPACE = `
   .pc-depliable>summary{list-style:none;margin-top:10px}
   .pc-depliable>summary::-webkit-details-marker{display:none}
   .pc-depliable[open]>summary{margin-bottom:16px}
+  .pc-bientot-intro{margin:0 0 4px;color:${C.doux};font-size:15px}
+  .pc-bientot{list-style:none;margin:0;padding:0}
+  .pc-bientot-ligne{padding:12px 0;border-top:1px solid ${C.bord};min-width:0}
+  .pc-bientot-ligne:first-child{border-top:0}
+  .pc-bientot-titre{font-weight:700;color:${C.marine};overflow-wrap:anywhere}
+  .pc-bientot-texte{margin:2px 0 0;color:${C.doux};font-size:15px;overflow-wrap:anywhere}
+  .pc-bientot-ligne .pc-depliable>summary{margin-top:8px}
 ${CSS_CONSEILLER}
 ${CSS_REPONSE}
 ${CSS_MESSAGES}
@@ -506,6 +514,63 @@ function CarteInfos({ infos, blocs, lectureSeule, actions }) {
   );
 }
 
+/**
+ * Carte « Votre projet » : le dossier (référence, ouverture, lettre de mission) et la liste de ses étapes.
+ * Sans dossier affiché, elle n'est pas rendue : « Où en est votre projet ? » le dit déjà (tâche 4b, doublon).
+ * Une erreur de lecture reste affichée ici, avec son message.
+ */
+function CarteProjet({ dossiers, etapes }) {
+  if (dossiers.etat === "erreur") return <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>;
+  return dossiers.lignes.map((d) => (
+    <Carte key={d.id} titre="Votre projet">
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 14px", marginBottom: 6 }}>
+        <strong style={{ fontSize: 18, overflowWrap: "anywhere" }}>{d.libelle || "Votre accompagnement Profero Invest"}</strong>
+        <Pastille ton={d.statut === "clos" ? "fait" : d.statut === "suspendu" ? "attente" : "actif"}>{STATUT_DOSSIER[d.statut] || d.statut}</Pastille>
+      </div>
+      <div className="pc-meta" style={{ marginBottom: 14 }}>
+        {[d.reference && `Référence ${d.reference}`, d.date_ouverture && `Ouvert le ${dateFr(d.date_ouverture)}`,
+          LETTRE[d.lettre_mission_statut] && `Lettre de mission : ${LETTRE[d.lettre_mission_statut].toLowerCase()}${d.lettre_mission_signee_le && d.lettre_mission_statut === "signee" ? ` le ${dateFr(d.lettre_mission_signee_le)}` : ""}`]
+          .filter(Boolean).join(" · ")}
+      </div>
+      {etapes.etat === "erreur"
+        ? <Erreur>Impossible d'afficher les étapes de votre projet pour le moment.</Erreur>
+        : <ol className="pc-etapes" aria-label="Étapes de votre accompagnement">{etapesTriees(etapes.lignes.filter((e) => e.dossier_id === d.id)).map((e) => (
+            <li key={e.id} className="pc-etape">
+              <span className="pc-etape-titre">{e.titre}</span>
+              <Pastille ton={e.ton}>{e.statut}</Pastille>
+            </li>))}</ol>}
+    </Carte>
+  ));
+}
+
+/**
+ * Bloc « Bientôt dans votre espace » (tâche 4b du lancement, I1) : une ligne courte par rubrique VIDE, avec le
+ * texte de sa carte (selon l'étape). Jamais une erreur ni un chargement (rubriquesEspace() les laisse à leur place).
+ * « Documents à nous transmettre » garde, pour le client seulement, l'envoi d'un document sur sa propre initiative
+ * (replié) ; dans l'aperçu en lecture seule, la ligne seule.
+ */
+function Bientot({ lignes, pieces, lectureSeule, actions }) {
+  if (!lignes.length) return null;
+  return (
+    <section className="pc-carte" id="pc-bientot" data-bientot={lignes.map((l) => l.cle).join(" ")}>
+      <h2 className="pc-h2">{TEXTES_RUBRIQUES.bientotTitre}</h2>
+      <p className="pc-bientot-intro">{TEXTES_RUBRIQUES.bientotIntro}</p>
+      <ul className="pc-bientot" aria-label={TEXTES_RUBRIQUES.bientotTitre}>
+        {lignes.map((l) => (
+          <li key={l.cle} className="pc-bientot-ligne" id={`pc-${l.cle}`} data-rubrique={l.cle}>
+            <div className="pc-bientot-titre">{l.titre}</div>
+            <p className="pc-bientot-texte">{l.texte}</p>
+            {l.cle === "pieces" && !lectureSeule && typeof actions.deposer === "function" && (
+              <details className="pc-depliable">
+                <summary className="pc-btn">{TEXTES_RUBRIQUES.piecesEnvoyer}</summary>
+                <MesPiecesEcran {...pieces} onDeposer={actions.deposer} onRecharger={actions.rechargerPieces} />
+              </details>)}
+          </li>))}
+      </ul>
+    </section>
+  );
+}
+
 /** Phrase d'accueil : « Votre projet avance » seulement quand un projet est réellement affiché. */
 function introAccueil(dossiers) {
   if (dossiers.etat === "ok") return "Votre projet avance : retrouvez ici chaque étape de votre accompagnement, vos documents et ce que votre conseiller attend de vous.";
@@ -516,16 +581,12 @@ function introAccueil(dossiers) {
 /**
  * Contenu de l'espace client (sans l'en-tête).
  *
- * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements, conseiller, recherche, biens, propositions }
- *                 où chaque section est le résultat d'etatSection() ({ etat: "ok"|"vide"|"erreur", lignes }).
- *                 `conseiller` (vue portail_conseiller) : carte « Votre conseiller », juste après « Où en est votre projet ? ».
- *                 `recherche` (vue portail_recherche) : carte « Votre recherche », juste après la carte du conseiller.
- *                 `biens` (vue portail_biens) : carte « Les biens sélectionnés pour vous », juste après « Votre recherche ».
- *                 `propositions` (vue portail_propositions) : carte « Vos propositions d'investissement », juste après les biens.
- *                 `messages` (vue portail_messages, tâche 12) : carte « Messages », juste après les propositions ;
- *                 undefined = chargement, { etat: "indisponible" } = base pas encore à jour.
- *                 `actualites` (fonction portail_actualites, tâche 17) : rubrique « Actualités immobilières », en fin de page ;
- *                 résultat de sectionActualites() ; absent ou « masque » (interrupteur fermé) = rien n'est rendu.
+ * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements, conseiller, recherche, biens, propositions,
+ *                 memorandums, messages, actualites } où chaque section est le résultat d'etatSection() ({ etat: "ok"|"vide"|"erreur", lignes }).
+ *                 `messages` : undefined = chargement, { etat: "indisponible" } = base pas encore à jour.
+ *                 `actualites` : résultat de sectionActualites() ; absent ou « masque » (interrupteur fermé) = rien n'est rendu.
+ *                 Ordre des rubriques (tâche 4b du lancement) : rubriquesEspace() de rubriquesVue.mjs — « Où en est votre projet ? »,
+ *                 ce qu'on attend du client, « Votre conseiller », ce qui a du contenu, les actualités, puis « Bientôt dans votre espace ».
  * @param infos    « Vos informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
  * @param pieces   « Documents à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert aux tâches en retard).
@@ -546,53 +607,18 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
   // Repère d'étape commun : les textes des rubriques vides suivent l'étape affichée en haut de page (tâche 4a, I3).
   const repere = repereParcours(blocs);
   const rienAFaire = texteRienAFaire(blocs);
-  return (
-    <main className="pc-main">
-      <section className="pc-hero">
-        <p className="pc-surtitre">Votre espace client</p>
-        <h1 className="pc-titre">{bonjour(espace.client)}</h1>
-        <p className="pc-intro">{introAccueil(dossiers)}</p>
-        <div className="pc-filet" />
-      </section>
-
-      <OuEnEst blocs={blocs} />
-
-      <CarteConseiller section={espace.conseiller} />
-
-      <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} repere={repere} />
-
-      <CarteBiens section={espace.biens} repere={repere} />
-
-      {/* `lecture` (photos, mémorandum) ne fait que lire : honorée aussi dans l'aperçu en lecture seule. */}
-      <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} memorandums={espace.memorandums} lecture={lecture}
-        lectureSeule={lectureSeule} repere={repere} onRepondre={a.repondreProposition} conseiller={espace.conseiller} />
-
-      {/* Fil de messages avec le conseiller (tâche 12) : en lecture seule (aperçu admin), le fil sans saisie. */}
-      <CarteMessages section={espace.messages} lectureSeule={lectureSeule} onEnvoyer={a.envoyerMessage} />
-
-      {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
-      {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}
-      {dossiers.lignes.map((d) => (
-        <Carte key={d.id} titre="Votre projet">
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 14px", marginBottom: 6 }}>
-            <strong style={{ fontSize: 18, overflowWrap: "anywhere" }}>{d.libelle || "Votre accompagnement Profero Invest"}</strong>
-            <Pastille ton={d.statut === "clos" ? "fait" : d.statut === "suspendu" ? "attente" : "actif"}>{STATUT_DOSSIER[d.statut] || d.statut}</Pastille>
-          </div>
-          <div className="pc-meta" style={{ marginBottom: 14 }}>
-            {[d.reference && `Référence ${d.reference}`, d.date_ouverture && `Ouvert le ${dateFr(d.date_ouverture)}`,
-              LETTRE[d.lettre_mission_statut] && `Lettre de mission : ${LETTRE[d.lettre_mission_statut].toLowerCase()}${d.lettre_mission_signee_le && d.lettre_mission_statut === "signee" ? ` le ${dateFr(d.lettre_mission_signee_le)}` : ""}`]
-              .filter(Boolean).join(" · ")}
-          </div>
-          {etapes.etat === "erreur"
-            ? <Erreur>Impossible d'afficher les étapes de votre projet pour le moment.</Erreur>
-            : <ol className="pc-etapes" aria-label="Étapes de votre accompagnement">{etapesTriees(etapes.lignes.filter((e) => e.dossier_id === d.id)).map((e) => (
-                <li key={e.id} className="pc-etape">
-                  <span className="pc-etape-titre">{e.titre}</span>
-                  <Pastille ton={e.ton}>{e.statut}</Pastille>
-                </li>))}</ol>}
-        </Carte>
-      ))}
-
+  const plan = rubriquesEspace({ espace, infos, pieces, aujourdhui, blocs });
+  const CARTES = {
+    conseiller: () => <CarteConseiller section={espace.conseiller} />,
+    recherche: () => <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} repere={repere} />,
+    biens: () => <CarteBiens section={espace.biens} repere={repere} />,
+    // `lecture` (photos, mémorandum) ne fait que lire : honorée aussi dans l'aperçu en lecture seule.
+    propositions: () => <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} memorandums={espace.memorandums} lecture={lecture}
+      lectureSeule={lectureSeule} repere={repere} onRepondre={a.repondreProposition} conseiller={espace.conseiller} />,
+    // Fil de messages avec le conseiller (tâche 12) : en lecture seule (aperçu admin), le fil sans saisie.
+    messages: () => <CarteMessages section={espace.messages} lectureSeule={lectureSeule} onEnvoyer={a.envoyerMessage} />,
+    projet: () => <CarteProjet dossiers={dossiers} etapes={etapes} />,
+    taches: () => (
       <Carte titre="Ce qui vous concerne" id="pc-taches">
         {taches.etat === "erreur" ? <Erreur>Impossible d'afficher vos prochaines actions pour le moment.</Erreur>
           : taches.etat === "vide" ? <Info>{rienAFaire}</Info>
@@ -606,28 +632,44 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
               {t.terminees.length > 0 && <details className="pc-details" style={{ marginTop: 4 }}><summary>Déjà fait ({t.terminees.length})</summary>
                 {t.terminees.map((x) => <div className="pc-ligne" key={x.id}><div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{x.titre}</div><Pastille ton="fait">Terminée</Pastille></div>)}</details>}
             </>}
-      </Carte>
-
-      <CarteInfos infos={infos} blocs={blocs} lectureSeule={lectureSeule} actions={a} />
-
-      <Carte titre="Documents à nous transmettre" id="pc-pieces">
+      </Carte>),
+    infos: () => <CarteInfos infos={infos} blocs={blocs} lectureSeule={lectureSeule} actions={a} />,
+    pieces: () => (
+      <Carte titre={TEXTES_RUBRIQUES.piecesTitre} id="pc-pieces">
         <MesPiecesEcran {...pieces} lectureSeule={lectureSeule} onDeposer={a.deposer} onRecharger={a.rechargerPieces} />
-      </Carte>
-
-      <Carte titre="Documents de votre conseiller">
+      </Carte>),
+    documents: () => (
+      <Carte titre={TEXTES_RUBRIQUES.documentsTitre} id="pc-documents">
         {documents.etat === "erreur" ? <Erreur>Impossible d'afficher vos documents pour le moment.</Erreur>
-          : documents.etat === "vide" ? <Info>Votre conseiller ne vous a pas encore partagé de document. Ils apparaîtront ici.</Info>
+          : documents.etat === "vide" ? <Info>{TEXTES_RUBRIQUES.documentsVide}</Info>
           : documents.lignes.map((doc) => <Document key={doc.id} doc={doc} telecharger={a.telecharger} lectureSeule={lectureSeule} />)}
-      </Carte>
-
-      <Carte titre="Les nouvelles de votre dossier">
+      </Carte>),
+    evenements: () => (
+      <Carte titre={TEXTES_RUBRIQUES.evenementsTitre} id="pc-evenements">
         {evenements.etat === "erreur" ? <Erreur>Impossible d'afficher les nouvelles de votre dossier pour le moment.</Erreur>
-          : evenements.etat === "vide" ? <Info>Pas encore de nouvelle : votre conseiller vous tiendra informé ici.</Info>
+          : evenements.etat === "vide" ? <Info>{TEXTES_RUBRIQUES.evenementsVide}</Info>
           : evenements.lignes.map((e) => <div className="pc-ligne" key={e.id}><div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{e.resume}</div><div className="pc-meta" style={{ whiteSpace: "nowrap" }}>{dateFr(e.survenu_le)}</div></div>)}
-      </Carte>
+      </Carte>),
+    // Actualités immobilières (tâche 17) : articles validés seulement ; rien du tout tant que l'interrupteur est fermé.
+    actualites: () => <CarteActualites section={espace.actualites} />,
+  };
+  const rubrique = (cle) => (CARTES[cle] ? CARTES[cle]() : null);
+  return (
+    <main className="pc-main">
+      <section className="pc-hero">
+        <p className="pc-surtitre">Votre espace client</p>
+        <h1 className="pc-titre">{bonjour(espace.client)}</h1>
+        <p className="pc-intro">{introAccueil(dossiers)}</p>
+        <div className="pc-filet" />
+      </section>
 
-      {/* Actualités immobilières (tâche 17) : articles validés seulement ; rien du tout tant que l'interrupteur est fermé. */}
-      <CarteActualites section={espace.actualites} />
+      <OuEnEst blocs={blocs} />
+
+      {/* Tâche 4b du lancement : ce qu'on attend du client, son conseiller, ce qui a du contenu, les actualités,
+          puis « Bientôt dans votre espace » (rubriques vides en une ligne). Ordre calculé par rubriquesEspace(). */}
+      {plan.ordre.map((cle) => <React.Fragment key={cle}>{rubrique(cle)}</React.Fragment>)}
+
+      <Bientot lignes={plan.bientot} pieces={pieces} lectureSeule={lectureSeule} actions={a} />
     </main>
   );
 }

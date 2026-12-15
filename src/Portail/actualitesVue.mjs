@@ -34,6 +34,8 @@ export const TEXTES_ACTUALITES = Object.freeze({
   bandeauOuvert: "Rubrique visible des clients.",
   impact: "Ce que ça change pour un investisseur",
   lireSuite: "Lire l'article",
+  voirTout: "Voir toutes les actualités",
+  replierTout: "Afficher moins d'actualités",
   sources: "Sources",
   sansDate: "date de publication non indiquée par la source",
 });
@@ -132,4 +134,47 @@ export function sectionActualites(reponse, { apercu = false } = {}) {
   const articles = d.articles.map(articleClient).filter(Boolean).slice(0, ARTICLES_MAX);
   if (!articles.length) return r("vide", { texte: TEXTES_ACTUALITES.vide, bandeau, ouvertAuxClients });
   return r("pret", { articles, bandeau, ouvertAuxClients });
+}
+
+/** Nombre d'articles montrés d'emblée dans l'espace client (tâche 4b du lancement, U5) ; les autres se déplient. */
+export const ARTICLES_APERCU = 3;
+/** Longueur au plus du résumé affiché d'emblée (le chapô complet reste dans « Lire l'article »). */
+export const RESUME_MAX = 170;
+
+/**
+ * Résumé court, sans jamais couper un mot : les premières phrases entières qui tiennent dans `max` caractères ;
+ * si la première phrase est déjà trop longue, coupure au dernier mot entier, suivie de « … ».
+ */
+export function resumeCourt(texte, max = RESUME_MAX) {
+  const t = String(texte ?? "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  let garde = "";
+  for (const ph of t.split(/(?<=[.!?…])\s+(?=[A-ZÀ-ÖØ-Þ«0-9])/u)) {
+    const suite = garde ? `${garde} ${ph}` : ph;
+    if (suite.length > max) break;
+    garde = suite;
+  }
+  if (garde) return garde;
+  const coupe = t.slice(0, max);
+  const dernier = coupe.lastIndexOf(" ");
+  const mots = (dernier > 0 ? coupe.slice(0, dernier) : coupe).replace(/[\s,;:.!?«(\u2013\u2014-]+$/u, "");
+  return `${mots || coupe}…`;
+}
+
+/**
+ * Aperçu de la rubrique dans l'espace client (tâche 4b du lancement, U5) : les `n` articles les plus récents
+ * d'abord (édition la plus récente, puis ordre reçu de la base), chacun avec un résumé court ; les autres sont
+ * gardés pour « Voir toutes les actualités ». Les articles viennent de sectionActualites() (déjà filtrés).
+ * @returns {{ premiers: object[], suite: object[] }} — chaque article reçoit `resume` (court) et `resumeCoupe`
+ *          (vrai quand le chapô complet est plus long que le résumé).
+ */
+export function apercuActualites(articles, n = ARTICLES_APERCU) {
+  const liste = (Array.isArray(articles) ? articles : []).map((a, i) => ({ a, i }));
+  const iso = (d) => String(d || "").split("/").reverse().join("-"); // édition « JJ/MM/AAAA » → tri chronologique
+  liste.sort((x, y) => iso(y.a.edition).localeCompare(iso(x.a.edition)) || x.i - y.i);
+  const avecResume = liste.map(({ a }) => {
+    const resume = resumeCourt(a.chapo);
+    return { ...a, resume, resumeCoupe: resume !== String(a.chapo ?? "").replace(/\s+/g, " ").trim() };
+  });
+  return { premiers: avecResume.slice(0, n), suite: avecResume.slice(n) };
 }

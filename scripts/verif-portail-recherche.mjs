@@ -233,7 +233,8 @@ const html = (recherche, { lectureSeule = false, conseiller = CONSEILLER } = {})
   return renderToStaticMarkup(React.createElement(M2.EspaceClientEcran, { espace: { ...ESPACE, conseiller, recherche }, infos: { etat: "chargement" }, pieces: { etat: "chargement" },
     aujourdhui: "2026-12-10", lectureSeule, actions: {} })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 };
-const carte = (h) => { const m = h.match(/<section class="pc-carte" id="pc-recherche"[\s\S]*?<\/section>/); assert.ok(m, "carte rendue"); return m[0]; };
+// Lancement 4b : vide = une ligne du bloc « Bientôt dans votre espace » (même id, même texte) ; sinon la carte.
+const carte = (h) => { const m = h.match(/<section class="pc-carte" id="pc-recherche"[\s\S]*?<\/section>/) || h.match(/<li class="pc-bientot-ligne" id="pc-recherche"[\s\S]*?<\/li>/); assert.ok(m, "carte rendue"); return m[0]; };
 const texteVisible = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/[ \t\r\n]+/g, " "); // espaces insécables conservés
 const CAS = {
   complet: S([COMPLET]),

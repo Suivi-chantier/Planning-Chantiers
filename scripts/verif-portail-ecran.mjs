@@ -12,6 +12,11 @@ import { fileURLToPath } from "node:url";
 import { populationDuJeton, bonjour, nomAffiche, etapesTriees, tachesClient, etatSection, libelleEtape, statutEtape, dateFr } from "../src/Portail/portailVue.mjs";
 import { C as CHARTE_PORTAIL, MOTS_INTERDITS_CLIENT, motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
 import { CHARTE_FICHE } from "../src/Invest/charteFiche.mjs";
+import { rubriquesEspace, ORDRE_RUBRIQUES, TEXTES_RUBRIQUES } from "../src/Portail/rubriquesVue.mjs";
+import { ouEnEstLeProjet } from "../src/Portail/ouEnEst.mjs";
+import { TEXTES_RECHERCHE } from "../src/Portail/rechercheVue.mjs";
+import { TEXTES_BIENS } from "../src/Portail/biensVue.mjs";
+import { TEXTES_PROPOSITIONS } from "../src/Portail/propositionsVue.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (r) => readFileSync(join(racine, r), "utf8");
@@ -159,7 +164,8 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
   });
   const fichiers = Object.keys(r.metafile.inputs).map((x) => x.replace(/\\/g, "/").replace(/^.*src\//, ""));
   assert.deepEqual(fichiers.sort(), ["Invest/charteFiche.mjs", "Portail/CarteConseillerEcran.jsx", "Portail/MesPiecesEcran.jsx", "Portail/MonDossierEcran.jsx", "Portail/PortailEcran.jsx", "Portail/biensVue.js", "Portail/biensVue.mjs", "Portail/conseillerVue.js", "Portail/conseillerVue.mjs", "Portail/memorandumVue.js", "Portail/memorandumVue.mjs", "Portail/ouEnEst.js", "Portail/ouEnEst.mjs", "Portail/portailChamps.mjs",
-    "Portail/portailCharte.js", "Portail/portailCharte.mjs", "Portail/portailVue.js", "Portail/portailVue.mjs", "Portail/propositionsVue.js", "Portail/propositionsVue.mjs", "Portail/rechercheVue.js", "Portail/rechercheVue.mjs",
+    "Portail/portailCharte.js", "Portail/portailCharte.mjs", "Portail/portailVue.js", "Portail/portailVue.mjs", "Portail/propositionsVue.js", "Portail/propositionsVue.mjs", "Portail/rechercheVue.js", "Portail/rechercheVue.mjs", "Portail/rubriquesVue.js", "Portail/rubriquesVue.mjs", // lancement 4b : ordre des rubriques
+   
     "Portail/ReponsePropositionEcran.jsx", "Portail/reponsePropositionVue.js", "Portail/reponsePropositionVue.mjs", // tâche 10 : réponse à une proposition
     "Portail/MessagesEcran.jsx", "Portail/messagesVue.js", "Portail/messagesVue.mjs", // tâche 12 : fil de messages
     "Portail/ActualitesEcran.jsx", "Portail/actualitesVue.js", "Portail/actualitesVue.mjs"].sort()); // tâche 17 : actualités
@@ -219,7 +225,8 @@ await test("16. chargement, erreur et vide restent trois états distincts (écra
     for (const t of ["Impossible d'afficher votre projet", "Impossible d'afficher vos documents", "Impossible d'afficher vos prochaines actions", "Impossible d'afficher vos informations", "Impossible d'afficher les documents demandés"]) assert.ok(err.includes(t), `erreur attendue : ${t}`);
     for (const t of ["prépare votre dossier", "pas encore partagé", "Rien à faire", "ne vous a pas demandé", "Chargement de vos informations", "Votre projet avance"]) assert.ok(!err.includes(t), `une erreur affichée comme « rien » ou comme un progrès : ${t}`);
     const vide = html({ espace: { ...ESPACE, dossiers: section([]), documents: section([]), taches: section([]), evenements: section([]) }, infos: { etat: "chargement" }, pieces: { etat: "pret", demandees: [], depots: [] }, lectureSeule: ls });
-    for (const t of ["Votre conseiller prépare votre dossier", "Votre conseiller ne vous a pas encore partagé de document", "Rien à faire de votre côté", "Pas encore de nouvelle", "ne vous a pas demandé de document", "Chargement de vos informations…"]) assert.ok(vide.includes(t), `état attendu : ${t}`);
+    // Lancement 4b : « rien à faire » n'est dit qu'une fois, en haut de page (« Ce qui vous concerne » vide = doublon retiré).
+    for (const t of ["Votre conseiller prépare votre dossier", "Votre conseiller ne vous a pas encore partagé de document", "Vous n'avez rien à faire pour le moment", "Pas encore de nouvelle", "ne vous a pas demandé de document", "Chargement de vos informations…"]) assert.ok(vide.includes(t), `état attendu : ${t}`);
     assert.ok(!/Impossible d'afficher/.test(vide), "un état vide n'est pas une erreur");
     assert.ok(!vide.includes("Votre projet avance"), "aucun projet affiché : on ne dit pas qu'il avance");
   }
@@ -317,6 +324,94 @@ await test("21. ton chaleureux : vouvoiement et formulations claires (« Votre p
   const code = sansCommentaires(JSX);
   for (const t of ["Bienvenue", "Connexion", "Se connecter", "Ce lien n'est plus valable", "Espace réservé aux clients"]) assert.ok(code.includes(t), `connexion : ${t}`);
   assert.ok(!/>Connexion<\/h1>/.test(code), "la connexion accueille le client (« Bienvenue ») au lieu d'un titre technique");
+});
+
+// ── Lancement 4b (I1) : rubriques vides regroupées dans « Bientôt dans votre espace », contenu d'abord ─────
+// Exemples issus des tests, données fictives.
+const VIDES = { client: { prenom: "Alice" }, dossiers: section([]), etapes: section([]), taches: section([]), documents: section([]), evenements: section([]),
+  conseiller: section([{ nom_complet: "Conseiller fictif", telephone: "06 00 00 00 01" }]), recherche: section([{}]), biens: section([]), propositions: section([]), messages: section([]) };
+const PIECES_RIEN = { etat: "pret", demandees: [], depots: [] };
+const INFOS_RIEN = { etat: "pret", reponses: {} };
+const planDe = (espace, { infos = INFOS_RIEN, pieces = PIECES_RIEN, aujourdhui = "2026-12-15" } = {}) => {
+  const blocs = ouEnEstLeProjet({ dossiers: espace.dossiers, etapes: espace.etapes, taches: espace.taches, pieces, infos, aujourdhui, conseiller: espace.conseiller });
+  return rubriquesEspace({ espace, infos, pieces, aujourdhui, blocs });
+};
+await test("22. 4b : espace qui démarre — conseiller, messages, informations facultatives ; tout le reste en « Bientôt » ; doublons retirés", () => {
+  const p = planDe(VIDES);
+  assert.deepEqual(p.ordre, ["conseiller", "messages", "infos"]);
+  assert.deepEqual(p.bientot.map((x) => x.cle), ["recherche", "biens", "propositions", "pieces", "documents", "evenements"]);
+  assert.deepEqual(p.omises.map((x) => x.cle).sort(), ["projet", "taches"], "« Votre projet » et « Ce qui vous concerne » vides : doublons du haut de page");
+  // Le texte de chaque ligne est celui de la carte (selon l'étape, tâche 4a), mot pour mot.
+  const t = Object.fromEntries(p.bientot.map((x) => [x.cle, x.texte]));
+  assert.equal(t.recherche, TEXTES_RECHERCHE.avantStrategie);
+  assert.equal(t.biens, TEXTES_BIENS.avantStrategie);
+  assert.equal(t.propositions, TEXTES_PROPOSITIONS.avantRecherche);
+  assert.equal(t.documents, TEXTES_RUBRIQUES.documentsVide);
+  for (const l of p.bientot) assert.ok(l.titre && l.texte, `ligne lisible : ${l.cle}`);
+  assert.deepEqual([...ORDRE_RUBRIQUES].sort(), ["biens", "documents", "evenements", "infos", "messages", "pieces", "projet", "propositions", "recherche", "taches"]);
+});
+await test("23. 4b : une ERREUR n'est jamais dans « Bientôt » ni retirée ; « vide » et « pas encore chargé » ne se confondent pas", () => {
+  const err = (x) => section(null, { message: x });
+  const p = planDe({ ...VIDES, dossiers: err("d"), recherche: err("r"), biens: err("b"), propositions: err("p"), documents: err("doc"), evenements: err("e"), taches: err("t") },
+    { infos: { etat: "erreur" }, pieces: { etat: "erreur" } });
+  assert.deepEqual(p.bientot, [], "aucune erreur rangée dans « Bientôt »");
+  assert.deepEqual(p.omises, [], "aucune erreur retirée");
+  for (const cle of ORDRE_RUBRIQUES) assert.ok(p.ordre.includes(cle), `erreur visible à sa place : ${cle}`);
+  // Rubriques où une action du client peut attendre : en erreur, elles restent en haut (avant le conseiller).
+  const avantConseiller = p.ordre.slice(0, p.ordre.indexOf("conseiller"));
+  assert.deepEqual(avantConseiller.sort(), ["infos", "pieces", "taches"]);
+  // Pas encore chargé : jamais présenté comme vide.
+  const c = planDe({ ...VIDES, recherche: undefined, biens: undefined, propositions: undefined }, { infos: { etat: "chargement" }, pieces: { etat: "chargement" } });
+  for (const cle of ["recherche", "biens", "propositions", "infos", "pieces"]) assert.equal(c.groupes[cle], "contenu", `chargement à sa place : ${cle}`);
+  assert.ok(!c.bientot.some((x) => ["recherche", "biens", "propositions", "pieces"].includes(x.cle)));
+});
+await test("24. 4b : ce qu'on attend du client n'est jamais relégué — en haut, avant le conseiller ; ordre où j'en suis → attente → conseiller → contenu → actualités", () => {
+  const espace = { ...VIDES,
+    taches: section([{ id: "t1", action_title: "Tâche fictive", status: "a_faire", due_date: "2026-12-20" }]),
+    propositions: section([{ id: "o1", titre: "Proposition fictive", etat_reponse: "en_attente" }]),
+    documents: section([{ id: "doc1", libelle: "Document fictif" }]),
+    actualites: { etat: "pret", articles: [] } };
+  const p = planDe(espace, { pieces: { etat: "pret", demandees: [{ id: "p1", label: "Pièce fictive" }], depots: [] } });
+  assert.deepEqual(p.ordre, ["propositions", "taches", "pieces", "conseiller", "messages", "infos", "documents", "actualites"]);
+  assert.deepEqual(p.bientot.map((x) => x.cle), ["recherche", "biens", "evenements"]);
+  // Pièce déjà envoyée (en vérification) : plus rien à faire, la rubrique garde son contenu, après le conseiller.
+  const envoyee = planDe(VIDES, { pieces: { etat: "pret", demandees: [{ id: "p1" }], depots: [{ id: "x", piece_cle: "p1", statut: "a_verifier" }] } });
+  assert.equal(envoyee.groupes.pieces, "contenu");
+  // Pièce refusée : à renvoyer, donc en haut (même règle que « Nous avons besoin de vous »).
+  assert.equal(planDe(VIDES, { pieces: { etat: "pret", demandees: [{ id: "p1" }], depots: [{ id: "x", piece_cle: "p1", statut: "refuse" }] } }).groupes.pieces, "attente");
+  // Informations demandées pendant la collecte : en haut.
+  const collecte = { ...VIDES, dossiers: section([{ id: "d1", statut: "actif" }]), etapes: section([{ id: 1, dossier_id: "d1", etape: "signature", statut: "terminee" }, { id: 2, dossier_id: "d1", etape: "collecte", statut: "en_cours" }]) };
+  const pc = planDe(collecte);
+  assert.equal(pc.groupes.infos, "attente");
+  assert.ok(pc.ordre.indexOf("infos") < pc.ordre.indexOf("conseiller"));
+  assert.equal(pc.groupes.projet, "contenu", "dossier montré : la liste des étapes reste une rubrique à contenu");
+  // Proposition déjà répondue : contenu, après le conseiller.
+  assert.equal(planDe({ ...VIDES, propositions: section([{ id: "o1", etat_reponse: "repondue" }]) }).groupes.propositions, "contenu");
+  // Seulement des actions faites : « Déjà fait » reste une rubrique à contenu.
+  assert.equal(planDe({ ...VIDES, taches: section([{ id: "t1", status: "fait" }]) }).groupes.taches, "contenu");
+});
+await test("25. 4b à l'écran : un seul bloc « Bientôt » après les actualités, une ligne par rubrique vide ; erreur visible ; aperçu identique sans écriture", () => {
+  const { html } = exiger();
+  for (const ls of [false, true]) {
+    const h = html({ espace: VIDES, infos: INFOS_RIEN, pieces: PIECES_RIEN, lectureSeule: ls });
+    const titres = [...h.matchAll(/<h2 class="pc-h2">([^<]*)<\/h2>/g)].map((m) => m[1]);
+    assert.deepEqual(titres, ["Où en est votre projet ?", "Votre conseiller", "Messages", "Vos informations", "Bientôt dans votre espace"]);
+    assert.equal((h.match(/id="pc-bientot"/g) || []).length, 1, "un seul bloc");
+    const b = h.match(/<section class="pc-carte" id="pc-bientot"[\s\S]*?<\/section>/)[0];
+    assert.equal((b.match(/class="pc-bientot-ligne"/g) || []).length, 6);
+    for (const t of [TEXTES_RECHERCHE.avantStrategie, TEXTES_BIENS.avantStrategie, TEXTES_PROPOSITIONS.avantRecherche, TEXTES_RUBRIQUES.piecesVide, TEXTES_RUBRIQUES.documentsVide, TEXTES_RUBRIQUES.evenementsVide])
+      assert.ok(b.includes(t), `ligne attendue : ${t}`);
+    assert.ok(!/role="alert"/.test(b), "aucune erreur dans « Bientôt »");
+    assert.ok(!h.includes("Votre projet</h2>") && !h.includes('id="pc-taches"'), "doublons retirés");
+    // Envoi spontané d'un document : pour le client seulement, replié ; jamais dans l'aperçu.
+    if (ls) assert.ok(!b.includes("Choisir le fichier") && !b.includes(TEXTES_RUBRIQUES.piecesEnvoyer) && !/<(input|button|form)\b/.test(b), "aperçu : aucune écriture");
+    else assert.ok(b.includes(TEXTES_RUBRIQUES.piecesEnvoyer) && b.includes("Choisir le fichier") && !/<details[^>]*\sopen/.test(b), "client : envoi replié");
+    assert.deepEqual(motsInterditsTrouves(texteVisible(h)), [], "aucun mot interdit");
+  }
+  const e = html({ espace: { ...VIDES, documents: section(null, { message: "x" }), recherche: section(null, { message: "x" }) }, infos: INFOS_RIEN, pieces: PIECES_RIEN, lectureSeule: false });
+  const b = e.match(/<section class="pc-carte" id="pc-bientot"[\s\S]*?<\/section>/)[0];
+  assert.ok(!b.includes("Documents de votre conseiller") && !b.includes("Votre recherche"), "erreur hors de « Bientôt »");
+  assert.ok(e.indexOf("Impossible d'afficher vos documents") < e.indexOf('id="pc-bientot"') && e.indexOf("Impossible d'afficher vos critères") < e.indexOf('id="pc-bientot"'), "erreur visible, à sa place");
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);
