@@ -78,8 +78,8 @@ attend l'accord de Matthieu (arrêt obligatoire).
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur `statutBien.mjs` (4 avis, avancement calculé, traduction des anciens statuts) ; Stock de biens : liste avec avis + avancement, filtres avis / avancement, formulaire à 4 avis, carte, fiche ; la visite terrain n'écrit plus le statut ; `actionBien.mjs` (action selon avis + avancement), transmission à la Rénovation (offre « Acceptée ») et bandeau d'abandon | en ligne | contrôles verts | `verif-invest-statut-bien` vert ; vérifications tableau de bord (décision) et passerelles lots 2 à 4 vertes, adaptées ; un bien « Offre envoyée » non repris s'affiche « Intéressant · Offre envoyée » | Suivi-chantier/Planning-Chantiers#710 |
-| 2 | Autres lecteurs : `tableauBord.mjs` (score, alertes), `Finance.jsx` (offres envoyées / acceptées), décisions du tableau de bord (n'écrivent plus le statut ; « Archiver » pose `archive_le`) | en cours | contrôles verts | vérifications tableau de bord vertes, adaptées ; les compteurs d'offres du suivi financier lisent l'avancement | — |
-| 3 | Reprise des biens existants : table de sauvegarde datée (avec `profero_collaborateurs_seulement`), réécriture du statut et, si vide, du statut de la carte « Offre d'achat » | à faire | **accord de Matthieu** | comptes avant / après = prévus ; plus aucun ancien statut en base | — |
+| 2 | Autres lecteurs : `tableauBord.mjs` (score, alertes), `Finance.jsx` (offres envoyées / acceptées), décisions du tableau de bord (n'écrivent plus le statut ; « Archiver » pose `archive_le`) | en ligne | contrôles verts | vérifications tableau de bord vertes, adaptées ; les compteurs d'offres du suivi financier lisent l'avancement | Suivi-chantier/Planning-Chantiers#714 |
+| 3 | Reprise des biens existants : table de sauvegarde datée (avec `profero_collaborateurs_seulement`), réécriture du statut et, si vide, du statut de la carte « Offre d'achat » | en attente de Matthieu | **accord de Matthieu** | comptes avant / après = prévus ; plus aucun ancien statut en base | — |
 
 ### Correspondance proposée pour la reprise (étape 3, relevé du 15/12/2026)
 
@@ -128,6 +128,17 @@ le bien est intéressant ; le conseiller décide (nouvelle offre ou abandon).
   l'ancien statut ; « Proposé à un client » passe avant « Visité » ; un bien
   à l'offre « Acceptée » passé en « Pas intéressant » reste transmissible et
   fait aussi apparaître le bandeau d'abandon côté Rénovation.
+- 15/12/2026 — Tâche 2 : choix faits et signalés à Matthieu : « À qualifier »
+  garde le même bonus de score que « Intéressant » (+12) ; une acquisition en
+  cours compte comme offre acceptée (suivi financier : 1 → 5) ; « Archiver »
+  depuis le tableau de bord pose `archive_le` sans toucher à l'avis ; les biens
+  archivés sortent du tableau de bord ; les relances du matin ignorent les
+  biens « Pas intéressant » et archivés ; un bien créé depuis le Sourcing
+  arrive « À qualifier ».
+- 15/12/2026 — Tâche 3 : ajout au périmètre de la valeur par défaut de la
+  colonne `statut` (« À analyser » → « À qualifier »), repérée en tâche 2.
+  Migration écrite et simulée dans une transaction annulée ; arrêt
+  obligatoire (reprise de données) : accord de Matthieu demandé.
 
 ## Comptes rendus
 
@@ -149,3 +160,60 @@ le bien est intéressant ; le conseiller décide (nouvelle offre ou abandon).
 - Aucune migration, aucun chiffre financier touché.
 - Vérifications : 18 contrôles verts ; déploiement terminé, l'application
   s'ouvre (page de connexion, aucune erreur).
+
+
+### Tâche 2 — en ligne le 15/12/2026 (Suivi-chantier/Planning-Chantiers#714)
+
+- Tableau de bord Invest : avis + avancement par bien, score et alertes selon
+  l'avis et l'avancement, biens archivés retirés ; un bien sans avis est
+  signalé « Avis non donné : à qualifier ». Les décisions n'écrivent plus le
+  statut ; « Archiver » archive le bien.
+- Suivi financier Invest : offres comptées par l'avancement
+  (`compterOffresBiens`, même module que le Stock de biens).
+- Sourcing : un bien créé arrive « À qualifier ». Relances du matin : biens
+  « Pas intéressant » et archivés ignorés.
+- Avant / après sur les vrais biens (requête en lecture, 122 biens) :
+
+| Chiffre | Avant | Après |
+|---|---|---|
+| Offres envoyées | 1 | 1 |
+| Offres acceptées | 1 | 5 |
+| Taux offre → acceptée | 50 % | 83 % |
+| Offres actives | 92 | 92 |
+| Montant des offres actives | 10 074 464 € | 10 074 464 € |
+| Biens abandonnés | 11 | 11 |
+| Biens au tableau de bord | 122 | 119 |
+| Alertes « Action à prévoir » | 99 | 112 |
+| Alertes « Offre en cours » | 5 | 4 |
+
+  CA et honoraires prévus inchangés. Aucun chantier Rénovation touché.
+- 17 contrôles verts ; déploiement terminé, l'application s'ouvre.
+
+### Tâche 3 — en attente de Matthieu (reprise de données)
+
+Migration `supabase/migrations/20261215180000_invest_biens_statut_avis.sql`,
+NON appliquée. Simulée le 15/12/2026 dans une transaction annulée (vérifié
+après coup : aucune table de sauvegarde, aucun bien modifié, valeur par défaut
+inchangée). Résultat de la simulation sur les vrais biens :
+
+| Ancien statut | Biens | Nouvel avis | Carte « Offre d'achat » écrite |
+|---|---|---|---|
+| À analyser | 91 | À qualifier | — |
+| Visité | 8 | À qualifier | — |
+| Visite programmée | 2 | À qualifier | — |
+| À relancer | 1 | À qualifier | — |
+| Offre refusée | 4 | À qualifier | Refusée (4) |
+| Offre à faire | 3 | Intéressant | À préparer (3) |
+| Offre envoyée | 1 | Intéressant | Envoyée (1) |
+| Offre acceptée | 1 | Intéressant | Acceptée (1) |
+| En cours d'acquisition | 4 | Intéressant | Acceptée (3 ; la 4e l'était déjà) |
+| Abandonné (dont 3 archivés) | 7 | Pas intéressant | — |
+
+122 biens réécrits, 12 cartes offre complétées, sauvegarde
+`sauvegarde_20261215_invest_biens_statut` (122 lignes, policy
+`profero_collaborateurs_seulement`), valeur par défaut « À qualifier ». Aucun
+déclencheur sur les mises à jour de `invest_biens`. Retour arrière écrit en
+tête de la migration. Si un conseiller enregistre un bien d'ici
+l'application, les comptes attendus seront recalculés avant de l'appliquer.
+
+Question à Matthieu : « J'applique la reprise des 122 biens ? »
