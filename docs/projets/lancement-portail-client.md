@@ -112,8 +112,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4i | « Vos informations » ouverte d'office pendant la collecte (réponse de Matthieu) | en ligne (15/12/2026) | auto | 17 contrôles verts ; captures réel + simulation collecte (`captures/lancement-t4i/`) ; application ouverte après déploiement | #715 |
 | 5a | E-mail d'invitation final au modèle bleu nuit et or (modèle unique des e-mails clients) ; aperçu au bureau ; un e-mail d'essai à l'adresse Profero de Matthieu seulement, sans lien d'invitation valable | en ligne (15/12/2026) — fonction d'invitation à redéployer ; e-mail d'essai non envoyé (voir compte rendu) | auto, envoi à un client ou invitation réelle = arrêt | 17 contrôles verts ; captures de l'e-mail (`captures/lancement-t5a/`) | #718 |
 | 5b | Page de première connexion (création du mot de passe depuis le lien d'invitation) : relue et finalisée, cas lien expiré / déjà utilisé | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t5b/`) ; application ouverte après déploiement | #722 |
-| 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | en cours | auto (migration additive possible ; droits = arrêt) | captures | |
-| — | **Démonstration étape 4** | à faire | arrêt | | |
+| 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | en ligne (15/12/2026) — fonction d'invitation à redéployer | auto (aucune migration nécessaire) | 18 contrôles verts ; captures (`captures/lancement-t5c/`) ; application ouverte après déploiement | #726 |
+| — | **Démonstration étape 4** | en attente de Matthieu | arrêt | essai complet d'invitation sur une fiche d'essai, e-mail reçu par Matthieu seulement | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
 | 7 | Vague pilote (2 à 5 clients choisis par Matthieu) | à faire | arrêt (envoi réel) | connexions des pilotes constatées | |
 | 8 | Lancement général par vagues | à faire | arrêt par vague | tableau d'adoption | |
@@ -262,6 +262,16 @@ Premier découpage, à revoir après la validation de Matthieu.
   d'invitation dira « reste valable 24 heures » (ligne ajoutée en 5c).
 - **15/12/2026** — Tâche 5b en ligne (#722, après résolution d'un conflit dans
   le journal des mises à jour). Prochaine tâche : 5c.
+- **15/12/2026** — Tâche 5c en ligne (#726) ; contrôles d'accès de
+  `portail-inviter-client` relus par le pilote : inchangés (seules des
+  écritures du mot d'accueil ajoutées, par le service, après ouverture de
+  l'accès). Arrêt : démonstration de l'étape 4. Question à Matthieu : accord
+  pour (1) redéployer la fonction `portail-inviter-client` (5 fichiers),
+  (2) créer une fiche d'essai « ESSAI PORTAIL » avec l'alias
+  `…+portail-essai@groupe-profero.com` de Matthieu et un dossier dont il est
+  le conseiller, (3) lui envoyer une invitation (seul e-mail, vers sa propre
+  boîte), puis révoquer l'accès. FRANÇOIS TEST est écarté de l'essai : sa
+  fiche porte une adresse personnelle externe.
 
 ## Comptes rendus
 
@@ -665,3 +675,45 @@ non touchés.
 - Captures : exemple issu des tests, données fictives (client
   client@exemple.invalid, réponses d'authentification simulées) ; l'espace
   ouvert à la fin montre les vraies données de FRANÇOIS TEST.
+
+### Tâche 5c — mot d'accueil du conseiller, lien 24 heures (15/12/2026, en ligne)
+
+Demande de fusion #726, 18 contrôles verts (une correction dans les scripts de
+contrôle), fusionnée ; déploiement de l'application terminé ; application et
+`/espace-client` ouvertes sans erreur. Aucune migration, aucun droit modifié,
+aucun e-mail, aucun message inséré, fonction Edge non déployée.
+
+- À l'invitation, le collaborateur voit un mot d'accueil déjà rédigé
+  (prénom mis en forme, conseiller du dossier), modifiable, avec aperçu
+  identique à l'espace client et une case pour ne pas l'envoyer. Il devient le
+  premier message du fil (seulement si le fil est vide : pas de doublon en
+  renvoyant un lien) ; aucune alerte bureau ni e-mail en plus.
+- L'e-mail d'invitation et la page « Ce lien n'est plus valable » disent
+  « 24 heures » ; la durée vient d'une seule constante
+  (`supabase/functions/_partage/dureeLienPortail.mjs`), reflet du réglage
+  Supabase fait par Matthieu.
+- À déployer : `portail-inviter-client` (index.ts, invitation.mjs,
+  motAccueil.mjs) + `_partage/emailClientModele.mjs` et
+  `_partage/dureeLienPortail.mjs`.
+- Captures : message d'accueil simulé dans l'espace de FRANÇOIS TEST (aucun
+  mot d'accueil en base), champ du bureau, e-mail « 24 heures ».
+- Limite connue : deux invitations lancées au même instant pourraient créer
+  deux mots d'accueil (l'empêcher demanderait une migration).
+
+### Démonstration de l'étape 4 — plan d'essai (en attente de Matthieu)
+
+1. Redéployer `portail-inviter-client` (5 fichiers ci-dessus).
+2. Créer une fiche client d'essai « ESSAI PORTAIL » avec un alias de
+   l'adresse Profero de Matthieu (`…+portail-essai@groupe-profero.com` ;
+   l'adresse exacte est refusée car c'est celle d'un collaborateur) et un
+   dossier dont Matthieu est le conseiller.
+3. Fiche d'essai → « ••• » → « Gérer l'accès au portail » : relire le mot
+   d'accueil, « Voir l'e-mail d'invitation » (« 24 heures »), puis « Inviter
+   au portail » ; le bureau doit afficher « Mot d'accueil enregistré ».
+4. Matthieu ouvre l'e-mail, crée son mot de passe, découvre la présentation,
+   le mot d'accueil « Nouveau » dans « Messages », ajoute l'icône sur son
+   iPhone.
+5. Contrôles : aucune alerte « message client » au bureau ; « Renvoyer le
+   lien » ne crée pas de second mot d'accueil ; une réponse du client alerte
+   le conseiller.
+6. Révoquer l'accès de la fiche d'essai.
