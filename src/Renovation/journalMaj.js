@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Prospection : garde-fous contre les relances repoussées sans rien faire",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Pour que le suivi des prospects reflète vraiment le travail fait : on ne peut plus repousser indéfiniment une relance sans avoir eu le prospect, une prochaine action se fixe à un mois au plus (sauf prospect long terme justifié), et déclarer une action « faite » demande d'en dire le résultat.",
+    comment: "Reports : après 2 reports d'un même prospect sans échange noté entre-temps, un 3e report est refusé (boutons Reporter grisés dans la remise à plat, enregistrement refusé dans la fiche) ; il faut noter un échange, changer l'étape ou classer le prospect perdu. Le nombre de reports s'affiche dans la remise à plat (« Reporté 2 fois sans échange »). Un échange noté, un changement d'étape ou une action faite avec un vrai résultat remet ce nombre à zéro ; un répondeur, lui, compte comme un report. Délai : la prochaine action se fixe au plus 31 jours après aujourd'hui ; au-delà, cocher « Prospect long terme » et écrire pourquoi. Remise à plat : « Fait, prochaine étape » demande le résultat (Répondeur / pas de réponse, Échange, RDV pris, Pas intéressé, Autre), noté dans l'historique ; « Pas intéressé » propose de classer le prospect perdu.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "CRM Clients : Fluidify n'est plus proposé comme source d'un nouveau client",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Le prestataire Fluidify est arrêté : il ne figure plus dans la liste des sources quand on crée ou renseigne un client. Les clients déjà venus de Fluidify gardent leur source, toujours affichée et sélectionnée sur leur fiche : rien n'est effacé.",
