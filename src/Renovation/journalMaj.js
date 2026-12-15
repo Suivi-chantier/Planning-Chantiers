@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "nouveaute",
+    titre: "CRM Clients : tableau « Préparation du lancement » du portail client, client par client",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Avant d'inviter nos clients Invest dans leur espace, un seul tableau dit, pour chaque client qui a un dossier en cours, ce qui est prêt et ce qui manque : adresse e-mail, étape en cours, prochaine action et échéance, critères de recherche, biens triés, pièces demandées, carte du conseiller, dossier montré au client. Chaque case dit « Fait », « Manque », « À confirmer », « Pas encore attendu » ou « Non vérifiable » ; un point à confirmer ou non vérifiable n'est jamais compté comme fait. En tête, le nombre de clients prêts, pas prêts ou à confirmer, et combien de clients ratent chaque point. Ce sont exactement les mêmes points et les mêmes explications que la pastille « Portail client » de la fiche.",
+    comment: "CRM Clients → bouton « Préparation du lancement » en haut de la page. Les clients les plus proches d'être prêts sont en tête ; « Regrouper par conseiller » range les clients par conseiller, « Mes clients » ne garde que les vôtres. « Ce qui manque » déplie le détail d'un client et dit qui doit agir (en général le conseiller du dossier, un administrateur pour la carte du conseiller) ; un clic sur le nom ouvre la fiche du client, et le retour ramène au tableau. Les clients sans dossier en cours sont comptés à part. Rien n'est envoyé au client depuis ce tableau.",
+  },
+  {
+    date: "2026-12-15",
+    type: "nouveaute",
     titre: "Prospection : remise à plat des retards, prochaine action obligatoire et motif de perte",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Le pipeline redevient fiable : chaque prospect actif a une prochaine action datée, les retards se traitent en une séance, et chaque perte a un motif. L'onglet Analyse montre désormais pourquoi les prospects sortent du pipe.",

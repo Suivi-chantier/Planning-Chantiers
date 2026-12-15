@@ -137,7 +137,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
       <FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: entete.nom }]} />
       <FicheEntete T={T} entete={entete} onNouvelleMission={onNouvelleMission} onNote={() => { setOnglet("activite"); setSignalNote((n) => n + 1); }} actionsMenu={menu} />
       {/* Liste de contrôle « Prêt pour le portail » (projet lancement-portail-client, tâche 1) : bureau seulement, lecture seule. */}
-      <PretPortailClient T={T} donnees={donnees} profil={profil} aujourdhui={aujourdhui} rev={rev} />
+      <PretPortailClient T={T} clientId={clientId} profil={profil} aujourdhui={aujourdhui} rev={rev} />
       {modifie && renderModifierClient && renderModifierClient({ client, onFerme: () => setModifie(false), onSauve: () => { setModifie(false); rafraichir(); } })}
       {portailOuvert && gestionnaire && (
         <Carte T={T} style={{ marginBottom: 14 }}>
