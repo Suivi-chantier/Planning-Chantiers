@@ -12,6 +12,12 @@
 // Image Google Maps Static API : la France entière (zoom 5, centrée sur
 // « France ») avec un marqueur or sur la ville. L'image n'est jamais rognée :
 // le logo et l'attribution Google restent visibles.
+// Page publique (tâche 3n réseaux, défaut vu le 15/12/2026 sur iPhone) : à zoom 5,
+// l'image large de la page (600 px) montrait une bonne partie de l'Europe et la
+// ville n'y était qu'un point. Option `echelle: "commune"` : carte centrée sur
+// la ville elle-même (toujours son seul nom, jamais l'adresse ni des
+// coordonnées), zoom ZOOM_COMMUNE, routes visibles pour reconnaître la commune.
+// Les supports imprimables gardent la vue France (échelle par défaut).
 // Repli : pas de clé, pas de ville ou ville invalide → aucune carte (chaîne
 // vide), l'espace reste comme avant. Image qui ne charge pas → retirée
 // (`onerror`), sans message à l'écran.
@@ -19,6 +25,9 @@
 export const HOTE_CARTE = "https://maps.googleapis.com/maps/api/staticmap";
 export const COULEUR_MARQUEUR = "0xD6A84C"; // or Profero
 export const ZOOM_CARTE = 5;
+/** Zoom de la carte centrée sur la commune (page publique) : la ville et ses abords (une quinzaine de km de large). */
+export const ZOOM_COMMUNE = 12;
+export const ECHELLES_CARTE = Object.freeze(["france", "commune"]);
 export const TAILLE_MAX = 640; // limite de l'API (avant scale=2)
 // Largeur minimale demandée à Google (tâche 3h réseaux, défaut vu à la démonstration du
 // 10/12/2026) : à 320 px, Google dessine son logo (en bas à gauche) PAR-DESSUS le début de
@@ -31,6 +40,8 @@ export const TAILLE_CARTE_FICHE = Object.freeze({ largeur: 400, hauteur: 300 });
 export const TAILLE_CARTE_MEMO = Object.freeze({ largeur: 420, hauteur: 300 });
 // Style sobre : ni points d'intérêt, ni transports, ni routes (illisibles à cette échelle).
 const STYLES = ["feature:poi|visibility:off", "feature:transit|visibility:off", "feature:road|visibility:off"];
+// À l'échelle de la commune, les routes dessinent la ville : seules les adresses de commerces et les transports restent masqués.
+const STYLES_COMMUNE = ["feature:poi|visibility:off", "feature:transit|visibility:off"];
 
 /** Ville publiable sur la carte : texte court, sans chiffre (un numéro trahirait une adresse), sans caractère de contrôle. */
 export function villeCarte(ville) {
@@ -51,20 +62,21 @@ const largeurCarte = (n) => Math.max(LARGEUR_MIN_CARTE, borne(n, LARGEUR_MIN_CAR
 /**
  * URL de l'image Static Maps de la ville, ou "" (repli : pas de carte).
  * @param {string} ville  texte public de la ville (jamais l'adresse ni des coordonnées)
- * @param {object} o      { cle, largeur, hauteur }
+ * @param {object} o      { cle, largeur, hauteur, echelle } — `echelle` : "france" (défaut, supports) ou "commune" (page publique)
  */
-export function urlCarteVille(ville, { cle = "", largeur = 320, hauteur = 280 } = {}) {
+export function urlCarteVille(ville, { cle = "", largeur = 320, hauteur = 280, echelle = "france" } = {}) {
   const v = villeCarte(ville);
   const k = cleCarteValide(cle);
   if (!v || !k) return "";
   const lieu = `${v},France`;
+  const commune = echelle === "commune";
   const params = [
-    ["center", "France"],
-    ["zoom", String(ZOOM_CARTE)],
+    ["center", commune ? lieu : "France"],
+    ["zoom", String(commune ? ZOOM_COMMUNE : ZOOM_CARTE)],
     ["size", `${largeurCarte(largeur)}x${borne(hauteur, 280)}`],
     ["scale", "2"],
     ["markers", `color:${COULEUR_MARQUEUR}|${lieu}`],
-    ...STYLES.map((s) => ["style", s]),
+    ...(commune ? STYLES_COMMUNE : STYLES).map((s) => ["style", s]),
     ["language", "fr"],
     ["region", "FR"],
     ["key", k],

@@ -74,8 +74,8 @@ const CSS = `
   .pp-galerie img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
   .pp-pj{position:relative;display:block;min-width:0}
   .pp-hero-pj{position:relative;display:block}
-  .pp-hero-pj .pp-pj-m{left:auto;bottom:auto;top:10px;right:10px;font-size:13px;padding:5px 10px}
-  .pp-pj-m{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);background:rgba(7,20,38,.84);color:#fff;font-size:11px;font-weight:600;line-height:1.2;padding:4px 8px;border-radius:6px;border:1px solid rgba(214,168,76,.75);pointer-events:none}
+  .pp-hero-pj .pp-pj-m{right:10px;bottom:calc(7% + 8px);font-size:13px;padding:5px 10px}
+  .pp-pj-m{position:absolute;right:6px;bottom:6px;max-width:calc(100% - 12px);background:rgba(7,20,38,.84);color:#fff;font-size:11px;font-weight:600;line-height:1.2;padding:4px 8px;border-radius:6px;border:1px solid rgba(214,168,76,.75);pointer-events:none}
   .pp-mention{font-size:12.5px;line-height:1.45;color:${C.doux}}
   .pp-carte-ville{display:block;width:100%;height:auto;margin-top:10px;border:1px solid ${C.bord};border-radius:10px}
   .pp-barre{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid ${C.or};padding:10px 12px;display:flex;gap:10px;justify-content:center;z-index:5}
@@ -107,6 +107,8 @@ const CSS = `
   .pp-cc-role{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:${C.orFonce};font-weight:600;margin-top:2px}
   .pp-cc-liens{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   .pp-cc-liens .pp-btn{flex:1 1 140px;max-width:none}
+  .pp-cc-liens .pp-btn-tel{flex:1 1 auto}
+  .pp-tel{white-space:nowrap}
   .pp-cc-mail a{color:${C.bleu}}
   @media (min-width:700px){.pp h1{font-size:52px}.pp-grille{grid-template-columns:repeat(3,1fr)}.pp-galerie{grid-template-columns:repeat(3,1fr)}}
 `;
@@ -321,7 +323,8 @@ export default function PageOpportunitePublique() {
   // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées). Sans clé, sans ville
   // ou image qui ne charge pas : la carte n'apparaît pas.
   // Carte retirée des informations publiées (tâche 3l réseaux) : `carte_ville` vaut false dans la réponse serveur.
-  const carte = carteKo || rep.carte_ville === false ? "" : urlCarteVille(rep.ville, { cle: cleGoogleMapsNavigateur(), largeur: 600, hauteur: 420 });
+  // Centrée sur la commune (tâche 3n réseaux) : à l'échelle France, l'image large montrait l'Europe.
+  const carte = carteKo || rep.carte_ville === false ? "" : urlCarteVille(rep.ville, { cle: cleGoogleMapsNavigateur(), largeur: 600, hauteur: 420, echelle: "commune" });
   // Carte du conseiller figée dans la version validée (tâche 3h réseaux) : liens revérifiés ici aussi.
   const cc = rep.coordonnees || {};
   const conseiller = cc.source === "conseiller";
@@ -334,6 +337,9 @@ export default function PageOpportunitePublique() {
     <div className="pp" data-page="opportunite-publique">
       <style>{CSS}</style>
       <div className="pp-bandeau" dangerouslySetInnerHTML={{ __html: LOGO_HTML }} />
+      {/* Mention d'un rendu en photo principale (tâche 3n réseaux) : coin bas-droit de la photo, comme sur
+          tous les supports, au-dessus de la bande déjà dessinée dans le fichier (environ 6 % du bas de l'image) ;
+          la photo est sous le bandeau du logo : elle ne peut pas le recouvrir, même sur téléphone. */}
       <div className="pp-hero">
         {principale && (principale.projection
           ? <span className="pp-hero-pj" data-nature="projection"><img className="pp-photo" src={principale.url} alt={`${rep.titre || "Opportunité"} — ${MENTION_PROJECTION}`} /><b className="pp-pj-m">{MENTION_PROJECTION}</b></span>
@@ -395,7 +401,7 @@ export default function PageOpportunitePublique() {
             </div>
             {(telConseiller || waConseiller || rdvConseiller) && (
               <div className="pp-cc-liens">
-                {telConseiller && <a className="pp-btn pp-btn-out" href={telConseiller}>Appeler · {telephoneLisible(cc.telephone)}</a>}
+                {telConseiller && <a className="pp-btn pp-btn-out pp-btn-tel" href={telConseiller}>Appeler · <span className="pp-tel">{telephoneLisible(cc.telephone)}</span></a>}
                 {waConseiller && <a className="pp-btn pp-btn-out" href={waConseiller} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
                 {rdvConseiller && <a className="pp-btn pp-btn-or" href={rdvConseiller} target="_blank" rel="noopener noreferrer">Prendre rendez-vous</a>}
               </div>

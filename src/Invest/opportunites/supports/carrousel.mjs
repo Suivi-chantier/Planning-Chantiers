@@ -36,7 +36,7 @@ import { couper, mentionsImage, htmlCoordonneesImage, indicateursDuFormat } from
 import { construirePlanLots, disponibilitePlanLots, FORMATS_PLAN_LOTS, formatPlanLots } from "./planLots.mjs";
 import { villeOuSecteur } from "./lieuPublic.mjs";
 import { coordonneesPropres, telephoneLisible, whatsappLisible, photoValide, initiales, ROLE_PUBLIC } from "./carteConseiller.mjs";
-import { MENTION_PROJECTION, htmlMentionPleinCadre, cssVisuel } from "../natureVisuel.mjs";
+import { MENTION_PROJECTION, htmlMentionPleinCadre, cssVisuel, pleinDansLeFlux } from "../natureVisuel.mjs";
 import { POINTS_FORTS_MIN, POINTS_FORTS_MAX } from "./presentation.mjs";
 import { varianteCarrousel, CARROUSEL_MAX_VISUELS } from "../registre.mjs";
 
@@ -181,7 +181,7 @@ ${R} .pied{display:flex;justify-content:space-between;gap:16px;border-top:2px so
 ${R} .pied span{overflow:hidden;white-space:nowrap}
 ${R} .pied span:last-child{flex-shrink:0}
 ${R} .pied b{color:#fff}
-${cssVisuel(R, { taille: Math.round(g.pied), plein: `right:${g.pad}px;top:${g.pad + g.logo + 24}px`, taillePlein: Math.round(g.kick * 1.15) })}
+${cssVisuel(R, { taille: Math.round(g.pied), plein: pleinDansLeFlux(0), taillePlein: Math.round(g.kick * 1.15) })}
 ${cssFiligrane(R)}${R} .fil span{font-size:${Math.round(Math.min(f.largeur, f.hauteur) / 15)}px;border-width:6px;padding:10px 34px;border-radius:16px;color:rgba(230,60,60,.42);border-color:rgba(230,60,60,.42)}
 `;
 }
@@ -237,12 +237,15 @@ export function construireVisuelCarrousel(visuel, { pub, logoUrl = LOGO_FICHE_DE
   const haut = entete(pub, g, logo);
   const bas = (completes = false, pied = true) => `<div class="bas">${htmlMentionsCarrousel(pub, { completes })}${pied ? htmlPied(pub) : ""}</div>`;
   const photo = urlSure(visuel?.photo?.url);
-  const fondPhoto = photo ? `<img class="fond" src="${esc(photo)}" alt=""><div class="voile"></div>${htmlMentionPleinCadre(visuel.photo)}` : "";
+  const fondPhoto = photo ? `<img class="fond" src="${esc(photo)}" alt=""><div class="voile"></div>` : "";
+  // Mention d'un rendu (tâche 3n réseaux) : dans la colonne, juste avant le bloc titre, à droite :
+  // jamais sur le logo, la ville, le sur-titre, le titre ni l'accroche.
+  const mention = photo ? htmlMentionPleinCadre(visuel.photo) : "";
   let contenu;
   switch (visuel?.id) {
     case "couverture": {
       const acc = txt(pub?.accroche);
-      contenu = `${fondPhoto}<div class="col">${haut}<div class="vide"></div><div class="titre">${kicker(pub, `${couper(pub?.strategie, 30)}${pub?.strategie ? " · " : ""}Opportunité investisseur`)}<h1>${titreCourt(pub, g)}</h1>${acc ? `<div class="acc">${esc(couper(acc, g.accMax))}</div>` : ""}<div class="or"></div>${total > 1 ? `<div class="suite">Faites glisser →</div>` : ""}</div>${bas()}</div>`;
+      contenu = `${fondPhoto}<div class="col">${haut}<div class="vide"></div>${mention}<div class="titre">${kicker(pub, `${couper(pub?.strategie, 30)}${pub?.strategie ? " · " : ""}Opportunité investisseur`)}<h1>${titreCourt(pub, g)}</h1>${acc ? `<div class="acc">${esc(couper(acc, g.accMax))}</div>` : ""}<div class="or"></div>${total > 1 ? `<div class="suite">Faites glisser →</div>` : ""}</div>${bas()}</div>`;
       break;
     }
     case "chiffres": {
@@ -253,7 +256,7 @@ export function construireVisuelCarrousel(visuel, { pub, logoUrl = LOGO_FICHE_DE
       break;
     }
     case "rendu": {
-      contenu = `${fondPhoto}<div class="col">${haut}<div class="vide"></div><div class="titre">${kicker(pub, "Projection après travaux")}<h2>${titreCourt(pub, g)}</h2></div>${bas()}</div>`;
+      contenu = `${fondPhoto}<div class="col">${haut}<div class="vide"></div>${mention}<div class="titre">${kicker(pub, "Projection après travaux")}<h2>${titreCourt(pub, g)}</h2></div>${bas()}</div>`;
       break;
     }
     case "points_forts": {

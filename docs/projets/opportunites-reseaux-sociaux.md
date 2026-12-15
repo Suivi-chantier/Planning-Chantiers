@@ -174,6 +174,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | en ligne (11/12/2026 ; 100 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte ; aperçu avec `?c=` vérifié) #557 | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
 | 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | en ligne (11/12/2026 ; 98 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #560 | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
 | 9 | Analyses par réseau (demandes, intérêts, conversions) | en ligne (11/12/2026 ; 98 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #563 | auto | la somme par réseau retrouve le total du tableau de bord | |
+| 3n | **Mention « Visuel de projection » sans chevauchement** : jamais sur le logo Profero, la ville, le titre ou la référence, sur tous les supports (fiche, mémorandum, image 4 formats, carrousel, page publique) ; en plus, carte de la ville centrée sur la commune sur la page publique et bouton « Appeler » lisible sur téléphone | en cours | auto | aucune intersection entre la mention et le logo / la ville / le titre (mesure des boîtes) ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 4** | en attente de François (Matthieu) : publication réelle de OPP-2026-0003 depuis l'écran Publier | arrêt | | |
 
 ## Journal des décisions
@@ -932,6 +933,12 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   suivi), 1 intéressé, 0 converti ; sommes par canal = totaux.
   `analyses-reseaux` 13 (données fictives) ; 98 contrôles verts ; déploiement
   terminé ; application ouverte.
+
+- **15/12/2026** — Matthieu : la mention « Visuel de projection » en haut
+  recouvre le logo Profero Invest & Rénovation. Tâche 3n ajoutée, avec deux
+  défauts vus par Claude sur la page publique réelle sur téléphone : carte de
+  la ville affichant l'Europe au lieu de la commune, bouton « Appeler · numéro »
+  sur deux lignes. Carte de Tom Fourmond complète (vérifié en base).
 
 ## Synthèse de fin de projet — 11/12/2026
 

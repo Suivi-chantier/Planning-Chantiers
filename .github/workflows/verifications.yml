@@ -352,6 +352,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-opportunites-memorandum.mjs
 
+      # --- verify-invest-opportunites-mention-projection.yml (tâche 3n réseaux : étape ajoutée à la série unique)
+      - name: 'Mention « Visuel de projection » jamais sur le logo, la ville ni le titre (tous supports), carte de la commune et bouton Appeler sur téléphone (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-mention-projection.mjs
+
       # --- verify-invest-opportunites-nouvelle-version.yml
       - name: 'Nouvelle version à la demande (données fictives)'
         if: ${{ !cancelled() }}
