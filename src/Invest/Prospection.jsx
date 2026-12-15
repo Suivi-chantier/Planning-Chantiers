@@ -17,6 +17,7 @@ import {
   MOTIFS_PERTE, REPORTS, ajouterJours, dateReport, estActif, fileRemiseAPlat, joursRetardSuite,
   libelleMotifPerte, repartitionMotifsPerte, suiteAJour, validerPerte, validerSuite,
 } from "./prospectionSuivi.mjs";
+import { sourcesPourFiche, validerCreation } from "./prospectionSources.mjs";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
 import { fichesCrmEnProspects, chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
 import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
@@ -88,22 +89,6 @@ const STATUTS = [
 ];
 
 const TEXTE_AIDE_IMPORT = "Import accepté : CSV, JSON, TXT, VCF ou liste collée. Champs reconnus : prénom, nom, téléphone, email, source, responsable, objectif, budget, zone, relance, note.";
-
-const SOURCES = [
-  "",
-  "Site internet",
-  "Recommandation",
-  "Instagram",
-  "LinkedIn",
-  "Fluidify",
-  "Congrès UPI",
-  "Partenaire",
-  "Bouche-à-oreille",
-  "Prospection directe",
-  // Passerelles Invest ↔ Rénovation (lot 1) : prospect créé par « Proposer à Invest » depuis une fiche client Rénovation.
-  "Client Rénovation",
-  "Autre",
-];
 
 const OBJECTIFS = [
   "",
@@ -4144,6 +4129,17 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       return;
     }
 
+    // Un nouveau prospect saisi à la main part avec un conseiller et une source
+    // (l'import en masse et la modification d'une fiche existante n'y passent pas).
+    if (isNew) {
+      const c = validerCreation(payload);
+      if (!c.ok) {
+        setError(c.erreur);
+        setSaving(false);
+        return;
+      }
+    }
+
     // Un nouveau prospect actif part avec une prochaine action datée.
     if (isNew && estActif(payload.statut)) {
       const v = validerSuite(payload, todayIso());
@@ -5527,7 +5523,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                         </Field>
 
                         <Field label="Source">
-                          <Select value={form.source} onChange={(v) => setField("source", v)} options={SOURCES} />
+                          <Select value={form.source} onChange={(v) => setField("source", v)} options={sourcesPourFiche(form.source)} />
                         </Field>
 
                         <Field label="Conseiller / responsable">

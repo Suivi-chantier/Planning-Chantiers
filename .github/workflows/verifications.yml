@@ -436,6 +436,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-prospection-suivi.mjs
 
+      - name: 'Prospection Invest (Fluidify plus proposé comme source, conseiller et source obligatoires à la création)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-prospection-sources.mjs
+
       # --- verify-invest-prospection-relances.yml
       - name: 'Prospection Invest (étape À relancer, compteur, score et alerte équivalents)'
         if: ${{ !cancelled() }}
