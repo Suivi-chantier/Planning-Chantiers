@@ -376,7 +376,7 @@ test("18. branchement : une seule lecture (portail_actualites), client sans aper
   assert.match(apercu, /espace: \{ \.\.\.vue\.espace, actualites: actualites \?\? sectionActualites\(undefined, \{ apercu: true \}\) \}/);
   assert.match(apercu, /lireActualites\(\{ apercu: true \}\)\.then\(\(r\) => \{ if \(actif\) setActualites\(sectionActualites\(r, \{ apercu: true \}\)\); \}/);
   const ecran = sansCommentaires(lire("src/Portail/PortailEcran.jsx"));
-  assert.match(ecran, /<CarteActualites section=\{espace\.actualites\} \/>/);
+  assert.match(ecran, /<CarteActualites section=\{espace\.actualites\}( nouveau=\{!!nouveautes\.rubriques\.actualites\} nouveaux=\{nouveautes\.elements\.actualites\})? \/>/);
   for (const f of ["src/Portail/actualitesVue.mjs", "src/Portail/ActualitesEcran.jsx", "src/Portail/lectureActualites.js", MIGRATION])
     assert.ok(!/send-email|resend|sendMail|net\.http/i.test(lire(f)), `${f} : aucun e-mail`);
   const pur = sansCommentaires(lire("src/Portail/actualitesVue.mjs"));

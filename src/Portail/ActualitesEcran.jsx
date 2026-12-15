@@ -12,6 +12,10 @@
 import React from "react";
 import { C } from "./portailCharte";
 import { TEXTES_ACTUALITES as T, apercuActualites } from "./actualitesVue";
+// Lancement 4h : pastille « Nouveau » sur un article publié depuis la visite précédente (classe pc-nouveau).
+import { TEXTE_NOUVEAU } from "./nouveautesVue";
+
+const Nouveau = () => <span className="pc-nouveau" data-nouveau=""><span className="pc-sr">, </span>{TEXTE_NOUVEAU}</span>;
 
 /** Styles de la rubrique (ajoutés à CSS_ESPACE dans PortailEcran.jsx). */
 export const CSS_ACTUALITES = `
@@ -39,12 +43,12 @@ export const CSS_ACTUALITES = `
   .pc-actu-tout[open] .pc-actu-ouvrir{display:none}
 `;
 
-function Article({ a }) {
+function Article({ a, nouveau = false }) {
   const resume = a.resume ?? a.chapo;
   return (
     <li className="pc-actu" data-actualite={a.id}>
       <p className="pc-actu-meta">{[a.rubrique, a.edition && `Édition du ${a.edition}`].filter(Boolean).join(" · ")}</p>
-      <h3 className="pc-actu-titre">{a.titre}</h3>
+      <h3 className="pc-actu-titre">{a.titre}{nouveau && <Nouveau />}</h3>
       {resume && <p className="pc-actu-chapo">{resume}</p>}
       {(a.resumeCoupe || a.corps.length > 0 || a.impact || a.sources.length > 0) && (
         <details>
@@ -73,19 +77,19 @@ function Article({ a }) {
 }
 
 /** Les articles les plus récents d'abord ; les suivants derrière « Voir toutes les actualités » (déplié sans écriture). */
-function ListeArticles({ articles }) {
+function ListeArticles({ articles, nouveaux = [] }) {
   const { premiers, suite } = apercuActualites(articles);
   return (
     <>
       <p className="pc-info" style={{ margin: "0 0 12px" }}>{T.intro}</p>
       <ul className="pc-actu-liste" aria-label={T.titre}>
-        {premiers.map((a) => <Article key={a.id} a={a} />)}
+        {premiers.map((a) => <Article key={a.id} a={a} nouveau={nouveaux.includes(String(a.id))} />)}
       </ul>
       {suite.length > 0 && (
         <details className="pc-actu-tout" data-actualites-suite={suite.length}>
           <summary className="pc-btn"><span className="pc-actu-ouvrir">{T.voirTout}</span><span className="pc-actu-replier">{T.replierTout}</span></summary>
           <ul className="pc-actu-liste" aria-label={T.voirTout}>
-            {suite.map((a) => <Article key={a.id} a={a} />)}
+            {suite.map((a) => <Article key={a.id} a={a} nouveau={nouveaux.includes(String(a.id))} />)}
           </ul>
         </details>)}
     </>
@@ -95,16 +99,18 @@ function ListeArticles({ articles }) {
 /**
  * Rubrique « Actualités immobilières ».
  * @param section  résultat de sectionActualites() ; absent ou « masque » = rien n'est rendu
+ * @param nouveau  lancement 4h : un article a été publié depuis la visite précédente (pastille du titre)
+ * @param nouveaux identifiants de ces articles
  */
-export default function CarteActualites({ section }) {
+export default function CarteActualites({ section, nouveau = false, nouveaux = [] }) {
   if (!section || section.etat === "masque") return null;
   return (
     <section className="pc-carte" id="pc-actualites" data-actualites={section.etat}>
-      <h2 className="pc-h2">{T.titre}</h2>
+      <h2 className="pc-h2">{T.titre}{nouveau && <Nouveau />}</h2>
       {section.bandeau && <p className="pc-actu-bandeau" role="status">{section.bandeau}</p>}
       {section.etat === "erreur" && <div role="alert" className="pc-erreur">{section.texte}</div>}
       {(section.etat === "chargement" || section.etat === "indisponible" || section.etat === "vide") && <div className="pc-info">{section.texte}</div>}
-      {section.etat === "pret" && <ListeArticles articles={section.articles} />}
+      {section.etat === "pret" && <ListeArticles articles={section.articles} nouveaux={nouveaux} />}
     </section>
   );
 }

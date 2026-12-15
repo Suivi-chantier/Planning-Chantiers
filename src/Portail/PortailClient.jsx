@@ -33,6 +33,9 @@ import { CHEMIN_ESPACE_SOUS_TRAITANT } from "../SousTraitant/espaceSousTraitantV
 import { AIDE_CONNEXION, libelleVoirMotDePasse, typeChampMotDePasse } from "./connexionVue";
 // Lancement 4f : première connexion guidée, mémorisée sur le téléphone seulement (rien en base, aucun e-mail).
 import { cleAccueil, etatMemoire, doitAfficherAccueil, appareilDuNavigateur, estPleinEcran, VALEUR_VU } from "./accueilVue";
+// Lancement 4h : pastille « Nouveau » ; la date de la visite précédente est mémorisée sur le téléphone seulement.
+import { cleVisite, visiteAOuverture } from "./nouveautesVue";
+import { lireMemoireVisite, ecrireMemoireVisite } from "./memoireVisite";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 /** Colonnes des étapes avant la tâche 5b (vue sans client_doit_agir). */
@@ -276,6 +279,20 @@ function Espace({ onDeconnexion, idCompte = null, premiereConnexion = false }) {
   const fermerAccueil = useCallback(() => setAccueil({ ouvert: false }), []);
   const revoirAccueil = useCallback(() => setAccueil({ ouvert: true, ...lireAppareil() }), []);
 
+  // Pastille « Nouveau » (lancement 4h) : décidée UNE fois, quand l'espace est chargé. La date de cette ouverture est
+  // mémorisée tout de suite (rien en base) ; les pastilles de cette visite comparent les dates reçues à la visite
+  // PRÉCÉDENTE (règles et cas « première visite » dans nouveautesVue.mjs).
+  const [nouveautesDepuis, setNouveautesDepuis] = useState(null);
+  const visiteDecidee = useRef(false);
+  useEffect(() => {
+    if (!espaceCharge || visiteDecidee.current) return;
+    visiteDecidee.current = true;
+    const cle = cleVisite(idCompte);
+    const v = visiteAOuverture(lireMemoireVisite(cle), new Date().toISOString());
+    if (v.ecrire) ecrireMemoireVisite(cle, v.ecrire);
+    setNouveautesDepuis(v.reference);
+  }, [espaceCharge, idCompte]);
+
   const { infos, actions: actionsInfos } = useMonDossier();
   const { pieces, actions: actionsPieces } = useMesPieces();
   const actionsPropositions = useReponsesPropositions(charger);
@@ -285,7 +302,7 @@ function Espace({ onDeconnexion, idCompte = null, premiereConnexion = false }) {
 
   return (
     <EcranPortail espace={espace ? { ...espace, messages } : null} infos={{ ...infos, telephone: espace?.client?.telephone || "" }} pieces={pieces}
-      aujourdhui={aujourdhui()} lectureSeule={false} actions={actions} lecture={LECTURE_PORTAIL} accueil={accueil} />
+      aujourdhui={aujourdhui()} lectureSeule={false} actions={actions} lecture={LECTURE_PORTAIL} accueil={accueil} nouveautesDepuis={nouveautesDepuis} />
   );
 }
 

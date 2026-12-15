@@ -10,6 +10,8 @@
 import React, { useRef, useState } from "react";
 import { C } from "./portailCharte";
 import { filMessages, controlerMessage, messageErreurEnvoi, unSeulEnvoi, longueurMessage, MESSAGE_MAX, TEXTES_MESSAGES as T } from "./messagesVue";
+// Lancement 4h : pastille « Nouveau » (même texte et même style que les autres rubriques : classe pc-nouveau).
+import { TEXTE_NOUVEAU } from "./nouveautesVue";
 
 /** Styles de la carte (ajoutés à CSS_ESPACE dans PortailEcran.jsx). */
 export const CSS_MESSAGES = `
@@ -39,8 +41,10 @@ export const CSS_MESSAGES = `
  * @param lectureSeule  aperçu admin : fil seulement, aucune saisie
  * @param onEnvoyer     async (texte) → { ok, erreur? } ; absent = aucune saisie
  * @param initial       état de départ (contrôle de rendu) : { texte, erreur, occupe, envoye }
+ * @param nouveau       lancement 4h : un message du conseiller est arrivé depuis la visite précédente (pastille du titre)
+ * @param nouveaux      identifiants de ces messages (jamais ceux du client)
  */
-export default function CarteMessages({ section, lectureSeule = false, onEnvoyer, initial = null }) {
+export default function CarteMessages({ section, lectureSeule = false, onEnvoyer, initial = null, nouveau = false, nouveaux = [] }) {
   const [saisie, setSaisie] = useState(initial?.texte || "");
   const [erreur, setErreur] = useState(initial?.erreur || "");
   const [occupe, setOccupe] = useState(initial?.occupe || false);
@@ -66,7 +70,7 @@ export default function CarteMessages({ section, lectureSeule = false, onEnvoyer
   return (
     <section className="pc-carte" id="pc-messages" data-messages={fil.etat}>
       <div className="pc-msg-tete">
-        <h2 className="pc-h2">{T.titre}</h2>
+        <h2 className="pc-h2">{T.titre}{nouveau && <span className="pc-nouveau" data-nouveau=""><span className="pc-sr">, </span>{TEXTE_NOUVEAU}</span>}</h2>
         <span className="pc-msg-engagement">{T.engagement}</span>
       </div>
       {fil.etat === "erreur" && <div role="alert" className="pc-erreur">{fil.texte}</div>}
@@ -81,7 +85,8 @@ export default function CarteMessages({ section, lectureSeule = false, onEnvoyer
                 <div className="pc-msg-auteur">
                   <span>{m.auteur}</span>
                   {m.date && <span className="pc-msg-date">{m.date}</span>}
-                  {m.nouveau && <span className="pc-msg-nouveau">{T.nouveau}</span>}
+                  {/* « Nouveau » : message du conseiller pas encore lu (base), ou arrivé depuis la visite précédente (4h). */}
+                  {(m.nouveau || (!m.deClient && nouveaux.includes(String(m.id)))) && <span className="pc-msg-nouveau"><span className="pc-sr">, </span>{T.nouveau}</span>}
                 </div>
                 <p className="pc-msg-texte">{m.texte}</p>
               </li>))}

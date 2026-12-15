@@ -428,7 +428,7 @@ test("23. l'écran du client ne lit que les colonnes présentables ; erreur de l
   assert.equal(lire("src/Portail/biensVue.js").trim(), 'export * from "./biensVue.mjs";', "façade .js");
   assert.equal(lire("src/Invest/dossiers/biensMontresVue.js").trim(), 'export * from "./biensMontresVue.mjs";', "façade .js (bureau)");
   assert.ok(!/supabase|fetch\(|Date\.now|new Date/.test(lire("src/Invest/dossiers/biensMontresVue.mjs").replace(/\/\/.*$/gm, "")), "module bureau pur");
-  assert.match(sansCommentaires(ECRAN), /<CarteBiens section=\{espace\.biens\} repere=\{repere\} \/>/);
+  assert.match(sansCommentaires(ECRAN), /<CarteBiens section=\{espace\.biens\} repere=\{repere\}( nouveautes=\{nouveautes\})? \/>/);
   assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"biens"\]/, "aperçu : même section");
 });
 test("24. branché : workflow, journal des mises à jour", () => {
