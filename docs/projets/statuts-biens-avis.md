@@ -77,8 +77,8 @@ attend l'accord de Matthieu (arrêt obligatoire).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Module pur `statutBien.mjs` (4 avis, avancement calculé, traduction des anciens statuts) ; Stock de biens : liste avec avis + avancement, filtres avis / avancement, formulaire à 4 avis, carte, fiche ; la visite terrain n'écrit plus le statut ; `actionBien.mjs` (action selon avis + avancement), transmission à la Rénovation (offre « Acceptée ») et bandeau d'abandon | en cours | contrôles verts | `verif-invest-statut-bien` vert ; vérifications tableau de bord (décision) et passerelles lots 2 à 4 vertes, adaptées ; un bien « Offre envoyée » non repris s'affiche « Intéressant · Offre envoyée » | — |
-| 2 | Autres lecteurs : `tableauBord.mjs` (score, alertes), `Finance.jsx` (offres envoyées / acceptées), décisions du tableau de bord (n'écrivent plus le statut ; « Archiver » pose `archive_le`) | à faire | contrôles verts | vérifications tableau de bord vertes, adaptées ; les compteurs d'offres du suivi financier lisent l'avancement | — |
+| 1 | Module pur `statutBien.mjs` (4 avis, avancement calculé, traduction des anciens statuts) ; Stock de biens : liste avec avis + avancement, filtres avis / avancement, formulaire à 4 avis, carte, fiche ; la visite terrain n'écrit plus le statut ; `actionBien.mjs` (action selon avis + avancement), transmission à la Rénovation (offre « Acceptée ») et bandeau d'abandon | en ligne | contrôles verts | `verif-invest-statut-bien` vert ; vérifications tableau de bord (décision) et passerelles lots 2 à 4 vertes, adaptées ; un bien « Offre envoyée » non repris s'affiche « Intéressant · Offre envoyée » | Suivi-chantier/Planning-Chantiers#710 |
+| 2 | Autres lecteurs : `tableauBord.mjs` (score, alertes), `Finance.jsx` (offres envoyées / acceptées), décisions du tableau de bord (n'écrivent plus le statut ; « Archiver » pose `archive_le`) | en cours | contrôles verts | vérifications tableau de bord vertes, adaptées ; les compteurs d'offres du suivi financier lisent l'avancement | — |
 | 3 | Reprise des biens existants : table de sauvegarde datée (avec `profero_collaborateurs_seulement`), réécriture du statut et, si vide, du statut de la carte « Offre d'achat » | à faire | **accord de Matthieu** | comptes avant / après = prévus ; plus aucun ancien statut en base | — |
 
 ### Correspondance proposée pour la reprise (étape 3, relevé du 15/12/2026)
@@ -117,7 +117,35 @@ le bien est intéressant ; le conseiller décide (nouvelle offre ou abandon).
   « Offre acceptée » en « Intéressant » ; sans la nouvelle règle, ce bien ne
   pourrait plus être transmis, et la vérification du tableau de bord exige une
   action pour chaque statut de la liste.
+- 15/12/2026 — Tâche 1 : un contrôle a échoué après l'arrivée sur `main` du
+  blocage des commerciaux (CRM 3b), dont la vérification exigeait que son
+  entrée reste la première du Journal des MAJ. Correction : elle vérifie
+  désormais que l'entrée est présente (même règle que la vérification des
+  notifications Invest).
+- 15/12/2026 — Choix faits pendant la tâche 1, signalés à Matthieu (sans
+  réponse à ce jour, laissés tels quels) : textes des prochaines actions par
+  avis ; la carte « Offre d'achat » vide se pré-remplit avec l'étape de
+  l'ancien statut ; « Proposé à un client » passe avant « Visité » ; un bien
+  à l'offre « Acceptée » passé en « Pas intéressant » reste transmissible et
+  fait aussi apparaître le bandeau d'abandon côté Rénovation.
 
 ## Comptes rendus
 
-(aucun pour l'instant)
+### Tâche 1 — en ligne le 15/12/2026 (Suivi-chantier/Planning-Chantiers#710)
+
+- Stock de biens : le statut affiché est l'avis (À qualifier, Intéressant, À
+  négocier, Pas intéressant), avec l'avancement calculé en dessous ; filtres
+  par avis et par avancement ; formulaire, fiche, carte et comparateur passés
+  aux avis. Les biens non repris affichent la traduction de leur ancien
+  statut ; rien n'est réécrit en base tant qu'un conseiller n'enregistre pas
+  le formulaire du bien.
+- La visite terrain n'écrit plus le statut.
+- Prochaine action proposée selon l'avis et l'avancement (`actionBien.mjs`).
+- Transmission à la Rénovation : offre « Acceptée » (carte « Offre
+  d'achat »), ou ancien statut « Offre acceptée » / « En cours
+  d'acquisition ». Bandeau d'abandon : avis « Pas intéressant », offre
+  refusée ou abandonnée, ou bien archivé ; la tâche planifiée des abandons
+  lit aussi le statut de l'offre.
+- Aucune migration, aucun chiffre financier touché.
+- Vérifications : 18 contrôles verts ; déploiement terminé, l'application
+  s'ouvre (page de connexion, aucune erreur).

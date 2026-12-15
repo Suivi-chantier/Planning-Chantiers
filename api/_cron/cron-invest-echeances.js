@@ -266,7 +266,7 @@ async function collecteBiens(supabase, annuaire, todayIso) {
   const lignes = [];
   const { data, error } = await supabase
     .from("invest_biens")
-    .select("id,reference_interne,adresse,ville,statut,date_relance,conseiller_profero")
+    .select("id,reference_interne,adresse,ville,statut,archive_le,date_relance,conseiller_profero")
     .lte("date_relance", todayIso);
 
   if (error) {
@@ -275,7 +275,10 @@ async function collecteBiens(supabase, annuaire, todayIso) {
   }
 
   for (const b of data || []) {
-    if (/aband|archiv|perdu|refus/i.test(String(b.statut || ""))) continue;
+    // Pas de relance pour un bien écarté : avis « Pas intéressant » (projet
+    // statuts-biens-avis), anciens statuts d'abandon, ou bien archivé.
+    if (/aband|archiv|perdu|refus|pas int[ée]ressant/i.test(String(b.statut || ""))) continue;
+    if (b.archive_le) continue;
     lignes.push({
       destinataire: emailDe(annuaire, b.conseiller_profero),
       gravite: joursEntre(b.date_relance, todayIso) > 7 ? "urgent" : "a_venir",

@@ -18,6 +18,7 @@ import {
   INVEST_ACC, LOT_TYPES, NIVEAUX, GESTION_PRICES, DEFAULT_LOTS, BUDGET_SECTIONS, COMP_FISCA, pmt, fmt, fmtPct, fmtMois, actLots, initBudgetState, openFicheClientInvestisseurPDF, THEMES_INV, SU, WA, DA, IN, getCSS, CSS, NumInput, ETAPES_CLIENT, TYPES_PLANNING_INVEST, isoDate, getWeekRange, isActionLateOrThisWeek, normTxt, compareValues, SortableHeader, KPICard, DASH_STAGE_COLORS, fmtDashboardEur, fmtDashboardPct, safeDate, daysBetween, isFilledDash, getClientName, getBienLabel, getBienScore, isBienFicheComplete, hasSimulateurBien, isGeolocBien, CLIENT_STRATEGIES_INVEST, CLIENT_TRAVAUX_ACCEPTES, CLIENT_URGENCE_INVEST, CLIENT_FISCALITES_INVEST, OFFRE_STATUTS_INVEST, CLIENT_DOCUMENT_CHECKLIST, BIEN_DOCUMENT_CHECKLIST, emptyClientStrategy, clientStrategy, checklistPct, getNumberLoose, bienTotalCost, bienLotsCount, computeAutoBienScore, computeClientBienMatch, DashboardPanel, DashboardAlertList, FILE_ICONS, DOCUMENT_CATEGORIES_BIEN, GOOGLE_DRIVE_API_KEY, GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_APP_ID, GOOGLE_DRIVE_SCOPE, GOOGLE_DRIVE_LINKS_TABLE, getGoogleDriveConfig, GOOGLE_DRIVE_SCRIPT_PROMISES, loadExternalScriptOnce, GOOGLE_DRIVE_FOLDER_MIME, GOOGLE_DRIVE_SHORTCUT_MIME, isGoogleDriveFolderMime, isGoogleDriveShortcutMime, getDriveEffectiveId, getDriveEffectiveMimeType, isGoogleDriveFolderItem, isGoogleDriveShortcutItem, getDriveUrlForDoc, normalizeDriveDoc, getFileIcon, fmtSize, GoogleDriveLinksSection, DocumentsSection, MISSION_COLLABORATEURS, HONORAIRE_BASE_CONTRAT_HT, HONORAIRE_CONSEIL_MOYEN_HT, STATUTS_PROP, CompletionBar
 } from "./_shared";
 import { BiensTransmisFinanceInvest } from "../Passerelles/BudgetDevisCoutInvest.jsx";
+import { compterOffresBiens, estAvis } from "./statutBien.js";
 
 // Les simulations d'un bien vivent dans invest_biens.visite_data.
 //
@@ -166,6 +167,28 @@ function getOffreProbability(statut="") {
   return 0.35;
 }
 
+// Probabilité d'une offre du Stock de biens. Un bien non repris (ancien
+// statut d'étape) garde exactement la règle d'avant, lue dans son statut. Un
+// bien dont le statut est déjà un avis se lit dans son avancement, avec les
+// mêmes valeurs que les anciens statuts équivalents (Offre acceptée 80 %,
+// Offre envoyée et Proposé à un client 50 %, Offre en préparation et visites 25 %).
+const PROBABILITE_PAR_AVANCEMENT = {
+  "Offre acceptée": 0.80,
+  "Offre envoyée": 0.50,
+  "Proposé à un client": 0.50,
+  "Offre en préparation": 0.25,
+  "Visité": 0.25,
+  "Visite prévue": 0.25,
+  "Pas encore visité": 0.25,
+  "Offre refusée": 0,
+  "Offre abandonnée": 0,
+};
+function probabiliteOffreBien(bien, suivi) {
+  if (!estAvis(bien?.statut)) return getOffreProbability(bien?.statut || "Offre renseignée");
+  if (suivi.ecarte) return 0;
+  return PROBABILITE_PAR_AVANCEMENT[suivi.avancement.libelle] ?? 0.35;
+}
+
 function getClientEncaisse(c={}) {
   return firstPositive(c, [
     "ca_encaisse_ht", "ca_encaisse", "honoraires_encaisse_ht", "honoraires_encaisse",
@@ -237,21 +260,25 @@ function buildFinancePilotageStats({ clients=[], biens=[], propositions=[], proj
   const clientsSignesSansBudget = clientsSignes.filter(c => !numFinance(c.budget));
   const clientsSansStrategie = clientsReels.filter(c => !c.etape || includesAny(c.etape, ["signature contrat"]));
 
-  const offresEnvoyees = biens.filter(b => includesAny(b.statut, ["Offre envoyée", "Offre en cours"]));
-  const offresAcceptees = biens.filter(b => includesAny(b.statut, ["Offre acceptée", "Compromis", "Financement", "Notaire"]));
+  // Projet statuts-biens-avis : offres envoyées / acceptées et offres actives
+  // lues dans l'avis et l'avancement du bien (statutBien.mjs), plus dans le
+  // texte du statut. Un bien non repris passe par la traduction de son ancien statut.
+  const suiviBiens = compterOffresBiens(biens, { propositions, jour: isoDate(new Date()) });
+  const offresEnvoyees = suiviBiens.envoyees.map(x => x.bien);
+  const offresAcceptees = suiviBiens.acceptees.map(x => x.bien);
   const offresActivesMap = new Map();
-  const addOffreActive = (key, amount, source, label, statut, dateRef) => {
+  const addOffreActive = (key, amount, source, label, statut, dateRef, probabilite = null) => {
     const n = Number(amount) || 0;
     if (!key || n <= 0) return;
-    const prob = getOffreProbability(statut);
+    const prob = probabilite ?? getOffreProbability(statut);
     if (prob <= 0) return;
     offresActivesMap.set(key, { amount:n, source, label, statut, probability:prob, dateRef });
   };
-  biens.forEach(b => {
-    const statut = b.statut || "";
-    if (Number(b.montant_offre) > 0 && !includesAny(statut, ["Abandonné", "Offre refusée", "Refus"])) {
-      addOffreActive(`bien-${b.id}`, b.montant_offre, "Stock", getBienLabel(b), statut || "Offre renseignée", b.date_relance || b.created_at);
-    }
+  // Offre active : montant d'offre > 0, avis autre que « Pas intéressant »,
+  // offre ni refusée ni abandonnée.
+  suiviBiens.actives.forEach(({ bien:b, suivi }) => {
+    const libelle = `${suivi.avis} · ${suivi.avancement.libelle}`;
+    addOffreActive(`bien-${b.id}`, b.montant_offre, "Stock", getBienLabel(b), libelle, b.date_relance || b.created_at, probabiliteOffreBien(b, suivi));
   });
   propositions.forEach(p => {
     if (!includesAny(p.statut, ["offre", "proposé", "propose", "intéressé", "interesse", "analyse", "accept"])) return;
@@ -308,7 +335,8 @@ function buildFinancePilotageStats({ clients=[], biens=[], propositions=[], proj
     : 0;
   const projetsRentables = simMetrics.filter(m => m.coutTotal > 0 && (m.rendementBrut >= 8 || m.cashflowMensuel > 0)).length;
   const projetsNonRentables = simMetrics.filter(m => m.coutTotal > 0 && m.rendementBrut < 8 && m.cashflowMensuel <= 0).length;
-  const biensAbandonnes = biens.filter(b => includesAny(b.statut, ["aband", "refus", "perdu"])).length;
+  // Écartés : avis « Pas intéressant » ou offre refusée / abandonnée (statutBien.mjs).
+  const biensAbandonnes = suiviBiens.ecartes.length;
   const biensSansTravaux = biens.filter(b => !getBienFinanceFromVisite(b).travaux).length;
   const biensCashflowNegatif = biens.filter(b => getBienFinanceFromVisite(b).cashflow < 0).length;
   const biensRendementFaible = biens.filter(b => {

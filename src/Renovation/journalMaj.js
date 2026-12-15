@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Tableau de bord et suivi financier Invest : l'avis et l'avancement des biens remplacent les anciens statuts",
+    pages: [{ id: "dashboard", label: "Tableau de bord" }, { id: "finance", label: "Finance" }, { id: "biens", label: "Biens" }, { id: "sourcing", label: "Sourcing" }],
+    quoi: "Après le Stock de biens, le reste de la partie Invest lit maintenant l'avis du conseiller (À qualifier, Intéressant, À négocier, Pas intéressant) et l'avancement du bien, au lieu des anciens statuts. Surtout, une décision prise dans le tableau de bord ne change plus jamais l'avis d'un bien : c'est le conseiller qui le choisit.",
+    comment: "Tableau de bord : chaque bien affiche « avis · avancement » (par exemple « Intéressant · Offre envoyée »), l'alerte « Offre en cours » apparaît quand l'offre est en préparation ou envoyée, et un bien dont personne n'a donné l'avis est signalé « Avis non donné : à qualifier ». La décision « Archiver » (ou « Abandonner » sur un bien) archive le bien, comme le bouton « Archiver » du Stock de biens : il quitte le tableau de bord et se retrouve dans « Biens archivés ». Les autres décisions enregistrent la date de relance, le conseiller et la prochaine action du bien. Suivi financier : les offres envoyées et acceptées se comptent d'après l'avancement (un bien « en cours d'acquisition » compte désormais comme offre acceptée) ; un bien « Pas intéressant » ou dont l'offre est refusée ou abandonnée ne compte plus parmi les offres actives. Un bien créé depuis le Sourcing arrive « À qualifier ». Les relances quotidiennes ne concernent plus les biens « Pas intéressant » ni les biens archivés.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Stock de biens : le statut devient l'avis du conseiller, l'avancement s'affiche tout seul",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Les 12 anciens statuts décrivaient une étape du dossier, pas ce qu'on pense du bien : impossible de trier vite les biens qui valent le coup. Le statut est maintenant l'avis du conseiller, en 4 valeurs : « Intéressant » (rentable au prix affiché), « À négocier » (rentable seulement si le prix baisse), « Pas intéressant » (ne passe pas, même négocié) et « À qualifier » (personne ne s'est encore prononcé, c'est le statut d'un nouveau bien). C'est le conseiller qui choisit l'avis : l'application ne le change jamais seule.",
