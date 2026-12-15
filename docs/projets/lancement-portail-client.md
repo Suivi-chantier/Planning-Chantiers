@@ -108,7 +108,7 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4e/`) ; application ouverte après déploiement | #704 |
 | 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4f/`) ; application ouverte après déploiement | #705 |
 | 4g | C1 deux colonnes sur ordinateur | en ligne (15/12/2026) | auto | 17 contrôles verts ; téléphone identique au pixel près ; captures 1440 / 1280 px (`captures/lancement-t4g/`) ; application ouverte après déploiement | #707 |
-| 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | en cours | auto | captures | |
+| 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4h/`) ; application ouverte après déploiement | #709 |
 | 5 | Invitation finale + page de première connexion + mot d'accueil du conseiller | à faire | auto, envoi réel = arrêt | e-mail d'essai reçu sur l'adresse Profero de Matthieu seulement | |
 | — | **Démonstration étape 4** | à faire | arrêt | | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
@@ -219,6 +219,14 @@ Premier découpage, à revoir après la validation de Matthieu.
   client » sur un écran de 1 280 px montre la même mise en page que le
   client ; ordre de lecture au clavier : colonne de gauche (le projet) puis de
   droite (conseiller, messages, actualités). Prochaine tâche : 4h.
+- **15/12/2026** — Tâche 4h en ligne (#709). Les améliorations 4a à 4h sont
+  toutes en ligne : arrêt demandé par Matthieu (« continue jusqu'à la tâche
+  4h »). Prochaine tâche : 5 (invitation finale, page de première connexion,
+  mot d'accueil du conseiller — U4 —, essai sur les comptes internes ; envoi
+  réel = arrêt), puis démonstration de l'étape 4. Questions à poser à cette
+  démonstration : ouvrir « Vos informations » d'office pendant la collecte ?
+  afficher le 06 87 63 48 56 sur la page de connexion ? boîte e-mail propre à
+  Invest ? Essai de l'icône sur iPhone par Matthieu.
 
 ## Comptes rendus
 
@@ -522,3 +530,33 @@ sans erreur. Aucune migration, aucun droit modifié, aucun e-mail.
   3 249 → 2 538 px ; dossier montré (simulation) 4 092 → 2 562 px.
 - La bascule de mise en page est bloquée pendant une saisie en cours (message
   ou réponse non envoyés).
+
+### Tâche 4h — pastille « Nouveau » (15/12/2026, en ligne)
+
+Demande de fusion #709, 18 contrôles verts (une correction), fusionnée ;
+déploiement terminé ; application et `/espace-client` ouvertes sans erreur.
+Aucune migration, aucun droit modifié, aucun e-mail, rien en base.
+
+- Pastille or « Nouveau » sur le titre des rubriques qui ont changé depuis la
+  visite précédente et sur l'élément précis : étape commencée ou terminée,
+  bien sélectionné, proposition reçue, message du conseiller, document
+  partagé, nouvelle du dossier, actualité publiée.
+- Dernière visite mémorisée sur le téléphone (par compte), enregistrée à
+  l'ouverture ; une visite dure 30 minutes (un rechargement ne fait pas
+  disparaître les pastilles). Première visite ou mémoire indisponible : aucune
+  pastille. Jamais sur ce que le client a fait lui-même. Aucune dans l'aperçu.
+- Sans pastille faute de date fiable : carte du conseiller, critères, « Ce
+  qui vous concerne », « Vos informations », documents demandés, changement de
+  statut d'un bien ou d'un envoi.
+- Captures 01 à 04 : vraies données de FRANÇOIS TEST avec une dernière visite
+  simulée ; 05 à 07 : exemple issu des tests, données fictives (FRANÇOIS TEST
+  n'a ni message, ni document, ni bien).
+
+### Bilan des améliorations 4a à 4h (15/12/2026)
+
+Espace de FRANÇOIS TEST sur iPhone 13 (vraies données, écrans de 664 px
+visibles dans Safari) : 10,5 écrans avant les améliorations → 6,2 aujourd'hui ;
+dossier montré (simulation) 11,8 → 8,1 avec la frise. Sur ordinateur : deux
+colonnes. Le client a désormais une présentation à la première connexion, une
+frise « Étape N sur M », une icône « Profero Invest » pour son écran
+d'accueil, de l'aide sur la page de connexion et des pastilles « Nouveau ».
