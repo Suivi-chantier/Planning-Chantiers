@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "amelioration",
+    titre: "Espace client Invest : aide à la connexion, mot de passe visible à la demande, « Se déconnecter » en bas de page",
+    pages: [],
+    quoi: "Un client qui n'arrivait pas à se connecter à son espace ne savait pas qui joindre, ne pouvait pas vérifier le mot de passe qu'il tapait sur son téléphone, et voyait un gros bouton « Se déconnecter » en haut de chaque page, à côté du logo. La page de connexion indique désormais quoi faire en cas de souci, le mot de passe peut être affiché le temps de le vérifier, et la déconnexion est rangée en bas de page.",
+    comment: "Page de connexion : un encadré « Un souci pour vous connecter ? » invite le client à contacter son conseiller (qui lui renvoie un lien, comme avant) ou à écrire à Profero Invest à l'adresse contact@groupe-profero.com ; un appui sur l'adresse ouvre sa messagerie avec un objet déjà rempli. Rien n'est envoyé automatiquement. Les champs mot de passe (connexion et choix du mot de passe à la première connexion) ont un bouton « Afficher » / « Masquer ». Dans l'espace, « Se déconnecter » se trouve tout en bas de la page, sur téléphone comme sur ordinateur ; l'aperçu « Voir comme le client » du bureau ne le montre toujours pas.",
+  },
+  {
+    date: "2026-12-15",
     type: "correctif",
     titre: "Espace client Invest : son propre raccourci sur l'écran d'accueil du téléphone",
     pages: [],

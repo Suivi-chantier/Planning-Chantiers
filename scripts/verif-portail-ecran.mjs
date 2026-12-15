@@ -415,4 +415,17 @@ await test("25. 4b à l'écran : un seul bloc « Bientôt » après les actualit
   assert.ok(e.indexOf("Impossible d'afficher vos documents") < e.indexOf('id="pc-bientot"') && e.indexOf("Impossible d'afficher vos critères") < e.indexOf('id="pc-bientot"'), "erreur visible, à sa place");
 });
 
+await test("26. 4e (C2) : « Se déconnecter » rendu en bas de page, après tout le contenu, jamais dans l'en-tête ni en lecture seule", () => {
+  const { html } = exiger();
+  const h = html({ espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: false });
+  const entete = h.match(/<header[\s\S]*?<\/header>/)[0];
+  assert.ok(!entete.includes("Se déconnecter"), "plus dans l'en-tête");
+  const pied = h.match(/<footer class="pc-pied">[\s\S]*?<\/footer>/);
+  assert.ok(pied && pied[0].includes('<button type="button" class="pc-btn pc-btn-clair">Se déconnecter</button>'), "bouton dans le bas de page");
+  assert.ok(h.indexOf("<footer") > h.lastIndexOf("</main>"), "après tout le contenu");
+  assert.equal((h.match(/Se déconnecter/g) || []).length, 1);
+  const ls = html({ espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: true });
+  assert.ok(!ls.includes("Se déconnecter") && !ls.includes("<footer"), "lecture seule : aucune déconnexion");
+});
+
 console.log(`\n${n}/${total} contrôles conformes`);

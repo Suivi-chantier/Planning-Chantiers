@@ -29,12 +29,41 @@ import {
 // (projet « Chantiers sous-traités », tâche 12). Rien ne change pour un client.
 import { destinationExterne } from "../SousTraitant/routageSousTraitant";
 import { CHEMIN_ESPACE_SOUS_TRAITANT } from "../SousTraitant/espaceSousTraitantVue.mjs";
+// Lancement 4e : contact Profero sur la page de connexion (U3), bouton « Afficher » du mot de passe (C3).
+import { AIDE_CONNEXION, libelleVoirMotDePasse, typeChampMotDePasse } from "./connexionVue";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 /** Colonnes des étapes avant la tâche 5b (vue sans client_doit_agir). */
 const COLONNES_ETAPES_T5 = "id,dossier_id,etape,statut,date_debut,date_fin";
 /** Colonnes des propositions avant la tâche 10 (vue sans l'état de la réponse). */
 const COLONNES_PROPOSITIONS_T9 = "id,envoye_le,titre,accroche,description,strategie,ville,secteur,adresse,points_forts,indicateurs,financement,logements,risques,mentions,valide_jusquau";
+
+/**
+ * Champ mot de passe avec un bouton « Afficher / Masquer » (lancement 4e, C3).
+ * Le bouton est de type « button » : il ne valide jamais le formulaire.
+ */
+function ChampMotDePasse({ id, value, onChange, autoComplete, nomChamp }) {
+  const [visible, setVisible] = useState(false);
+  const l = libelleVoirMotDePasse(visible, nomChamp);
+  return (
+    <div className="pc-mdp">
+      <input id={id} className="pc-input" type={typeChampMotDePasse(visible)} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+        value={value} onChange={onChange} />
+      <button type="button" className="pc-mdp-voir" aria-controls={id} aria-label={l.aria} onClick={() => setVisible((v) => !v)}>{l.texte}</button>
+    </div>
+  );
+}
+
+/** Aide de la page de connexion (lancement 4e, U3) : aucun envoi d'e-mail, le client écrit lui-même. */
+function AideConnexion() {
+  return (
+    <div className="pc-aide">
+      <p className="pc-aide-titre">{AIDE_CONNEXION.titre}</p>
+      <p className="pc-aide-texte">{AIDE_CONNEXION.texte}</p>
+      <a className="pc-aide-lien" href={AIDE_CONNEXION.lien}>{AIDE_CONNEXION.email}</a>
+    </div>
+  );
+}
 
 function Connexion({ onConnecte }) {
   const [email, setEmail] = useState("");
@@ -68,10 +97,10 @@ function Connexion({ onConnecte }) {
         <label className="pc-libelle" htmlFor="pc-email">Adresse e-mail</label>
         <input id="pc-email" className="pc-input" type="email" autoComplete="username" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="pc-libelle" style={{ marginTop: 16 }} htmlFor="pc-mdp">Mot de passe</label>
-        <input id="pc-mdp" className="pc-input" type="password" autoComplete="current-password" value={mdp} onChange={(e) => setMdp(e.target.value)} />
+        <ChampMotDePasse id="pc-mdp" autoComplete="current-password" nomChamp="le mot de passe" value={mdp} onChange={(e) => setMdp(e.target.value)} />
         {erreur && <div style={{ marginTop: 12 }}><Erreur>{erreur}</Erreur></div>}
         <button className="pc-btn pc-btn-or" type="submit" disabled={envoi} style={{ width: "100%", marginTop: 20, minHeight: 50 }}>{envoi ? "Connexion…" : "Se connecter"}</button>
-        <p className="pc-meta" style={{ margin: "16px 0 0" }}>Mot de passe oublié ou difficulté pour vous connecter ? Écrivez simplement à votre conseiller Profero : il vous enverra un nouveau lien.</p>
+        <AideConnexion />
       </form>
     </main>
   );
@@ -103,9 +132,9 @@ function ChoixMotDePasse({ onTermine }) {
       <form className="pc-carte" onSubmit={valider} noValidate>
         <h2 className="pc-h2">Choisissez votre mot de passe</h2>
         <label className="pc-libelle" htmlFor="pc-nmdp">Nouveau mot de passe (8 caractères minimum)</label>
-        <input id="pc-nmdp" className="pc-input" type="password" autoComplete="new-password" value={mdp} onChange={(e) => setMdp(e.target.value)} />
+        <ChampMotDePasse id="pc-nmdp" autoComplete="new-password" nomChamp="le nouveau mot de passe" value={mdp} onChange={(e) => setMdp(e.target.value)} />
         <label className="pc-libelle" style={{ marginTop: 16 }} htmlFor="pc-cmdp">Confirmez le mot de passe</label>
-        <input id="pc-cmdp" className="pc-input" type="password" autoComplete="new-password" value={conf} onChange={(e) => setConf(e.target.value)} />
+        <ChampMotDePasse id="pc-cmdp" autoComplete="new-password" nomChamp="la confirmation du mot de passe" value={conf} onChange={(e) => setConf(e.target.value)} />
         {erreur && <div style={{ marginTop: 12 }}><Erreur>{erreur}</Erreur></div>}
         <button className="pc-btn pc-btn-or" type="submit" disabled={envoi} style={{ width: "100%", marginTop: 20, minHeight: 50 }}>{envoi ? "Enregistrement…" : "Enregistrer et accéder à mon espace"}</button>
       </form>
