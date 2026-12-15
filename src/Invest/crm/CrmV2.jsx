@@ -6,7 +6,8 @@
 //   Actions & planning  qui fait quoi, quand (en retard, aujourd'hui, 7 j, 30 j, sans échéance)
 // Style Rénovation (tâche 8 du projet refonte-invest-audit) : bandeau, six tuiles, UNE barre d'outils pour les
 // trois vues (CrmBarreOutils). Les filtres vivent ici et sont partagés par l'Avancement et la Synthèse.
-// Un clic ouvre la page Client (FicheClientV2) ou la mission (Fiche Dossier).
+// Un clic ouvre la page Client (FicheClientV2) ou, directement, la mission en pleine page (MissionPleinePage :
+// fil d'Ariane CRM › Client › Mission). Écrans : crm | lancement | client | mission.
 //
 // Une information = un emplacement : l'alerte dit POURQUOI, l'échéance dit QUAND, la balle dit
 // QUI. Couleurs : rouge = retard ou blocage, orange = à faire bientôt, violet = attente client.
@@ -16,6 +17,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
 import { readNavTarget } from "../_shared";
 import FicheClientV2 from "./FicheClientV2";
+import MissionPleinePage, { ETUDE } from "./MissionPleinePage";
 import { VUES_CRM, planningActions, nomClient } from "./crmV2Vue";
 import { lignesAvancement, syntheseClients, filtrerAvancement, filtrerSynthese, compteursSynthese, KPI_SYNTHESE, SEUIL_INACTIVITE_DEFAUT } from "./avancementVue";
 import CrmSynthese, { bornesBudget } from "./CrmSynthese";
@@ -97,7 +99,10 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
   // Cibles de navigation (Dashboard, notifications ; PageInvest traduit aussi le lien direct ?crm_client=).
   useEffect(() => {
     const cible = readNavTarget(initialFilter);
-    if ((cible.action === "open" || cible.action === "actions") && cible.id) setEcran({ type: "client", clientId: cible.id, onglet: initialFilter?.onglet });
+    // L'ancien onglet « structuration » ouvre l'étude patrimoniale en pleine page.
+    if ((cible.action === "open" || cible.action === "actions") && cible.id) {
+      setEcran(initialFilter?.onglet === "structuration" ? { type: "mission", clientId: cible.id, dossierId: ETUDE } : { type: "client", clientId: cible.id, onglet: initialFilter?.onglet });
+    }
     else if (cible.action === "filter" && cible.key === "statut") { setVue("synthese"); setEcran({ type: "crm" }); }
   }, [initialFilter]);
 
@@ -143,8 +148,9 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
 
   const retourCrm = () => { setEcran({ type: "crm" }); charger(); };
   const ouvrirClient = (clientId, onglet) => setEcran({ type: "client", clientId, onglet });
-  // La mission s'ouvre dans l'onglet Missions de la fiche client (plus de page séparée).
-  const ouvrirMission = (clientId, dossierId) => setEcran({ type: "client", clientId, missionInitiale: dossierId });
+  // La mission (id de dossier, ou ETUDE pour l'étude patrimoniale) s'ouvre directement en pleine page.
+  // `depuis` suit le parcours : une fiche client ouverte depuis la Préparation du lancement y ramène toujours.
+  const ouvrirMission = (clientId, dossierId, depuis) => (dossierId ? setEcran({ type: "mission", clientId, dossierId, depuis }) : ouvrirClient(clientId));
 
   const cadre = (contenu) => (
     <div className="crm-v2" style={{ "--crm-bord": T.rowBorder || T.border, "--crm-survol": T.cardHover || "rgba(127,127,127,.06)", "--crm-doux": T.textMuted }}>
@@ -158,9 +164,14 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
   if (ecran.type === "lancement") {
     return cadre(<PreparationLancement T={T} profil={profil} onRetour={retourCrm} onClient={(clientId) => setEcran({ type: "client", clientId, depuis: "lancement" })} />);
   }
+  if (ecran.type === "mission") {
+    return cadre(<MissionPleinePage key={ecran.clientId + ecran.dossierId} clientId={ecran.clientId} dossierId={ecran.dossierId} profil={profil} T={T} onOpenBien={onOpenBien}
+      onRetourCrm={retourCrm} onClient={(onglet) => setEcran({ type: "client", clientId: ecran.clientId, onglet, depuis: ecran.depuis })} />);
+  }
   if (ecran.type === "client") {
-    return cadre(<FicheClientV2 key={ecran.clientId + (ecran.missionInitiale || "")} clientId={ecran.clientId} ongletInitial={ecran.onglet} missionInitiale={ecran.missionInitiale || null} profil={profil} T={T}
-      onRetour={ecran.depuis === "lancement" ? () => setEcran({ type: "lancement" }) : retourCrm} renderModifierClient={renderModifierClient} onOpenBien={onOpenBien} peutOpportunites={peutOpportunites} />);
+    return cadre(<FicheClientV2 key={ecran.clientId + (ecran.onglet || "")} clientId={ecran.clientId} ongletInitial={ecran.onglet} profil={profil} T={T}
+      onRetour={ecran.depuis === "lancement" ? () => setEcran({ type: "lancement" }) : retourCrm} renderModifierClient={renderModifierClient} peutOpportunites={peutOpportunites}
+      onOuvrirMission={(dossierId) => ouvrirMission(ecran.clientId, dossierId, ecran.depuis)} />);
   }
   return cadre(
     <>
