@@ -261,6 +261,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-biens-visite-photos.mjs
 
+      - name: 'Stock de biens : statut = avis du conseiller, avancement calculé, transmission sur offre acceptée (cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-statut-bien.mjs
+
       # --- verify-invest-crm-fiche-coherence.yml
       - name: 'Fiche client Invest (frise à 11 étapes, budget une source, capacité bancaire, statut de pièce unique)'
         if: ${{ !cancelled() }}
@@ -849,6 +853,11 @@ jobs:
       - name: 'Première connexion guidée de l''espace client (ouverte une seule fois par téléphone et par compte, jamais dans l''aperçu « Voir comme le client » ; téléphone qui ne peut rien mémoriser : seulement juste après la création du mot de passe, jamais en boucle ; rien en base, aucun e-mail ; conseiller avec les mêmes règles que sa carte, jamais un bouton mort ; « Réponse sous 72 h ouvrées » ; gestes iPhone / Android / ordinateur, retirés quand l''espace est ouvert depuis l''icône ; fenêtre accessible : focus piégé, Échap ferme ; « Revoir la présentation » en bas de page ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-accueil.mjs
+
+      # --- pastille « Nouveau » de l'espace client (lancement du portail, tâche 4h)
+      - name: 'Pastille « Nouveau » de l''espace client (ce qui est arrivé depuis la visite précédente sur ce téléphone, d''après les seules dates déjà reçues ; première visite, mémoire illisible ou stockage indisponible : aucune pastille ; date sans heure comparée au jour, jamais devinée ; jamais sur ce que le client a fait lui-même ; rubriques sans date jamais marquées ; rien en base, aucun e-mail ; aperçu « Voir comme le client » sans mémoire ni pastille ; texte « Nouveau » lu par les lecteurs d''écran, contraste suffisant ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-nouveautes.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'

@@ -104,8 +104,8 @@ await test("7. le téléchargement passe uniquement par la fonction portail-docu
 });
 await test("8. aucun module du bureau n'est importé par le portail (seule exception : la charte de couleurs, module sans aucun import)", () => {
   const imports = [...(JSX + lire("src/Portail/portailVue.mjs") + lire("src/Portail/MonDossier.jsx") + lire("src/Portail/MesPieces.jsx") + lire("src/Portail/portailChamps.mjs")
-    + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + lire("src/Portail/conseillerVue.mjs") + lire("src/Portail/rechercheVue.mjs") + lire("src/Portail/biensVue.mjs") + lire("src/Portail/propositionsVue.mjs") + lire("src/Portail/memorandumVue.mjs") + lire("src/Portail/lecturePortail.js") + lire("src/Portail/messagesVue.mjs") + lire("src/Portail/MesMessages.jsx") + lire("src/Portail/actualitesVue.mjs") + lire("src/Portail/lectureActualites.js") + lire("src/Portail/rubriquesVue.mjs") + lire("src/Portail/friseVue.mjs") + lire("src/Portail/connexionVue.mjs") + lire("src/Portail/accueilVue.mjs") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../Invest/charteFiche.mjs", "../SousTraitant/espaceSousTraitantVue.mjs", "../SousTraitant/routageSousTraitant", "../supabase", "./AccueilEcran", "./ActualitesEcran", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./accueilVue", "./actualitesVue", "./biensVue", "./biensVue.mjs", "./connexionVue", "./conseillerVue", "./conseillerVue.mjs", "./friseVue", "./lectureActualites", "./lecturePortail", "./memorandumVue", "./messagesVue", "./messagesVue.mjs", "./ouEnEst", "./ouEnEst.mjs", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailVue", "./portailVue.mjs", "./propositionsVue", "./propositionsVue.mjs", "./raccourciEspaceClient.mjs", "./rechercheVue", "./rechercheVue.mjs", "./reponsePropositionVue", "./rubriquesVue"]); // lancement 4b : rubriquesVue.mjs ; 4c : friseVue.mjs ; 4e : connexionVue.mjs ; 4f : accueil (modules du portail seulement)
+    + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + lire("src/Portail/conseillerVue.mjs") + lire("src/Portail/rechercheVue.mjs") + lire("src/Portail/biensVue.mjs") + lire("src/Portail/propositionsVue.mjs") + lire("src/Portail/memorandumVue.mjs") + lire("src/Portail/lecturePortail.js") + lire("src/Portail/messagesVue.mjs") + lire("src/Portail/MesMessages.jsx") + lire("src/Portail/actualitesVue.mjs") + lire("src/Portail/lectureActualites.js") + lire("src/Portail/rubriquesVue.mjs") + lire("src/Portail/friseVue.mjs") + lire("src/Portail/connexionVue.mjs") + lire("src/Portail/accueilVue.mjs") + lire("src/Portail/nouveautesVue.mjs") + lire("src/Portail/memoireVisite.js") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../Invest/charteFiche.mjs", "../SousTraitant/espaceSousTraitantVue.mjs", "../SousTraitant/routageSousTraitant", "../supabase", "./AccueilEcran", "./ActualitesEcran", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./accueilVue", "./actualitesVue", "./biensVue", "./biensVue.mjs", "./connexionVue", "./conseillerVue", "./conseillerVue.mjs", "./friseVue", "./lectureActualites", "./lecturePortail", "./memoireVisite", "./memorandumVue", "./messagesVue", "./messagesVue.mjs", "./nouveautesVue", "./ouEnEst", "./ouEnEst.mjs", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailVue", "./portailVue.mjs", "./propositionsVue", "./propositionsVue.mjs", "./raccourciEspaceClient.mjs", "./rechercheVue", "./rechercheVue.mjs", "./reponsePropositionVue", "./rubriquesVue"]); // lancement 4b : rubriquesVue.mjs ; 4c : friseVue.mjs ; 4e : connexionVue.mjs ; 4f : accueil ; 4h : pastille « Nouveau » (modules du portail seulement)
   assert.ok(!/Invest|Renovation|App\.jsx|constants/.test(imports.filter((i) => i !== "../Invest/charteFiche.mjs").join(" ")));
   assert.ok(!/\bimport\b|require\(/.test(lire("src/Invest/charteFiche.mjs").replace(/\/\/.*$/gm, "")), "charteFiche.mjs ne charge rien d'autre");
   // Seconde exception (tâche 9b) : le mémorandum est mis en page par le MÊME module que le bureau (même chiffre = même
@@ -134,7 +134,7 @@ await test("11. la partie AFFICHAGE ne touche jamais la base : ni supabase, ni f
     assert.ok(!/supabase/i.test(code), `${f} : aucune mention de supabase`);
     assert.ok(!/\.(from|rpc|select|insert|update|upsert|delete|invoke|uploadToSignedUrl)\(|\bstorage\b|\bauth\.|fetch\(|window\.open|XMLHttpRequest/.test(code), `${f} : aucun appel de chargement ni d'écriture`);
     const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./ouEnEst", "./conseillerVue", "./rechercheVue", "./biensVue", "./propositionsVue", "./memorandumVue", "./MonDossierEcran", "./MesPiecesEcran", "./CarteConseillerEcran", "./reponsePropositionVue", "./ReponsePropositionEcran", "./messagesVue", "./MessagesEcran", "./actualitesVue", "./ActualitesEcran", "./rubriquesVue", "./friseVue", "./AccueilEcran", "./accueilVue"].includes(i), `${f} : import interdit ${i}`);
+    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./ouEnEst", "./conseillerVue", "./rechercheVue", "./biensVue", "./propositionsVue", "./memorandumVue", "./MonDossierEcran", "./MesPiecesEcran", "./CarteConseillerEcran", "./reponsePropositionVue", "./ReponsePropositionEcran", "./messagesVue", "./MessagesEcran", "./actualitesVue", "./ActualitesEcran", "./rubriquesVue", "./friseVue", "./AccueilEcran", "./accueilVue", "./nouveautesVue"].includes(i), `${f} : import interdit ${i}`);
   }
 });
 await test("12. la partie CHARGEMENT alimente l'affichage : PortailClient rend EcranPortail ; MonDossier et MesPieces ne rendent plus rien", () => {
@@ -170,7 +170,8 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
     "Portail/ReponsePropositionEcran.jsx", "Portail/reponsePropositionVue.js", "Portail/reponsePropositionVue.mjs", // tâche 10 : réponse à une proposition
     "Portail/MessagesEcran.jsx", "Portail/messagesVue.js", "Portail/messagesVue.mjs", // tâche 12 : fil de messages
     "Portail/ActualitesEcran.jsx", "Portail/actualitesVue.js", "Portail/actualitesVue.mjs", // tâche 17 : actualités
-    "Portail/AccueilEcran.jsx", "Portail/accueilVue.js", "Portail/accueilVue.mjs", "Portail/raccourciEspaceClient.mjs"].sort()); // lancement 4f : première connexion guidée
+    "Portail/AccueilEcran.jsx", "Portail/accueilVue.js", "Portail/accueilVue.mjs", "Portail/raccourciEspaceClient.mjs", // lancement 4f : première connexion guidée
+    "Portail/nouveautesVue.js", "Portail/nouveautesVue.mjs"].sort()); // lancement 4h : pastille « Nouveau »
   const M = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
@@ -503,6 +504,22 @@ await test("29. 4g à l'écran : téléphone et tablette inchangés au caractèr
     assert.ok(e.indexOf("Impossible d'afficher vos prochaines actions") > 0 && e.indexOf("Impossible d'afficher vos prochaines actions") < lat, "erreur d'actions : colonne principale, en haut");
     assert.ok(/role="alert"/.test(e.slice(lat)), "erreur du conseiller : visible dans la colonne latérale");
   }
+});
+
+// ── Lancement 4h (C5) : pastille « Nouveau » — exemples issus des tests, données fictives ─────────────
+await test("30. 4h : pastille « Nouveau » : rubrique et élément arrivés depuis la visite précédente ; aucune sans référence ; jamais dans l'aperçu", () => {
+  const { html } = exiger();
+  const espace = { ...ESPACE,
+    documents: section([{ id: "doc1", libelle: "Document fictif", partage_le: "2026-09-10T08:00:00+00:00" }, { id: "doc2", libelle: "Document fictif récent", partage_le: "2026-12-14T08:00:00+00:00" }]),
+    messages: section([{ id: "m1", envoye_le: "2026-12-14T09:00:00+00:00", auteur: "client", auteur_nom: null, texte: "Message fictif du client", lu_client_le: null }]) };
+  const avec = html({ espace, infos: INFOS, pieces: PIECES, lectureSeule: false, nouveautesDepuis: "2026-12-01T08:00:00.000Z" });
+  assert.equal((avec.match(/data-nouveau=""/g) || []).length, 2, "titre « Documents de votre conseiller » + le document récent, rien d'autre");
+  assert.match(avec, /Documents de votre conseiller<span class="pc-nouveau" data-nouveau=""><span class="pc-sr">, <\/span>Nouveau<\/span><\/h2>/, "lue « nouveau » par un lecteur d'écran, texte écrit");
+  assert.match(avec, /Document fictif récent<span class="pc-nouveau"/);
+  assert.ok(!/Document fictif<span class="pc-nouveau"/.test(avec), "document ancien : pas de pastille");
+  assert.ok(!/Messages<span class="pc-nouveau"/.test(avec), "le message du client lui-même n'est jamais « nouveau »");
+  for (const props of [{ lectureSeule: false }, { lectureSeule: false, nouveautesDepuis: null }, { lectureSeule: true, nouveautesDepuis: "2026-12-01T08:00:00.000Z" }])
+    assert.ok(!/data-nouveau=""/.test(html({ espace, infos: INFOS, pieces: PIECES, ...props })), `aucune pastille : ${JSON.stringify(props)}`);
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);

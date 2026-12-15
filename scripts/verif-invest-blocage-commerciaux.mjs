@@ -253,7 +253,8 @@ ok("journal des mises à jour : entrée présente, en langage métier", () => {
   const j = lire("src/Renovation/journalMaj.js");
   const debut = j.indexOf("export const JOURNAL_MAJ = [");
   const i = j.indexOf("à partir du 4 janvier 2027, un commercial doit mettre à jour");
-  // Entrée en tête à sa livraison (tâche 3b) ; des entrées plus récentes passent devant depuis.
+  // Entrée en tête à sa livraison (CRM 3b) ; des entrées plus récentes passent
+  // devant depuis (même règle que verif-invest-notifications).
   assert.ok(debut >= 0 && i > debut, "entrée présente dans le journal");
   const e = j.slice(i, j.indexOf("\n  },", i));
   assert.ok(!/\.mjs|\.jsx|supabase|policy|planning_config|rls/i.test(e), "langage métier");

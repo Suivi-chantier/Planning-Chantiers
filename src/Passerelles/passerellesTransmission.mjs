@@ -8,7 +8,8 @@
 // passerellesTransmission.js.
 //
 // Rien n'est recopié :
-//   - statut du bien transmissible / abandonné : src/Invest/actionBien.mjs ;
+//   - bien transmissible / abandonné : src/Invest/statutBien.mjs (ré-exporté
+//     par actionBien.mjs) ;
 //   - « offre en cours » = « retenu » : statutBien() de offre2Vue.mjs ;
 //   - budget travaux (prix_travaux, repli visite_data.finance.budget_travaux_ttc) :
 //     resumeBien() de offre2Vue.mjs ;
@@ -27,6 +28,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { statutBien, resumeBien } from "../Invest/dossiers/offre2Vue.mjs";
 import { bienTransmissible, abandonBien } from "../Invest/actionBien.mjs";
+import { avisDuBien } from "../Invest/statutBien.mjs";
 import { normaliserNom } from "../Invest/crm/rapprochement.mjs";
 import { chargeAffairesEffectif } from "../Renovation/statutsChantier.mjs";
 
@@ -203,7 +205,7 @@ export const MODES_OPERATION = Object.freeze([
 export function recapTransmission({ bien, lienExistant = null, acquereur = null, clientRenovation = null, libelleClientRenovation = "", mode = null, operation = null, liens = [] } = {}) {
   const erreurs = [];
   if (!bien?.id) erreurs.push("Bien inconnu.");
-  else if (!bienTransmissible(bien.statut)) erreurs.push(`Statut « ${txt(bien.statut) || "non renseigné"} » : seul un bien « Offre acceptée » ou « En cours d'acquisition » se transmet.`);
+  else if (!bienTransmissible(bien)) erreurs.push("Offre non acceptée : seul un bien dont l'offre est acceptée (carte « Offre d'achat ») se transmet.");
   if (lienExistant) erreurs.push("Ce bien a déjà été transmis à la Rénovation : une deuxième transmission est impossible.");
   if (!acquereur?.clientId && !acquereur?.id) erreurs.push("Choisir l'acquéreur (étape 1).");
   if (!clientRenovation?.id) erreurs.push("Choisir ou créer le client Rénovation (étape 2).");
@@ -221,7 +223,7 @@ export function recapTransmission({ bien, lienExistant = null, acquereur = null,
     ? `nouvelle opération « ${operationACreer({ bien, clientRenovationId: clientRenovation?.id, id: "" }).nom} » (sans chantier, chargé d'affaires à désigner)`
     : mode === "rattacher" && operation ? `opération existante « ${txt(operation.nom)} » (client, chargé d'affaires et chantiers inchangés)` : "à choisir";
   const lignes = [
-    ["Bien", bien ? `${libelleBien(bien)} — ${txt(bien.statut) || "statut non renseigné"}` : "—"],
+    ["Bien", bien ? `${libelleBien(bien)} — ${avisDuBien(bien.statut)}` : "—"],
     ["Acquéreur", acquereur ? (acquereur.nom || nomClientInvest(acquereur)) : "à choisir"],
     ["Client Rénovation", clientRenovation ? (txt(libelleClientRenovation) || "client choisi") : "à choisir"],
     ["Opération", opLibelle],
@@ -332,7 +334,7 @@ export function blocProvenance({ lien, bien = null, acquisition = null, acquereu
     transmis,
     bien: {
       libelle: [txt(bien.adresse), txt(bien.code_postal), txt(bien.ville)].filter(Boolean).join(" ") || "adresse non renseignée",
-      statut: txt(bien.statut) || "statut non renseigné",
+      statut: avisDuBien(bien.statut),
       photo: txt(v.photo_principale_url) || txt(bien.photo_url) || null,
       lienAnnonce: txt(bien.lien_annonce) || null,
       lienDrive: txt(bien.lien_drive) || null,

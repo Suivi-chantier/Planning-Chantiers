@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "amelioration",
+    titre: "Stock de biens : le statut devient l'avis du conseiller, l'avancement s'affiche tout seul",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Les 12 anciens statuts décrivaient une étape du dossier, pas ce qu'on pense du bien : impossible de trier vite les biens qui valent le coup. Le statut est maintenant l'avis du conseiller, en 4 valeurs : « Intéressant » (rentable au prix affiché), « À négocier » (rentable seulement si le prix baisse), « Pas intéressant » (ne passe pas, même négocié) et « À qualifier » (personne ne s'est encore prononcé, c'est le statut d'un nouveau bien). C'est le conseiller qui choisit l'avis : l'application ne le change jamais seule.",
+    comment: "À côté de l'avis, l'avancement s'affiche automatiquement, sans rien saisir de plus : pas encore visité, visite prévue, visité, proposé à un client, offre en préparation, offre envoyée, offre acceptée, offre refusée ou offre abandonnée. Il se lit dans la date de visite, la visite terrain, les propositions aux clients et le statut de la carte « Offre d'achat » ; quand rien n'est renseigné, il indique « Pas encore visité ». La liste se filtre par avis (« Tous avis ») et par avancement (« Tout avancement »), et la recherche trouve aussi ces mots. L'avis se choisit dans « Modifier le bien ». Enregistrer une visite terrain ne change plus le statut du bien. Un bien se transmet à Profero Rénovation quand son offre est « Acceptée » dans la carte « Offre d'achat ». Les biens existants affichent pour l'instant la traduction de leur ancien statut (par exemple « Offre envoyée » devient « Intéressant · Offre envoyée ») ; leur mise à jour définitive en base viendra ensuite.",
+  },
+  {
+    date: "2026-12-15",
     type: "nouveaute",
     titre: "Invest : tableau « Discipline CRM » pour suivre, par commercial et par semaine, si le CRM est tenu",
     pages: [{ id: "prospection", label: "Prospection" }],
@@ -45,6 +53,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Les commerciaux n'ont accès qu'à la partie Invest, où il n'y avait aucun moyen d'activer les notifications sur leur téléphone : le rappel du matin ne pouvait donc leur arriver que par e-mail. Ils peuvent maintenant les activer eux-mêmes, appareil par appareil, sans passer par la partie Rénovation.",
     comment: "Dans « Ma journée », un commercial dont l'appareil ne reçoit pas encore les notifications voit un encadré « Active les notifications pour recevoir ton rappel du matin » avec un bouton : le téléphone demande l'autorisation, et l'appareil est enregistré. Si ce n'est pas possible, l'encadré dit pourquoi : sur iPhone, il faut d'abord installer l'application sur l'écran d'accueil (Partager › Sur l'écran d'accueil) et l'ouvrir depuis l'icône ; un navigateur qui ne gère pas les notifications est signalé ; des notifications refusées sont signalées avec la marche à suivre pour les réautoriser. L'encadré peut être masqué sur un appareil. À tout moment, le bouton téléphone du menu Invest (à côté de la cloche) ouvre « Notifications sur ce téléphone » : activer, envoyer une notification de test, ou désactiver sur cet appareil. Ce bouton est proposé à tous les profils de la partie Invest.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
+    titre: "Espace client Invest : pastille « Nouveau » sur ce qui a changé depuis la dernière visite",
+    pages: [],
+    quoi: "Quand un client revient dans son espace, il voit d'un coup d'œil ce qui est arrivé depuis sa dernière visite : une pastille or « Nouveau » s'affiche sur le titre de la rubrique concernée et sur l'élément précis (nouveau message du conseiller, nouveau bien sélectionné, nouvelle proposition, étape qui a commencé ou s'est terminée, document partagé, nouvelle du dossier, actualité publiée). Aucun e-mail ni notification n'est envoyé, rien n'est enregistré dans la base.",
+    comment: "La date de la dernière visite est gardée sur le téléphone (ou l'ordinateur) du client, compte par compte. À chaque ouverture, l'espace compare les dates déjà connues de chaque élément à cette visite précédente ; la pastille reste affichée pendant toute la visite (30 minutes, même si la page est rechargée). À la toute première visite, il n'y a aucune pastille. Une rubrique sans date fiable (carte du conseiller, critères de recherche, actions demandées, informations, pièces demandées) n'en a jamais, et ce que le client a fait lui-même (ses messages, ses envois de documents, ses réponses) n'est jamais marqué « Nouveau ». L'aperçu « Voir comme le client » n'affiche aucune pastille.",
   },
   {
     date: "2026-12-15",

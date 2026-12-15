@@ -31,18 +31,29 @@ const BIEN = { id: "b-1", adresse: "1 rue Fictive", code_postal: "00100", ville:
 const U = (id, o = {}) => ({ id, nom: `Personne ${id}`, email: `${id}@exemple.test`, role: "admin", actif: true, branches: ["renovation"], auth_id: `auth-${id}`, ...o });
 const UUID = (c) => `${c.repeat(8)}-${c.repeat(4)}-${c.repeat(4)}-${c.repeat(4)}-${c.repeat(12)}`;
 
-// ─── 1. Statuts du bien (règle écrite une fois, actionBien.mjs) ─────────────
-await test("1. transmissible : « Offre acceptée » et « En cours d'acquisition » seulement (casse, accents, apostrophe)", () => {
-  for (const s of ["Offre acceptée", "offre acceptee", "En cours d'acquisition", "En cours d’acquisition", " EN COURS D'ACQUISITION "]) assert.equal(A.bienTransmissible(s), true, s);
-  for (const s of ["Offre envoyée", "Visité", "Abandonné", "", null, "Offre refusée"]) assert.equal(A.bienTransmissible(s), false, String(s));
+// ─── 1. Statuts du bien (règle écrite une fois, statutBien.mjs, ré-exportée par actionBien.mjs) ─
+const OFFRE = (statut, o = {}) => ({ visite_data: { offre_achat: { statut } }, ...o });
+await test("1. transmissible : offre « Acceptée » (carte « Offre d'achat ») ; bien non repris « Offre acceptée » / « En cours d'acquisition »", () => {
+  // Nouvelle règle : l'offre acceptée, quel que soit l'avis.
+  for (const b of [OFFRE("Acceptée", { statut: "Intéressant" }), OFFRE("acceptee", { statut: "À négocier" }), { statut: "Intéressant", offre_statut: "Acceptée" }]) assert.equal(A.bienTransmissible(b), true, JSON.stringify(b));
+  for (const b of [OFFRE("Envoyée", { statut: "Intéressant" }), OFFRE("Refusée", { statut: "Intéressant" }), OFFRE("À préparer"), { statut: "Intéressant" }, { statut: "Pas intéressant" }, {}, null, "Offre acceptée"]) assert.equal(A.bienTransmissible(b), false, JSON.stringify(b));
+  // Bien non repris (ancien statut) : casse, accents, apostrophe typographique.
+  for (const s of ["Offre acceptée", "offre acceptee", "En cours d'acquisition", "En cours d’acquisition", " EN COURS D'ACQUISITION "]) assert.equal(A.bienTransmissible({ statut: s }), true, s);
+  for (const s of ["Offre envoyée", "Visité", "Abandonné", "", null, "Offre refusée"]) assert.equal(A.bienTransmissible({ statut: s }), false, String(s));
   assert.equal(T.bienTransmissible, A.bienTransmissible, "même fonction, pas de copie");
 });
-await test("2. abandon : « Abandonné », « Offre refusée », bien archivé (colonne ou statut « Archivé ») ; sinon non", () => {
+await test("2. abandon : « Pas intéressant » (ou ancien « Abandonné »), offre « Refusée » / « Abandonnée » (ou ancien « Offre refusée »), bien archivé ; sinon non", () => {
+  assert.equal(A.abandonBien({ statut: "Pas intéressant" }).motif, "abandonne");
+  assert.equal(A.abandonBien(OFFRE("Refusée", { statut: "Intéressant" })).motif, "offre_refusee");
+  assert.equal(A.abandonBien(OFFRE("Abandonnée", { statut: "À négocier" })).motif, "offre_refusee");
+  assert.equal(A.abandonBien({ statut: "Intéressant", offre_statut: "Refusée" }).motif, "offre_refusee", "champ aplati de la tâche planifiée");
+  assert.equal(A.abandonBien({ statut: "Intéressant", archive_le: "2026-12-01T10:00:00Z" }).motif, "archive");
+  // Biens non repris (anciens statuts).
   assert.equal(A.abandonBien({ statut: "Abandonné" }).motif, "abandonne");
   assert.equal(A.abandonBien({ statut: "Offre refusée" }).motif, "offre_refusee");
   assert.equal(A.abandonBien({ statut: "En cours d'acquisition", archive_le: "2026-12-01T10:00:00Z" }).motif, "archive");
   assert.equal(A.abandonBien({ statut: "Archivé" }).motif, "archive");
-  for (const b of [{ statut: "Offre acceptée" }, { statut: "En cours d'acquisition", archive_le: null }, {}, null]) assert.equal(A.abandonBien(b).abandonne, false);
+  for (const b of [{ statut: "Offre acceptée" }, { statut: "En cours d'acquisition", archive_le: null }, { statut: "Intéressant" }, { statut: "À qualifier" }, OFFRE("Acceptée", { statut: "Intéressant" }), OFFRE("Envoyée", { statut: "À négocier" }), {}, null]) assert.equal(A.abandonBien(b).abandonne, false, JSON.stringify(b));
 });
 
 // ─── 2. Acquéreur ────────────────────────────────────────────────────────────
@@ -144,6 +155,9 @@ await test("11. bandeau abandon (calculé à la lecture) et plan de la tâche pl
   assert.equal(T.bandeauAbandon({ statut: "Offre acceptée" }), null);
   assert.match(T.bandeauAbandon({ statut: "Abandonné" }).texte, /Le bien a été abandonné côté Invest/);
   assert.match(T.bandeauAbandon({ statut: "Abandonné" }).texte, /Marquer perdu/);
+  assert.match(T.bandeauAbandon({ statut: "Pas intéressant" }).texte, /Le bien a été abandonné côté Invest \(bien jugé « Pas intéressant »\)/);
+  assert.match(T.bandeauAbandon(OFFRE("Refusée", { statut: "Intéressant" })).texte, /offre refusée/);
+  assert.equal(T.bandeauAbandon(OFFRE("Acceptée", { statut: "Intéressant" })), null);
   const operations = [
     { id: "o1", nom: "A", invest_bien_id: "b1" }, { id: "o2", nom: "B", invest_bien_id: "b2" },
     { id: "o3", nom: "C", invest_bien_id: "b3" }, { id: "o4", nom: "D", invest_bien_id: "b4" }, { id: "o5", nom: "E", invest_bien_id: "b9" },
@@ -354,6 +368,7 @@ await test("26. tâche planifiée : dispatcher, interrupteur lu d'abord, écritu
   assert.ok(ecritures.length === 2 && ecritures.every((e) => /TABLE_ETAT/.test(e)), ecritures.join(" | "));
   assert.match(job, /appelerSendPush\(\{ mode: "personne"/);
   assert.match(job, /if \(simulation \|\| !dest\.ok\)/);
+  assert.match(job, /select\("id, adresse, ville, statut, archive_le, offre_statut:visite_data->offre_achat->>statut"\)/, "la tâche planifiée lit le statut de la carte « Offre d'achat » (abandon sur offre refusée)");
   const fonctions = readdirSync(join(racine, "api")).filter((f) => !f.startsWith("_") && f.endsWith(".js"));
   assert.ok(fonctions.length <= 11, `${fonctions.length} fonctions Vercel (aucune ajoutée)`);
 });

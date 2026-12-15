@@ -97,6 +97,9 @@ export function articleClient(a) {
     titre,
     rubrique: libelleRubrique(a.sujet),
     edition: dateCourte(a.edition),
+    // Lancement 4h : instant de publication aux clients (validation), seule date avec heure de l'article ;
+    // sert à la pastille « Nouveau » (nouveautesVue.mjs). Absente ou illisible : null, jamais de pastille.
+    publieLe: typeof a.decide_le === "string" && a.decide_le ? a.decide_le : null,
     chapo: String(a.chapo ?? "").trim(),
     corps: paragraphes(a.corps),
     impact: String(a.impact ?? "").trim(),
