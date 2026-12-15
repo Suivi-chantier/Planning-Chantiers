@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Espace client Invest : « Vos informations » s'ouvre d'office quand le conseiller attend ces informations",
+    pages: [],
+    quoi: "Pendant la collecte des informations du client (ou quand une partie est à revoir), le formulaire « Vos informations » est déjà ouvert à l'arrivée sur l'espace : le client n'a plus à chercher le bouton pour commencer. Le reste du temps (avant la collecte, ou une fois tout envoyé), la rubrique reste repliée, comme avant.",
+    comment: "La rubrique s'ouvre d'office exactement quand le haut de l'espace affiche « Nous avons besoin de vous » pour ces informations. Le client peut la replier ou la rouvrir quand il veut : l'espace garde son choix et ne la rouvre jamais tout seul pendant qu'il lit ; une saisie commencée n'est pas perdue quand il la replie. L'aperçu « Voir comme le client » montre la même chose, sans aucun champ modifiable. Décision de Matthieu du 15/12/2026.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Stock de biens : le statut devient l'avis du conseiller, l'avancement s'affiche tout seul",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Les 12 anciens statuts décrivaient une étape du dossier, pas ce qu'on pense du bien : impossible de trier vite les biens qui valent le coup. Le statut est maintenant l'avis du conseiller, en 4 valeurs : « Intéressant » (rentable au prix affiché), « À négocier » (rentable seulement si le prix baisse), « Pas intéressant » (ne passe pas, même négocié) et « À qualifier » (personne ne s'est encore prononcé, c'est le statut d'un nouveau bien). C'est le conseiller qui choisit l'avis : l'application ne le change jamais seule.",
