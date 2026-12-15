@@ -412,6 +412,83 @@ export function conduireVersMiseAJour({ role, peutVoirProspection, valeurStockee
   return role === ROLE_MISE_A_JOUR && Boolean(peutVoirProspection) && !miseAJourRepoussee(valeurStockee, jour);
 }
 
+// ── Blocage réel de la partie Invest (tâche 3b) ──
+//
+// Avant la date de bascule : période d'essai de la tâche 3a (écran fermable
+// « Plus tard »), rien n'est bloqué. À partir de la date de bascule, un
+// commercial dont la file « À mettre à jour » (fileMiseAJourCommercial, via
+// etatMiseAJour : même règle, même module) n'est pas vide n'a plus accès qu'à
+// cet écran. Dès que la file est vide : accès normal.
+//
+// La date se règle dans Réglages Invest (planning_config, clé ci-dessous,
+// valeur { date_bascule: "AAAA-MM-JJ" }). Elle n'est pas codée en dur : la
+// valeur par défaut ne sert que si aucun réglage n'est enregistré, ou s'il ne
+// peut pas être lu (date décidée par Matthieu le 15/12/2026).
+
+/** Clé planning_config du réglage de la date de bascule. */
+export const CLE_CONFIG_BLOCAGE = "invest_blocage_commerciaux";
+
+/** Date de bascule par défaut (décision de Matthieu du 15/12/2026). */
+export const DATE_BASCULE_DEFAUT = "2027-01-04";
+
+/**
+ * Date de bascule à appliquer, d'après la lecture du réglage.
+ *   lecture : { value, error } de planning_config (value = colonne jsonb, ou null si absente).
+ * Renvoie { date, source, avertissement } :
+ *   source "reglage"  — date lue dans le réglage ;
+ *   source "defaut"   — aucun réglage enregistré : date par défaut ;
+ *   source "illisible" — réglage illisible ou lecture en erreur : date par
+ *                       défaut, avec un avertissement (jamais « pas de blocage »).
+ */
+export function dateBasculeDepuisReglage(lecture) {
+  if (lecture?.error) {
+    return { date: DATE_BASCULE_DEFAUT, source: "illisible", avertissement: `réglage de la date de blocage illisible (${lecture.error.message || "erreur inconnue"}) : date par défaut appliquée` };
+  }
+  const v = lecture?.value;
+  if (v === null || v === undefined) return { date: DATE_BASCULE_DEFAUT, source: "defaut", avertissement: "" };
+  const d = typeof v === "object" ? v.date_bascule : v;
+  if (d && dateValide(d)) return { date: String(d).slice(0, 10), source: "reglage", avertissement: "" };
+  return { date: DATE_BASCULE_DEFAUT, source: "illisible", avertissement: "réglage de la date de blocage invalide : date par défaut appliquée" };
+}
+
+/** Valeur à enregistrer pour une date choisie par l'admin (null si la date est invalide). */
+export function valeurReglageBlocage(date) {
+  return date && dateValide(date) ? { date_bascule: String(date).slice(0, 10) } : null;
+}
+
+/** Le blocage réel est-il en vigueur pour ce rôle ce jour-là ? (commercial, jour ≥ date de bascule) */
+export function blocageEnVigueur({ role, jour, dateBascule } = {}) {
+  if (role !== ROLE_MISE_A_JOUR) return false;
+  if (!dateValide(jour) || !dateValide(dateBascule)) return false;
+  return String(jour).slice(0, 10) >= String(dateBascule).slice(0, 10);
+}
+
+/**
+ * État du blocage de la partie Invest pour l'utilisateur.
+ * Mêmes entrées que etatMiseAJour, plus dateBascule.
+ * Renvoie { etat, bloque, file, raison } avec etat :
+ *   "non_concerne" — rôle autre que commercial : jamais bloqué ;
+ *   "essai"        — avant la date de bascule : comportement de la tâche 3a
+ *                    (écran fermable), rien n'est bloqué ;
+ *   "verification" — liste pas encore chargée : la partie Invest reste fermée
+ *                    le temps de vérifier (on ne débloque pas sans savoir) ;
+ *   "impossible"   — liste non chargée (erreur) ou nom absent du compte : la
+ *                    partie Invest reste fermée, l'écran dit pourquoi et
+ *                    propose « Réessayer » (jamais un déblocage silencieux) ;
+ *   "bloque"       — au moins un prospect à mettre à jour : seul l'écran
+ *                    « À mettre à jour » est ouvert, sans « Plus tard » ;
+ *   "libre"        — rien en retard : accès normal.
+ */
+export function etatBlocageInvest({ role, nom, prospects, jour, chargement, dateBascule } = {}) {
+  if (role !== ROLE_MISE_A_JOUR) return { etat: "non_concerne", bloque: false, file: [] };
+  if (!blocageEnVigueur({ role, jour, dateBascule })) return { etat: "essai", bloque: false, file: [] };
+  const m = etatMiseAJour({ role, nom, prospects, jour, chargement });
+  if (m.etat === "en_attente") return { etat: "verification", bloque: true, file: [] };
+  if (m.etat === "impossible") return { etat: "impossible", bloque: true, file: [], raison: m.raison };
+  if (m.etat === "a_mettre_a_jour") return { etat: "bloque", bloque: true, file: m.file };
+  return { etat: "libre", bloque: false, file: [] };
+}
+
 // ── « Ma journée » ──
 //
 // La liste du jour d'une personne : ses prospects actifs (même rapprochement

@@ -211,11 +211,12 @@ ok("branché comme UNE étape de la série unique des vérifications", () => {
   assert.equal((w.match(/node scripts\/verif-invest-notifications\.mjs/g) || []).length, 1);
 });
 
-ok("journal des mises à jour : entrée en tête, en langage métier", () => {
+ok("journal des mises à jour : entrée présente, en langage métier", () => {
   const j = lire("src/Renovation/journalMaj.js");
   const debut = j.indexOf("export const JOURNAL_MAJ = [");
   const i = j.indexOf("Invest : activer les notifications sur son téléphone");
-  assert.ok(i > debut && j.indexOf("titre:", debut) === j.lastIndexOf("titre:", i), "première entrée");
+  // Entrée en tête à sa livraison (tâche 5b) ; des entrées plus récentes passent devant depuis.
+  assert.ok(debut >= 0 && i > debut, "entrée présente dans le journal");
   const e = j.slice(i, j.indexOf("\n  },", i));
   assert.ok(!/\.mjs|\.jsx|supabase|policy|edge|push-abonnement|service worker/i.test(e), "langage métier");
 });

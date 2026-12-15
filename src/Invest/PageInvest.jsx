@@ -38,6 +38,7 @@ import { ClocheNotifications } from "./notifications";
 import PanneauAI from "./AI/PanneauAI";
 import { BoutonNotificationsInvest, PanneauNotificationsInvest } from "./NotificationsInvest";
 import { conduireVersMiseAJour, CLE_MISE_A_JOUR_PLUS_TARD } from "./prospectionSuivi.js";
+import { ROLE_MISE_A_JOUR, CLE_CONFIG_BLOCAGE, dateBasculeDepuisReglage, blocageEnVigueur } from "./prospectionSuivi.js";
 
 const INVEST_PAGES_BASE = [
   { id: "dashboard", label: "Tableau de bord" },
@@ -588,6 +589,38 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
   }, []);
   const canSee = (p) => canSeeInvestPage(rolePages, role, p);
 
+  // ── Blocage de la partie Invest pour les commerciaux (tâche 3b) ──
+  // Date de bascule réglée par l'admin (Réglages Invest → Utilisateurs), lue
+  // dans planning_config. À partir de cette date, un commercial qui a des
+  // prospects en retard ou sans suite n'a plus que l'écran « À mettre à jour »
+  // (Prospection en mode blocage) ; l'état vient de la page Prospection, qui
+  // calcule la file avec la même règle que l'écran (etatBlocageInvest).
+  const estCommercial = role === ROLE_MISE_A_JOUR;
+  const [reglageBlocage, setReglageBlocage] = useState(null); // { date, source, avertissement }
+  const lireReglageBlocage = useCallback(async () => {
+    const { data, error } = await supabase.from("planning_config").select("value").eq("key", CLE_CONFIG_BLOCAGE).maybeSingle();
+    const r = dateBasculeDepuisReglage({ value: data?.value ?? null, error });
+    if (r.avertissement) console.warn("[Invest] Blocage commerciaux :", r.avertissement);
+    setReglageBlocage(r);
+  }, []);
+  useEffect(() => { if (estCommercial) lireReglageBlocage(); }, [estCommercial, lireReglageBlocage]);
+  // Dernier état remonté par une page Prospection : { etat, bloque, jour }.
+  const [etatBlocage, setEtatBlocage] = useState(null);
+  // Une fois la liste vérifiée vide aujourd'hui, une relecture en cours
+  // (« verification ») ou une erreur de relecture (« impossible ») dans la page
+  // normale ne referme pas la partie Invest : seul un prospect réellement à
+  // mettre à jour (« bloque ») la referme. Le lendemain, tout est revérifié.
+  const recevoirEtatBlocage = useCallback((e) => {
+    setEtatBlocage((prev) => {
+      if (prev && prev.jour === e.jour && !prev.bloque && e.etat !== "bloque") return prev.etat === "libre" ? prev : e;
+      return e;
+    });
+  }, []);
+  const jourBlocage = new Date().toISOString().slice(0, 10);
+  const blocageApplique = estCommercial && Boolean(reglageBlocage) && blocageEnVigueur({ role, jour: jourBlocage, dateBascule: reglageBlocage.date });
+  const investFerme = blocageApplique && (!etatBlocage || etatBlocage.jour !== jourBlocage || etatBlocage.bloque);
+  const propsBlocage = estCommercial && reglageBlocage ? { dateBascule: reglageBlocage.date, onEtatBlocage: recevoirEtatBlocage } : {};
+
   // Page d'arrivée : l'app démarre sur "dashboard", mais un rôle restreint
   // (ex. Agent EDL limité à l'État des lieux) n'y a pas forcément accès et
   // tomberait sur « Accès refusé ». Dès que la config d'accès (re)charge, on
@@ -773,6 +806,33 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
     return ctx;
   }, [page, crmInitialFilter, biensInitialFilter]);
 
+  // Commercial : date de bascule pas encore lue → on n'affiche rien d'Invest
+  // (quelques dixièmes de seconde), pour ne jamais ouvrir puis refermer.
+  if (estCommercial && !reglageBlocage) {
+    return (
+      <div className="inv" style={{ position:"fixed", inset:0, zIndex:9999, background:T.bg, color:T.text, display:"flex", alignItems:"center", justifyContent:"center" }}>
+        <style>{CSS}</style>
+        <div style={{ fontSize:14, color:T.textSub }}>Chargement…</div>
+      </div>
+    );
+  }
+
+  // Blocage réel (à partir de la date de bascule) : seul l'écran « À mettre à
+  // jour » est affiché — ni menu, ni onglets, ni Copilote. Retour au portail
+  // (partie Rénovation, jamais bloquée) et déconnexion restent possibles.
+  if (investFerme) {
+    return (
+      <div className="inv" style={{ position:"fixed", inset:0, zIndex:9999, background:T.bg, overflowY:"auto" }}>
+        <style>{CSS}</style>
+        <div style={{ display:"flex", justifyContent:"flex-end", gap:8, padding:"12px 18px" }}>
+          {onRetourPortail && <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={onRetourPortail}>Retour au portail</button>}
+          {onLogout && <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={onLogout}>Se déconnecter</button>}
+        </div>
+        <Prospection profil={profil} T={T} modeBlocage {...propsBlocage} />
+      </div>
+    );
+  }
+
   // Simulateur plein écran — uniquement quand une fiche projet est ouverte
   if (page === "simulateur" && vueSim === "simulateur") {
     return (
@@ -798,7 +858,7 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
           return (
           <div key={o.id} style={{ display: actif ? "block" : "none" }}>
         {p === "dashboard"  && (canSee("dashboard")  ? <TableauBord profil={profil} T={T} onNavigate={naviguer} />                                      : <AccesRefuseInvest T={T} page="dashboard"/>)}
-        {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} initialFilter={actif ? prospectionInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
+        {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} initialFilter={actif ? prospectionInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} {...propsBlocage} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
         {p === "crm"        && (canSee("crm")        ? <CRM profil={profil} T={T} onNavigate={naviguer} initialFilter={actif ? crmInitialFilter : null} onOpenStructuration={ouvrirStructurationDepuisClient} onOpenBien={ouvrirBienDepuisClient} peutOpportunites={canSee("opportunites")} />        : <AccesRefuseInvest T={T} page="crm"/>)}
         {p === "sourcing"   && (canSee("sourcing")   ? <Sourcing profil={profil} T={T} /> : <AccesRefuseInvest T={T} page="sourcing"/>)}
         {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} initialFilter={actif ? biensInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
