@@ -1,6 +1,7 @@
 // src/Invest/prospectionSources.mjs — Sources et champs obligatoires d'un prospect (module pur).
 //
-// Deux règles de la page Prospection :
+// Deux règles de la page Prospection (la règle 1 vaut aussi pour la fiche
+// client du CRM Clients, qui a sa propre liste : voir SOURCES_CLIENT_PROPOSEES) :
 //   1. Sources proposées : les sources arrêtées (Fluidify, prestataire arrêté
 //      en décembre 2026) ne sont plus proposées pour un nouveau prospect. Une
 //      fiche qui porte déjà une telle source (ou toute autre valeur hors liste,
@@ -36,6 +37,26 @@ export function sourcesPourFiche(sourceActuelle) {
   const actuelle = String(sourceActuelle ?? "");
   if (!actuelle.trim() || SOURCES_PROPOSEES.includes(actuelle)) return [...SOURCES_PROPOSEES];
   return [...SOURCES_PROPOSEES, actuelle];
+}
+
+/** Sources proposées pour un nouveau client du CRM Clients (Fluidify retiré, décembre 2026). */
+export const SOURCES_CLIENT_PROPOSEES = ["Réseau personnel", "Cold calling", "Autre"];
+
+/** Liste déroulante de source d'une fiche client : la liste proposée, plus la source actuelle si elle n'y figure pas. */
+export function sourcesClientPourFiche(sourceActuelle) {
+  const actuelle = String(sourceActuelle ?? "");
+  if (!actuelle.trim() || SOURCES_CLIENT_PROPOSEES.includes(actuelle)) return [...SOURCES_CLIENT_PROPOSEES];
+  return [...SOURCES_CLIENT_PROPOSEES, actuelle];
+}
+
+/**
+ * Liste du filtre « source » du CRM Clients : sources proposées, sources
+ * arrêtées (pour retrouver les anciens clients Fluidify) et toute source déjà
+ * portée par un client. Sans doublon, ordre conservé.
+ */
+export function sourcesClientPourFiltre(sourcesExistantes = []) {
+  const vues = (sourcesExistantes || []).map((s) => String(s ?? "")).filter((s) => s.trim());
+  return [...new Set([...SOURCES_CLIENT_PROPOSEES, ...SOURCES_ARRETEES, ...vues])];
 }
 
 /** Vrai si la source fait partie des sources arrêtées (casse et espaces ignorés). */

@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "CRM Clients : Fluidify n'est plus proposé comme source d'un nouveau client",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Le prestataire Fluidify est arrêté : il ne figure plus dans la liste des sources quand on crée ou renseigne un client. Les clients déjà venus de Fluidify gardent leur source, toujours affichée et sélectionnée sur leur fiche : rien n'est effacé.",
+    comment: "Dans la fiche d'un client ou la fenêtre « Nouveau contact », la liste des sources propose Réseau personnel, Cold calling et Autre. Pour un client venu de Fluidify (ou d'une autre origine qui n'est plus dans la liste), cette origine reste affichée en plus. Le filtre par source de la liste des clients propose toujours Fluidify, pour retrouver ces anciens clients.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Prospection : Fluidify n'est plus proposé comme source, conseiller et source obligatoires pour un nouveau prospect",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Le prestataire Fluidify est arrêté : il ne figure plus dans la liste des sources quand on crée un prospect. Les fiches déjà venues de Fluidify gardent leur source, toujours affichée, et leur analyse reste consultable. Pour que chaque nouveau prospect ait quelqu'un qui le suit et une origine connue, le conseiller et la source sont désormais demandés à la création.",
