@@ -187,8 +187,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en ligne | réécriture sauvegardée | essai annulé conforme ; 53 étiquettes corrigées (`sauvegarde_20261214_quotidien_periode`), 12 textes retirés (`sauvegarde_20261214_quotidien_elements`, 56 lignes au total) ; 62 éléments ; passage réel 19/19 | #665 |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | en ligne | arrêt (droits) — « Oui, mets en ligne avec ces règles » (14/12) | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller ; migration `quotidien_brouillons` appliquée ; essai réel : 6 brouillons, 0 échec, e-mail reçu par Matthieu seul | #668 |
 | 17 | Quotidien : rubrique dans le portail | en ligne | arrêt (droits) — « Oui, mets en ligne en la laissant fermée » (14/12) | migration `portail_client_invest_actualites` appliquée ; interrupteur `portail_actualites_clients` absent = fermé | #672 |
-| 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | en ligne (fermée) | arrêt (page publique) — « Oui, mets en ligne en laissant la rubrique fermée » (15/12) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche ; #675 et profero-site #1 fusionnés, #2 (menu) en attente ; interrupteur `site_actualites_public` absent = fermé (404) | Planning-Chantiers #675 ; profero-site #1, #2 |
-| — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
+| 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | en ligne (ouverte le 15/12) | arrêt (page publique) — ouverture demandée par Matthieu le 15/12 | seuls les articles validés sont publics ; page lisible par les moteurs de recherche ; #675 et profero-site #1 fusionnés, #2 (menu) en attente ; interrupteur `site_actualites_public` absent = fermé (404) | Planning-Chantiers #675 ; profero-site #1, #2 |
+| — | **Démonstration étape 8 — fin de projet** | réalisée le 15/12/2026 (vérification sur données réelles, à la demande de Matthieu) | arrêt | chaîne automatique du 15/12 vérifiée ; compte client de démonstration : 6 articles validés, aucun refusé ; site public indexable | |
 
 ## Journal des décisions
 
@@ -1183,7 +1183,73 @@ guides 200 ; menu inchangé. Interrupteur `site_actualites_public` absent.
 profero-site #2 (menu, sitemap, robots) NON fusionnée : à faire seulement après
 ouverture de la rubrique, sur décision de Matthieu.
 
-**Prochaine étape pour la session qui reprend :** démonstration (étape 8) et
-synthèse finale. Restent sur décision de Matthieu : valider des articles, ouvrir
-`portail_actualites_clients` et `site_actualites_public`, puis fusionner
-profero-site #2.
+### Ouverture et démonstration de l'étape 8 (15/12/2026)
+
+Matthieu (15/12) : « J'ai validé des articles » (6 validés, 1 refusé) ; ouverture
+de la rubrique de l'espace client et du site ; lien de menu (« tu peux le
+faire ») ; puis démonstration et synthèse. Réglages créés :
+`portail_actualites_clients = {"visible_clients": true}` et
+`site_actualites_public = {"visible_public": true}` (aucun e-mail ne lit ces
+réglages). profero-site #2 fusionnée (menu, sitemap, robots). Défaut trouvé :
+avec 7 liens, le bouton « Étudier mon projet » débordait du menu de l'accueil
+sur ordinateur (34 à 83 px) ; corrigé par profero-site #3 (marge de 19 px
+mesurée de 1121 à 1440 px ; pages guides déjà correctes).
+
+Démonstration sur données réelles :
+- chaîne automatique du 15/12 : collecte 6 h 15 (19/19 sources, 4 nouveaux),
+  rédaction 6 h 45 (1 brouillon, 0 échec), e-mail envoyé à Matthieu seul ;
+- espace client, simulé avec le compte portail de démonstration
+  (suivi-location@, transaction annulée) : rubrique visible, 6 articles, l'article
+  refusé absent, aucune colonne interne servie ;
+- site : `/actualites/` 200, indexable, sitemap dédié à 7 adresses, page article
+  avec canonical et données structurées ; source publique
+  `{"ouvert": true}`, 6 articles, aucun champ privé.
+
+Qui reçoit quoi : 2 comptes portail actifs, tous deux internes
+(suivi-location@groupe-profero.com, adresse personnelle de François) ; aucun
+client réel n'est invité. Récapitulatif hebdo : `envoi_reel: false`. Relance
+quotidienne aux clients : réglage absent (= coupée).
+
+## Synthèse de fin de projet (15/12/2026)
+
+**Pour les clients Invest (dès qu'ils seront invités dans leur espace)** : un
+espace aux couleurs du groupe, pensé pour le téléphone, qui répond à « Où en
+est votre projet ? » ; carte du conseiller (photo, téléphone, WhatsApp, prise de
+rendez-vous) ; critères de recherche ; biens montrés et biens écartés avec la
+raison ; propositions d'investissement avec photos et mémorandum, réponse en
+3 jours (« Intéressé » → réservation d'un rendez-vous) ; fil de messages avec
+le conseiller ; dépôt de pièces ; actualités immobilières validées.
+
+**Pour les conseillers et la direction** : « Voir comme le client » ; alerte à
+chaque message client ; tâche de relance quand une proposition reste sans
+réponse, responsable d'équipe prévenu ; page « Actualités immobilières » pour
+tous les rôles Invest (19 sources lues chaque matin, taux Crédit Logement /
+BCE, Euribor 3 mois, INSEE, presse) ; brouillons d'articles par l'IA chaque
+matin, validés par un conseiller (taux, marché) ou par Matthieu seul (lois,
+fiscalité, jurisprudence) ; e-mails clients au même modèle bleu nuit et or.
+
+**Pour le site du groupe** : rubrique « Actualités » publique, une page par
+article, lisible par Google, mise à jour automatiquement à chaque validation.
+
+**Chiffres** : aucun chiffre financier de chantier touché. Actualités : 66
+éléments en base, 19 sources sur 19 lues, 7 articles rédigés, 6 publiés.
+Sauvegardes de nettoyage : `sauvegarde_20261214_quotidien_elements` (56 lignes),
+`sauvegarde_20261214_quotidien_periode` (53), `sauvegarde_20261214_access_pages_invest` (1).
+
+**Points en suspens (décisions de Matthieu)** :
+1. inviter les premiers vrais clients dans leur espace ;
+2. récapitulatif hebdomadaire : feu vert sur l'aperçu, puis `envoi_reel: true` ;
+3. relance quotidienne aux clients : coupée jusqu'à « tout sera fin prêt » ;
+4. « Chèque énergie » et « Ce qui change en décembre 2026 » écartés par le
+   filtre service-public (un mot-clé suffirait à les garder) ;
+5. actualité locale d'Angers : aucune source autorisée trouvée (Ouest-France
+   sans flux par ville, presse régionale refusée) ;
+6. aucun compte n'a le rôle « conseiller » (les conseillers sont en
+   « commercial »).
+
+**Entrées du journal des mises à jour** : 24 entrées du 09/12 au 15/12 (portail
+client, messages, propositions, e-mails, actualités), dont la dernière
+« Actualités immobilières ouvertes : dans l'espace client et sur
+www.groupe-profero.com ».
+
+**Statut du projet : terminé.**
