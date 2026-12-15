@@ -98,8 +98,11 @@ export const estPleinEcran = ({ modeAutonome = false, standaloneIos = false } = 
 
 // ── Textes et écrans ────────────────────────────────────────────────────────
 
+/** Espaces insécables dans les guillemets français : « Ajouter » ne se coupe jamais en fin de ligne. */
+export const insecables = (t) => String(t).replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»");
+
 export const TEXTES_ACCUEIL = Object.freeze({
-  etiquette: "Présentation de votre espace",
+  etiquette: "Présentation",
   passer: "Passer",
   precedent: "Précédent",
   suivant: "Suivant",
@@ -108,13 +111,13 @@ export const TEXTES_ACCUEIL = Object.freeze({
   apercu: "Voir l'accueil de la première connexion",
   page: (n, total) => `${n} sur ${total}`,
   pageLue: (n, total) => `Page ${n} sur ${total}`,
-  conseillerIntro: "Votre espace client Profero Invest est ouvert. Voici votre conseiller : il vous accompagne à chaque étape de votre projet.",
-  conseillerPied: "Ses coordonnées restent toujours dans la rubrique « Votre conseiller ».",
+  conseillerIntro: "Voici votre conseiller : il vous accompagne à chaque étape de votre projet.",
+  conseillerPied: insecables("Ses coordonnées restent toujours dans la rubrique « Votre conseiller »."),
   pointsTitre: "Votre espace en 3 points",
   ecranTitre: "Gardez votre espace à portée de main",
   ecranIntro: "Ajoutez-le à l'écran d'accueil de votre téléphone : il s'ouvrira d'un geste, comme une application.",
   ecranOrdinateur: "Sur votre téléphone, connectez-vous à votre espace avec la même adresse e-mail, puis ajoutez-le à l'écran d'accueil :",
-  ecranPied: `L'icône « ${NOM_COURT_ESPACE_CLIENT} » apparaîtra sur votre écran d'accueil.`,
+  ecranPied: insecables(`L'icône « ${NOM_COURT_ESPACE_CLIENT} » apparaîtra sur votre écran d'accueil.`),
   iosAutre: "Vous ne trouvez pas ce bouton ? Ouvrez cette page dans Safari et recommencez.",
 });
 
@@ -126,7 +129,7 @@ export const GESTES_ECRAN_ACCUEIL = Object.freeze({
       "Touchez le bouton Partager (le carré avec une flèche vers le haut). S'il n'est pas visible, touchez d'abord « ⋯ ».",
       "Choisissez « Sur l'écran d'accueil ». Faites défiler la liste si besoin.",
       "Touchez « Ajouter ».",
-    ]),
+    ].map(insecables)),
   }),
   android: Object.freeze({
     titre: "Sur Android",
@@ -134,7 +137,7 @@ export const GESTES_ECRAN_ACCUEIL = Object.freeze({
       "Touchez le menu ⋮ (trois points), en haut à droite.",
       "Choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
       "Confirmez.",
-    ]),
+    ].map(insecables)),
   }),
 });
 
@@ -142,8 +145,8 @@ export const GESTES_ECRAN_ACCUEIL = Object.freeze({
 export function troisPoints(messages) {
   const messagerieAbsente = messages?.etat === "indisponible";
   return [
-    { cle: "projet", titre: "Où en est votre projet", texte: "En haut de la page : l'étape en cours de votre accompagnement et ce qui vient ensuite." },
-    { cle: "attendu", titre: "Ce que nous attendons de vous", texte: "Quand nous avons besoin d'un document ou d'une information, vous le voyez ici et vous nous l'envoyez directement." },
+    { cle: "projet", titre: "Où en est votre projet", texte: "L'étape en cours et ce qui vient ensuite, en haut de la page." },
+    { cle: "attendu", titre: "Ce que nous attendons de vous", texte: "Les documents ou informations à nous envoyer, quand nous en avons besoin." },
     messagerieAbsente
       ? { cle: "messages", titre: "Vos échanges avec votre conseiller", texte: TEXTES_MESSAGES.indisponible }
       : { cle: "messages", titre: "Vos messages", texte: "Une question ? Écrivez à votre conseiller depuis votre espace.", engagement: ENGAGEMENT },

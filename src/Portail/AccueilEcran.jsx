@@ -27,18 +27,19 @@ export const CSS_ACCUEIL = `
   .pc-acc-etiquette{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${C.orFonce}}
   .pc-acc-passer{font:inherit;font-size:16px;font-weight:600;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:${C.marine};text-decoration:underline;text-underline-offset:3px;cursor:pointer}
   .pc-acc-corps{flex:1 1 auto;overflow-y:auto;padding:6px 20px 8px;-webkit-overflow-scrolling:touch}
-  .pc-acc-points-page{list-style:none;margin:0 0 14px;padding:0;display:flex;gap:6px}
+  .pc-acc-points-page{list-style:none;margin:0 0 12px;padding:0;display:flex;gap:6px}
   .pc-acc-points-page li{width:28px;height:6px;border-radius:3px;background:rgba(7,20,38,.14)}
   .pc-acc-points-page li[data-actif="oui"]{background:${C.or}}
-  .pc-acc-titre{margin:0;font-family:${TITRES};font-size:30px;font-weight:700;line-height:1.1;color:${C.marine};overflow-wrap:anywhere}
+  .pc-acc-titre{margin:0;font-family:${TITRES};font-size:28px;font-weight:700;line-height:1.1;color:${C.marine};overflow-wrap:anywhere}
   .pc-acc-titre:focus{outline:none}
-  .pc-acc-titre:focus-visible{outline:3px solid ${C.or};outline-offset:2px;border-radius:4px}
   .pc-acc-intro{margin:10px 0 0;color:${C.texte}}
-  .pc-acc-cons{margin-top:18px;padding:16px;border-radius:16px;background:${C.creme}}
-  .pc-acc-cons .pc-cons-actions{margin-top:14px}
+  .pc-acc-cons{margin-top:14px;padding:14px;border-radius:16px;background:${C.creme}}
+  .pc-acc-cons .pc-cons-actions{margin-top:12px;gap:8px}
+  .pc-acc-cons .pc-cons-actions .pc-btn{flex:1 1 110px}
+  .pc-acc-cons .pc-cons-actions .pc-btn-or{flex:1 1 100%}
   .pc-acc-note{margin:12px 0 0;color:${C.doux};font-size:15px}
-  .pc-acc-liste{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
-  .pc-acc-point{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:14px;background:${C.creme}}
+  .pc-acc-liste{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .pc-acc-point{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:${C.creme}}
   .pc-acc-num{flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:${C.marine};color:${C.or};font-weight:700;font-size:16px}
   .pc-acc-point-titre{font-weight:700;font-size:17px;color:${C.marine}}
   .pc-acc-point-texte{margin:2px 0 0;font-size:15px;color:${C.texte}}
@@ -175,7 +176,7 @@ export default function AccueilEcran({ espace, appareil, pleinEcran = false, onF
     <div className="pc-acc-voile">
       <div ref={fenetre} className="pc-acc" role="dialog" aria-modal="true" aria-labelledby={idTitre} data-page={e.cle} onKeyDown={clavier}>
         <div className="pc-acc-haut">
-          <span className="pc-acc-etiquette">{T.etiquette}</span>
+          <span className="pc-acc-etiquette">{T.etiquette} · {T.page(page + 1, ecrans.length)}</span>
           {!derniere && <button type="button" className="pc-acc-passer" onClick={onFermer}>{T.passer}</button>}
         </div>
         <div className="pc-acc-corps">

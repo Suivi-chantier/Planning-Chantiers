@@ -158,7 +158,8 @@ test("12. écran d'accueil du téléphone : gestes selon l'appareil ; ordinateur
   assert.equal(ecr({ appareil: "autre" }).intro, TEXTES_ACCUEIL.ecranOrdinateur);
   assert.match(GESTES_ECRAN_ACCUEIL.iphone.etapes.join(" "), /Partager[\s\S]*Sur l'écran d'accueil[\s\S]*Ajouter/);
   assert.match(GESTES_ECRAN_ACCUEIL.android.etapes.join(" "), /menu[\s\S]*Installer[\s\S]*Ajouter à l'écran d'accueil/);
-  assert.ok(ecr({ appareil: "iphone" }).pied.includes(`« ${NOM_COURT_ESPACE_CLIENT} »`));
+  assert.ok(ecr({ appareil: "iphone" }).pied.includes(`«\u00a0${NOM_COURT_ESPACE_CLIENT}\u00a0»`), "guillemets insécables");
+  assert.ok(![...Object.values(GESTES_ECRAN_ACCUEIL).flatMap((g) => g.etapes), TEXTES_ACCUEIL.conseillerPied, TEXTES_ACCUEIL.ecranPied].some((t) => /« | »/.test(t)), "jamais « ou » seul en bout de ligne");
   for (const g of Object.values(GESTES_ECRAN_ACCUEIL)) assert.ok(g.etapes.length <= 3, "instructions courtes");
 });
 test("13. textes : vouvoiement, aucun mot interdit ni jargon, sur tous les cas", () => {
