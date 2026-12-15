@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Fiche bien : la carte « Clients associés » n'affiche plus que le client final",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour ne plus se perdre entre les clients à qui un bien a été proposé : la fiche du bien affiche maintenant le seul client final, c'est-à-dire la proposition la plus avancée (offre en cours, puis intéressé, en analyse, proposé). Une proposition refusée n'est jamais retenue. Toutes les propositions restent consultables dans « Historique des propositions ».",
+    comment: "Fiche d'un bien, carte « Client final ». Si deux clients sont « offre en cours » sur le même bien, le plus récent est affiché avec un bandeau « À vérifier » : passez l'autre en « refusé » pour lever le doute. Le bouton « Historique des propositions » déplie la liste complète, la plus récente en premier.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Espace client Invest : création du mot de passe depuis l'e-mail d'invitation, plus claire et sans impasse",
     pages: [],
     quoi: "Quand le client appuie sur « Créer mon mot de passe » dans l'e-mail d'invitation, il arrive sur une page « Créez votre mot de passe » (ou « Choisissez un nouveau mot de passe » s'il a reçu un nouveau lien) qui lui rappelle son adresse de connexion et lui montre la règle avant qu'il tape (au moins 8 caractères), cochée au fil de la saisie. Une fois le mot de passe enregistré, un écran lui confirme qu'il pourra revenir avec son adresse et ce mot de passe, puis « Découvrir mon espace » ouvre l'espace et la présentation de la première connexion. Chaque problème a maintenant son message clair, en français, avec une solution : lien expiré ou déjà utilisé, lien coupé ou abîmé, lien rouvert alors que le mot de passe est déjà créé, téléphone déjà connecté avec un autre compte, mot de passe refusé (trop court, trop simple, déjà piraté sur internet, identique à l'ancien), deux saisies différentes, connexion internet coupée.",
