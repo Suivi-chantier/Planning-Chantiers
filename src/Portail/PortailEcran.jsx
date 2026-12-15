@@ -29,6 +29,9 @@ import CarteActualites, { CSS_ACTUALITES } from "./ActualitesEcran";
 // Lancement 4f (U2) : première connexion guidée, ouverte par la partie chargement (jamais en lecture seule).
 import AccueilEcran, { CSS_ACCUEIL } from "./AccueilEcran";
 import { TEXTES_ACCUEIL } from "./accueilVue";
+// Lancement 4h (C5) : pastille « Nouveau » sur ce qui est arrivé depuis la visite précédente (date de référence
+// fournie par la partie chargement ; jamais en lecture seule).
+import { nouveautesEspace, elementNouveau, TEXTE_NOUVEAU } from "./nouveautesVue";
 import { sectionMemorandums, etatMemorandum, etatPhotos, donneesMemorandumClient, adresseMemorandum, TEXTES_MEMORANDUM, TEXTES_PHOTOS } from "./memorandumVue";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
@@ -121,6 +124,7 @@ export const CSS_ESPACE = `
   .pc-frise-legende li[data-marque="en_cours"]::before{background:${C.marine}}
   .pc-frise-legende li[data-marque="attente"]::before{background:repeating-linear-gradient(135deg,${C.marine} 0 2px,rgba(7,20,38,.35) 2px 4px)}
   .pc-frise-legende li[data-marque="sans_objet"]::before,.pc-frise-legende li[data-marque="inconnu"]::before{background:transparent;border:1px dashed rgba(7,20,38,.4)}
+  .pc-nouveau{display:inline-block;vertical-align:middle;margin-left:8px;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1.35;text-transform:none;color:${C.marine};background:${C.or};border:1px solid ${C.orFonce};border-radius:999px;padding:1px 9px;white-space:nowrap}
   .pc-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .pc-carte[id]{scroll-margin-top:16px}
   .pc-oe-bloc+.pc-oe-bloc{border-top:1px solid ${C.bord};margin-top:18px;padding-top:18px}
@@ -208,7 +212,12 @@ ${CSS_ESPACE}`;
 export const Pastille = ({ ton, children }) => (
   <span className="pc-pastille" style={{ color: TON[ton] || C.doux, background: `${TON[ton] || C.doux}14`, border: `1px solid ${TON[ton] || C.doux}35` }}>{children}</span>
 );
-export const Carte = ({ titre, id, children }) => <section className="pc-carte" id={id}><h2 className="pc-h2">{titre}</h2>{children}</section>;
+/**
+ * Pastille « Nouveau » (lancement 4h, C5) : or sur bleu nuit, texte écrit (jamais la couleur seule), lue « nouveau »
+ * par un lecteur d'écran (la virgule invisible la sépare du titre qu'elle suit).
+ */
+export const Nouveau = () => <span className="pc-nouveau" data-nouveau=""><span className="pc-sr">, </span>{TEXTE_NOUVEAU}</span>;
+export const Carte = ({ titre, id, nouveau = false, children }) => <section className="pc-carte" id={id}><h2 className="pc-h2">{titre}{nouveau && <Nouveau />}</h2>{children}</section>;
 export const Erreur = ({ children }) => <div role="alert" className="pc-erreur">{children}</div>;
 export const Info = ({ children }) => <div className="pc-info">{children}</div>;
 
@@ -286,7 +295,7 @@ export function CadrePortail({ children, onDeconnexion, onRevoirAccueil, lecture
 }
 
 /** Ligne d'un document partagé. `telecharger(doc)` (partie chargement) rend true si le document a pu être ouvert. */
-function Document({ doc, telecharger, lectureSeule }) {
+function Document({ doc, telecharger, lectureSeule, nouveau = false }) {
   const [etat, setEtat] = useState("");
   const avecBouton = !lectureSeule && typeof telecharger === "function";
   const lancer = async () => {
@@ -297,7 +306,7 @@ function Document({ doc, telecharger, lectureSeule }) {
   return (
     <div className="pc-ligne">
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{doc.libelle}</div>
+        <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{doc.libelle}{nouveau && <Nouveau />}</div>
         <div className="pc-meta">Partagé le {dateFr(doc.partage_le)}</div>
         {etat && etat !== "…" && <Erreur>{etat}</Erreur>}
       </div>
@@ -422,11 +431,11 @@ function CarteRecherche({ section, conseiller, repere }) {
  * jamais d'adresse (la ville seulement), pas de photo. Un bien écarté affiche toujours sa raison.
  * Une erreur de lecture est annoncée comme telle, jamais comme « aucun bien ».
  */
-function CarteBiens({ section, repere }) {
+function CarteBiens({ section, repere, nouveautes = null }) {
   const r = biensSelectionnes(section, repere);
   return (
     <section className="pc-carte" id="pc-biens" data-biens={r.etat}>
-      <h2 className="pc-h2">{TEXTES_BIENS.titre}</h2>
+      <h2 className="pc-h2">{TEXTES_BIENS.titre}{nouveautes?.rubriques.biens && <Nouveau />}</h2>
       {r.etat === "erreur" && <Erreur>{r.texte}</Erreur>}
       {(r.etat === "chargement" || r.etat === "vide") && <Info>{r.texte}</Info>}
       {r.etat === "pret" && (
@@ -436,7 +445,7 @@ function CarteBiens({ section, repere }) {
             {r.biens.map((b) => (
               <li key={b.id} className="pc-bien" data-statut={b.statut.cle}>
                 <div className="pc-bien-tete">
-                  <span className="pc-bien-titre">{b.titre}</span>
+                  <span className="pc-bien-titre">{b.titre}{elementNouveau(nouveautes, "biens", b.id) && <Nouveau />}</span>
                   <Pastille ton={b.statut.ton}>{b.statut.libelle}</Pastille>
                 </div>
                 {b.details.length > 0 && <div className="pc-bien-details">{b.details.join(" · ")}</div>}
@@ -561,14 +570,14 @@ function DetailProposition({ envoiId, ouvert, memorandums, proposition, lecture 
  * Sous chaque proposition, le bloc « Votre réponse » (tâche 10) : trois boutons puis une confirmation pour le client ;
  * l'état seul (sans bouton) dans l'aperçu admin.
  */
-function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureSeule = false, onRepondre, conseiller, repere }) {
+function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureSeule = false, onRepondre, conseiller, repere, nouveautes = null }) {
   const r = propositionsRecues(section, aujourdhui, repere);
   const [ouverts, setOuverts] = useState({});
   const memos = sectionMemorandums(memorandums);
   const brute = (id) => (Array.isArray(section?.lignes) ? section.lignes.find((l) => l && l.id === id) : null) || {};
   return (
     <section className="pc-carte" id="pc-propositions" data-propositions={r.etat}>
-      <h2 className="pc-h2">{TEXTES_PROPOSITIONS.titre}</h2>
+      <h2 className="pc-h2">{TEXTES_PROPOSITIONS.titre}{nouveautes?.rubriques.propositions && <Nouveau />}</h2>
       {r.etat === "erreur" && <Erreur>{r.texte}</Erreur>}
       {(r.etat === "chargement" || r.etat === "vide") && <Info>{r.texte}</Info>}
       {r.etat === "pret" && (
@@ -577,7 +586,7 @@ function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureS
           <ul className="pc-props" aria-label={TEXTES_PROPOSITIONS.titre}>
             {r.propositions.map((p) => (
               <li key={p.id} className="pc-prop" data-echue={p.validite && p.validite.depassee ? "oui" : "non"}>
-                <h3 className="pc-prop-titre">{p.titre}</h3>
+                <h3 className="pc-prop-titre">{p.titre}{elementNouveau(nouveautes, "propositions", p.id) && <Nouveau />}</h3>
                 {p.accroche && <p className="pc-prop-accroche">{p.accroche}</p>}
                 {p.lieu && <p className="pc-prop-lieu">{p.lieu.libelle} : {p.lieu.texte}</p>}
                 <div className="pc-meta" style={{ marginTop: 4 }}>
@@ -643,10 +652,10 @@ function CarteInfos({ infos, blocs, lectureSeule, actions }) {
  * Sans dossier affiché, elle n'est pas rendue : « Où en est votre projet ? » le dit déjà (tâche 4b, doublon).
  * Une erreur de lecture reste affichée ici, avec son message.
  */
-function CarteProjet({ dossiers, etapes, reperes }) {
+function CarteProjet({ dossiers, etapes, reperes, nouveautes = null }) {
   if (dossiers.etat === "erreur") return <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>;
   return dossiers.lignes.map((d) => (
-    <Carte key={d.id} titre="Votre projet">
+    <Carte key={d.id} titre="Votre projet" nouveau={(nouveautes?.elements.projet || []).some((id) => reperes(d.id).some((e) => String(e.id) === id))}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 14px", marginBottom: 6 }}>
         <strong style={{ fontSize: 18, overflowWrap: "anywhere" }}>{d.libelle || "Votre accompagnement Profero Invest"}</strong>
         <Pastille ton={d.statut === "clos" ? "fait" : d.statut === "suspendu" ? "attente" : "actif"}>{STATUT_DOSSIER[d.statut] || d.statut}</Pastille>
@@ -665,7 +674,7 @@ function CarteProjet({ dossiers, etapes, reperes }) {
                 <span className="pc-etape-num" aria-hidden="true">{e.marque === "fait" ? "✓" : e.numero ?? "–"}</span>
                 <span style={{ minWidth: 0 }}>
                   {e.marque === "actuelle" && <span className="pc-etape-actuelle">{TEXTES_FRISE.actuelle}</span>}
-                  <span className="pc-etape-titre">{e.titre}</span>
+                  <span className="pc-etape-titre">{e.titre}{elementNouveau(nouveautes, "projet", e.id) && <Nouveau />}</span>
                 </span>
               </span>
               <Pastille ton={e.ton}>{e.statut}</Pastille>
@@ -727,8 +736,10 @@ function introAccueil(dossiers) {
  *                 rechargerInfos(), deposer(fichier, pieceCle, libelle), rechargerPieces(), envoyerMessage(texte).
  * @param lecture  lectures sans écriture de la partie chargement (tâche 9b), honorées aussi en lecture seule :
  *                 photos(envoiId) → { data, error } (liens temporaires), memorandum(donnees, { adresse }) → HTML.
+ * @param nouveautesDepuis  lancement 4h : date de la visite précédente sur ce téléphone (partie chargement) ; null =
+ *                 aucune pastille « Nouveau » (première visite, mémoire indisponible). Ignorée en lecture seule.
  */
-export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSeule = false, actions = {}, lecture = null, largeurForcee }) {
+export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSeule = false, actions = {}, lecture = null, largeurForcee, nouveautesDepuis = null }) {
   const a = lectureSeule ? {} : actions;
   // Lancement 4g : la place disponible est celle du cadre qui contient l'espace (écran du client ou aperçu du bureau).
   const refCadre = useRef(null);
@@ -746,16 +757,19 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
   const plan = rubriquesEspace({ espace, infos, pieces, aujourdhui, blocs });
   // Frise d'avancement et repères de « Votre projet » (tâche 4c) : mêmes blocs, donc même étape actuelle.
   const parcours = friseEspace({ blocs, etapes });
+  // Lancement 4h : pastilles « Nouveau ». Jamais en lecture seule (l'aperçu du bureau ne lit aucune mémoire de visite).
+  const nouveautes = nouveautesEspace({ espace, depuis: lectureSeule ? null : nouveautesDepuis });
   const CARTES = {
     conseiller: () => <CarteConseiller section={espace.conseiller} />,
     recherche: () => <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} repere={repere} />,
-    biens: () => <CarteBiens section={espace.biens} repere={repere} />,
+    biens: () => <CarteBiens section={espace.biens} repere={repere} nouveautes={nouveautes} />,
     // `lecture` (photos, mémorandum) ne fait que lire : honorée aussi dans l'aperçu en lecture seule.
     propositions: () => <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} memorandums={espace.memorandums} lecture={lecture}
-      lectureSeule={lectureSeule} repere={repere} onRepondre={a.repondreProposition} conseiller={espace.conseiller} />,
+      lectureSeule={lectureSeule} repere={repere} onRepondre={a.repondreProposition} conseiller={espace.conseiller} nouveautes={nouveautes} />,
     // Fil de messages avec le conseiller (tâche 12) : en lecture seule (aperçu admin), le fil sans saisie.
-    messages: () => <CarteMessages section={espace.messages} lectureSeule={lectureSeule} onEnvoyer={a.envoyerMessage} />,
-    projet: () => <CarteProjet dossiers={dossiers} etapes={etapes} reperes={parcours.reperes} />,
+    messages: () => <CarteMessages section={espace.messages} lectureSeule={lectureSeule} onEnvoyer={a.envoyerMessage}
+      nouveau={!!nouveautes.rubriques.messages} nouveaux={nouveautes.elements.messages} />,
+    projet: () => <CarteProjet dossiers={dossiers} etapes={etapes} reperes={parcours.reperes} nouveautes={nouveautes} />,
     taches: () => (
       <Carte titre="Ce qui vous concerne" id="pc-taches">
         {taches.etat === "erreur" ? <Erreur>Impossible d'afficher vos prochaines actions pour le moment.</Erreur>
@@ -777,19 +791,19 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
         <MesPiecesEcran {...pieces} lectureSeule={lectureSeule} onDeposer={a.deposer} onRecharger={a.rechargerPieces} />
       </Carte>),
     documents: () => (
-      <Carte titre={TEXTES_RUBRIQUES.documentsTitre} id="pc-documents">
+      <Carte titre={TEXTES_RUBRIQUES.documentsTitre} id="pc-documents" nouveau={!!nouveautes.rubriques.documents}>
         {documents.etat === "erreur" ? <Erreur>Impossible d'afficher vos documents pour le moment.</Erreur>
           : documents.etat === "vide" ? <Info>{TEXTES_RUBRIQUES.documentsVide}</Info>
-          : documents.lignes.map((doc) => <Document key={doc.id} doc={doc} telecharger={a.telecharger} lectureSeule={lectureSeule} />)}
+          : documents.lignes.map((doc) => <Document key={doc.id} doc={doc} telecharger={a.telecharger} lectureSeule={lectureSeule} nouveau={elementNouveau(nouveautes, "documents", doc.id)} />)}
       </Carte>),
     evenements: () => (
-      <Carte titre={TEXTES_RUBRIQUES.evenementsTitre} id="pc-evenements">
+      <Carte titre={TEXTES_RUBRIQUES.evenementsTitre} id="pc-evenements" nouveau={!!nouveautes.rubriques.evenements}>
         {evenements.etat === "erreur" ? <Erreur>Impossible d'afficher les nouvelles de votre dossier pour le moment.</Erreur>
           : evenements.etat === "vide" ? <Info>{TEXTES_RUBRIQUES.evenementsVide}</Info>
-          : evenements.lignes.map((e) => <div className="pc-ligne" key={e.id}><div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{e.resume}</div><div className="pc-meta" style={{ whiteSpace: "nowrap" }}>{dateFr(e.survenu_le)}</div></div>)}
+          : evenements.lignes.map((e) => <div className="pc-ligne" key={e.id}><div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{e.resume}{elementNouveau(nouveautes, "evenements", e.id) && <Nouveau />}</div><div className="pc-meta" style={{ whiteSpace: "nowrap" }}>{dateFr(e.survenu_le)}</div></div>)}
       </Carte>),
     // Actualités immobilières (tâche 17) : articles validés seulement ; rien du tout tant que l'interrupteur est fermé.
-    actualites: () => <CarteActualites section={espace.actualites} />,
+    actualites: () => <CarteActualites section={espace.actualites} nouveau={!!nouveautes.rubriques.actualites} nouveaux={nouveautes.elements.actualites} />,
   };
   const rubrique = (cle) => (CARTES[cle] ? CARTES[cle]() : null);
   const rubriques = (cles) => cles.map((cle) => <React.Fragment key={cle}>{rubrique(cle)}</React.Fragment>);

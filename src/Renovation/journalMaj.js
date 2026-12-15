@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Espace client Invest : pastille « Nouveau » sur ce qui a changé depuis la dernière visite",
+    pages: [],
+    quoi: "Quand un client revient dans son espace, il voit d'un coup d'œil ce qui est arrivé depuis sa dernière visite : une pastille or « Nouveau » s'affiche sur le titre de la rubrique concernée et sur l'élément précis (nouveau message du conseiller, nouveau bien sélectionné, nouvelle proposition, étape qui a commencé ou s'est terminée, document partagé, nouvelle du dossier, actualité publiée). Aucun e-mail ni notification n'est envoyé, rien n'est enregistré dans la base.",
+    comment: "La date de la dernière visite est gardée sur le téléphone (ou l'ordinateur) du client, compte par compte. À chaque ouverture, l'espace compare les dates déjà connues de chaque élément à cette visite précédente ; la pastille reste affichée pendant toute la visite (30 minutes, même si la page est rechargée). À la toute première visite, il n'y a aucune pastille. Une rubrique sans date fiable (carte du conseiller, critères de recherche, actions demandées, informations, pièces demandées) n'en a jamais, et ce que le client a fait lui-même (ses messages, ses envois de documents, ses réponses) n'est jamais marqué « Nouveau ». L'aperçu « Voir comme le client » n'affiche aucune pastille.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Espace client Invest : deux colonnes sur ordinateur",
     pages: [],
     quoi: "Sur un ordinateur, l'espace client restait une colonne étroite au milieu de l'écran, à faire défiler longtemps. Il occupe maintenant la largeur de l'écran en deux colonnes : à gauche le projet du client, à droite son conseiller, ses messages et les actualités. Sur téléphone et tablette tenue en hauteur, rien ne change.",

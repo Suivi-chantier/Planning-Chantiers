@@ -842,6 +842,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-accueil.mjs
 
+      # --- pastille « Nouveau » de l'espace client (lancement du portail, tâche 4h)
+      - name: 'Pastille « Nouveau » de l''espace client (ce qui est arrivé depuis la visite précédente sur ce téléphone, d''après les seules dates déjà reçues ; première visite, mémoire illisible ou stockage indisponible : aucune pastille ; date sans heure comparée au jour, jamais devinée ; jamais sur ce que le client a fait lui-même ; rubriques sans date jamais marquées ; rien en base, aucun e-mail ; aperçu « Voir comme le client » sans mémoire ni pastille ; texte « Nouveau » lu par les lecteurs d''écran, contraste suffisant ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-nouveautes.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
