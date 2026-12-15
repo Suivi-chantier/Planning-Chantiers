@@ -110,8 +110,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4g | C1 deux colonnes sur ordinateur | en ligne (15/12/2026) | auto | 17 contrôles verts ; téléphone identique au pixel près ; captures 1440 / 1280 px (`captures/lancement-t4g/`) ; application ouverte après déploiement | #707 |
 | 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4h/`) ; application ouverte après déploiement | #709 |
 | 4i | « Vos informations » ouverte d'office pendant la collecte (réponse de Matthieu) | en ligne (15/12/2026) | auto | 17 contrôles verts ; captures réel + simulation collecte (`captures/lancement-t4i/`) ; application ouverte après déploiement | #715 |
-| 5a | E-mail d'invitation final au modèle bleu nuit et or (modèle unique des e-mails clients) ; aperçu au bureau ; un e-mail d'essai à l'adresse Profero de Matthieu seulement, sans lien d'invitation valable | en cours | auto, envoi à un client ou invitation réelle = arrêt | e-mail d'essai reçu par Matthieu seulement | |
-| 5b | Page de première connexion (création du mot de passe depuis le lien d'invitation) : relue et finalisée, cas lien expiré / déjà utilisé | à faire | auto | captures ; contrôles | |
+| 5a | E-mail d'invitation final au modèle bleu nuit et or (modèle unique des e-mails clients) ; aperçu au bureau ; un e-mail d'essai à l'adresse Profero de Matthieu seulement, sans lien d'invitation valable | en ligne (15/12/2026) — fonction d'invitation à redéployer ; e-mail d'essai non envoyé (voir compte rendu) | auto, envoi à un client ou invitation réelle = arrêt | 17 contrôles verts ; captures de l'e-mail (`captures/lancement-t5a/`) | #718 |
+| 5b | Page de première connexion (création du mot de passe depuis le lien d'invitation) : relue et finalisée, cas lien expiré / déjà utilisé | en cours | auto | captures ; contrôles | |
 | 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | à faire | auto (migration additive possible ; droits = arrêt) | captures | |
 | — | **Démonstration étape 4** | à faire | arrêt | | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
@@ -244,6 +244,16 @@ Premier découpage, à revoir après la validation de Matthieu.
   est réservé à la démonstration de l'étape 4 (arrêt « tout envoi
   d'invitation ») ; en 5a, seul un e-mail d'essai sans lien valable part, vers
   l'adresse Profero de Matthieu. Prochaine tâche : 5a.
+- **15/12/2026** — Matthieu : « continue jusqu'à la tâche 5c ». Tâche 5a en
+  ligne (#718) ; contrôles d'accès de `portail-inviter-client` relus par le
+  pilote : inchangés (seules des lectures ajoutées, avant toute création de
+  compte). Restent pour la démonstration de l'étape 4 : (1) redéployer la
+  fonction Edge `portail-inviter-client` (aucun déploiement automatique ;
+  tant qu'elle n'est pas redéployée, une invitation réelle partirait avec
+  l'ancien texte) ; (2) l'e-mail d'essai n'a pas pu partir (canal d'envoi
+  protégé par des secrets que la session n'a pas) ; (3) durée de validité du
+  lien d'invitation, réglée dans Supabase (probablement 1 heure par défaut) :
+  proposition 24 heures. Prochaine tâche : 5b.
 
 ## Comptes rendus
 
@@ -594,3 +604,32 @@ Aucune migration, aucun droit modifié, aucun e-mail.
 - Risque hérité de la 4g, signalé : une saisie faite puis quittée sans
   enregistrer peut être perdue si la tablette est tournée au-delà du seuil
   des deux colonnes.
+
+### Tâche 5a — e-mail d'invitation final (15/12/2026, en ligne)
+
+Demande de fusion #718, 17 contrôles verts, fusionnée ; déploiement de
+l'application terminé ; application et `/espace-client` ouvertes sans erreur.
+Aucune migration, aucun droit modifié, aucune écriture en base, aucun e-mail
+envoyé.
+
+- Avant : e-mail générique au modèle unique (« Votre conseiller Profero Invest
+  vous ouvre votre espace client »), signé « L'équipe Profero Invest », prénom
+  en majuscules, sans conseiller ni contact.
+- Après : objet « Matthieu Fumoleau vous ouvre votre espace client Profero
+  Invest » ; « Bonjour François, » ; le conseiller nommé ; 3 points (avancement,
+  biens et propositions, documents et messages « réponse sous 72 h
+  ouvrées ») ; bouton or « Créer mon mot de passe » ; lien personnel, à usage
+  unique, durée limitée, sinon conseiller ou contact@groupe-profero.com ;
+  astuce écran d'accueil ; carte du conseiller ; version texte. Sans
+  conseiller actif : formulation neutre.
+- Aperçu au bureau : fiche client → « ••• » → « Gérer l'accès au portail » →
+  « Voir l'e-mail d'invitation » (n'envoie rien, ne crée aucun lien).
+- Numéro de téléphone affiché lisiblement dans tous les e-mails clients
+  (modèle unique).
+- Canal d'envoi : messagerie Profero (Google Apps Script), expéditeur
+  og@groupe-profero.com ; la fonction Edge en ligne (v3) a encore l'ancien
+  texte : à redéployer avant toute vraie invitation.
+- Captures : vraies coordonnées du conseiller Matthieu Fumoleau, client
+  fictif « FRANÇOIS TEST », bouton sans jeton.
+- Écart signalé : le sous-agent a lancé deux scripts de vérification en local
+  pour mettre au point ses tests.
