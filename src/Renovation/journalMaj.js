@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Stock de biens : bouton « Archiver » directement dans la fiche du bien",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour archiver un bien sans repasser par la liste ni ouvrir « Modifier ».",
+    comment: "En haut de la fiche d'un bien, à côté de « Modifier » : bouton « Archiver ». Après confirmation, le bien quitte le Stock de biens (rien n'est supprimé : il est dans « Biens archivés ») et vous revenez à la liste. Sur un bien déjà archivé, le bouton devient « Désarchiver ».",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Invest : l'e-mail d'invitation à l'espace client présente le conseiller, et peut être relu avant l'envoi",
     pages: [],
     quoi: "Le client invité à son espace client reçoit un e-mail plus chaleureux et plus clair : son conseiller est nommé (« Matthieu Fumoleau vous ouvre votre espace client »), il sait ce qu'il y trouvera (l'avancement de son projet, les biens et propositions, ses documents et une messagerie avec son conseiller), et il sait quoi faire si le lien ne fonctionne plus (demander un nouveau lien à son conseiller ou écrire à contact@groupe-profero.com). La carte du conseiller (téléphone, WhatsApp, prise de rendez-vous) figure en bas, comme dans l'espace client.",
