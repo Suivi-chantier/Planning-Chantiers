@@ -784,6 +784,14 @@ export const JOURNAL_MAJ = [
     comment: "Rien à faire. Pour vérifier : ouvrez une opportunité dont la photo principale est un visuel de projection, puis l'aperçu de la fiche, d'une image ou du carrousel, ou la page publique sur un téléphone. Une image ou un PDF déjà téléchargé ou déjà enregistré garde l'ancien emplacement.",
   },
   {
+    date: "2026-12-15",
+    type: "correctif",
+    titre: "Opportunités : plus de bande « non contractuel » coupée sous les visuels de projection de la page publique",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Sur la page publique d'une opportunité, un visuel de projection (rendu 3D, home staging, perspective après travaux) laissait voir en bas de la photo la bande sombre « Visuel de projection, non contractuel » enregistrée dans l'image elle-même, coupée sur téléphone (« …uel de projection, non contractuel »), alors que la page affiche déjà sa propre mention. La page publique cache maintenant cette bande, sur la photo principale comme dans la galerie : la photo n'est pas déformée, seul son bas est masqué. La mention de la page reste posée sur chaque visuel de projection, en bas à droite : un visuel de projection n'est jamais montré sans mention. Les photos réelles ne changent pas. L'image enregistrée, l'aperçu du lien partagé (WhatsApp, LinkedIn…), la fiche, le mémorandum, les images à diffuser et le carrousel gardent leur bande.",
+    comment: "Rien à faire : ouvrez la page publique d'une opportunité dont une photo est un visuel de projection. Pendant le chargement de l'image, ou si le navigateur est trop ancien pour la masquer, la bande peut rester visible ; la mention de la page est toujours là.",
+  },
+  {
     date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",

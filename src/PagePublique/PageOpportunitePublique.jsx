@@ -29,13 +29,13 @@
 // instagram, whatsapp, email). La page lit ce paramètre (liste fermée, inconnu ou
 // absent → « page ») et l'envoie avec la demande ; le serveur le revalide. Rien
 // d'autre ne change à l'affichage.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
 import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC, telephoneLisible } from "../Invest/opportunites/supports/carteConseiller.js";
 import { lieuPublic, majusculesCommune } from "../Invest/opportunites/supports/lieuPublic.js";
 import { validerDemande, resumeErreurs, LIBELLES_CHAMPS, MESSAGE_MERCI, MESSAGE_MERCI_CONFIRMATION, canalDepuisRecherche } from "../Invest/opportunites/demandePublique.js";
-import { photosPagePublique, MENTION_PROJECTION } from "../Invest/opportunites/natureVisuel.js";
+import { photosPagePublique, rapportSansBande, MENTION_PROJECTION } from "../Invest/opportunites/natureVisuel.js";
 import ConseillerFlottant from "./ConseillerFlottant.jsx";
 
 const LOGO_HTML = htmlLogoGroupe({ symboleUrl: LOGO_SYMBOLE_DEFAUT, variante: "clair", hauteur: 52 });
@@ -76,6 +76,16 @@ const CSS = `
   .pp-hero-pj{position:relative;display:block}
   .pp-hero-pj .pp-pj-m{right:10px;bottom:calc(7% + 8px);font-size:13px;padding:5px 10px}
   .pp-pj-m{position:absolute;right:6px;bottom:6px;max-width:calc(100% - 12px);background:rgba(7,20,38,.84);color:#fff;font-size:11px;font-weight:600;line-height:1.2;padding:4px 8px;border-radius:6px;border:1px solid rgba(214,168,76,.75);pointer-events:none}
+  .pp-rg{position:relative;display:block;overflow:hidden}
+  .pp-vg{width:100%;aspect-ratio:4/3;border-radius:10px;background:#0b1f3a}
+  .pp-rg-in{position:absolute;inset:0;overflow:hidden}
+  .pp .pp-rg-in>img{display:block;width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:cover;border-radius:0}
+  @supports (width:1cqw){
+    .pp-rg[data-rogne]{container-type:size}
+    .pp-rg[data-rogne]>.pp-rg-in{inset:auto;left:50%;top:50%;width:max(100cqw,calc(100cqh * var(--pp-r)));height:auto;aspect-ratio:var(--pp-r);transform:translate(-50%,-50%)}
+    .pp .pp-rg[data-rogne]>.pp-rg-in>img{height:auto}
+    .pp-hero-pj .pp-rg[data-rogne]+.pp-pj-m{bottom:10px}
+  }
   .pp-mention{font-size:12.5px;line-height:1.45;color:${C.doux}}
   .pp-carte-ville{display:block;width:100%;height:auto;margin-top:10px;border:1px solid ${C.bord};border-radius:10px}
   .pp-barre{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid ${C.or};padding:10px 12px;display:flex;gap:10px;justify-content:center;z-index:5}
@@ -138,6 +148,28 @@ function Etat({ titre, texte }) {
       <div className="pp-bandeau" dangerouslySetInnerHTML={{ __html: LOGO_HTML }} />
       <div className="pp-etat"><h1>{titre}</h1><p style={{ color: C.doux, lineHeight: 1.5 }}>{texte}</p></div>
     </div>
+  );
+}
+
+// Visuel de projection sans la bande dessinée dans son fichier (tâche 3o réseaux, retour de Matthieu du
+// 15/12/2026 : bande coupée sous la photo). Le fichier n'est pas modifié : la page cache seulement le bas
+// de l'image (`fractionBandeRognee`, calculée sur ses dimensions naturelles). Cadre extérieur = la taille
+// voulue (photo principale ou vignette de galerie) ; cadre intérieur = la partie SANS bande, au rapport
+// `rapportSansBande`, qui couvre le cadre extérieur comme `object-fit: cover`, centrée ; l'image y garde ses
+// proportions et sa bande dépasse en bas, hors du cadre. Dimensions pas encore connues ou invalides : rien
+// n'est rogné (image en `object-fit: cover`, comme avant). Dans tous les cas, la mention de la page est posée
+// par l'appelant, à côté de ce cadre : un visuel de projection n'est jamais montré sans mention.
+function VisuelSansBande({ className, photo, alt, loading }) {
+  const [dims, setDims] = useState(null);
+  const ref = useRef(null);
+  const lire = (img) => { if (img && img.naturalWidth > 0 && img.naturalHeight > 0) setDims({ l: img.naturalWidth, h: img.naturalHeight }); };
+  // Image déjà en cache : chargée avant que React ne branche onLoad.
+  useEffect(() => { if (ref.current?.complete) lire(ref.current); }, [photo.url]);
+  const r = dims ? rapportSansBande(dims.l, dims.h, photo) : null;
+  return (
+    <span className={`pp-rg ${className}`} data-rogne={r ? "" : undefined} style={r ? { "--pp-r": r } : undefined}>
+      <span className="pp-rg-in"><img ref={ref} src={photo.url} alt={alt} loading={loading} onLoad={(e) => lire(e.currentTarget)} /></span>
+    </span>
   );
 }
 
@@ -339,10 +371,11 @@ export default function PageOpportunitePublique() {
       <div className="pp-bandeau" dangerouslySetInnerHTML={{ __html: LOGO_HTML }} />
       {/* Mention d'un rendu en photo principale (tâche 3n réseaux) : coin bas-droit de la photo, comme sur
           tous les supports, au-dessus de la bande déjà dessinée dans le fichier (environ 6 % du bas de l'image) ;
+          tâche 3o : cette bande est rognée à l'affichage (VisuelSansBande), la mention descend alors à 10 px du bas ;
           la photo est sous le bandeau du logo : elle ne peut pas le recouvrir, même sur téléphone. */}
       <div className="pp-hero">
         {principale && (principale.projection
-          ? <span className="pp-hero-pj" data-nature="projection"><img className="pp-photo" src={principale.url} alt={`${rep.titre || "Opportunité"} — ${MENTION_PROJECTION}`} /><b className="pp-pj-m">{MENTION_PROJECTION}</b></span>
+          ? <span className="pp-hero-pj" data-nature="projection"><VisuelSansBande className="pp-photo" photo={principale} alt={`${rep.titre || "Opportunité"} — ${MENTION_PROJECTION}`} /><b className="pp-pj-m">{MENTION_PROJECTION}</b></span>
           : <img className="pp-photo" src={principale.url} alt={rep.titre || "Photo du bien"} />)}
         <div className="pp-hero-txt">
           {lieu && <span className="pp-lieu">{lieu}</span>}
@@ -388,7 +421,7 @@ export default function PageOpportunitePublique() {
         )}
 
         {autres.length > 0 && <div className="pp-carte"><h2>Photos</h2><div className="pp-galerie">{autres.map((p) => (p.projection
-          ? <span className="pp-pj" key={p.url} data-nature="projection"><img src={p.url} alt={MENTION_PROJECTION} loading="lazy" /><b className="pp-pj-m">{MENTION_PROJECTION}</b></span>
+          ? <span className="pp-pj" key={p.url} data-nature="projection"><VisuelSansBande className="pp-vg" photo={p} alt={MENTION_PROJECTION} loading="lazy" /><b className="pp-pj-m">{MENTION_PROJECTION}</b></span>
           : <img key={p.url} src={p.url} alt="" loading="lazy" />))}</div></div>}
 
         {rep.risques.length > 0 && <div className="pp-carte"><h2>Points d'attention</h2><ul>{rep.risques.map((p) => <li key={p}>{p}</li>)}</ul></div>}

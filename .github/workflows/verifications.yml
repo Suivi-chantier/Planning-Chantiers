@@ -357,6 +357,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-opportunites-mention-projection.mjs
 
+      # --- verify-invest-opportunites-bande-page-publique.yml (tâche 3o réseaux : étape ajoutée à la série unique)
+      - name: 'Page publique : bande « non contractuel » du fichier cachée sous les visuels de projection, mention de la page toujours présente (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-bande-page-publique.mjs
+
       # --- verify-invest-opportunites-nouvelle-version.yml
       - name: 'Nouvelle version à la demande (données fictives)'
         if: ${{ !cancelled() }}

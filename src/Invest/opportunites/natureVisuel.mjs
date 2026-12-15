@@ -139,3 +139,34 @@ export function bandeauIncruste(largeur, hauteur) {
   const hb = Math.round(taillePolice * 2);
   return { y: h - hb, hauteur: hb, taillePolice, marge: Math.round(taillePolice * 0.8), texte: MENTION_PROJECTION };
 }
+
+// ─── Bande rognée à l'affichage, page publique seulement (tâche 3o réseaux) ──
+/**
+ * Retour de Matthieu du 15/12/2026 : sur la page publique, la bande dessinée dans le fichier
+ * (`bandeauIncruste`) apparaissait coupée sous la photo, alors que la page pose déjà sa propre
+ * mention. La page publique cache donc le bas de l'image, À L'AFFICHAGE seulement : le fichier,
+ * l'aperçu de lien et les supports gardent leur bande.
+ *
+ * Fraction de la HAUTEUR NATURELLE du fichier à cacher : hauteur de la bande + une marge de
+ * sécurité (le filet doré déborde de 1 à 2 px à la compression JPEG). Renvoie 0 — on ne rogne
+ * rien, la mention de la page reste — quand ce n'est pas un visuel de projection, quand les
+ * dimensions sont inconnues ou invalides, ou quand la bande occuperait plus du quart de l'image
+ * (image minuscule : mieux vaut la montrer entière).
+ */
+export const MARGE_BANDE_ROGNEE = (hauteur) => Math.max(2, Math.round(hauteur * 0.004));
+export function fractionBandeRognee(largeur, hauteur, photo) {
+  if (photo?.projection !== true) return 0;
+  const b = bandeauIncruste(largeur, hauteur);
+  if (!b) return 0;
+  const h = Number(hauteur);
+  const cache = b.hauteur + MARGE_BANDE_ROGNEE(h);
+  return cache > h / 4 ? 0 : cache / h;
+}
+/**
+ * Rapport largeur / hauteur de la partie montrée (image sans sa bande), ou null s'il n'y a rien
+ * à rogner. Sert de `aspect-ratio` au cadre intérieur de la page publique.
+ */
+export function rapportSansBande(largeur, hauteur, photo) {
+  const f = fractionBandeRognee(largeur, hauteur, photo);
+  return f > 0 ? Number(largeur) / (Number(hauteur) * (1 - f)) : null;
+}
