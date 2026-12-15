@@ -12,7 +12,7 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ouEnEstLeProjet, TEXTES_ETAPES, ETAPE_INCONNUE, texteEtape, repereParcours, infosAttendues, presentationInfos, texteRienAFaire, TEXTES_INFOS, TEXTES_RIEN_A_FAIRE } from "../src/Portail/ouEnEst.mjs";
+import { ouEnEstLeProjet, TEXTES_ETAPES, ETAPE_INCONNUE, texteEtape, repereParcours, infosAttendues, presentationInfos, infosOuvertes, texteRienAFaire, TEXTES_INFOS, TEXTES_RIEN_A_FAIRE } from "../src/Portail/ouEnEst.mjs";
 import { biensSelectionnes, TEXTES_BIENS } from "../src/Portail/biensVue.mjs";
 import { criteresRecherche, TEXTES_RECHERCHE } from "../src/Portail/rechercheVue.mjs";
 import { propositionsRecues, TEXTES_PROPOSITIONS } from "../src/Portail/propositionsVue.mjs";
@@ -435,7 +435,7 @@ await test("21. 4a : « Ce qui vous concerne » vide ne dit plus « rien à fair
   assert.equal(texteRienAFaire([]), TEXTES_RIEN_A_FAIRE.conseiller);
 });
 
-await test("22. 4a à l'écran : « Vos informations » repliée, texte selon l'étape, lien du haut de page qui la déplie ; aperçu sans écriture", () => {
+await test("22. 4a à l'écran : « Vos informations » (repliée hors collecte), texte selon l'étape, lien du haut de page qui la déplie ; aperçu sans écriture", () => {
   const carteInfos = (h) => { const m = h.match(/<section class="pc-carte" id="pc-infos"[\s\S]*?<\/section>/); assert.ok(m, "rubrique rendue"); return m[0]; };
   const sig = html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["en_cours"])), recherche: S([{}]), biens: S([]), propositions: S([]) }, infos: INFOS_RIEN, pieces: PIECES_VIDES });
   const c = carteInfos(sig);
@@ -446,14 +446,14 @@ await test("22. 4a à l'écran : « Vos informations » repliée, texte selon l'
   assert.ok(!sig.includes('id="pc-taches"') && !texteVisible(sig).includes(TEXTES_RIEN_A_FAIRE.conseiller));
   const col = html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES });
   const cc = carteInfos(col);
-  assert.ok(cc.includes(">Compléter mes informations</summary>") && cc.includes('data-attendu="oui"') && cc.includes(TEXTES_INFOS.attendu) && !/<details[^>]*\sopen/.test(cc));
+  assert.ok(cc.includes(">Replier mes informations</summary>") && cc.includes('pc-btn pc-btn-or') && cc.includes('data-attendu="oui"') && cc.includes(TEXTES_INFOS.attendu) && /<details[^>]*\sopen=""/.test(cc), "4i : ouverte d'office pendant la collecte");
   assert.ok(bloc(col).includes('href="#pc-infos"') && bloc(col).includes("Nous avons besoin de vous"), "le haut de page renvoie à la rubrique");
   assert.ok(!col.includes('id="pc-taches"') && !texteVisible(col).includes("Rien à faire de votre côté"), "doublon retiré, jamais « rien à faire »");
   const err = carteInfos(html({ espace: ESPACE, infos: { etat: "erreur" }, pieces: PIECES }));
   assert.ok(/role="alert"[^>]*>Impossible d'afficher vos informations/.test(err) && !err.includes("<details"), "erreur visible sans rien déplier");
   assert.ok(carteInfos(html({ espace: ESPACE, infos: { etat: "chargement" }, pieces: PIECES })).includes(TEXTES_INFOS.chargement));
   const apercu = carteInfos(html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES, lectureSeule: true }));
-  assert.ok(apercu.includes(">Compléter mes informations</summary>") && !/Envoyer à mon conseiller|Enregistrer le brouillon/.test(apercu), "aperçu : même rubrique, sans écriture");
+  assert.ok(apercu.includes(">Replier mes informations</summary>") && !/Envoyer à mon conseiller|Enregistrer le brouillon/.test(apercu), "aperçu : même rubrique, sans écriture");
   const lien = lire("src/Portail/PortailEcran.jsx").match(/function LienRubrique[\s\S]*?\n}\n/)[0];
   assert.match(lien, /querySelector\("details\[data-depliable\]"\)[\s\S]*\.open = true/, "le lien « Compléter vos informations » déplie la rubrique");
   // Textes des rubriques vides à l'écran : même repère que le haut de page.
@@ -556,6 +556,47 @@ await test("28. 4c à l'écran : frise dans « Où en est », repères cohérent
   assert.ok(!/supabase|Date\.now|new Date|\bDate\(|fetch\(|\bwindow\.|\bdocument\./.test(code), "module pur");
   assert.deepEqual([...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./portailVue.mjs"]);
   assert.equal(lire("src/Portail/friseVue.js").trim(), 'export * from "./friseVue.mjs";', "façade .js");
+});
+
+// ── Lancement 4i : « Vos informations » ouverte d'office pendant la collecte (exemples issus des tests, données fictives) ──
+await test("29. 4i : ouverte d'office EXACTEMENT quand elle est demandée (collecte, partie à revoir) ; repliée sinon ; le choix du client l'emporte", () => {
+  const pres = (k, infos = INFOS_RIEN) => presentationInfos({ infos, blocs: calc({ ...SCENARIOS_4A[k], infos }) });
+  const refuse = { etat: "pret", reponses: { ...INFOS_ENVOYEES.reponses, flux: { section: "flux", statut: "refuse" } } };
+  assert.equal(pres("collecte").ouverteParDefaut, true, "collecte en cours");
+  assert.equal(pres("recherche", refuse).ouverteParDefaut, true, "partie à revoir");
+  assert.equal(pres("signature").ouverteParDefaut, false, "avant la collecte : facultatif, repliée");
+  assert.equal(pres("collecte", INFOS_ENVOYEES).ouverteParDefaut, false, "tout envoyé : remerciement, repliée");
+  assert.equal(pres("recherche").ouverteParDefaut, false);
+  assert.equal(pres("inconnue").ouverteParDefaut, false, "étape inconnue : repliée");
+  for (const e of ["erreur", "chargement"]) assert.notEqual(pres("collecte", { etat: e }).ouverteParDefaut, true, `${e} : jamais de formulaire ouvert`);
+  // Même règle que la mise en avant (pas de deuxième calcul) : ouverte ⇔ « attendu » ⇔ le haut de page demande ces informations.
+  for (const k of Object.keys(SCENARIOS_4A)) for (const infos of [INFOS_RIEN, INFOS_ENVOYEES, refuse]) {
+    const blocs = calc({ ...SCENARIOS_4A[k], infos }); const p = presentationInfos({ infos, blocs });
+    assert.equal(p.ouverteParDefaut === true, p.etat === "attendu", k); assert.equal(p.etat === "attendu", infosAttendues(blocs), k);
+  }
+  // Choix du client : il l'emporte toujours, dans les deux sens.
+  const col = pres("collecte"), sig = pres("signature");
+  assert.deepEqual([infosOuvertes(null, col), infosOuvertes(false, col), infosOuvertes(null, sig), infosOuvertes(true, sig), infosOuvertes(null, undefined)], [true, false, false, true, false]);
+});
+
+await test("30. 4i à l'écran : ouverte d'office pendant la collecte, aussi dans l'aperçu (lecture seule) ; défaut figé une fois, gardé hors de la carte", () => {
+  const carteInfos = (h) => h.match(/<section class="pc-carte" id="pc-infos"[\s\S]*?<\/section>/)[0];
+  const collecte = { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) };
+  const c = carteInfos(html({ espace: collecte, infos: INFOS_RIEN, pieces: PIECES_VIDES }));
+  assert.ok(/<details class="pc-depliable" data-depliable="" open="">/.test(c) && c.includes(">Replier mes informations</summary>"), "ouverte, bouton « Replier »");
+  assert.ok(!c.includes('<div class="pc-meta">0 partie sur 5 envoyée</div>'), "formulaire ouvert : la ligne de progression au-dessus est masquée, comme quand le client le déplie");
+  const ap = carteInfos(html({ espace: collecte, infos: INFOS_RIEN, pieces: PIECES_VIDES, lectureSeule: true }));
+  assert.ok(/<details[^>]*\sopen=""/.test(ap) && !/Envoyer à mon conseiller|Enregistrer le brouillon/.test(ap), "aperçu : même ouverture, aucune écriture");
+  const sig = carteInfos(html({ espace: { ...collecte, etapes: S(parcours(["en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES }));
+  assert.ok(!/<details[^>]*\sopen/.test(sig) && sig.includes(">Voir mes informations</summary>") && sig.includes('<div class="pc-meta">0 partie sur 5 envoyée</div>'), "hors collecte : repliée, progression au-dessus");
+  const err = carteInfos(html({ espace: collecte, infos: { etat: "erreur" }, pieces: PIECES }));
+  assert.ok(/role="alert"/.test(err) && !err.includes("<details"), "erreur inchangée");
+  const src = lire("src/Portail/PortailEcran.jsx");
+  const carte = src.match(/function CarteInfos[\s\S]*?\n}\n/)[0];
+  assert.ok(!/useState/.test(carte), "le choix n'est pas gardé dans la carte (elle change de place au passage une / deux colonnes)");
+  assert.match(src, /const \[choixInfos, setChoixInfos\] = useState\(null\)/);
+  assert.match(carte, /choix === null[^\n]*setChoix\(ouvert\)/, "défaut figé au premier affichage du formulaire : jamais rouvert de force");
+  assert.match(carte, /infosOuvertes\(choix, p\)/, "même règle que le module pur");
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);

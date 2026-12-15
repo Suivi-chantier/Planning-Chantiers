@@ -16,7 +16,7 @@ import MesPiecesEcran from "./MesPiecesEcran";
 import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
 import { bonjour, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
 import { C, TON } from "./portailCharte";
-import { ouEnEstLeProjet, repereParcours, texteRienAFaire, presentationInfos, TEXTES_INFOS } from "./ouEnEst";
+import { ouEnEstLeProjet, repereParcours, texteRienAFaire, presentationInfos, infosOuvertes, TEXTES_INFOS } from "./ouEnEst";
 import { rubriquesEspace, colonnesEspace, deuxColonnes, TEXTES_RUBRIQUES } from "./rubriquesVue";
 import { friseEspace, TEXTES_FRISE } from "./friseVue";
 import { carteConseiller } from "./conseillerVue";
@@ -620,24 +620,32 @@ function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureS
 }
 
 /**
- * Rubrique « Vos informations » (tâche 4a du lancement, I2) : formulaire REPLIÉ par défaut, sous une phrase qui
- * suit l'étape et le haut de page (presentationInfos() dans ouEnEst.mjs) — mis en avant quand « Nous avons
- * besoin de vous » le demande, présenté comme facultatif sinon. Erreur et chargement restent visibles sans
- * rien déplier. Même rendu dans l'aperçu (lecture seule : champs désactivés, aucun envoi).
+ * Rubrique « Vos informations » (tâche 4a du lancement, I2) : une phrase qui suit l'étape et le haut de page
+ * (presentationInfos() dans ouEnEst.mjs) — mise en avant quand « Nous avons besoin de vous » le demande,
+ * présentée comme facultative sinon. Erreur et chargement restent visibles sans rien déplier. Même rendu dans
+ * l'aperçu (lecture seule : champs désactivés, aucun envoi).
+ * Tâche 4i (décision de Matthieu) : formulaire OUVERT d'office pendant la collecte (cas « attendu »), replié sinon
+ * (infosOuvertes()). Le choix ouvert / replié est gardé par EspaceClientEcran (`choix`), pas par cette carte : il
+ * survit au passage une / deux colonnes (4g) et au déplacement de la rubrique dans la page. Le défaut est figé au
+ * premier affichage du formulaire : la rubrique ne se rouvre ni ne se referme jamais toute seule pendant que le
+ * client lit. Replier ne perd rien : le formulaire reste monté, seulement masqué.
  */
-function CarteInfos({ infos, blocs, lectureSeule, actions }) {
-  const [ouvert, setOuvert] = useState(false);
+function CarteInfos({ infos, blocs, lectureSeule, actions, choix = null, setChoix }) {
   const p = presentationInfos({ infos, blocs });
+  const avecFormulaire = p.etat === "attendu" || p.etat === "facultatif";
+  const ouvert = infosOuvertes(choix, p);
+  useEffect(() => { if (avecFormulaire && choix === null && setChoix) setChoix(ouvert); }, [avecFormulaire, choix, ouvert, setChoix]);
+  const basculer = (ev) => { const o = ev.currentTarget.open; if (o !== ouvert && setChoix) setChoix(o); };
   return (
     <section className="pc-carte" id="pc-infos" data-infos={p.etat}>
       <h2 className="pc-h2">Vos informations</h2>
       {p.etat === "erreur" && <Erreur>{p.texte}</Erreur>}
       {p.etat === "chargement" && <Info>{p.texte}</Info>}
-      {(p.etat === "attendu" || p.etat === "facultatif") && (
+      {avecFormulaire && (
         <>
           <p className="pc-infos-texte" data-attendu={p.etat === "attendu" ? "oui" : "non"}>{p.texte}</p>
           {!ouvert && <div className="pc-meta">{p.progression}</div>}
-          <details className="pc-depliable" data-depliable="" onToggle={(ev) => setOuvert(ev.currentTarget.open)}>
+          <details className="pc-depliable" data-depliable="" open={ouvert} onToggle={basculer}>
             <summary className={`pc-btn${p.etat === "attendu" ? " pc-btn-or" : ""}`}>{ouvert ? TEXTES_INFOS.replier : p.bouton}</summary>
             <MonDossierEcran {...infos} lectureSeule={lectureSeule}
               onEnregistrer={actions.enregistrerReponse} onMajTelephone={actions.majTelephone} onRecharger={actions.rechargerInfos} />
@@ -744,6 +752,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
   // Lancement 4g : la place disponible est celle du cadre qui contient l'espace (écran du client ou aperçu du bureau).
   const refCadre = useRef(null);
   const refMain = useRef(null);
+  // Tâche 4i : « Vos informations » ouverte ou repliée (null = pas encore tranché, voir CarteInfos).
+  const [choixInfos, setChoixInfos] = useState(null);
   useMesureAvantAffichage(() => { refCadre.current = refMain.current ? refMain.current.parentElement : null; });
   const large = useDeuxColonnes(refCadre, largeurForcee) && !!espace;
   if (!espace) return <main className="pc-main" ref={refMain}><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main>;
@@ -785,7 +795,7 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
                 {t.terminees.map((x) => <div className="pc-ligne" key={x.id}><div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{x.titre}</div><Pastille ton="fait">Terminée</Pastille></div>)}</details>}
             </>}
       </Carte>),
-    infos: () => <CarteInfos infos={infos} blocs={blocs} lectureSeule={lectureSeule} actions={a} />,
+    infos: () => <CarteInfos infos={infos} blocs={blocs} lectureSeule={lectureSeule} actions={a} choix={choixInfos} setChoix={setChoixInfos} />,
     pieces: () => (
       <Carte titre={TEXTES_RUBRIQUES.piecesTitre} id="pc-pieces">
         <MesPiecesEcran {...pieces} lectureSeule={lectureSeule} onDeposer={a.deposer} onRecharger={a.rechargerPieces} />

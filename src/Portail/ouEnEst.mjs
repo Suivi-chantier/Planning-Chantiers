@@ -367,15 +367,18 @@ export const TEXTES_INFOS = Object.freeze({
  *   - « chargement » et « erreur » restent distincts (une erreur n'est jamais présentée comme facultative).
  * @param infos  { etat: "chargement"|"pret"|"erreur", reponses }
  * @param blocs  résultat d'ouEnEstLeProjet() (le même que le haut de page)
- * @returns { etat, texte, bouton?, progression? } — progression = avancementClient() (même calcul que le formulaire)
+ * Tâche 4i (décision de Matthieu) : `ouverteParDefaut` vaut vrai EXACTEMENT dans le cas « attendu » (collecte en
+ * cours ou partie à revoir : le haut de page dit « Nous avons besoin de vous ») ; faux sinon (facultatif avant la
+ * collecte, remerciement quand tout est envoyé, étape inconnue). Erreur et chargement : pas de formulaire.
+ * @returns { etat, texte, bouton?, progression?, ouverteParDefaut? } — progression = avancementClient() (même calcul que le formulaire)
  */
 export function presentationInfos({ infos, blocs } = {}) {
   if (infos?.etat === "erreur") return { etat: "erreur", texte: TEXTES_INFOS.erreur };
   if (infos?.etat !== "pret") return { etat: "chargement", texte: TEXTES_INFOS.chargement };
   const p = avancementClient(infos.reponses || {});
   const progression = `${p.envoyees} partie${p.envoyees > 1 ? "s" : ""} sur ${p.total} envoyée${p.envoyees > 1 ? "s" : ""}`;
-  if (infosAttendues(blocs)) return { etat: "attendu", texte: TEXTES_INFOS.attendu, bouton: TEXTES_INFOS.ouvrirAttendu, progression };
-  const fin = { etat: "facultatif", bouton: TEXTES_INFOS.ouvrir, progression };
+  if (infosAttendues(blocs)) return { etat: "attendu", texte: TEXTES_INFOS.attendu, bouton: TEXTES_INFOS.ouvrirAttendu, progression, ouverteParDefaut: true };
+  const fin = { etat: "facultatif", bouton: TEXTES_INFOS.ouvrir, progression, ouverteParDefaut: false };
   if (p.envoyees >= p.total) return { ...fin, texte: TEXTES_INFOS.toutEnvoye };
   const r = repereParcours(blocs);
   if (!r.connu) return { ...fin, texte: TEXTES_INFOS.facultatif };
@@ -383,3 +386,14 @@ export function presentationInfos({ infos, blocs } = {}) {
   if (r.position.collecte === "avant") return { ...fin, texte: TEXTES_INFOS.avantCollecte };
   return { ...fin, texte: TEXTES_INFOS.facultatif };
 }
+
+/**
+ * Tâche 4i : la rubrique « Vos informations » est-elle dépliée ? Le choix du client (il l'a ouverte ou repliée)
+ * l'emporte toujours ; tant qu'il n'a rien choisi, c'est l'état par défaut de presentationInfos(). L'écran fige
+ * ce défaut dès le premier affichage du formulaire : il ne rouvre ni ne referme jamais la rubrique tout seul
+ * (par exemple quand la dernière partie vient d'être envoyée et que le haut de page change).
+ * @param choix         true / false si le client (ou l'écran, en figeant le défaut) a tranché ; null sinon
+ * @param presentation  résultat de presentationInfos()
+ */
+export const infosOuvertes = (choix, presentation) =>
+  typeof choix === "boolean" ? choix : presentation?.ouverteParDefaut === true;
