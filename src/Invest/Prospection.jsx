@@ -29,6 +29,8 @@ import { fichesCrmEnProspects, chercherDoublon, messageDoublon } from "./prospec
 import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
 import { BanniereNotificationsInvest } from "./NotificationsInvest";
 import ConsultationUrgence from "./ConsultationUrgence";
+import TableauDisciplineCrm from "./TableauDisciplineCrm";
+import { VUE_DISCIPLINE, peutVoirTableauDiscipline } from "./disciplineCrm.mjs";
 import { rattacherInteretsAuClient } from "./opportunites/carteCrmSupabase";
 import { messageRattachement } from "./opportunites/carteCrm";
 import { normaliserEmail, normaliserTelephone, motifIlikeExact, trouverParTelephone } from "./crm/rapprochement";
@@ -5867,9 +5869,20 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
             onClick={() => setViewMode("analyse")}
             T={T}
           />
+              {/* Tableau de discipline CRM (direction, tâche 6) : rôle testé à l'affichage, aucun droit modifié. */}
+              {peutVoirTableauDiscipline(profil?.role) && (
+              <ViewButton
+            active={viewMode === VUE_DISCIPLINE}
+            icon={ListChecks}
+            label="Discipline CRM"
+            helper="Par commercial et par semaine : échanges, reports, RDV, retards"
+            onClick={() => setViewMode(VUE_DISCIPLINE)}
+            T={T}
+          />
+              )}
             </div>
-            {/* Filtres sans effet sur « Ma journée » (liste propre à la personne) : masqués dans cette vue. */}
-            <div className="inv-prosp-barre-filtres" data-barre-outils="filtres" style={viewMode === VUE_JOURNEE ? { display: "none" } : undefined}>
+            {/* Filtres sans effet sur « Ma journée » et « Discipline CRM » (listes propres) : masqués dans ces vues. */}
+            <div className="inv-prosp-barre-filtres" data-barre-outils="filtres" style={viewMode === VUE_JOURNEE || viewMode === VUE_DISCIPLINE ? { display: "none" } : undefined}>
               <div style={{ position: "relative" }}>
                 <Icon as={Search} size={14} style={{ position: "absolute", left: 10, top: 10, color: T.textMuted }} />
                 <input
@@ -5959,6 +5972,13 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
               onAppele={(p) => setAppelEnCours(p)}
               onRecharger={loadProspects}
               role={profil?.role}
+              T={T}
+            />
+          ) : viewMode === VUE_DISCIPLINE && peutVoirTableauDiscipline(profil?.role) ? (
+            <TableauDisciplineCrm
+              jour={jourSuivi}
+              prospects={prospects}
+              chargementProspects={chargementListe}
               T={T}
             />
           ) : viewMode === "analyse" ? (
