@@ -299,7 +299,9 @@ await test("11. journal des MAJ : entrée du lot 4, interrupteur et libellé TTC
   assert.match(j, /titre: "Passerelles Invest ↔ Rénovation : budget Invest, devis et coût réel d'un bien transmis \(désactivé par défaut\)"/);
   assert.match(j, /interrupteur « Passerelles Invest »/);
   assert.match(j, /« Travaux estimés TTC \(€\) »/);
-  assert.match(lire("src/Invest/Biens.jsx"), />Travaux estimés TTC \(€\)<\/label>/);
+  // Le champ « Travaux estimés TTC (€) » a quitté le formulaire « Modifier le
+  // bien » le 15/12/2026 : le budget Invest vient du Simulateur, qui écrit prix_travaux.
+  assert.match(lire("src/Invest/Simulateur.jsx"), /prix_travaux: parseFloat\(budgetTravaux\) \|\| 0/);
   assert.match(lire(".github/workflows/verifications.yml"), /run: node scripts\/verif-passerelles-lot4\.mjs/);
 });
 

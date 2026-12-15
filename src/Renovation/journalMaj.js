@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "amelioration",
+    titre: "Stock de biens : photos pendant la visite terrain, conseiller choisi dans une liste, archivage depuis « Modifier »",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour que la visite terrain garde la preuve de ce qui a été vu (par exemple l'état de la toiture), que le conseiller d'un bien soit toujours écrit de la même façon, et qu'un bien puisse être archivé sans repasser par la liste.",
+    comment: "Onglet « Visite terrain » d'un bien : chaque point de la checklist (Toiture, Humidité, Électricité…) a un bouton « Photo » ; sur téléphone, il ouvre l'appareil photo ou la galerie. La photo est rattachée au point, apparaît en vignette (un appui l'ouvre en grand, la croix la supprime) et se retrouve aussi dans le bloc « Photos de la visite » et dans le dossier Photos des Documents du bien. Le bouton « Ajouter des photos » sert aux photos générales. Le conseiller se choisit désormais dans une liste (comptes administrateurs et commerciaux actifs), dans « Modifier le bien » comme dans la visite terrain ; un nom saisi à la main avant cette liste reste affiché avec la mention « ancienne saisie, à remplacer » tant qu'on n'a pas choisi le bon. « Modifier le bien » : bouton « Archiver le bien » (ou « Désarchiver ») en bas à gauche, et les champs « Travaux estimés » et « Offre cible » sont retirés : ces chiffres viennent du Simulateur et de la carte « Offre d'achat », qui restent les seuls à les modifier.",
+  },
+  {
+    date: "2026-12-15",
     type: "nouveaute",
     titre: "Prospection : « Ma journée » et saisie rapide d'un appel",
     pages: [{ id: "prospection", label: "Prospection" }],
