@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// Vérifie la tâche 1 du projet simplification-crm : la mission s'ouvre en accès direct, en pleine page.
+//
+//   node scripts/verif-crm-mission-directe.mjs
+//
+// Lecture statique des sources (aucune base, aucun réseau) :
+//   - CrmV2 gère un écran « mission » pleine page, ouvert directement depuis l'Avancement et Actions & planning ;
+//   - FicheClientV2 n'imbrique plus la mission (FicheDossier) ni l'étude dans l'onglet Missions : elle remonte au CRM ;
+//   - fil d'Ariane à trois niveaux CRM › Client › Mission (ou Étude patrimoniale), chaque niveau cliquable ramène au bon écran ;
+//   - anciens liens : ?crm_client= / mission_action et l'ancien onglet « structuration » restent traduits ;
+//   - lecture seule, erreur de lecture du client affichée (une impossibilité reste visible).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const racine = fileURLToPath(new URL("..", import.meta.url));
+const lire = (rel) => readFileSync(join(racine, rel), "utf8");
+const sansCommentaires = (s) => s.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+const CRM = sansCommentaires(lire("src/Invest/crm/CrmV2.jsx"));
+const FICHE = sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx"));
+const MISSION = sansCommentaires(lire("src/Invest/crm/MissionPleinePage.jsx"));
+const PAGE = lire("src/Invest/PageInvest.jsx");
+
+let echecs = 0;
+const test = (nom, f) => {
+  try { f(); console.log(`OK  ${nom}`); } catch (e) { echecs++; console.error(`KO  ${nom}\n    ${e.message}`); }
+};
+
+test("1. CrmV2 : écran « mission » pleine page, ouvert directement par un clic sur un dossier", () => {
+  assert.match(CRM, /import MissionPleinePage, \{ ETUDE \} from "\.\/MissionPleinePage"/);
+  assert.match(CRM, /const ouvrirMission = \(clientId, dossierId, depuis\) => \(dossierId \? setEcran\(\{ type: "mission", clientId, dossierId, depuis \}\) : ouvrirClient\(clientId\)\)/,
+    "un dossier ouvre la mission, une ligne sans dossier ouvre le client");
+  assert.match(CRM, /if \(ecran\.type === "mission"\) \{\s*return cadre\(<MissionPleinePage /);
+  assert.match(CRM, /<CrmAvancement [\s\S]*?onClient=\{ouvrirMission\}/, "Avancement : clic → mission");
+  assert.match(CRM, /<Planning [\s\S]*?onMission=\{ouvrirMission\}/, "Actions & planning : clic → mission");
+  assert.ok(!/missionInitiale/.test(CRM), "plus de mission passée à la fiche client");
+});
+
+test("2. FicheClientV2 n'imbrique plus la mission : elle remonte au CRM", () => {
+  assert.ok(!/<FicheDossier|from "\.\.\/dossiers\/FicheDossier"/.test(FICHE), "plus de FicheDossier dans la fiche client");
+  assert.ok(!/<StructurationPatrimoniale|from "\.\.\/Structuration"/.test(FICHE), "plus d'étude imbriquée");
+  assert.ok(!/missionOuverte|setMissionOuverte|missionInitiale|Toutes les missions de/.test(FICHE), "plus d'état de mission interne");
+  assert.match(FICHE, /onOuvrirMission: ouvrirMissionCrm/);
+  assert.match(FICHE, /const onOuvrirMission = \(dossierId\) => ouvrirMissionCrm\?\.\(dossierId\);/);
+  assert.match(FICHE, /const onOuvrirEtude = \(\) => ouvrirMissionCrm\?\.\(ETUDE\);/);
+  assert.match(FICHE, /<FicheMissions [\s\S]*?onOuvrirMission=\{onOuvrirMission\} onOuvrirEtude=\{onOuvrirEtude\} onCree=\{onOuvrirMission\}/, "nouvelle mission créée → ouverte en pleine page");
+  assert.match(FICHE, /<FicheEnsemble [\s\S]*?onOuvrirMission=\{onOuvrirMission\} onOuvrirEtude=\{onOuvrirEtude\}/);
+  assert.match(CRM, /<FicheClientV2 [\s\S]*?onOuvrirMission=\{\(dossierId\) => ouvrirMission\(ecran\.clientId, dossierId, ecran\.depuis\)\}/);
+});
+
+test("3. fil d'Ariane à trois niveaux : CRM › NOM Prénom › Mission / Étude patrimoniale", () => {
+  assert.match(MISSION, /\{ libelle: "CRM", onClick: onRetourCrm \}/);
+  assert.match(MISSION, /\{ libelle: client \? nomAffiche\(client\) : "Client", onClick: \(\) => onClient\("ensemble"\) \}/);
+  assert.match(MISSION, /\{ libelle: etude \? "Étude patrimoniale" : libelleMission\(dossier\) \}/);
+  assert.match(MISSION, /String\(c\?\.nom \|\| ""\)\.toUpperCase\(\), c\?\.prenom/, "NOM Prénom, comme la fiche client");
+  assert.equal((MISSION.match(/<FilAriane T=\{T\} elements=\{fil\} \/>/g) || []).length, 3, "le fil reste affiché en chargement et en erreur");
+  assert.match(CRM, /onRetourCrm=\{retourCrm\}/, "« CRM » : retour au tableau, rechargé");
+  assert.match(CRM, /const retourCrm = \(\) => \{ setEcran\(\{ type: "crm" \}\); charger\(\); \};/);
+  assert.match(CRM, /onClient=\{\(onglet\) => setEcran\(\{ type: "client", clientId: ecran\.clientId, onglet, depuis: ecran\.depuis \}\)\}/, "nom du client : retour à sa fiche");
+});
+
+test("4. mission et étude affichées sans changement, onClientOnglet ramène à la fiche client", () => {
+  assert.match(MISSION, /<FicheDossier client=\{client\} T=\{T\} profil=\{profil\} dossierIdInitial=\{dossierId\} onOpenBien=\{onOpenBien\}/);
+  assert.match(MISSION, /onClientOnglet=\{\(o\) => onClient\(o\)\}/);
+  assert.match(MISSION, /<StructurationPatrimoniale key=\{client\.id\} profil=\{profil\} T=\{T\} clientIdFixe=\{client\.id\} \/>/);
+  assert.match(MISSION, /export const ETUDE = "etude";/);
+});
+
+test("5. lecture seule ; client illisible affiché, jamais un écran vide", () => {
+  assert.match(MISSION, /from\("invest_clients"\)\.select\("\*"\)\.eq\("id", clientId\)\.single\(\)/);
+  assert.ok(!/\.(update|insert|delete|upsert)\(/.test(MISSION), "aucune écriture");
+  assert.match(MISSION, /if \(rc\.error\) \{ setErreur\(rc\.error\.message\); return; \}/);
+  assert.match(MISSION, /<Vide T=\{T\} titre="Client illisible" texte=\{erreur\} \/>/);
+});
+
+test("6. anciens liens : ?crm_client= / mission_action, onglet « structuration » → étude en pleine page", () => {
+  assert.match(PAGE, /\["crm_client", +\(v\) => NAV\.actionsClient\(v, params\.get\("mission_action"\) \|\| null\)\]/);
+  assert.match(CRM, /\(cible\.action === "open" \|\| cible\.action === "actions"\) && cible\.id/, "lien direct et notifications : la fiche client s'ouvre");
+  assert.match(CRM, /initialFilter\?\.onglet === "structuration" \? \{ type: "mission", clientId: cible\.id, dossierId: ETUDE \}/);
+  assert.match(CRM, /\{ type: "client", clientId: cible\.id, onglet: initialFilter\?\.onglet \}/);
+});
+
+if (echecs) { console.error(`\n${echecs} vérification(s) en échec`); process.exit(1); }
+console.log("\nToutes les vérifications passent.");
