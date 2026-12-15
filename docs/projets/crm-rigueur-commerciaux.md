@@ -103,9 +103,9 @@ Découpage proposé ; il sera revu après chaque tâche.
 | 1b | Responsable « Matthieu » unifié en « Matthieu Fumoleau » (reprise de données) | en ligne | **arrêt obligatoire** : reprise de données appliquée pour de vrai | simulation : nombre de lignes touchées ; sauvegarde datée | migration 20261215110725 |
 | 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | en ligne | contrôles verts | verif dédiée | #694 |
 | 2 | Garde-fous : 3e report sans échange bloqué, 31 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | en ligne | contrôles verts | verif dédiée (module pur) | #695 |
-| 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | en cours | contrôles verts | verif dédiée ; seuls les prospects du commercial | |
-| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | à faire | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
-| 4 | « Ma journée » + saisie rapide d'un appel | à faire | contrôles verts | verif dédiée | |
+| 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | en ligne | contrôles verts | verif dédiée ; seuls les prospects du commercial | #697 |
+| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | en attente de Matthieu | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
+| 4 | « Ma journée » + saisie rapide d'un appel | en cours | contrôles verts | verif dédiée | |
 | 5 | Rappel du matin | à faire | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | |
 | 6 | Tableau de suivi de la discipline (direction) | à faire | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | |
 
@@ -137,8 +137,43 @@ Découpage proposé ; il sera revu après chaque tâche.
   ne remet pas le compteur de reports à zéro et compte lui-même comme un
   report (sinon on contourne la règle). Annoncé à Matthieu ; réversible s'il
   préfère plus souple.
+- 15/12/2026 — Tâche 3a : la page d'arrivée d'un commercial dans la partie
+  Invest devient la Prospection (même sans retard) ; « Plus tard » referme
+  l'écran pour la journée (mémoire de l'onglet). Tom Fourmond : environ 62
+  prospects à mettre à jour, Benjamin Suaudeau : environ 2 (requête
+  approchée sur la base).
+- 15/12/2026 — **Arrêt obligatoire avant 3b** (modification des accès).
+  Question posée à Matthieu : « Je mets en place le blocage réel à partir du
+  lundi 4 janvier 2027 (ou quelle date) ? » Éléments : période d'essai
+  fermable en ligne depuis le 15/12 ; Tom a ~62 prospects à traiter, à
+  rééquilibrer avant la bascule ; le blocage ferme toutes les pages Invest
+  sauf l'écran de mise à jour, avec consultation d'urgence en lecture seule
+  journalisée (nouvelle table de journal, migration additive avec
+  `profero_collaborateurs_seulement`).
+- 15/12/2026 — Changement d'ordre : en attendant la réponse sur 3b, la tâche
+  4 (« Ma journée », aucune modification d'accès) démarre. Raison : ne pas
+  bloquer le projet ; 3b ne dépend pas de 4 et 4 ne dépend pas de 3b.
 
 ## Comptes rendus
+
+### Tâche 3a — en ligne (15/12/2026, demande de fusion #697)
+
+- Un commercial (rôle « commercial ») qui ouvre la partie Invest arrive sur la
+  Prospection ; s'il est responsable de prospects actifs en retard (dès le
+  lendemain de la date prévue) ou sans suite, l'écran « À mettre à jour —
+  1 / n » s'ouvre : explication en tête, mêmes actions que la remise à plat
+  (reporter, fait + résultat, perdu), **pas de « Passer »**, bouton « Plus
+  tard » (période d'essai) et mention « Bientôt, cet écran devra être terminé
+  avant d'accéder à la partie Invest ».
+- Fiches du CRM Clients, prospects d'autrui ou sans responsable : hors file.
+  Liste non chargée ou nom absent du compte : « vérification impossible… cela
+  ne veut pas dire que tout est à jour ».
+- Admin, direction, conseiller : aucun changement (vérifié dans les tests).
+  Aucun accès modifié.
+- Rapprochement responsable ↔ personne déplacé tel quel de la vue « Par
+  conseiller » vers le module pur `prospectionSuivi.mjs` (une seule règle).
+- 17 contrôles verts (`verif-invest-prospection-suivi` : 26 vérifications) ;
+  fusionné ; déploiement terminé. Pas encore essayé dans l'application réelle.
 
 ### Tâche 2 — en ligne (15/12/2026, demande de fusion #695)
 
