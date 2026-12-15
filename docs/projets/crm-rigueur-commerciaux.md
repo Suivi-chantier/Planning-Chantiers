@@ -1,0 +1,131 @@
+# Projet : CRM Invest suivi avec rigueur par les commerciaux
+
+Fichier rédigé par Claude le 15/12/2026 à partir des décisions de Matthieu,
+prises en conversation le même jour, et validé par Matthieu le 15/12/2026.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Le CRM Invest (prospects et clients) doit refléter la réalité commerciale,
+chaque jour, sans relance de la direction. Aujourd'hui (relevé du 15/12/2026) :
+83 des 96 prospects actifs ont une prochaine action dépassée ou absente, et on
+note entre 1 et 6 échanges par semaine, par une ou deux personnes. Fluidify
+est arrêté : les 76 prospects actifs qui en viennent doivent être repris par
+l'équipe.
+
+À la fin du projet :
+
+- un commercial ne peut plus travailler dans la partie Invest avec un prospect
+  en retard : l'application le bloque tant qu'il n'a pas mis ses prospects à
+  jour ;
+- les mises à jour « de façade » (reporter sans rien faire) se voient et sont
+  limitées ;
+- chaque commercial démarre sa journée sur sa liste du jour et reçoit un rappel
+  le matin ;
+- la direction voit, par commercial et par semaine, si le CRM est tenu.
+
+## Règles et invariants
+
+- Le blocage s'applique **au seul rôle « commercial »** (aujourd'hui : Tom
+  Fourmond et Benjamin Suaudeau, comptes actifs). Matthieu (admin), la
+  direction et les conseillers ne sont pas bloqués.
+- Le blocage porte **seulement sur la partie Invest**. La partie Rénovation
+  n'est jamais bloquée.
+- Seuil : **dès le premier jour de retard** (prochaine action datée d'hier ou
+  avant), ou un prospect actif sans prochaine action.
+- Le blocage ne porte que sur les prospects **dont le commercial est
+  responsable**.
+- Porte de sortie unique : la consultation d'urgence d'une fiche, **en lecture
+  seule**, notée et visible par la direction.
+- Pas de bouton « Passer » dans l'écran de blocage.
+- Mise en place progressive : une première période où l'écran s'affiche mais
+  peut être fermé, puis le blocage réel. La date de bascule est réglable par
+  l'admin.
+- Les règles de suivi déjà en ligne restent vraies : motif de perte
+  obligatoire, « Et ensuite ? » à chaque changement d'étape, prochaine action
+  datée d'aujourd'hui ou plus tard.
+- Rien n'est supprimé : les prospects, l'historique et les sources existantes
+  (dont Fluidify) restent consultables.
+
+## Hors périmètre
+
+- La partie Rénovation (aucun blocage, aucune modification).
+- Les rôles autres que « commercial ».
+- La redistribution des prospects de Matthieu vers les commerciaux : Matthieu la
+  fait lui-même dans l'application.
+- La recherche d'un nouveau prestataire de leads.
+
+## Description des étapes
+
+1. **Données propres** — « Fluidify » n'est plus proposé comme source pour un
+   nouveau prospect (il reste affiché sur les fiches existantes) ; conseiller
+   et source obligatoires à la création ; un seul nom pour Matthieu comme
+   responsable (aujourd'hui « Matthieu » et « Matthieu Fumoleau »).
+2. **Garde-fous contre les mises à jour de façade** — au 3e report d'un même
+   prospect sans échange noté entre-temps, une vraie décision est exigée ;
+   prochaine action à 30 jours maximum, sauf prospect « long terme » avec une
+   justification ; résultat obligatoire quand on déclare une action « faite »
+   (répondeur, échange, RDV pris, pas intéressé…).
+3. **Écran « À mettre à jour » et blocage Invest des commerciaux** — à
+   l'ouverture de la partie Invest, un commercial ayant au moins un prospect en
+   retard ou sans suite voit l'écran de mise à jour (sans « Passer ») ; les
+   autres pages Invest sont fermées tant que la liste n'est pas vide ;
+   consultation d'urgence en lecture seule, journalisée ; période où l'écran
+   peut être fermé, puis blocage réel à la date réglée par l'admin.
+4. **« Ma journée »** — chaque commercial ouvre la Prospection sur sa liste du
+   jour (à appeler, RDV, à relancer), triée par priorité, avec la saisie rapide
+   d'un appel (résultat et suite) depuis le téléphone.
+5. **Rappel du matin** — chaque jour ouvré, chaque commercial reçoit le nombre
+   d'actions du jour et de retards, par notification sur le téléphone et par
+   e-mail.
+6. **Tableau de suivi de la discipline (direction)** — par commercial et par
+   semaine : échanges notés, reports, prospects en retard, sans suite, RDV
+   obtenus, consultations d'urgence. Sert au point pipeline du lundi.
+
+## Validation automatique
+
+(vide : règle par défaut de `CLAUDE.md`)
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+Découpage proposé ; il sera revu après chaque tâche.
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | en cours | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | |
+| 1b | Responsable « Matthieu » unifié en « Matthieu Fumoleau » (reprise de données) | en attente de Matthieu | **arrêt obligatoire** : reprise de données appliquée pour de vrai | simulation : nombre de lignes touchées ; sauvegarde datée | |
+| 2 | Garde-fous : 3e report sans échange bloqué, 30 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | à faire | contrôles verts | verif dédiée (module pur) | |
+| 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | à faire | contrôles verts | verif dédiée ; seuls les prospects du commercial | |
+| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | à faire | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
+| 4 | « Ma journée » + saisie rapide d'un appel | à faire | contrôles verts | verif dédiée | |
+| 5 | Rappel du matin | à faire | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | |
+| 6 | Tableau de suivi de la discipline (direction) | à faire | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | |
+
+## Journal des décisions
+
+- 15/12/2026 — Décisions de Matthieu : blocage pour le seul rôle commercial
+  (Matthieu ne travaille presque plus comme commercial et redistribue ses
+  clients) ; blocage limité à la partie Invest ; seuil dès le premier jour de
+  retard.
+- 15/12/2026 — Fluidify arrêté (information de Matthieu) : 91 prospects en
+  source Fluidify, dont 76 actifs, à reprendre par l'équipe.
+- 15/12/2026 — Déjà en ligne avant le projet : colonnes Signé/Perdu masquables,
+  remise à plat des retards, « Et ensuite ? », motif de perte obligatoire.
+- 15/12/2026 — Matthieu valide le fichier et lance le projet (« Oui lance le
+  projet »). Rappel du matin : **notification et e-mail**.
+- 15/12/2026 — Tâche 1b, simulation (requête sur la base) : 14 prospects ont
+  le responsable « Matthieu » (4 visibles, tous actifs ; 10 supprimés) et 22
+  « Matthieu Fumoleau » ; les clients du CRM n'utilisent que « Matthieu
+  Fumoleau » (18). Question posée à Matthieu : renommer les 14 fiches
+  « Matthieu » en « Matthieu Fumoleau », avec sauvegarde datée ? En attente.
+
+## Comptes rendus
+
+(aucun pour l'instant)

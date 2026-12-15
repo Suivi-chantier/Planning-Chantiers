@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "amelioration",
+    titre: "Prospection : Fluidify n'est plus proposé comme source, conseiller et source obligatoires pour un nouveau prospect",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Le prestataire Fluidify est arrêté : il ne figure plus dans la liste des sources quand on crée un prospect. Les fiches déjà venues de Fluidify gardent leur source, toujours affichée, et leur analyse reste consultable. Pour que chaque nouveau prospect ait quelqu'un qui le suit et une origine connue, le conseiller et la source sont désormais demandés à la création.",
+    comment: "Dans la fiche d'un nouveau prospect, bloc « Identité & contact » : choisis la source et indique le conseiller avant d'enregistrer. S'il en manque un, l'enregistrement est refusé avec un message qui dit quoi remplir. Les fiches existantes se modifient comme avant, même sans source, et l'import d'une liste de prospects n'est pas bloqué.",
+  },
+  {
+    date: "2026-12-15",
     type: "nouveaute",
     titre: "CRM Clients : tableau « Préparation du lancement » du portail client, client par client",
     pages: [{ id: "crm", label: "CRM Clients" }],
