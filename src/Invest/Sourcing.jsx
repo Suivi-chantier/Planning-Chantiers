@@ -6,6 +6,7 @@ import { Search, Star, Phone, TrendingDown, Clock, PlusCircle } from "lucide-rea
 import { MARQUE } from "../constants";
 import { TuileChiffre, BlocCarte, BandeauAccueil, TableauContraste } from "./styleRenovation.jsx";
 import { couleurDuTon } from "./styleRenovation.mjs";
+import { AVIS_PAR_DEFAUT } from "./statutBien.js";
 import {
   ONGLETS_SOURCING, ETAPES_COMMENT_CA_MARCHE, TEXTE_SUIVI_NON_DISPONIBLE, EXPLICATION_SUIVI,
   tonDeCategorie, valeursTuilesSourcing, actionDeLigne, prixAuM2, noteDisponible,
@@ -1638,7 +1639,8 @@ L’annonce reste modifiable manuellement.`
       lien_annonce: annonce.source_url || null,
       source_bien: annonce.source || "sourcing",
       commentaire: details || null,
-      statut: "À analyser",
+      // Un bien nouveau n'a pas encore d'avis (projet statuts-biens-avis).
+      statut: AVIS_PAR_DEFAUT,
       annonce_id: annonce.id,
     };
 

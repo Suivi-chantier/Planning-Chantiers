@@ -5,6 +5,13 @@
 //    transmission à la Rénovation, abandon, pureté, façade ;
 //  - garde-fous du code : Stock de biens à 4 avis, la visite terrain n'écrit
 //    plus le statut, formulaire (avis + carte offre préservée), passerelles.
+// Tâche 2 (15/12/2026) : les autres lecteurs passent à l'avis + avancement :
+//  - suiviOffreBien / compterOffresBiens (statutBien.mjs) ;
+//  - tableau de bord (tableauBord.mjs) : score, alertes, sous-titre, action,
+//    colonnes chargées, biens archivés exclus ;
+//  - décisions du tableau de bord (decisionBien.mjs) : plus jamais `statut`,
+//    « Archiver » pose archive_le ;
+//  - suivi financier (Finance.jsx), création depuis le Sourcing, relances.
 //
 // Tous les biens, dates et propositions ci-dessous sont des exemples issus des
 // tests, données fictives. Aucun réseau, aucune base.
@@ -16,6 +23,8 @@ import { fileURLToPath } from "node:url";
 import * as S from "../src/Invest/statutBien.mjs";
 import * as A from "../src/Invest/actionBien.mjs";
 import * as T from "../src/Passerelles/passerellesTransmission.mjs";
+import * as TB from "../src/Invest/tableauBord.mjs";
+import * as D from "../src/Invest/decisionBien.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
@@ -210,6 +219,161 @@ test("14. passerelles et tâche planifiée : le bien entier est passé, l'offre 
 test("15. journal des mises à jour : entrée en langage métier", () => {
   const j = lire("src/Renovation/journalMaj.js");
   assert.match(j, /Stock de biens : le statut devient l'avis du conseiller/);
+});
+
+// ─── Tâche 2 : les autres lecteurs (exemples issus des tests, données fictives) ─
+test("16. suiviOffreBien : avis, avancement et drapeaux d'offre, anciens statuts traduits", () => {
+  const sv = (bien, propositions = []) => S.suiviOffreBien({ bien: { id: "b-1", ...bien }, propositions, jour: JOUR });
+  const envoyee = sv({ statut: "Intéressant", montant_offre: 150000, visite_data: { offre_achat: { statut: "Envoyée" } } });
+  assert.equal(envoyee.avis, "Intéressant"); assert.equal(envoyee.avancement.libelle, "Offre envoyée");
+  assert.ok(envoyee.offreEnvoyee && envoyee.offreEnCours && envoyee.offreActive && !envoyee.ecarte);
+  // Champ aplati (tableau de bord) = même résultat que visite_data complet.
+  assert.deepEqual(sv({ statut: "Intéressant", montant_offre: 150000, offre_statut: "Envoyée" }), envoyee);
+  const ancien = sv({ statut: "En cours d'acquisition", montant_offre: 1 });
+  assert.equal(ancien.avis, "Intéressant"); assert.ok(ancien.offreAcceptee && !ancien.offreEnCours);
+  assert.ok(sv({ statut: "Offre à faire" }).offreEnCours, "ancien « Offre à faire » = offre en préparation");
+  const pi = sv({ statut: "Pas intéressant", montant_offre: 99000 });
+  assert.ok(pi.ecarte && !pi.offreActive, "« Pas intéressant » : jamais une offre active");
+  const ref = sv({ statut: "Intéressant", montant_offre: 99000, offre_statut: "Refusée" });
+  assert.ok(ref.ecarte && ref.offreArretee && !ref.offreActive);
+  assert.ok(sv({ statut: "Abandonné", montant_offre: 1 }).ecarte, "ancien « Abandonné » écarté");
+  // Statut vide : avis « À qualifier » MAIS signalé comme non donné.
+  const vide = sv({ statut: "" });
+  assert.equal(vide.avis, "À qualifier"); assert.equal(vide.sansAvis, true);
+  assert.equal(sv({ statut: "À qualifier" }).sansAvis, false);
+  // Une proposition sans bien_id ne marque pas tous les biens « Proposé à un client ».
+  assert.equal(sv({ statut: "Intéressant" }, [{ id: "p", bien_id: null }]).avancement.libelle, "Pas encore visité");
+  assert.equal(sv({ statut: "Intéressant" }, [{ id: "p", bien_id: "b-1" }, { id: "q", bien_id: "b-2" }]).avancement.libelle, "Proposé à un client");
+});
+
+test("17. compterOffresBiens : offres envoyées / acceptées lues dans l'avancement, plus dans le texte", () => {
+  const biens = [
+    { id: 1, statut: "Offre envoyée", montant_offre: 100 },
+    { id: 2, statut: "Offre acceptée", montant_offre: 100 },
+    { id: 3, statut: "En cours d'acquisition", montant_offre: 100 },
+    { id: 4, statut: "Intéressant", offre_statut: "Acceptée", montant_offre: 100 },
+    { id: 5, statut: "Intéressant", offre_statut: "Relance à faire", montant_offre: 100 },
+    { id: 6, statut: "Abandonné", montant_offre: 100 },
+    { id: 7, statut: "Offre refusée", montant_offre: 100 },
+    { id: 8, statut: "À analyser", montant_offre: 100 },
+    { id: 9, statut: "Pas intéressant", offre_statut: "Envoyée", montant_offre: 100 },
+    { id: 10, statut: "À négocier", montant_offre: 0 },
+  ];
+  const c = S.compterOffresBiens(biens, { propositions: [], jour: JOUR });
+  const ids = (l) => l.map((x) => x.bien.id);
+  assert.deepEqual(ids(c.envoyees), [1, 5, 9]);
+  assert.deepEqual(ids(c.acceptees), [2, 3, 4], "« En cours d'acquisition » compte comme offre acceptée");
+  assert.deepEqual(ids(c.actives), [1, 2, 3, 4, 5, 8], "montant > 0, ni « Pas intéressant », ni offre refusée");
+  assert.deepEqual(ids(c.ecartes), [6, 7, 9]);
+});
+
+test("18. score du tableau de bord : bonus selon l'avis et l'avancement, mêmes valeurs qu'avant pour les anciens statuts", () => {
+  // Ancienne règle, recopiée pour comparaison.
+  const ancienBonus = (statut) => (["Offre à faire", "Visité", "À analyser", "A analyser"].includes(statut) ? 12 : 0) + (["Offre envoyée", "Offre acceptée"].includes(statut) ? 18 : 0);
+  for (const st of ["À analyser", "Visité", "Offre à faire", "Offre envoyée", "Offre acceptée", "Offre refusée", "Abandonné"]) {
+    assert.equal(TB.bonusAvisBien({ id: 1, statut: st }), ancienBonus(st), st);
+  }
+  // Écarts assumés : un bien encore à qualifier (visite prévue, à relancer) garde
+  // le bonus « à traiter » ; une acquisition en cours compte comme offre acceptée.
+  assert.equal(TB.bonusAvisBien({ id: 1, statut: "Visite programmée" }), 12);
+  assert.equal(TB.bonusAvisBien({ id: 1, statut: "À relancer" }), 12);
+  assert.equal(TB.bonusAvisBien({ id: 1, statut: "En cours d'acquisition" }), 18);
+  for (const avis of ["À qualifier", "Intéressant", "À négocier"]) assert.equal(TB.bonusAvisBien({ id: 1, statut: avis }), 12, avis);
+  assert.equal(TB.bonusAvisBien({ id: 1, statut: "Intéressant", offre_statut: "Envoyée" }), 18);
+  assert.equal(TB.bonusAvisBien({ id: 1, statut: "Intéressant", offre_statut: "Refusée" }), 0);
+  assert.equal(TB.bonusAvisBien({ id: 1, statut: "Pas intéressant" }), 0);
+  assert.equal(TB.getBienScore({ id: 1, statut: "Intéressant", offre_statut: "Acceptée", visite_note: "5" }), 68);
+});
+
+test("19. fiche « bien » du tableau de bord : avis + avancement, alertes, action", () => {
+  const bd = (b, props = []) => TB.buildBienDossier({ adresse: "1 rue Fictive", ville: "Exempleville", ...b }, [], props, "Alice", { jour: JOUR });
+  const codes = (d) => d.alerts.map((a) => a.code);
+  const env = bd({ id: "b1", statut: "Intéressant", offre_statut: "Envoyée" });
+  assert.equal(env.meta.statut, "Intéressant"); assert.equal(env.meta.avancement, "Offre envoyée");
+  assert.match(env.subtitle, /^Intéressant · Offre envoyée · Exempleville/);
+  assert.ok(env.alerts.some((a) => a.code === "offer" && a.label === "Offre en cours : Offre envoyée"));
+  assert.equal(env.next_action, "Obtenir la réponse du vendeur sur l'offre", "action selon l'avancement");
+  // Sans avis en base : reste signalé, jamais masqué.
+  const vide = bd({ id: "b2", statut: "" });
+  assert.equal(vide.meta.statut, "À qualifier (avis non donné)");
+  assert.ok(vide.alerts.some((a) => a.code === "no_status" && a.label === "Avis non donné : à qualifier" && a.level === "danger"));
+  assert.ok(!codes(bd({ id: "b3", statut: "À qualifier" })).includes("no_status"), "avis « À qualifier » donné : pas d'alerte d'avis manquant");
+  assert.ok(codes(bd({ id: "b3", statut: "À qualifier" })).includes("no_due"), "à qualifier sans échéance : action à prévoir");
+  // « Offre en cours » déclenchée par l'avancement, plus par le texte.
+  assert.ok(codes(bd({ id: "b4", statut: "Offre à faire" })).includes("offer"), "ancien statut traduit : offre en préparation");
+  assert.ok(!codes(bd({ id: "b5", statut: "Intéressant", offre_statut: "Acceptée" })).includes("offer"));
+  const pi = bd({ id: "b6", statut: "Pas intéressant", offre_statut: "Envoyée" });
+  assert.ok(!codes(pi).includes("offer") && !codes(pi).includes("no_due"), "« Pas intéressant » : ni offre en cours ni action à prévoir");
+  assert.equal(pi.meta.actionPertinente, false);
+  const prop = bd({ id: "b7", statut: "Intéressant" }, [{ id: "p1", bien_id: "b7" }, { id: "p2", bien_id: "autre" }]);
+  assert.equal(prop.meta.avancement, "Proposé à un client");
+  assert.equal(prop.meta.propositions.length, 1);
+  // Bien archivé (archive_le) : hors du tableau de bord.
+  assert.equal(TB.isActiveBien({ id: 1, statut: "Pas intéressant", archive_le: "2026-12-01T10:00:00Z" }), false);
+  assert.equal(TB.isActiveBien({ id: 1, statut: "Intéressant", archive_le: null }), true);
+  assert.equal(TB.isActiveBien({ id: 1, statut: "Archivé" }), false, "ancienne écriture du tableau de bord toujours exclue");
+});
+
+test("20. tableau de bord : la requête des biens amène l'offre, la visite terrain et l'archivage, sans visite_data complet", () => {
+  const src = lire("src/Invest/tableauBord.mjs");
+  const m = /const COLONNES_BIENS_TABLEAU_BORD = \[([\s\S]*?)\]\.join/.exec(src);
+  assert.ok(m);
+  const cols = [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+  for (const c of ["statut", "archive_le", "montant_offre", "date_visite", "offre_statut:visite_data->offre_achat->>statut", "visite_terrain_date:visite_data->mode_visite_terrain->>date_visite"]) assert.ok(cols.includes(c), c);
+  assert.ok(!cols.includes("visite_data") && !cols.includes("*"), "jamais visite_data complet");
+  assert.match(src, /buildBienDossier\(b, actions, propositions, pilote, \{ jour \}\)/);
+  assert.match(src, /actionPourBien\(\{ statut: b\.statut, avancement: suivi\.avancement, echeance: due, jour \}\)/);
+  assert.ok(!/"Offre à faire", "Visité", "À analyser"/.test(src), "plus de bonus lu dans le texte du statut");
+});
+
+test("21. décisions du tableau de bord : jamais le statut ; « Archiver » archive le bien", () => {
+  const T0 = "2026-12-15T09:00:00.000Z";
+  const archive = D.champsDecisionBien({ decision: "Archiver", responsable: "Alice", next_action: "x", due_date: JOUR }, { maintenant: T0 });
+  assert.deepEqual(archive, { archive_le: T0 });
+  for (const decision of ["Fait", "Relancé, j'attends", "Reporter", "Confié à quelqu'un", "Bloqué", "Faire offre", "Demander visite terrain", "Proposer à un client", "Analyser", "Mettre en attente"]) {
+    const c = D.champsDecisionBien({ decision, responsable: "Alice", next_action: " Envoyer l'offre au vendeur ", due_date: "2026-12-20" }, { maintenant: T0 });
+    assert.ok(!("statut" in c), `${decision} : le statut (avis) n'est jamais écrit`);
+    assert.deepEqual(c, { date_relance: "2026-12-20", conseiller_profero: "Alice", statut_relance: "Envoyer l'offre au vendeur" }, decision);
+  }
+  assert.deepEqual(D.champsArchivageBien({ archiver: false }), { archive_le: null });
+  assert.throws(() => D.champsArchivageBien({ archiver: true }), /instant/);
+  const pur = sansCommentaires(lire("src/Invest/decisionBien.mjs"));
+  assert.ok(!/supabase|Date\.now|new Date\(|fetch\(|window\./.test(pur), "module pur");
+  assert.match(lire("src/Invest/decisionBien.js"), /export \* from "\.\/decisionBien\.mjs";/);
+  const dash = lire("src/Invest/Dashboard.jsx");
+  const apply = dash.slice(dash.indexOf("const applyEntityUpdate"), dash.indexOf("const saveDecision"));
+  const branche = apply.slice(apply.indexOf('item.type === "bien"'));
+  assert.match(branche, /from\("invest_biens"\)\.update\(champsDecisionBien\(d, \{ maintenant:new Date\(\)\.toISOString\(\) \}\)\)/);
+  assert.ok(!/statut\s*[:=]/.test(sansCommentaires(branche)), "la branche « bien » n'écrit plus de statut");
+  assert.ok(!/"Offre à faire"|"À visiter"|"À matcher"|"Proposé à client"/.test(dash), "plus aucun ancien statut écrit par le tableau de bord");
+  // Le bouton « Archiver » du Stock de biens fait la même écriture.
+  const biens = lire("src/Invest/Biens.jsx");
+  const corps = biens.slice(biens.indexOf("async function basculerArchiveBien("), biens.indexOf("function useUtilisateursConseillers"));
+  assert.match(corps, /champsArchivageBien\(\{ archiver, maintenant: new Date\(\)\.toISOString\(\) \}\)/);
+});
+
+test("22. suivi financier, Sourcing et relances lisent / écrivent l'avis", () => {
+  const fin = lire("src/Invest/Finance.jsx");
+  assert.match(fin, /compterOffresBiens\(biens, \{ propositions, jour: isoDate\(new Date\(\)\) \}\)/);
+  assert.match(fin, /const offresEnvoyees = suiviBiens\.envoyees\.map/);
+  assert.match(fin, /const offresAcceptees = suiviBiens\.acceptees\.map/);
+  assert.match(fin, /suiviBiens\.actives\.forEach/);
+  assert.match(fin, /const biensAbandonnes = suiviBiens\.ecartes\.length;/);
+  assert.ok(!/includesAny\(b\.statut/.test(fin), "plus de recherche de mots dans le statut d'un bien");
+  // Un bien non repris garde exactement l'ancienne probabilité d'offre.
+  assert.match(fin, /if \(!estAvis\(bien\?\.statut\)\) return getOffreProbability\(bien\?\.statut \|\| "Offre renseignée"\);/);
+  const sourcing = lire("src/Invest/Sourcing.jsx");
+  assert.match(sourcing, /statut: AVIS_PAR_DEFAUT,\s+annonce_id: annonce\.id,/, "un bien créé depuis le Sourcing est « À qualifier »");
+  const cron = lire("api/_cron/cron-invest-echeances.js");
+  assert.match(cron, /pas int\[ée\]ressant/);
+  assert.match(cron, /if \(b\.archive_le\) continue;/);
+  // CRM : « Offre à faire » n'y est qu'un libellé de point d'étape client.
+  assert.ok(!/from\("invest_biens"\)\.update\(\{[^}]*statut/.test(lire("src/Invest/CRM.jsx")));
+});
+
+test("23. journal des mises à jour : tableau de bord et suivi financier", () => {
+  const j = lire("src/Renovation/journalMaj.js");
+  assert.match(j, /Tableau de bord et suivi financier Invest : l'avis et l'avancement des biens/);
 });
 
 console.log(`\n${n} tests passés`);
