@@ -428,7 +428,8 @@ test("10b. affichage seulement : la valeur figée reste « 0612345678 » ; fiche
   const general = construireHtmlFicheCommerciale(pubBrouillon(null, { ...REGLAGES, coordonnees: { ...GENERAL, telephone: "0123456789" } }));
   assert.ok(general.includes("· 01 23 45 67 89") && !general.includes("0123456789"), "coordonnées générales : même format");
   const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
-  assert.ok(page.includes("href={telConseiller}>Appeler · {telephoneLisible(cc.telephone)}</a>"), "page publique : bouton Appeler lisible, lien inchangé");
+  // Tâche 3n réseaux : le numéro est insécable (jamais coupé en deux lignes sur téléphone).
+  assert.ok(page.includes('href={telConseiller}>Appeler · <span className="pp-tel">{telephoneLisible(cc.telephone)}</span></a>') && /\.pp-tel\{white-space:nowrap\}/.test(page), "page publique : bouton Appeler lisible, numéro insécable, lien inchangé");
   const commun = lire("src/Invest/opportunites/supports/commun.mjs");
   assert.ok(commun.includes("lien(tel, telephoneLisible(c.telephone))"), "fiche : lien tel: + texte lisible");
 });

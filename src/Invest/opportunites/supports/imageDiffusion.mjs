@@ -21,13 +21,16 @@ import {
   estContactConseiller,
 } from "./commun.mjs";
 import { photoValide, telephoneLisible } from "./carteConseiller.mjs";
-import { htmlMentionPleinCadre, cssVisuel } from "../natureVisuel.mjs";
+import { htmlMentionPleinCadre, cssVisuel, pleinDansLeFlux, pleinAuDessusDuTitre } from "../natureVisuel.mjs";
 import { villeOuSecteur } from "./lieuPublic.mjs"; // ville mise en forme (tâche P2c réseaux)
 
 // Tâches P2 / P2b réseaux : la photo de fond est la photo principale du support, réelle ou
 // visuel de projection (décision de Matthieu du 10/12/2026). Pour un rendu, la mention
 // « Visuel de projection, non contractuel » est incrustée sur la photo (cartouche sombre au
 // contour or, au-dessus du dégradé), à l'écart du logo, de la ville et du titre ; non retirable.
+// Tâche 3n réseaux : à droite, juste au-dessus du bloc titre (portrait : posée sur le bloc titre ;
+// story et carré : dans la colonne, juste avant le titre ; paysage : coin bas-droit de la photo,
+// qui ne porte pas de titre). Jamais une position fixe qui pourrait tomber sur le logo.
 const cssProjectionFond = (R, pub, taille, plein) => (pub?.photos?.[0]?.projection === true ? cssVisuel(R, { taille, plein }) : "");
 
 // ─── Tâche 3h réseaux : carte du conseiller, en version sobre ────────────────
@@ -85,13 +88,13 @@ export function construireImage(pub, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = 
   const cartes = pub.indicateurs.map((i) => `<div class="k"><b>${esc(i.texte)}</b><i>${esc(i.libelle)}</i>${i.nature ? `<small>${esc(i.nature)}</small>` : ""}</div>`).join("");
   const mentions = pub.mentions.map((m, i) => `<p class="${i === 0 ? "mo" : "mc"}">${esc(m)}</p>`).join("");
   const corps = `<div class="pf-image" style="width:${IMAGE_LARGEUR}px;height:${IMAGE_HAUTEUR}px">
- ${photo ? `<img class="fond" src="${esc(photo)}" alt="">` : ""}<div class="voile"></div>${photo ? htmlMentionPleinCadre(pub.photos[0]) : ""}
+ ${photo ? `<img class="fond" src="${esc(photo)}" alt="">` : ""}<div class="voile"></div>
  <div class="haut"><div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: 104 })}</div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
- <div class="titre"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}<div class="or"></div></div>
+ <div class="titre">${photo ? htmlMentionPleinCadre(pub.photos[0]) : ""}<div class="kick">${esc(pub.strategie)} · Opportunité investisseur${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}<div class="or"></div></div>
  <div class="cartes" style="--cols:${pub.indicateurs.length === 4 ? 2 : 3}">${cartes}</div>
  <div class="bas">${mentions}<div class="pied"><span>${htmlCoordonneesImage(pub, { photo: true }) || "<b>Profero Invest</b>"}</span><span>${esc(texteValidite(pub.validite))}</span></div></div>
  ${htmlFiligrane(filigrane)}</div>`;
-  const css = cssImage() + (estContactConseiller(pub) ? cssPhotoConseiller(R, 46) : "") + cssProjectionFond(R, pub, 22, "right:56px;top:150px");
+  const css = cssImage() + (estContactConseiller(pub) ? cssPhotoConseiller(R, 46) : "") + cssProjectionFond(R, pub, 22, pleinAuDessusDuTitre(16));
   return { css, corps, classe: "pf-image", largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
 }
 
@@ -214,14 +217,15 @@ function construireImageReseau(pub, { logoUrl, filigrane, format: f }) {
   const bas = `<div class="bas">${mentions}${pied}</div>`;
   const logoHtml = `<div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: g.logo })}</div>`;
   const villeHtml = lieu ? `<div class="ville">${esc(lieu)}</div>` : "";
+  const mention = photo ? htmlMentionPleinCadre(pub.photos[0]) : "";
   const cartesHtml = cartes ? `<div class="cartes" style="--cols:${cols}">${cartes}</div>` : "";
   const contenu = f.id === "paysage"
     ? `<div class="haut">${logoHtml}${villeHtml}</div><div class="col">${titre}${cartesHtml}${bas}</div>`
-    : `<div class="col"><div class="haut">${logoHtml}${villeHtml}</div><div class="vide"></div>${titre}${cartesHtml}${cta}${bas}</div>`;
+    : `<div class="col"><div class="haut">${logoHtml}${villeHtml}</div><div class="vide"></div>${mention}${titre}${cartesHtml}${cta}${bas}</div>`;
   const corps = `<div class="${classe}" data-format="${f.id}" style="width:${f.largeur}px;height:${f.hauteur}px">
- ${photo ? `<img class="fond" src="${esc(photo)}" alt="">` : ""}<div class="voile"></div>${photo ? htmlMentionPleinCadre(pub.photos[0]) : ""}
+ ${photo ? `<img class="fond" src="${esc(photo)}" alt="">` : ""}<div class="voile"></div>${f.id === "paysage" ? mention : ""}
  ${contenu}
  ${htmlFiligrane(filigrane)}</div>`;
-  const css = cssReseau(f) + (f.id === "story" && estContactConseiller(pub) ? cssPhotoConseiller(`.${classe}`, 64) : "") + cssProjectionFond(`.${classe}`, pub, f.id === "paysage" ? 16 : 20, f.id === "paysage" ? "left:28px;bottom:28px;max-width:414px" : "right:48px;top:150px");
+  const css = cssReseau(f) + (f.id === "story" && estContactConseiller(pub) ? cssPhotoConseiller(`.${classe}`, 64) : "") + cssProjectionFond(`.${classe}`, pub, f.id === "paysage" ? 16 : 20, f.id === "paysage" ? `left:auto;top:auto;right:${f.largeur - g.photo + 28}px;bottom:28px;max-width:${g.photo - 56}px` : pleinDansLeFlux(0));
   return { css, corps, classe, largeur: f.largeur, hauteur: f.hauteur, format: f.id };
 }

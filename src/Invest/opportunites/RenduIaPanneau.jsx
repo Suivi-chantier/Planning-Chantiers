@@ -98,7 +98,7 @@ export default function RenduIaPanneau({ T, opp, bien, photo, url, modifiable, a
             {url && <figure style={{ margin: 0 }}><img src={url} alt="Photo d'origine" style={{ width: 220, maxWidth: "100%", borderRadius: 8, display: "block" }} /><figcaption style={{ fontSize: 11, color: T.textMuted }}>Photo réelle (avant)</figcaption></figure>}
             <figure style={{ margin: 0, position: "relative" }}>
               <img data-rendu-ia="apercu" src={`data:${resultat.mimeType || "image/jpeg"};base64,${resultat.imageBase64}`} alt="Rendu après travaux généré" style={{ width: 320, maxWidth: "100%", borderRadius: 8, display: "block", outline: `2px solid ${VIOLET}` }} />
-              <b style={{ position: "absolute", left: 6, bottom: 24, background: "rgba(7,20,38,.84)", color: "#fff", fontSize: 11, padding: "2px 7px", borderRadius: 4, border: "1px solid rgba(214,168,76,.75)" }}>{MENTION_PROJECTION}</b>
+              <b style={{ position: "absolute", right: 6, bottom: 24, background: "rgba(7,20,38,.84)", color: "#fff", fontSize: 11, padding: "2px 7px", borderRadius: 4, border: "1px solid rgba(214,168,76,.75)" }}>{MENTION_PROJECTION}</b>
               <figcaption style={{ fontSize: 11, color: T.textMuted }}>Rendu IA (après travaux) — la mention sera incrustée dans le fichier</figcaption>
             </figure>
           </div>

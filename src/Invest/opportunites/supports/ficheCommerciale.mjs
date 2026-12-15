@@ -28,7 +28,7 @@ import {
 } from "./commun.mjs";
 import { htmlCarteVille, cssCarteVille, TAILLE_CARTE_FICHE } from "./carteVille.mjs";
 import { HAUTEUR_PAGE_FICHE, planUnePage, planCouvre } from "./paginationFiche.mjs";
-import { htmlImageVisuel, htmlMentionPleinCadre, cssVisuel, aProjection } from "../natureVisuel.mjs";
+import { htmlImageVisuel, htmlMentionPleinCadre, cssVisuel, aProjection, pleinDansLeFlux } from "../natureVisuel.mjs";
 import { villeOuSecteur } from "./lieuPublic.mjs";
 
 export const VARIANTES = Object.freeze({ A: "fiche-a", C: "fiche-c" });
@@ -176,9 +176,12 @@ function rangsA(pub, logo, cleCarte) {
     pub.localisation && htmlLocalisation(pub) ? sec("localisation", "Localisation", `${htmlLocalisation(pub)}${carteAffichee(pub) ? htmlCarteVille(pub.localisation.ville, { cle: cleCarte, ...TAILLE_CARTE_FICHE }) : ""}`) : null,
   ].filter(Boolean);
   const rangs = [
-    rangSimple("hero", `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">${htmlMentionPleinCadre(pub.photos[0])}` : ""}
+    // Mention d'un rendu en photo principale (tâche 3n réseaux) : première ligne du bloc titre, à droite.
+    // Le bloc est ancré en bas de l'en-tête : la mention le prolonge vers le haut, sans jamais couvrir
+    // le logo, la ville, la référence, le titre ni l'accroche (avant : position fixe, sur le logo au téléphone).
+    rangSimple("hero", `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">` : ""}
  <div class="haut"><div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: 56 })}</div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
- <div class="bloc"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}</div>
+ <div class="bloc">${hero ? htmlMentionPleinCadre(pub.photos[0]) : ""}<div class="kick">${esc(pub.strategie)} · Opportunité investisseur${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}</div>
 </div>`),
     rangSimple("kpis", `<div class="kpis">${htmlIndicateurs(pub)}</div>`),
     rangColonnes("corps", "corps", [gauche, droite]),
@@ -261,7 +264,7 @@ export function construireFiche(pub, { logoUrl = LOGO_FICHE_DEFAUT, reference = 
   // Carte du conseiller (tâche 3h réseaux) : feuille de style ajoutée seulement si elle est affichée.
   const css = (variante === "C" ? cssC(R) : cssA(R)) + (estContactConseiller(pub) ? cssContactConseiller(R, C) : "")
     // Visuels de projection (tâche P2 réseaux) : feuille de style de la mention seulement s'il y en a un.
-    + (aProjection(pub) ? cssVisuel(R, { taille: 8.5, galerie: ".gal", hauteurSeule: 130, plein: "right:30px;top:62px", taillePlein: 11 }) : "");
+    + (aProjection(pub) ? cssVisuel(R, { taille: 8.5, galerie: ".gal", hauteurSeule: 130, plein: pleinDansLeFlux(8), taillePlein: 11 }) : "");
   const ref = typeof reference === "string" ? reference.trim() : "";
   const rangs = variante === "C" ? rangsC(pub, logo) : rangsA(pub, logo, cleCarte);
   const mesure_ = !!mesure;
@@ -285,7 +288,9 @@ export function construireFiche(pub, { logoUrl = LOGO_FICHE_DEFAUT, reference = 
 }
 
 // Lecture sur smartphone (hors impression) : la fiche prend la largeur de l'écran,
-// les colonnes passent l'une sous l'autre. Seuil 700 px : l'aperçu de l'éditeur (794 px) n'est pas touché.
+// les colonnes passent l'une sous l'autre. En-tête (tâche 3n réseaux) : au moins 300 px, et il
+// s'agrandit si le titre est long, pour que le bloc titre (et la mention d'un rendu) ne remonte
+// jamais sur le logo ni la ville. Seuil 700 px : l'aperçu de l'éditeur (794 px) n'est pas touché.
 const CSS_MOBILE = `@media screen and (max-width:700px){body{padding:0!important}
 .pf-fiche-a,.pf-fiche-c{width:100%!important;min-height:0!important;height:auto!important;box-shadow:none}
 .pf-fiche-a .ech,.pf-fiche-c .ech{width:100%!important;height:auto!important;transform:none!important}
@@ -294,7 +299,7 @@ const CSS_MOBILE = `@media screen and (max-width:700px){body{padding:0!important
 .pf-fiche-a .corps,.pf-fiche-a .tables,.pf-fiche-c .l2{grid-template-columns:1fr!important;gap:0!important}
 .pf-fiche-a .kpis{grid-auto-flow:row!important;grid-template-columns:1fr 1fr!important}
 .pf-fiche-a .kpis .k{border-left:0!important;border-top:1px solid rgba(214,168,76,.25)}
-.pf-fiche-a .hero{height:300px}.pf-fiche-a .hero h1{font-size:30px}.pf-fiche-a .hero .haut,.pf-fiche-a .hero .bloc{padding-left:16px!important;padding-right:16px!important}
+.pf-fiche-a .hero{height:auto;min-height:300px;display:flex;flex-direction:column}.pf-fiche-a .hero .bloc{position:relative;margin-top:auto}.pf-fiche-a .hero h1{font-size:30px}.pf-fiche-a .hero .haut,.pf-fiche-a .hero .bloc{padding-left:16px!important;padding-right:16px!important}
 .pf-fiche-a .corps,.pf-fiche-a .tables{padding-left:16px!important;padding-right:16px!important}
 .pf-fiche-c .tete{flex-direction:column;align-items:flex-start;padding:18px 16px 14px!important}.pf-fiche-c .tete .ti{text-align:left}.pf-fiche-c .tete::after{left:16px}
 .pf-fiche-c .acc,.pf-fiche-c .tuiles,.pf-fiche-c .l2,.pf-fiche-c .bande{margin-left:16px!important;margin-right:16px!important;padding-left:0!important;padding-right:0!important}

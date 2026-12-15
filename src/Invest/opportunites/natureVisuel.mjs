@@ -78,12 +78,33 @@ export function htmlImageVisuel(url, photo, { classe = "" } = {}) {
   return `<span class="pj" data-nature="projection">${img}<b class="pj-m">${esc(MENTION_PROJECTION)}</b></span>`;
 }
 
-/** Mention posée sur une image plein cadre (fond d'une image de diffusion, photo principale d'une fiche), si c'est un rendu. */
+/**
+ * Mention posée sur une image plein cadre (fond d'une image de diffusion, photo principale d'une fiche), si c'est un rendu.
+ * Tâche 3n réseaux (retour de Matthieu du 15/12/2026, la mention recouvrait le logo) : elle est
+ * posée JUSTE AU-DESSUS DU BLOC TITRE (sur-titre, titre, accroche), à droite — dans ce bloc ou
+ * juste avant lui dans la colonne, jamais à une position fixe du cadre (voir EMPLACEMENT_MENTION).
+ */
 export const htmlMentionPleinCadre = (photo) => (photo?.projection ? `<b class="pj-m pj-plein" data-nature="projection">${esc(MENTION_PROJECTION)}</b>` : "");
+
+// ─── Emplacement de la mention (tâche 3n réseaux) ────────────────────────────
+/**
+ * Règle unique, sur tous les supports : la mention est en BAS À DROITE de la partie libre de la
+ * photo. Photo sans texte posé dessus (galeries, mémorandum, fiche C, page publique, vignettes) :
+ * coin bas-droit de la photo. Photo portant le logo, la ville et le bloc titre (fiche A, images de
+ * diffusion, carrousel) : à droite, juste au-dessus du bloc titre, dans le flux de la mise en page ;
+ * elle ne peut donc chevaucher ni le titre (elle le précède) ni le logo ou la ville (le bloc titre
+ * ne les chevauche pas). Elle reste sur une ligne tant que la largeur le permet.
+ */
+export const EMPLACEMENT_MENTION = "en bas à droite de la partie libre de la photo, juste au-dessus du titre";
+/** Mention dans le flux, juste avant le bloc titre (colonne flex ou bloc ancré en bas) : alignée à droite. */
+export const pleinDansLeFlux = (ecart = 0) => `position:relative;left:auto;top:auto;right:auto;bottom:auto;display:block;width:max-content;max-width:100%;margin:0 0 ${ecart}px auto;align-self:flex-end;flex-shrink:0`;
+/** Mention posée au-dessus d'un bloc titre ancré en haut (positionné) : alignée à droite, `ecart` px au-dessus. */
+export const pleinAuDessusDuTitre = (ecart) => `left:auto;top:auto;right:0;bottom:calc(100% + ${ecart}px);white-space:nowrap`;
 
 /**
  * Feuille de style de la mention, portée par `R`. `taille` : taille du texte (px) ;
- * `plein` : position CSS de la mention sur une image plein cadre (sous le logo et la ville) ;
+ * `plein` : position CSS de la mention sur une image plein cadre (défaut : dans le flux, juste au-dessus
+ *   du bloc titre, à droite — `pleinDansLeFlux` ; tâche 3n réseaux) ;
  * `taillePlein` : taille du texte sur cette grande image (photo principale), plus lisible (tâche P2b).
  * `galerie` : sélecteur du conteneur de galerie dont la règle « première image
  * seule sur sa ligne » doit aussi viser le cadre `.pj`.
@@ -91,8 +112,8 @@ export const htmlMentionPleinCadre = (photo) => (photo?.projection ? `<b class="
 export const cssVisuel = (R, { taille = 9, galerie = null, hauteurSeule = null, plein = null, taillePlein = null } = {}) => `
 ${R} .pj{position:relative;display:block;min-width:0}
 ${R} .pj>img{display:block}
-${R} .pj-m{position:absolute;left:4px;bottom:4px;max-width:calc(100% - 8px);background:rgba(7,20,38,.84);color:#fff;font:600 ${taille}px/1.2 Inter,Arial,sans-serif;padding:${Math.round(taille / 3)}px ${Math.round(taille / 1.8)}px;border-radius:${Math.round(taille / 2.5)}px;border:1px solid rgba(214,168,76,.75);white-space:normal;overflow-wrap:anywhere;z-index:2;pointer-events:none}
-${R} .pj-plein{left:auto;bottom:auto;${plein || `right:${taille * 2}px;top:${taille * 2}px`}${taillePlein ? `;font-size:${taillePlein}px;padding:${Math.round(taillePlein / 3)}px ${Math.round(taillePlein / 1.8)}px` : ""}}
+${R} .pj-m{position:absolute;right:4px;bottom:4px;max-width:calc(100% - 8px);background:rgba(7,20,38,.84);color:#fff;font:600 ${taille}px/1.2 Inter,Arial,sans-serif;padding:${Math.round(taille / 3)}px ${Math.round(taille / 1.8)}px;border-radius:${Math.round(taille / 2.5)}px;border:1px solid rgba(214,168,76,.75);white-space:normal;overflow-wrap:anywhere;z-index:2;pointer-events:none}
+${R} .pj-plein{${plein || pleinDansLeFlux(Math.round(taille * 0.8))}${taillePlein ? `;font-size:${taillePlein}px;padding:${Math.round(taillePlein / 3)}px ${Math.round(taillePlein / 1.8)}px` : ""}}
 ${galerie ? `${R} ${galerie} .pj:first-child:nth-last-child(odd){grid-column:1/-1}${hauteurSeule ? `\n${R} ${galerie} .pj:first-child:nth-last-child(odd)>img{height:${hauteurSeule}px}` : ""}` : ""}
 `;
 

@@ -44,7 +44,7 @@ function Visuel({ T, ligne }) {
     return (
       <div data-nature="projection" style={{ position: "relative" }}>
         {img}
-        <b style={{ position: "absolute", left: 6, bottom: 6, maxWidth: "calc(100% - 12px)", background: "rgba(7,20,38,.84)", color: "#fff", fontSize: 11, fontWeight: 600, lineHeight: 1.2, padding: "3px 7px", borderRadius: 5, border: "1px solid rgba(214,168,76,.75)", pointerEvents: "none" }}>{MENTION_PROJECTION}</b>
+        <b style={{ position: "absolute", right: 6, bottom: 6, maxWidth: "calc(100% - 12px)", background: "rgba(7,20,38,.84)", color: "#fff", fontSize: 11, fontWeight: 600, lineHeight: 1.2, padding: "3px 7px", borderRadius: 5, border: "1px solid rgba(214,168,76,.75)", pointerEvents: "none" }}>{MENTION_PROJECTION}</b>
       </div>
     );
   }

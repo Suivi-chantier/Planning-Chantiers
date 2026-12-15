@@ -154,7 +154,8 @@ test("3. un rendu peut être la photo principale (P2b) : opportunité, vignette,
   const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
   assert.ok(page.includes("photosPagePublique(rep.photos)") && !page.includes("rep.photos?.[0]"), "la page lit la même règle");
   assert.ok(/principale\.projection\s*\?\s*<span className="pp-hero-pj" data-nature="projection"><img className="pp-photo"[^\n]*<b className="pp-pj-m">\{MENTION_PROJECTION\}<\/b><\/span>/.test(page), "héros : mention incrustée sur un rendu principal");
-  assert.ok(/\.pp-hero-pj \.pp-pj-m\{[^}]*top:10px/.test(page) && !/\.pp-hero-pj[^{]*\{[^}]*(display:none|visibility|opacity:0)/.test(page), "héros : mention visible, en haut de l'image");
+  // Tâche 3n réseaux : coin bas-droit de la photo (même règle que les supports), jamais sur le bandeau du logo.
+  assert.ok(/\.pp-hero-pj \.pp-pj-m\{[^}]*right:10px;bottom:calc\(7% \+ 8px\)/.test(page) && !/\.pp-hero-pj[^{]*\{[^}]*(display:none|visibility|opacity:0|top:)/.test(page), "héros : mention visible, en bas à droite de l'image");
   // Aperçu de lien : la photo principale, même un rendu — c'est la COPIE de l'opportunité, qui porte le bandeau dessiné.
   const og = balisesOpenGraph(rep, { urlPage: "https://app.example/o/x" });
   assert.ok(og.includes(`og:image" content="${URLS[R1]}"`), "aperçu de lien : la photo principale (rendu)");
@@ -239,7 +240,8 @@ test("5. mention présente sur chaque support qui affiche un rendu, absente sino
   // Fiche commerciale (en-tête) et mémorandum (synthèse) : rendu principal → mention sur la grande image.
   const ficheRP = construireHtmlFicheCommerciale(pubRenduPrincipal);
   assert.equal(nbMentions(ficheRP), 2, "fiche : mention sur l'en-tête (rendu principal) et sur le rendu de la galerie");
-  assert.ok(/<div class="hero"><img class="fond" src="[^"]+"[^>]*><b class="pj-m pj-plein" data-nature="projection">Visuel de projection, non contractuel<\/b>/.test(ficheRP), "fiche : mention sur l'en-tête");
+  // Tâche 3n réseaux : première ligne du bloc titre de l'en-tête (au-dessus du sur-titre), jamais sur le logo.
+  assert.ok(/<div class="hero"><img class="fond" src="[^"]+"[^>]*>[\s\S]*?<div class="bloc"><b class="pj-m pj-plein" data-nature="projection">Visuel de projection, non contractuel<\/b><div class="kick">/.test(ficheRP), "fiche : mention sur l'en-tête, au-dessus du titre");
   const memoRP = construireHtmlMemorandum(construireDonneesMemorandum({ opportunite: opp(SEL, { photos: [R1, P1, R2] }), version: { id: "v1", numero: 1, donnees, validee_le: null }, bien, reglages: REGLAGES, urlsPhotos: URLS }));
   assert.ok(/<span class="pj" data-nature="projection"><img class="photo" src="[^"]+" alt=""><b class="pj-m">Visuel de projection, non contractuel<\/b><\/span>/.test(memoRP), "mémorandum : mention sur la grande photo");
   // Page publique : la réponse serveur porte la nature, la page incruste la mention sur chaque rendu.

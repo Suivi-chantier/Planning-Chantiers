@@ -757,6 +757,14 @@ export const JOURNAL_MAJ = [
     comment: "Opportunités → onglet « Tableau de bord » : choisissez la période, puis dans « Analyses », le bouton « Réseau / canal ». Les réseaux s'affichent toujours dans le même ordre ; cliquez sur un titre de colonne pour trier, et choisissez la colonne à représenter dans « Barres ». « Non disponible » signifie que la donnée n'existe pas pour ce canal (par exemple, aucun lien dédié pour un salon) ; « — » qu'elle ne peut pas être calculée : ce n'est jamais un zéro.",
   },
   {
+    date: "2026-12-15",
+    type: "amelioration",
+    titre: "Opportunités : la mention « Visuel de projection, non contractuel » ne recouvre plus le logo ; carte de la commune et bouton « Appeler » lisibles sur téléphone",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Quand la photo principale d'une opportunité est un rendu (3D, home staging, perspective après travaux), la mention « Visuel de projection, non contractuel » se plaçait à une position fixe en haut de l'image : sur téléphone, elle recouvrait le logo Profero Groupe Invest & Rénovation. Elle est maintenant placée partout selon la même règle : en bas à droite de la partie libre de la photo, juste au-dessus du titre. Elle ne recouvre donc plus jamais le logo, le nom de la ville, la référence, le titre ni l'accroche, sur la fiche commerciale, le mémorandum, les images à diffuser (portrait, story, carré, paysage), le carrousel, la page publique et la vignette de la liste. Elle garde sa taille, reste toujours visible et ne peut pas être retirée. Sur la page publique, deux défauts vus sur téléphone sont aussi corrigés : la carte de la ville est maintenant centrée sur la commune (elle montrait une grande partie de l'Europe), et le numéro du bouton « Appeler » de la carte du conseiller ne se coupe plus sur deux lignes. Les versions déjà validées s'affichent avec le nouvel emplacement ; les fichiers déjà téléchargés ou enregistrés ne changent pas.",
+    comment: "Rien à faire. Pour vérifier : ouvrez une opportunité dont la photo principale est un visuel de projection, puis l'aperçu de la fiche, d'une image ou du carrousel, ou la page publique sur un téléphone. Une image ou un PDF déjà téléchargé ou déjà enregistré garde l'ancien emplacement.",
+  },
+  {
     date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
