@@ -99,9 +99,14 @@ Découpage proposé ; il sera revu après chaque tâche.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | en cours | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | #691 |
+<<<<<<< HEAD
+| 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | en ligne | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | #691 |
 | 1b | Responsable « Matthieu » unifié en « Matthieu Fumoleau » (reprise de données) | à faire | **arrêt obligatoire** : reprise de données appliquée pour de vrai | simulation : nombre de lignes touchées ; sauvegarde datée | |
-| 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | à faire | contrôles verts | verif dédiée | |
+| 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | en cours | contrôles verts | verif dédiée | |
+=======
+| 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | en cours | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | |
+| 1b | Responsable « Matthieu » unifié en « Matthieu Fumoleau » (reprise de données) | en attente de Matthieu | **arrêt obligatoire** : reprise de données appliquée pour de vrai | simulation : nombre de lignes touchées ; sauvegarde datée | |
+>>>>>>> origin/main
 | 2 | Garde-fous : 3e report sans échange bloqué, 30 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | à faire | contrôles verts | verif dédiée (module pur) | |
 | 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | à faire | contrôles verts | verif dédiée ; seuls les prospects du commercial | |
 | 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | à faire | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
@@ -121,8 +126,24 @@ Découpage proposé ; il sera revu après chaque tâche.
   remise à plat des retards, « Et ensuite ? », motif de perte obligatoire.
 - 15/12/2026 — Matthieu valide le fichier et lance le projet (« Oui lance le
   projet »). Rappel du matin : **notification et e-mail**.
+<<<<<<< HEAD
 
 ## Comptes rendus
+
+### Tâche 1a — en ligne (15/12/2026, demande de fusion #691)
+
+- Nouveau prospect : « Fluidify » n'est plus proposé comme source ; une fiche
+  qui a déjà Fluidify (ou une source hors liste, ex. ancien import) la garde,
+  affichée et sélectionnée (avant : une source hors liste s'affichait vide).
+- Création refusée sans conseiller ou sans source, avec un message qui dit quoi
+  remplir (bloc « Identité & contact »). Fiches existantes et import en masse
+  non bloqués. Conseiller pré-rempli à la création.
+- Règles : module pur `prospectionSources.mjs` ; contrôle
+  `verif-invest-prospection-sources` ; `verif-passerelles-lot1` adapté (il
+  cherchait l'ancienne liste dans la page). Entrée au journal des MAJ.
+- 18 contrôles verts ; fusionné ; déploiement terminé (Vercel « completed »).
+- Incident sans effet : le fichier de migration de 1b avait été embarqué par
+  erreur dans la branche, puis retiré par un second commit avant fusion.
 
 ### Tâche 1b — en ligne (15/12/2026)
 
@@ -137,3 +158,14 @@ Le responsable « Matthieu » des prospects est devenu « Matthieu Fumoleau ».
   **14 lignes** dans la sauvegarde `sauvegarde_20261215_invest_prospects_responsable`,
   protégée par `profero_collaborateurs_seulement`.
 - Retour arrière : écrit en tête du fichier de migration.
+=======
+- 15/12/2026 — Tâche 1b, simulation (requête sur la base) : 14 prospects ont
+  le responsable « Matthieu » (4 visibles, tous actifs ; 10 supprimés) et 22
+  « Matthieu Fumoleau » ; les clients du CRM n'utilisent que « Matthieu
+  Fumoleau » (18). Question posée à Matthieu : renommer les 14 fiches
+  « Matthieu » en « Matthieu Fumoleau », avec sauvegarde datée ? En attente.
+
+## Comptes rendus
+
+(aucun pour l'instant)
+>>>>>>> origin/main
