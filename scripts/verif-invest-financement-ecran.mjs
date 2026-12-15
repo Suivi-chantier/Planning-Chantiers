@@ -122,7 +122,8 @@ test("12bis. cartes à champs : les champs restent dans leur carte (pas de débo
 });
 test("13. composants stables et fiche Mission : l'onglet Financement affiche le composant ; seule l'Acquisition reste « en préparation »", () => {
   assert.ok(COMP.indexOf("function Carte({ T,") < COMP.indexOf("export default function FinancementMission") && !/const (Carte|Chiffre) = \(/.test(COMP));
-  assert.match(FICHE, /\{onglet === "financement" && <FinancementMission T=\{T\} fiche=\{fiche\} client=\{client\} dossier=\{fiche\.dossier\} profil=\{profil\} modifiable=\{fiche\.modifiable\} onOnglet=\{setOnglet\} \/>\}/);
+  // Tâche 4 simplification-crm : le bloc Financement est empilé dans l'onglet « Achat », avec son ancre.
+  assert.match(FICHE, /\{onglet === "achat" && <>[\s\S]*?<SectionEmpilee T=\{T\} cle="financement" libelle="Financement"><FinancementMission T=\{T\} fiche=\{fiche\} client=\{client\} dossier=\{fiche\.dossier\} profil=\{profil\} modifiable=\{fiche\.modifiable\} onOnglet=\{setOnglet\} \/><\/SectionEmpilee>[\s\S]*?<\/>\}/);
   assert.deepEqual(ONGLETS_FICHE.filter((o) => o.enPreparation).map((o) => o.cle), []);
 });
 

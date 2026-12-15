@@ -1,4 +1,4 @@
-// scripts/verif-mission-offre2.mjs — intérieur d'une mission Offre 2 (sept onglets, frise, offre, acquisition, financement, travaux, transmission).
+// scripts/verif-mission-offre2.mjs — intérieur d'une mission Offre 2 (cinq onglets depuis la tâche 4 de simplification-crm, frise, offre, acquisition, financement, travaux, transmission).
 // Tous les exemples sont des fixtures de test : données FICTIVES, aucun vrai client.
 // Usage : node scripts/verif-mission-offre2.mjs
 import assert from "node:assert/strict";
@@ -35,10 +35,12 @@ const prop = (id, statut, b = bien(id), date = "2026-09-20") => ({ id: `p-${id}`
 const FINI = { signature: "terminee", collecte: "terminee", documents: "terminee", analyse: "terminee", strategie: "terminee" };
 const etat = (m, cle) => m.frise.jalons.find((j) => j.cle === cle).etat;
 
-test("1. navigation : sept onglets, anciennes entrées redirigées sans rien perdre", () => {
-  assert.deepEqual(O.NAV_OFFRE2.map((o) => o.libelle), ["Vue d'ensemble", "Projet", "Recherche & biens", "Offre & acquisition", "Financement", "Travaux", "Transmission"]);
-  assert.deepEqual(["situation", "documents", "analyse", "strategie", "opportunites", "acquisition", "financement", "inconnu"].map(O.ongletMissionValide),
-    ["projet", "ensemble", "projet", "projet", "biens", "offre", "financement", "ensemble"]);
+test("1. navigation : cinq onglets (simplification-crm, tâche 4), les sept écrans d'avant empilés, anciennes entrées redirigées sans rien perdre", () => {
+  assert.deepEqual(O.NAV_OFFRE2.map((o) => o.libelle), ["Vue d'ensemble", "Projet", "Recherche & biens", "Achat", "Travaux & transmission"]);
+  assert.deepEqual(O.NAV_OFFRE2.flatMap((o) => (o.blocs || []).map((b) => b.libelle)), ["Offre & acquisition", "Financement", "Travaux", "Transmission"]);
+  assert.deepEqual(["situation", "documents", "analyse", "strategie", "opportunites", "acquisition", "offre", "financement", "travaux", "transmission", "inconnu"].map(O.ongletMissionValide),
+    ["projet", "ensemble", "projet", "projet", "biens", "achat", "achat", "achat", "suite", "suite", "ensemble"]);
+  assert.deepEqual(["offre", "financement", "travaux", "transmission"].map((c) => O.cibleMission(c).ancre), ["offre", "financement", "travaux", "transmission"], "l'ancien onglet fait défiler jusqu'à son bloc");
   assert.deepEqual(O.JALONS_MISSION.map((j) => j.libelle), ["Projet", "Recherche", "Bien", "Offre", "Acquisition", "Financement", "Travaux", "Transmission"]);
 });
 test("2. cas 1 — mission en phase Projet : l'étape actuelle est Projet", () => {
@@ -182,7 +184,8 @@ test("13. aucun état ne plante : entrées vides, colonnes absentes, données pa
 test("14. câblage : Offre 2 seulement, onglets Situation/Documents/Analyse/Stratégie/Opportunités retirés de la navigation, aucune écriture hors périmètre", () => {
   const FD = sansCommentaires(lire("src/Invest/dossiers/FicheDossier.jsx"));
   assert.match(FD, /if \(fiche\.dossier\.type_mission === "accompagnement_acquisition"\) \{\s*return \(\s*<div id="fiche-dossier"[\s\S]*?<MissionOffre2 /, "seule l'Offre 2 utilise la nouvelle mission");
-  assert.match(FD, /\{onglet === "situation" &&/, "l'ancienne fiche (Offre 3 et autres) reste inchangée");
+  // Tâche 4 simplification-crm : l'ancienne fiche (Offre 3 et autres) garde son bloc Situation, empilé dans « Préparation ».
+  assert.match(FD, /\{onglet === "preparation" && <>[\s\S]*?<SectionEmpilee T=\{T\} cle="situation"/, "l'ancienne fiche (Offre 3 et autres) garde la Situation patrimoniale");
   const fichiers = readdirSync(join(racine, "src/Invest/dossiers")).filter((n) => /^Mission(Offre2|Ensemble|Projet|Biens|OffreAcquisition|Financement|Travaux|Transmission|Ui)\.jsx$/.test(n));
   assert.equal(fichiers.length, 9);
   const tout = fichiers.map((n) => sansCommentaires(lire(`src/Invest/dossiers/${n}`))).join("\n");

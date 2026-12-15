@@ -1,6 +1,7 @@
 // src/Invest/dossiers/MissionUi.jsx — composants d'affichage partagés de la mission Offre 2 (aucun appel base).
 // DA Profero : bleu marine pour la structure et la lecture, doré en accent rare (étape actuelle, bouton principal).
 import React from "react";
+import { MARQUE } from "../../constants";
 
 export const MARINE = "#16233f";
 export const COULEURS = { termine: "#16a34a", cours: "#2563eb", avenir: "#94a3b8", bloque: "#dc2626", na: "#cbd5e1", ok: "#16a34a", a_faire: "#d97706" };
@@ -58,29 +59,63 @@ export function EtatVide({ T, titre, texte, action }) {
   );
 }
 
-/** Frise principale : l'étape actuelle est la seule en relief (doré) ; les étapes terminées sont en bleu marine. */
-export function FriseMission({ T, frise, onOuvrir }) {
+/**
+ * Chemin d'étapes (« path » façon Salesforce, projet simplification-crm tâche 4) : pastilles en chevrons, en tête de mission.
+ * Faites en vert, étape en cours en couleur de la marque, bloquées en rouge, à venir en gris, non applicables barrées.
+ * Composant d'affichage seul : les pastilles arrivent toutes faites (fiche.chemin ou frise de la mission Offre 2) ;
+ * `onClic(pastille)` ouvre le panneau d'étape existant. Sur petit écran, le chemin défile horizontalement.
+ * pastille : { cle, libelle, sous?, etat: fait|cours|avenir|bloque|na, courante, cliquable, titre }
+ */
+export function CheminEtapes({ T, pastilles = [], onClic, libelle = "Chemin des étapes de la mission" }) {
+  if (!pastilles.length) return <div style={{ fontSize: 12, color: T.textMuted }}>Aucune étape de parcours pour cette mission.</div>;
   return (
-    <ol aria-label="Avancement de la mission" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: `repeat(${frise.jalons.length}, minmax(0,1fr))`, gap: 4 }}>
-      {frise.jalons.map((j) => {
-        const fait = j.etat === "termine", na = j.etat === "na", bloque = j.etat === "bloque";
-        const barre = bloque ? COULEURS.bloque : j.courant ? T.accent : fait ? MARINE : na ? `${T.textMuted}30` : j.etat === "cours" ? `${MARINE}70` : `${T.textMuted}40`;
-        return (
-          <li key={j.cle} aria-current={j.courant ? "step" : undefined} style={{ minWidth: 0 }}>
-            <button onClick={() => onOuvrir?.(j.onglet)} title={`${j.libelle} — ${j.etatLibelle}`}
-              style={{ all: "unset", cursor: onOuvrir ? "pointer" : "default", display: "block", width: "100%", textAlign: "center", boxSizing: "border-box" }}>
-              <div style={{ height: j.courant ? 6 : 4, borderRadius: 3, background: barre, marginBottom: 5 }} />
-              <div style={{ fontSize: j.courant ? 12 : 11, fontWeight: j.courant ? 900 : fait ? 700 : 600, color: j.courant ? T.text : fait ? T.textSub : T.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                textDecoration: na ? "line-through" : "none" }}>
-                {fait ? "✓ " : j.courant ? "● " : bloque ? "⛔ " : ""}{j.libelle}
-              </div>
-              <div style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: 0.4, textTransform: "uppercase", color: bloque ? COULEURS.bloque : j.courant ? T.accent : T.textMuted }}>{j.etatLibelle}</div>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
+    <div data-chemin-etapes="oui" style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", paddingBottom: 2 }}>
+      <ol aria-label={libelle} style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", minWidth: "min-content", width: "100%" }}>
+        {pastilles.map((p, i) => {
+          const fond = p.etat === "bloque" ? COULEURS.bloque : p.courante ? MARQUE.bleu700 : p.etat === "fait" ? COULEURS.termine : p.etat === "cours" ? MARQUE.bleu100 : `${T.textMuted}22`;
+          const texte = p.etat === "bloque" || p.courante || p.etat === "fait" ? "#fff" : p.etat === "cours" ? MARQUE.bleu700 : T.textSub;
+          const premier = i === 0, dernier = i === pastilles.length - 1;
+          const forme = `polygon(0 0, calc(100% - ${dernier ? 0 : 10}px) 0, 100% 50%, calc(100% - ${dernier ? 0 : 10}px) 100%, 0 100%, ${premier ? 0 : 10}px 50%)`;
+          const statut = p.etat === "fait" ? "fait" : p.etat === "bloque" ? "bloquée" : p.courante ? "en cours" : p.etat === "cours" ? "entamée" : p.etat === "na" ? "non applicable" : "à venir";
+          return (
+            <li key={p.cle} aria-current={p.courante ? "step" : undefined} style={{ flex: p.courante ? "1.6 0 auto" : "1 0 auto", minWidth: p.courante ? 128 : 84, marginLeft: premier ? 0 : -6 }}>
+              <button type="button" onClick={() => p.cliquable && onClic?.(p)} disabled={!p.cliquable} title={p.titre || `${p.libelle} — ${statut}`}
+                aria-label={`${p.libelle} : ${statut}${p.cliquable ? " — ouvrir l'étape" : ""}`}
+                style={{ all: "unset", boxSizing: "border-box", display: "block", width: "100%", cursor: p.cliquable ? "pointer" : "default", clipPath: forme,
+                  background: fond, color: texte, padding: `6px ${dernier ? 10 : 16}px 6px ${premier ? 10 : 16}px`, textAlign: "center", minHeight: 34,
+                  opacity: p.etat === "na" ? 0.6 : 1 }}>
+                <div style={{ fontSize: p.courante ? 12.5 : 11.5, fontWeight: p.courante || p.etat === "bloque" ? 900 : 700, whiteSpace: "nowrap", textDecoration: p.etat === "na" ? "line-through" : "none" }}>
+                  {p.etat === "fait" ? "✓ " : p.etat === "bloque" ? "⛔ " : ""}{p.libelle}
+                </div>
+                {(p.sous || p.courante || p.etat === "bloque") && (
+                  <div style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: 0.3, whiteSpace: "nowrap", opacity: 0.9 }}>{p.sous || (p.etat === "bloque" ? "Bloquée" : "En cours")}</div>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
+}
+
+/** Bloc empilé dans un onglet regroupé : titre de section + ancre `mission-bloc-<cle>` (les anciens liens y font défiler l'écran). */
+export function SectionEmpilee({ T, cle, libelle, children }) {
+  return (
+    <section id={`mission-bloc-${cle}`} data-bloc-mission={cle} style={{ scrollMarginTop: 12, display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+      <h3 style={{ margin: "4px 0 0", fontSize: 13, fontWeight: 900, letterSpacing: 0.6, textTransform: "uppercase", color: T.textSub, borderLeft: `3px solid ${MARQUE.or500}`, paddingLeft: 8 }}>{libelle}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** Défile jusqu'au bloc visé par un ancien lien (ancre = { cle, n } ; n change à chaque demande pour rejouer le défilement). */
+export function useDefilerVersBloc(ancre, onglet, pret = true) {
+  React.useEffect(() => {
+    if (!pret || !ancre?.cle || typeof document === "undefined") return;
+    const el = document.getElementById(`mission-bloc-${ancre.cle}`);
+    if (el?.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [ancre, onglet, pret]);
 }
 
 /** Pipeline horizontal générique (financement, acquisition). */

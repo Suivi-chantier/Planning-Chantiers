@@ -10,12 +10,17 @@
 // 2c telles quelles ; le panneau d'étape est celui de la Tranche 2a.
 // Chantier 9 : parcours par phases et jalons de l'offre (Offre 2 / Offre 3),
 // carte « Mission & honoraires » ; gestes préparés par offres.mjs.
+// Projet simplification-crm, tâche 4 : 5 onglets (Vue d'ensemble · Préparation · Étude · Recherche · Achat), les 9 blocs
+// d'avant empilés avec un titre et une ancre ; anciennes clés d'onglet → nouvel onglet + défilement jusqu'au bloc
+// (cibleOngletFiche). En tête, chemin d'étapes (fiche.chemin) : un clic ouvre le panneau de l'étape. Le nom du client
+// n'est plus répété dans l'en-tête : le fil d'Ariane le porte.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
 import { ETAPES_PARCOURS, STATUTS_LETTRE_MISSION } from "./parcours";
 import { patchOffre, patchRestitution, patchCadrage, patchForfait, patchLettre, offreDe, STATUTS_CADRAGE } from "./offres";
 import { tachesParEtape, journal as journalVue, champsNouvelleTache } from "./dossierVue";
-import { construireFiche, ONGLETS_FICHE } from "./ficheDossierVue";
+import { construireFiche, ONGLETS_FICHE, cibleOngletFiche } from "./ficheDossierVue";
+import { CheminEtapes, SectionEmpilee, useDefilerVersBloc } from "./MissionUi";
 import { PanneauEtape, DemarrerMission } from "./DossierInvestCard";
 import SituationPatrimonialeCard from "./SituationPatrimonialeCard";
 import ProjetSituationCard from "./ProjetSituationCard";
@@ -64,7 +69,12 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
   const [donnees, setDonnees] = useState(null);
   const [etat, setEtat] = useState({ chargement: true, erreur: "" });
   const [idChoisi, setIdChoisi] = useState(dossierIdInitial);
-  const [onglet, setOnglet] = useState("ensemble");
+  const [onglet, setOngletBrut] = useState("ensemble");
+  const [ancre, setAncre] = useState(null);
+  // Toute clé d'onglet, ancienne (projet, situation, documents, analyse, strategie, opportunites, financement, acquisition)
+  // ou nouvelle, mène au bon onglet et fait défiler jusqu'au bloc.
+  const setOnglet = (cle) => { const c = cibleOngletFiche(cle); setOngletBrut(c.onglet); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
+  const [phasesOuvertes, setPhasesOuvertes] = useState(false);
   const [panneau, setPanneau] = useState(null);
   const [geste, setGeste] = useState(null); // offre | restitution | cadrage | forfait | lettre
   const [demarrage, setDemarrage] = useState(false);
@@ -100,6 +110,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
   useEffect(() => { setIdChoisi(dossierIdInitial); setOnglet("ensemble"); setPanneau(null); setGeste(null); setMessage(""); }, [client?.id, dossierIdInitial]);
 
   const fiche = useMemo(() => donnees ? construireFiche({ client, idChoisi, aujourdhui, ...donnees }) : null, [donnees, client, idChoisi, aujourdhui]);
+  useDefilerVersBloc(ancre, onglet, !!fiche);
   const monId = (donnees?.utilisateurs || []).find((u) => String(u.email || "").trim().toLowerCase() === String(profil?.email || "").trim().toLowerCase())?.id || "";
 
   // Même contrat que la carte 2a : la fiche client (Parcours Mission, tâche collaborateur) s'en sert.
@@ -165,10 +176,13 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
     <div id="fiche-dossier" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* ── En-tête ── */}
       <section style={{ background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: 18, padding: "14px 18px", boxShadow: T.shadowMd }}>
+        <div style={{ marginBottom: 12 }}><CheminEtapes T={T} pastilles={fiche.chemin.map((x) => ({ ...x, courante: x.courante && !e.clos,
+          titre: `${x.numero}. ${x.libelle} — ${x.statutLibelle}${x.balle ? ` · balle ${x.balle}` : ""}${x.aConfirmer ? " · issue de la reprise, à confirmer" : ""}` }))}
+          onClic={(x) => setPanneau(x.cle)} /></div>
+        {/* Le nom du client n'est pas répété : le fil d'Ariane le porte déjà. */}
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: 1, textTransform: "uppercase", color: T.accent }}>Dossier Invest · {e.reference}</div>
-            <div style={{ fontSize: 20, fontWeight: 900, color: T.text, marginTop: 1 }}>{fiche.client.nom}</div>
             <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 3 }}>
               {e.offre.court ? `${e.offre.court} — ${e.offre.libelle}` : e.offre.libelle} · {e.libelle} · Conseiller : {e.conseiller} · Ouvert le {dateFr(e.dateOuverture)} · Lettre de mission : {e.lettre}
             </div>
@@ -205,15 +219,19 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
             )}
           </div>
         )}
-        {fiche.offre
-          ? <ParcoursOffre T={T} offre={fiche.offre} parcours={fiche.parcours} modifiable={fiche.modifiable} onOuvrir={setPanneau} onGeste={setGeste} />
-          : <Parcours T={T} parcours={fiche.parcours} onOuvrir={setPanneau} />}
+        {/* Les 11 étapes sont dans le chemin ci-dessus ; les phases et jalons de l'offre (avec leurs gestes) restent à un clic. */}
+        {fiche.offre && (
+          <div style={{ marginTop: 10 }}>
+            <button className="inv-btn inv-btn-sm" aria-expanded={phasesOuvertes} onClick={() => setPhasesOuvertes((v) => !v)}>{phasesOuvertes ? "▾" : "▸"} Phases et jalons de l'offre</button>
+            {phasesOuvertes && <ParcoursOffre T={T} offre={fiche.offre} parcours={fiche.parcours} modifiable={fiche.modifiable} onOuvrir={setPanneau} onGeste={setGeste} />}
+          </div>
+        )}
       </section>
 
       {/* ── Navigation ── */}
-      <nav style={{ display: "flex", gap: 4, flexWrap: "wrap", background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 4 }} aria-label="Sections du dossier">
+      <nav style={{ display: "flex", gap: 4, overflowX: "auto", background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 4 }} aria-label="Sections du dossier">
         {ONGLETS_FICHE.map((o) => (
-          <button key={o.cle} onClick={() => setOnglet(o.cle)} style={{ border: 0, cursor: "pointer", borderRadius: 10, padding: "7px 12px", fontSize: 12.5, fontWeight: 800,
+          <button key={o.cle} onClick={() => setOnglet(o.cle)} title={o.blocs ? o.blocs.map((b) => b.libelle).join(" · ") : undefined} style={{ border: 0, cursor: "pointer", borderRadius: 10, padding: "7px 12px", whiteSpace: "nowrap", fontSize: 12.5, fontWeight: 800,
             background: onglet === o.cle ? T.accent : "transparent", color: onglet === o.cle ? (T.onAccent || "#fff") : T.textSub }}>
             {o.libelle}{o.enPreparation ? " ·" : ""}
           </button>
@@ -225,14 +243,22 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
       {geste && <GesteMission T={T} geste={geste} fiche={fiche} aujourdhui={aujourdhui} onFermer={() => setGeste(null)}
         onEnregistre={(txt) => { setGeste(null); setMessage(txt); rafraichir(); }} />}
       {onglet === "ensemble" && <VueEnsemble T={T} fiche={fiche} onGeste={setGeste} onOnglet={setOnglet} onOuvrirEtape={setPanneau} utilisateurs={donnees.utilisateurs} profil={profil} client={client} onTacheCreee={(txt) => { setMessage(txt); rafraichir(); }} />}
-      {onglet === "projet" && <Carte T={T}><ProjetSituationCard T={T} dossierId={fiche.dossier.id} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} integre budgetFiche={besoinClient(client).budget} /></Carte>}
-      {onglet === "situation" && <Carte T={T}><SituationPatrimonialeCard client={client} T={T} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} dossierReference={fiche.dossierEnCours?.reference ?? null} integre /></Carte>}
-      {onglet === "documents" && <DocumentsMission T={T} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onRestitution={() => setGeste("restitution")} />}
-      {onglet === "analyse" && <AnalyseMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOuvrirEtape={setPanneau} onOnglet={setOnglet} />}
-      {onglet === "strategie" && <StrategieMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOnglet={setOnglet} />}
-      {onglet === "financement" && <FinancementMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOnglet={setOnglet} />}
-      {onglet === "acquisition" && <AcquisitionMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} />}
-      {onglet === "opportunites" && <Opportunites T={T} fiche={fiche} propositions={donnees.propositions} onOuvrirEtape={setPanneau} />}
+      {onglet === "preparation" && <>
+        <SectionEmpilee T={T} cle="projet" libelle="Projet"><Carte T={T}><ProjetSituationCard T={T} dossierId={fiche.dossier.id} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} integre budgetFiche={besoinClient(client).budget} /></Carte></SectionEmpilee>
+        <SectionEmpilee T={T} cle="situation" libelle="Situation patrimoniale"><Carte T={T}><SituationPatrimonialeCard client={client} T={T} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} dossierReference={fiche.dossierEnCours?.reference ?? null} integre /></Carte></SectionEmpilee>
+        <SectionEmpilee T={T} cle="documents" libelle="Documents"><DocumentsMission T={T} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onRestitution={() => setGeste("restitution")} /></SectionEmpilee>
+      </>}
+      {onglet === "etude" && <>
+        <SectionEmpilee T={T} cle="analyse" libelle="Analyse"><AnalyseMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOuvrirEtape={setPanneau} onOnglet={setOnglet} /></SectionEmpilee>
+        <SectionEmpilee T={T} cle="strategie" libelle="Stratégie"><StrategieMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOnglet={setOnglet} /></SectionEmpilee>
+      </>}
+      {onglet === "recherche" && <>
+        <SectionEmpilee T={T} cle="opportunites" libelle="Opportunités"><Opportunites T={T} fiche={fiche} propositions={donnees.propositions} onOuvrirEtape={setPanneau} /></SectionEmpilee>
+      </>}
+      {onglet === "achat" && <>
+        <SectionEmpilee T={T} cle="financement" libelle="Financement"><FinancementMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOnglet={setOnglet} /></SectionEmpilee>
+        <SectionEmpilee T={T} cle="acquisition" libelle="Acquisition"><AcquisitionMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} /></SectionEmpilee>
+      </>}
       {ONGLETS_FICHE.find((o) => o.cle === onglet)?.enPreparation && <EnPreparation T={T} onglet={ONGLETS_FICHE.find((o) => o.cle === onglet)} fiche={fiche} onOuvrirEtape={setPanneau} />}
 
       {panneau && etapePanneau && (
