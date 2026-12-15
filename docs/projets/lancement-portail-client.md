@@ -97,8 +97,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation de ce fichier par Matthieu | en ligne (validé le 15/12/2026) | arrêt | « Oui, je valide le plan, lance le projet » | #681 |
-| 1 | Liste de contrôle « Prêt pour le portail » (module pur) et pastille sur la fiche client | à faire | auto | contrôles verts ; chiffres du tableau égaux à une requête sur la base | |
-| 2 | Tableau « Préparation du lancement » : clients × points manquants, responsable, lien vers la fiche | à faire | auto (droits si nouvelle page : visible admin, autres rôles à confirmer) | tableau recopié dans le compte rendu (vraies données) | |
+| 1 | Liste de contrôle « Prêt pour le portail » (module pur) et pastille sur la fiche client | en ligne (15/12/2026) | auto | 18 contrôles verts ; module = requête SQL indépendante, client par client (21/21) ; application et `/espace-client` ouvertes après déploiement | #686 |
+| 2 | Tableau « Préparation du lancement » : clients × points manquants, responsable, lien vers la fiche | en cours | auto (droits si nouvelle page : visible admin, autres rôles à confirmer) | tableau recopié dans le compte rendu (vraies données) | |
 | 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | à faire | auto (lecture seule) | document d'audit + captures | |
 | — | **Démonstration étape 2** | à faire | arrêt | choix de Matthieu noté | |
 | 4… | Améliorations retenues (une tâche par amélioration) | à faire | selon la tâche | | |
@@ -116,6 +116,27 @@ Premier découpage, à revoir après la validation de Matthieu.
 - **15/12/2026** — Matthieu : « Oui, je valide le plan, lance le projet ».
   Le projet est mené dans une conversation Claude séparée, à sa demande
   (« Peux tu lancer le plan dans une autre page claude ? »). Prochaine tâche : 1.
+- **15/12/2026** — Tâche 1 en ligne (#686). Choix faits par Claude, que
+  Matthieu peut revoir à la démonstration de l'étape 2 :
+  - un 8e point « dossier montré au client » (case « Montrer au client » de la
+    mission) a été ajouté à la liste de l'étape 1 : sans elle, le client ne
+    voit ni étapes ni avancement. Il peut être retiré si ce geste doit se faire
+    au moment de l'invitation ;
+  - critères « remplis » = budget + zone + au moins un critère de type
+    (stratégie, travaux acceptés ou rendement visé) ; l'apport n'est pas exigé ;
+  - pièces : seules les pièces obligatoires pour ce client (règle de l'étude
+    patrimoniale) doivent être demandées ou réglées ;
+  - un point impossible à trancher (aucun bien enregistré alors que la
+    recherche a commencé, pas de liste de pièces après la collecte) s'affiche
+    « à confirmer », jamais « fait ».
+  Découvertes pour la suite : (a) rien ne permet encore d'enregistrer
+  « confirmé : rien à montrer pour l'instant » (il faudrait une colonne, donc
+  une migration) ; (b) l'onglet Documents d'une mission (22 pièces « à
+  demander » pour 2 clients) n'est pas lu par le portail, qui ne montre que la
+  collecte de l'étude patrimoniale : un conseiller peut croire avoir demandé
+  une pièce que le client ne verra jamais ; (c) seul un administrateur peut
+  lire la carte du conseiller : pour les autres rôles, ce point reste « non
+  vérifiable ». Prochaine tâche : 2.
 
 ## Comptes rendus
 
@@ -137,3 +158,46 @@ Lecture : le portail fonctionne, mais lancé aujourd'hui, la plupart des clients
 verraient une étape en retard, sans prochaine action, et une rubrique « biens
 étudiés » vide. L'étape 1 (préparation des fiches) est la condition du
 lancement.
+
+### Tâche 1 — liste de contrôle « Prêt pour le portail » (15/12/2026, en ligne)
+
+Demande de fusion #686, 18 contrôles verts, fusionnée ; déploiement terminé ;
+page de connexion du bureau et `/espace-client` ouvertes sans erreur.
+
+- **Ce qui change** : sur la fiche d'un client (page « CRM Clients » de
+  l'espace Invest), une ligne « Portail client » affiche « Prêt pour le
+  portail », « N points manquants », « N points à confirmer » ou « Pas de
+  dossier en cours », et déplie la liste : ce qui manque, qui doit agir, où
+  corriger. Visible des rôles qui ont déjà la page : administrateur (aussi par
+  l'auto-grant), direction, commercial, conseiller. `src/access.js` non touché.
+  Le client ne voit jamais cette liste.
+- **Points contrôlés** : e-mail ; étape en cours ; prochaine action et
+  échéance non dépassée ; critères ; biens triés ; pièces demandées ; carte du
+  conseiller ; dossier montré au client (point ajouté, voir le journal).
+- **Fichiers** : `src/Invest/crm/pretPortail.mjs` (+ façade `.js`),
+  `src/Invest/crm/PretPortailClient.jsx`, `src/Invest/crm/FicheClientV2.jsx`,
+  `scripts/verif-portail-pret-lancement.mjs` (16 contrôles, lot `rapides-3`),
+  `src/Renovation/journalMaj.js`.
+- Pas de migration, pas de changement de droits, aucun e-mail.
+
+Chiffres réels (requête sur la base en lecture seule, 15/12/2026 ; identiques
+client par client entre le module et une requête SQL écrite à part) :
+
+| | Clients |
+|---|---|
+| Clients Invest | 28 |
+| Hors lancement (aucun dossier ouvert, actif ou en pause) | 7 |
+| Concernés | 21 |
+| Prêts | 0 |
+| Pas prêts | 21 |
+
+| Point (sur 21 clients) | Manque | À confirmer | Rempli ou pas encore attendu |
+|---|---|---|---|
+| E-mail | 2 | 0 | 19 |
+| Étape en cours | 1 | 0 | 20 |
+| Prochaine action et échéance | 21 | 0 | 0 |
+| Critères | 20 | 0 | 1 |
+| Biens | 9 | 7 | 5 (pas encore attendus) |
+| Pièces | 8 | 13 | 0 |
+| Carte du conseiller | 0 | 0 | 21 |
+| Dossier montré au client | 20 | 0 | 1 |
