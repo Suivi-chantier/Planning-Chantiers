@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Stock de biens : bouton « Archiver » directement dans la fiche du bien",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour archiver un bien sans repasser par la liste ni ouvrir « Modifier ».",
+    comment: "En haut de la fiche d'un bien, à côté de « Modifier » : bouton « Archiver ». Après confirmation, le bien quitte le Stock de biens (rien n'est supprimé : il est dans « Biens archivés ») et vous revenez à la liste. Sur un bien déjà archivé, le bouton devient « Désarchiver ».",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Espace client Invest : « Vos informations » s'ouvre d'office quand le conseiller attend ces informations",
     pages: [],
     quoi: "Pendant la collecte des informations du client (ou quand une partie est à revoir), le formulaire « Vos informations » est déjà ouvert à l'arrivée sur l'espace : le client n'a plus à chercher le bouton pour commencer. Le reste du temps (avant la collecte, ou une fois tout envoyé), la rubrique reste repliée, comme avant.",

@@ -138,6 +138,17 @@ test("10. visite terrain : bouton Photo par point, envoi dans invest-documents, 
   assert.match(src, /photos: normaliserPhotosVisite\(raw\.photos\)/);
 });
 
+test("10b. fiche du bien : bouton Archiver dans l'en-tête, même écriture, état déclaré avant le chargement", () => {
+  const src = lire("src/Invest/Biens.jsx");
+  const debut = src.indexOf("function FicheBien(");
+  const corps = src.slice(debut, src.indexOf("\nexport {", debut) > 0 ? src.indexOf("\nexport {", debut) : undefined);
+  assert.match(corps, /const r = await basculerArchiveBien\(bien\);/);
+  assert.match(corps, /onClick=\{archiverDepuisFiche\}/);
+  const etat = corps.indexOf("const [archivageFiche, setArchivageFiche] = useState(false);");
+  const retourAnticipe = corps.indexOf("if (!bien) return <div");
+  assert.ok(etat > 0 && retourAnticipe > etat, "l'état doit être déclaré avant le retour « Chargement… » (règle des hooks)");
+});
+
 test("11. journal des MAJ et branchement dans la série de vérifications", () => {
   assert.match(lire("src/Renovation/journalMaj.js"), /Stock de biens : photos pendant la visite terrain/);
   assert.match(lire(".github/workflows/verifications.yml"), /run: node scripts\/verif-invest-biens-visite-photos\.mjs/);
