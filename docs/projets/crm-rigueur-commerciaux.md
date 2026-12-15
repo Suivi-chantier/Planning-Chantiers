@@ -99,8 +99,9 @@ Découpage proposé ; il sera revu après chaque tâche.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | en cours | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | |
+| 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | en cours | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | #691 |
 | 1b | Responsable « Matthieu » unifié en « Matthieu Fumoleau » (reprise de données) | à faire | **arrêt obligatoire** : reprise de données appliquée pour de vrai | simulation : nombre de lignes touchées ; sauvegarde datée | |
+| 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | à faire | contrôles verts | verif dédiée | |
 | 2 | Garde-fous : 3e report sans échange bloqué, 30 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | à faire | contrôles verts | verif dédiée (module pur) | |
 | 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | à faire | contrôles verts | verif dédiée ; seuls les prospects du commercial | |
 | 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | à faire | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
@@ -123,4 +124,16 @@ Découpage proposé ; il sera revu après chaque tâche.
 
 ## Comptes rendus
 
-(aucun pour l'instant)
+### Tâche 1b — en ligne (15/12/2026)
+
+Le responsable « Matthieu » des prospects est devenu « Matthieu Fumoleau ».
+
+- Vérifié avant : 14 lignes attendues (4 visibles, 10 supprimées) ; essai
+  dans une transaction annulée : 14 sauvegardées, 0 « Matthieu » restant ;
+  la base est revenue à l'état initial après l'essai.
+- Appliqué : migration `20261215110725_invest_prospects_responsable_unifie`
+  (enregistrée comme appliquée).
+- Vérifié après : 0 « Matthieu » ; 36 « Matthieu Fumoleau » (22 + 14) ;
+  **14 lignes** dans la sauvegarde `sauvegarde_20261215_invest_prospects_responsable`,
+  protégée par `profero_collaborateurs_seulement`.
+- Retour arrière : écrit en tête du fichier de migration.
