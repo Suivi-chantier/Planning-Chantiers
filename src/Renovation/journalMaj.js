@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "correctif",
+    titre: "Espace client Invest : son propre raccourci sur l'écran d'accueil du téléphone",
+    pages: [],
+    quoi: "Un client qui ajoutait son espace à l'écran d'accueil de son téléphone obtenait l'icône jaune « Profero Planning » du bureau, qui ouvrait la page de connexion des collaborateurs. Désormais, l'icône s'appelle « Profero Invest », porte le symbole or du Groupe Profero sur fond bleu nuit (comme l'en-tête de l'espace client) et ouvre directement l'espace client. Le raccourci du bureau ne change pas.",
+    comment: "Sur iPhone : ouvrir l'espace client dans Safari, bouton Partager, « Sur l'écran d'accueil ». Sur Android : menu de Chrome, « Ajouter à l'écran d'accueil » ou « Installer l'application ». Au premier lancement depuis l'icône, l'iPhone peut redemander l'adresse e-mail et le mot de passe : l'icône a sa propre mémoire, séparée de Safari.",
+  },
+  {
+    date: "2026-12-15",
     type: "amelioration",
     titre: "Stock de biens : photos pendant la visite terrain, conseiller choisi dans une liste, archivage depuis « Modifier »",
     pages: [{ id: "biens", label: "Biens" }],

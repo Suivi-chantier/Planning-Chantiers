@@ -1,6 +1,32 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import {
+  pageEntreeEspaceClient, MANIFESTE_ESPACE_CLIENT,
+  PAGE_ENTREE_ESPACE_CLIENT, FICHIER_MANIFESTE_ESPACE_CLIENT,
+} from './src/Portail/raccourciEspaceClient.mjs'
+
+// Espace client Profero Invest : sa propre page d'entrée (dist/espace-client.html) et son
+// propre manifeste, pour que « Ajouter à l'écran d'accueil » depuis /espace-client donne
+// l'icône « Profero Invest » qui ouvre /espace-client (jamais la connexion du bureau).
+// Même page que le bureau (même filet anti-écran-blanc, même code), seules les balises du
+// raccourci changent. vercel.json sert ce fichier pour /espace-client. Le bureau est inchangé.
+function pageEspaceClient() {
+  let dossier = 'dist'
+  return {
+    name: 'profero-page-espace-client',
+    apply: 'build',
+    enforce: 'post',
+    configResolved(config) { dossier = resolve(config.root, config.build.outDir) },
+    closeBundle() {
+      const bureau = readFileSync(resolve(dossier, 'index.html'), 'utf8')
+      writeFileSync(resolve(dossier, PAGE_ENTREE_ESPACE_CLIENT), pageEntreeEspaceClient(bureau))
+      writeFileSync(resolve(dossier, FICHIER_MANIFESTE_ESPACE_CLIENT), JSON.stringify(MANIFESTE_ESPACE_CLIENT))
+    },
+  }
+}
 
 export default defineConfig({
   build: {
@@ -58,6 +84,10 @@ export default defineConfig({
         // Fichiers de build (JS/CSS hashés par Vite) → précache sûr : leur nom
         // change à chaque build, donc aucun risque de version coincée.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // La page d'entrée de l'espace client n'est jamais mise en mémoire par le service
+        // worker du bureau (qui la servirait sinon pour /espace-client, sans passer par le
+        // réseau). Première valeur = valeur par défaut de Workbox, conservée.
+        globIgnores: ['**/node_modules/**/*', 'espace-client.html'],
         // Le bundle principal dépasse 2 Mo (limite par défaut). On relève la limite
         // pour qu'il soit précaché (fichier hashé → cache sûr).
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
@@ -121,5 +151,6 @@ export default defineConfig({
         enabled: false,
       },
     }),
+    pageEspaceClient(),
   ],
 })
