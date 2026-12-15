@@ -2,6 +2,7 @@
 // Vérifie l'accueil « Où en est votre projet ? » de l'espace client (/espace-client, tâche 5 du
 // projet portail client Invest v2) : textes par étape, étape inconnue lisible, cas « rien en cours »
 // distincts, qui agit, aucun mot interdit, rendu identique dans l'aperçu en lecture seule.
+// Lancement 4c : frise d'avancement « Étape N sur M » (friseVue.mjs) et repères de la liste « Votre projet ».
 // Tâche 5b : indication client_doit_agir de la vue portail_etapes (« Nous avons besoin de vous » même sans
 // tâche ni pièce, renvoi vers la carte du conseiller), comportement inchangé si la colonne est absente.
 // Exemples issus des tests, données fictives : aucune donnée réelle, aucune connexion à la base.
@@ -19,6 +20,7 @@ import { propsApercu } from "../src/Portail/apercuVue.mjs";
 import { etatSection, libelleEtape } from "../src/Portail/portailVue.mjs";
 import { motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
 import { CLES_ETAPES, STATUTS_ETAPE } from "../src/Invest/dossiers/parcours.mjs";
+import { friseEspace, friseDuBloc, etapesReperees, TEXTES_FRISE } from "../src/Portail/friseVue.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (r) => readFileSync(join(racine, r), "utf8");
@@ -457,6 +459,103 @@ await test("22. 4a à l'écran : « Vos informations » repliée, texte selon l'
   // Textes des rubriques vides à l'écran : même repère que le haut de page.
   const t = texteVisible(sig);
   assert.ok(t.includes(TEXTES_BIENS.avantStrategie) && t.includes(TEXTES_RECHERCHE.avantStrategie) && t.includes(TEXTES_PROPOSITIONS.avantRecherche) && !t.includes("sélectionne des biens"));
+});
+
+// ── Lancement 4c : frise d'avancement (exemples issus des tests, données fictives) ─────────────────
+const frise = (o = {}) => { const p = { ...SCENARIOS_4A.recherche, ...o }; const blocs = calc(p); return { blocs, f: friseEspace({ blocs, etapes: p.etapes ?? calc.etapesParDefaut }) }; };
+calc.etapesParDefaut = S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "en_cours"]));
+const fr = (o) => { const { blocs, f } = frise(o); return blocs[0].dossierId ? f.frises[blocs[0].dossierId] : null; };
+
+await test("23. 4c cas normal : « Étape N sur M » = l'étape du titre du haut de page, segments terminés / actuelle / à venir, légende", () => {
+  const { blocs, f } = frise({});
+  const x = f.frises.d1;
+  assert.equal(x.compteur, "Étape 6 sur 11");
+  assert.equal(x.segments[x.numero - 1].titre, blocs[0].titre, "même étape actuelle que « Où en est »");
+  assert.deepEqual(x.segments.map((s) => s.marque), [...Array(5).fill("fait"), "actuelle", ...Array(5).fill("a_venir")]);
+  assert.deepEqual(x.segments.map((s) => s.titre), CLES_ETAPES.map(libelleEtape), "libellés de libelleEtape(), ordre du parcours");
+  assert.deepEqual(x.legende.map((l) => l.texte), ["5 terminées", "1 en cours", "5 à venir"]);
+  // Ordre des lignes indifférent ; parallèle et étape en attente distinguées.
+  const melange = S([...parcours(["terminee", "en_cours", "en_attente"])].reverse());
+  const y = fr({ etapes: melange });
+  assert.equal(y.compteur, "Étape 2 sur 11");
+  assert.deepEqual(y.segments.slice(0, 4).map((s) => s.marque), ["fait", "actuelle", "attente", "a_venir"]);
+  assert.ok(y.legende.some((l) => l.texte === "1 en attente"));
+  // Étape actuelle elle-même en attente (bloquée côté bureau) : toujours l'étape du titre.
+  assert.equal(fr({ etapes: S(parcours(["terminee", "bloquee"])) }).compteur, "Étape 2 sur 11");
+});
+
+await test("24. 4c « Sans objet » : exclue du compte (N et M), gardée dans « Votre projet » sans numéro", () => {
+  const etapes = S(parcours(["terminee", "terminee", "non_applicable", "terminee", "terminee", "en_cours", "a_venir", "a_venir", "non_applicable"]));
+  const { blocs, f } = frise({ etapes });
+  const x = f.frises.d1;
+  assert.equal(x.compteur, "Étape 5 sur 9");
+  assert.ok(x.segments.every((s) => s.marque !== "sans_objet") && x.total === 9);
+  assert.ok(x.legende.some((l) => l.marque === "sans_objet" && l.texte === "2 étapes sans objet non comptées"));
+  const r = f.reperes("d1");
+  assert.equal(r.length, 11, "la liste garde toutes les étapes");
+  assert.deepEqual(r.map((e) => e.numero), [1, 2, null, 3, 4, 5, 6, 7, null, 8, 9]);
+  assert.equal(r.find((e) => e.marque === "actuelle").titre, blocs[0].titre);
+});
+
+await test("25. 4c tout terminé : « Accompagnement terminé » (barre pleine seulement si tout est réellement terminé) ; arrêté : pas de frise", () => {
+  const x = fr(SCENARIOS_4A.termine);
+  assert.deepEqual([x.compteur, x.barre, x.segments.every((s) => s.marque === "fait")], [TEXTES_FRISE.termine, true, true]);
+  const clos = fr({ dossiers: S([{ ...D1, statut: "clos" }]), etapes: S(parcours(["terminee", "terminee", "terminee"])) });
+  assert.deepEqual([clos.compteur, clos.barre, clos.legende.length], [TEXTES_FRISE.termine, false, 0], "dossier clos avec des étapes jamais faites : pas de barre trompeuse");
+  assert.equal(fr({ dossiers: S([{ ...D1, statut: "abandonne" }]) }), null);
+});
+
+await test("26. 4c aucune étape en cours / étape inconnue : la frise ne devine pas (jamais « Étape 1 » par défaut)", () => {
+  const pasCommence = fr({ etapes: S(parcours([])) });
+  assert.deepEqual([pasCommence.compteur, pasCommence.numero], ["Votre accompagnement compte 11 étapes", null]);
+  const entre = fr(SCENARIOS_4A.apresStrategie);
+  assert.deepEqual([entre.compteur, entre.numero, entre.segments.some((s) => s.marque === "actuelle")], ["5 étapes terminées sur 11", null, false]);
+  const inconnue = fr({ etapes: S([etape("signature", "terminee"), etape("etape_inconnue", "en_cours"), etape("collecte", "a_venir")]) });
+  assert.ok(!/^Étape \d/.test(inconnue.compteur) && inconnue.numero === null, inconnue.compteur);
+  assert.ok(!inconnue.segments.some((s) => s.marque === "actuelle"));
+  const statutInconnu = fr({ etapes: S([etape("signature", "terminee"), etape("collecte", "statut_futur")]) });
+  assert.ok(!/^Étape \d/.test(statutInconnu.compteur) && statutInconnu.segments[1].marque === "inconnu");
+  for (const o of [{}, SCENARIOS_4A.apresStrategie, SCENARIOS_4A.inconnue, { etapes: S(parcours([])) }]) {
+    const { blocs, f } = frise(o);
+    const x = f.frises.d1;
+    if (x?.numero) assert.equal(blocs[0].etat, "en_cours", "un numéro seulement quand le haut de page affiche une étape en cours connue");
+  }
+});
+
+await test("27. 4c pas de dossier / aucune étape / erreur : pas de frise, jamais « Étape 0 sur 0 », l'erreur reste affichée", () => {
+  assert.deepEqual(frise(SCENARIOS_4A.sansDossier).f.frises, {});
+  assert.equal(fr({ etapes: S([]) }), null, "dossier sans étape : pas de frise");
+  assert.equal(fr({ etapes: S(parcours(Array(11).fill("non_applicable"))) }), null, "tout sans objet : pas de « Étape 0 sur 0 »");
+  assert.deepEqual(frise(SCENARIOS_4A.erreur).f.frises, {}, "étapes illisibles : bloc « indisponible », aucune frise");
+  assert.equal(friseDuBloc({ etat: "en_cours", dossierId: "d1", cle: "recherche" }, []), null);
+  assert.equal(friseDuBloc(null, parcours(["en_cours"])), null);
+  assert.deepEqual(etapesReperees(undefined), []);
+  const h = html({ espace: { ...ESPACE, etapes: ERR }, infos: INFOS_ENVOYEES, pieces: PIECES });
+  assert.ok(!h.includes("pc-frise") && /Impossible d'afficher/.test(bloc(h)), "erreur : message, aucune frise");
+  for (const k of ["sansDossier", "erreur"]) assert.ok(!/Étape 0|sur 0/.test(texteVisible(html({ espace: { ...ESPACE, ...SCENARIOS_4A[k] }, infos: INFOS_ENVOYEES, pieces: PIECES }))));
+  assert.ok(!html({ espace: { ...ESPACE, ...SCENARIOS_4A.sansDossier }, infos: INFOS_ENVOYEES, pieces: PIECES }).includes("pc-frise"));
+});
+
+await test("28. 4c à l'écran : frise dans « Où en est », repères cohérents dans « Votre projet », aperçu identique, aucun mot interdit", () => {
+  const h = html({ espace: ESPACE, infos: INFOS_ENVOYEES, pieces: PIECES });
+  const b = bloc(h);
+  assert.ok(b.includes('<p class="pc-frise-compteur">Étape 6 sur 11</p>') && b.indexOf("pc-frise") < b.indexOf("En ce moment"), "compteur au-dessus de l'étape");
+  assert.equal((b.match(/class="pc-frise-seg"/g) || []).length, 11);
+  assert.equal((b.match(/aria-current="step"/g) || []).length, 1);
+  assert.match(b, /Étape 6 : Recherche de biens, étape actuelle/, "lisible sans voir les couleurs");
+  const projet = h.match(/<ol class="pc-etapes"[\s\S]*?<\/ol>/)[0];
+  assert.equal((projet.match(/data-marque="fait"/g) || []).length, 5);
+  assert.match(projet, /data-marque="actuelle" aria-current="step">[\s\S]*?Étape actuelle[\s\S]*?Recherche de biens/, "même étape mise en évidence");
+  assert.match(projet, /data-marque="a_venir"[^>]*><span class="pc-etape-gauche"><span class="pc-etape-num" aria-hidden="true">7</);
+  const apercu = html({ espace: ESPACE, infos: INFOS_ENVOYEES, pieces: PIECES, lectureSeule: true });
+  assert.equal(bloc(apercu).match(/<div class="pc-frise"[\s\S]*?<\/div>/)[0], b.match(/<div class="pc-frise"[\s\S]*?<\/div>/)[0], "aperçu : même frise");
+  const so = html({ espace: { ...ESPACE, etapes: S(parcours(["terminee", "non_applicable", "en_cours"])) }, infos: INFOS_ENVOYEES, pieces: PIECES });
+  assert.ok(/data-marque="sans_objet">[\s\S]*?>–<[\s\S]*?Sans objet</.test(so) && bloc(so).includes("Étape 2 sur 10"), "sans objet : sans numéro, grisée");
+  for (const x of [h, so, html({ espace: { ...ESPACE, ...SCENARIOS_4A.termine }, infos: INFOS_ENVOYEES, pieces: PIECES })]) assert.deepEqual(motsInterditsTrouves(texteVisible(x)), []);
+  const code = lire("src/Portail/friseVue.mjs").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/supabase|Date\.now|new Date|\bDate\(|fetch\(|\bwindow\.|\bdocument\./.test(code), "module pur");
+  assert.deepEqual([...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./portailVue.mjs"]);
+  assert.equal(lire("src/Portail/friseVue.js").trim(), 'export * from "./friseVue.mjs";', "façade .js");
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);

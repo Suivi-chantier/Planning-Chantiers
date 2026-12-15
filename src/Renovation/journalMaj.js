@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "amelioration",
+    titre: "Espace client Invest : une frise d'avancement « Étape N sur M »",
+    pages: [],
+    quoi: "Le client voit d'un coup d'œil où il en est sur l'ensemble de son accompagnement, pas seulement l'étape en cours. En haut de « Où en est votre projet ? », il lit par exemple « Étape 1 sur 11 », avec une barre en cases : or pour les étapes terminées, bleu nuit pour l'étape en cours, rayée pour une étape en attente, grise pour celles à venir. Dans « Votre projet », chaque étape porte son numéro, une coche or quand elle est terminée, et l'étape actuelle est encadrée : les deux affichages se répondent.",
+    comment: "Rien à faire au bureau : la frise suit les étapes du dossier telles qu'elles sont tenues dans le Dossier Invest (case « Montrer au client » cochée). Une étape « Sans objet » n'est pas comptée (elle reste visible, grisée, dans la liste). Quand aucune étape n'est en cours, la frise ne devine pas : elle dit « 3 étapes terminées sur 11 » ou « Votre accompagnement compte 11 étapes ». Dossier terminé : « Accompagnement terminé ». Pas de dossier montré ou lecture impossible : pas de frise, le message habituel reste affiché. L'aperçu « Voir comme le client » montre la même frise.",
+  },
+  {
+    date: "2026-12-15",
     type: "nouveaute",
     titre: "Prospection : « Ma journée » et saisie rapide d'un appel",
     pages: [{ id: "prospection", label: "Prospection" }],
