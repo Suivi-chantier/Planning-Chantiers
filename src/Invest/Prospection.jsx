@@ -13,6 +13,10 @@ import {
   statutPourCompteur, troisiemeRelance, compteurRelance,
 } from "./prospectionRelances.mjs";
 import { expliquerScore } from "./prospectionScoreExplication.mjs";
+import {
+  MOTIFS_PERTE, REPORTS, ajouterJours, dateReport, estActif, fileRemiseAPlat, joursRetardSuite,
+  libelleMotifPerte, repartitionMotifsPerte, suiteAJour, validerPerte, validerSuite,
+} from "./prospectionSuivi.mjs";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
 import { fichesCrmEnProspects, chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
 import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
@@ -1614,6 +1618,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
         <AdvancedBarCard title="CA potentiel par statut" subtitle="Valeur estimée du pipeline par étape" icon={Euro} color={WA} data={caByStatus} T={T} money />
         <AdvancedBarCard title="CA potentiel par source" subtitle="Canaux qui portent le plus de valeur commerciale" icon={Euro} color={SU} data={caBySource} T={T} money />
         <AdvancedBarCard title="Prospects par responsable" subtitle="Répartition de la charge commerciale" icon={Users} color="#8B5CF6" data={byResponsable} T={T} />
+        <AdvancedBarCard title="Motifs de perte" subtitle="Pourquoi les prospects sortent du pipe" icon={XCircle} color="#64748B" data={repartitionMotifsPerte(prospects)} T={T} />
         <AdvancedBarCard
           title="Qualité des données"
           subtitle="Points à corriger pour fiabiliser le suivi commercial"
@@ -2319,6 +2324,303 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
       </div>
       </div>
     </div>
+  );
+}
+
+// ── Suivi des prospects : « Et ensuite ? », « Classer perdu », remise à plat ──
+// Règles dans prospectionSuivi.mjs (module pur) ; ces composants n'écrivent rien
+// eux-mêmes : ils rendent la main au parent, qui enregistre.
+
+function FenetreSuivi({ titre, children, onFermer, largeur = 520 }) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onFermer(); }}
+      style={{ position: "fixed", inset: 0, zIndex: 10000, background: "rgba(2,6,23,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}
+    >
+      <div className="inv-card" onMouseDown={(e) => e.stopPropagation()} style={{ width: `min(${largeur}px, 96vw)`, maxHeight: "92vh", overflowY: "auto", padding: 0 }}>
+        <div className="inv-card-hd blue" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ fontWeight: 900 }}>{titre}</span>
+          <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={onFermer} aria-label="Fermer">
+            <Icon as={X} size={12} />
+          </button>
+        </div>
+        <div style={{ padding: 14 }}>{children}</div>
+      </div>
+    </div>
+  );
+}
+
+// Champs « prochaine action + date » réutilisés par « Et ensuite ? » et la remise à plat.
+function ChampsSuite({ valeur, onChange, jour }) {
+  const raccourcis = [["Aujourd'hui", 0], ["J+2", 2], ["J+7", 7], ["J+15", 15]];
+  return (
+    <div style={{ display: "grid", gap: 8 }}>
+      <label style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF" }}>Prochaine action</label>
+      <input
+        className="inv-inp"
+        value={valeur.prochaine_action}
+        onChange={(e) => onChange({ ...valeur, prochaine_action: e.target.value })}
+        placeholder="Ex : Rappeler après sa visite bancaire"
+        style={{ height: 34 }}
+      />
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+        {PROCHAINES_ACTIONS.filter((a) => a && a !== "Classer perdu").map((a) => (
+          <button key={a} type="button" className="inv-btn inv-btn-out inv-btn-sm" onClick={() => onChange({ ...valeur, prochaine_action: a })}
+            style={{ opacity: valeur.prochaine_action === a ? 1 : .8 }}>
+            {a}
+          </button>
+        ))}
+      </div>
+      <label style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF", marginTop: 4 }}>Quand</label>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+        <input
+          type="date"
+          className="inv-inp"
+          min={jour}
+          value={valeur.date_prochaine_action}
+          onChange={(e) => onChange({ ...valeur, date_prochaine_action: e.target.value })}
+          style={{ height: 34, width: 160 }}
+        />
+        {raccourcis.map(([l, n]) => (
+          <button key={l} type="button" className="inv-btn inv-btn-out inv-btn-sm" onClick={() => onChange({ ...valeur, date_prochaine_action: ajouterJours(jour, n) })}>
+            {l}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// « Et ensuite ? » : demandée à chaque changement d'étape vers une étape active,
+// et avant d'enregistrer un échange quand la suite n'est pas à jour.
+function FenetreEtEnsuite({ demande, jour, onValider, onAnnuler }) {
+  const p = demande.prospect;
+  const depart = suiteAJour(p, jour)
+    ? { prochaine_action: p.prochaine_action || "", date_prochaine_action: String(p.date_prochaine_action).slice(0, 10) }
+    : { prochaine_action: "", date_prochaine_action: "" };
+  const [suite, setSuite] = useState(depart);
+  const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const valider = async () => {
+    const v = validerSuite(suite, jour);
+    if (!v.ok) { setErreur(v.erreur); return; }
+    setEnvoi(true);
+    const r = await onValider(suite);
+    setEnvoi(false);
+    if (r && r.erreur) setErreur(r.erreur);
+  };
+  return (
+    <FenetreSuivi titre="Et ensuite ?" onFermer={onAnnuler}>
+      <div style={{ fontSize: 13, marginBottom: 10 }}>
+        <b>{prospectName(p)}</b>
+        {demande.nouveauStatut
+          ? <> passe en <b>{libelleStatut(demande.nouveauStatut, statusOf(demande.nouveauStatut).label)}</b>. </>
+          : <> : échange à enregistrer. </>}
+        Un prospect actif a toujours une prochaine action datée.
+      </div>
+      {p.prochaine_action && !suiteAJour(p, jour) && (
+        <div style={{ fontSize: 11.5, color: WA, fontWeight: 800, marginBottom: 10 }}>
+          Ancienne suite dépassée : « {p.prochaine_action} »{p.date_prochaine_action ? ` prévue le ${fmtDate(p.date_prochaine_action)}` : " sans date"}.
+        </div>
+      )}
+      <ChampsSuite valeur={suite} onChange={(s) => { setSuite(s); setErreur(""); }} jour={jour} />
+      {erreur && <div style={{ color: DA, fontWeight: 800, fontSize: 12, marginTop: 10 }}>{erreur}</div>}
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+        <button className="inv-btn inv-btn-out" type="button" onClick={onAnnuler} disabled={envoi}>Annuler</button>
+        <button className="inv-btn inv-btn-gold" type="button" onClick={valider} disabled={envoi}>{envoi ? "Enregistrement…" : "Valider"}</button>
+      </div>
+    </FenetreSuivi>
+  );
+}
+
+// Choix du motif, partagé par « Classer perdu » et la remise à plat.
+function ChoixMotifPerte({ valeur, onChange }) {
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      {MOTIFS_PERTE.map((m) => (
+        <label key={m.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}>
+          <input type="radio" name="motif-perte" checked={valeur.motif === m.id} onChange={() => onChange({ ...valeur, motif: m.id })} />
+          {m.label}
+        </label>
+      ))}
+      <input
+        className="inv-inp"
+        value={valeur.precision}
+        onChange={(e) => onChange({ ...valeur, precision: e.target.value })}
+        placeholder={valeur.motif === "autre" ? "Précise le motif (obligatoire)" : "Précision (facultatif)"}
+        style={{ height: 34, marginTop: 4 }}
+      />
+    </div>
+  );
+}
+
+function FenetrePerte({ prospect, onValider, onAnnuler }) {
+  const [choix, setChoix] = useState({ motif: "", precision: "" });
+  const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const valider = async () => {
+    const v = validerPerte(choix);
+    if (!v.ok) { setErreur(v.erreur); return; }
+    setEnvoi(true);
+    const r = await onValider(v.raison_perte);
+    setEnvoi(false);
+    if (r && r.erreur) setErreur(r.erreur);
+  };
+  return (
+    <FenetreSuivi titre="Classer perdu" onFermer={onAnnuler}>
+      <div style={{ fontSize: 13, marginBottom: 10 }}>
+        Pourquoi <b>{prospectName(prospect)}</b> sort-il du pipe ? Le motif alimente l'onglet Analyse.
+      </div>
+      <ChoixMotifPerte valeur={choix} onChange={(c) => { setChoix(c); setErreur(""); }} />
+      {erreur && <div style={{ color: DA, fontWeight: 800, fontSize: 12, marginTop: 10 }}>{erreur}</div>}
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+        <button className="inv-btn inv-btn-out" type="button" onClick={onAnnuler} disabled={envoi}>Annuler</button>
+        <button className="inv-btn inv-btn-gold" type="button" onClick={valider} disabled={envoi}>{envoi ? "Enregistrement…" : "Classer perdu"}</button>
+      </div>
+    </FenetreSuivi>
+  );
+}
+
+// Remise à plat : les prospects en retard un par un. La file est figée à
+// l'ouverture : un prospect traité ne revient pas dans la même séance.
+function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPerdu, onFermer }) {
+  const [index, setIndex] = useState(0);
+  const [mode, setMode] = useState("choix"); // choix | fait | perdu
+  const [suite, setSuite] = useState({ prochaine_action: "", date_prochaine_action: "" });
+  const [nouveauStatut, setNouveauStatut] = useState("");
+  const [choixPerte, setChoixPerte] = useState({ motif: "", precision: "" });
+  const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const [bilan, setBilan] = useState({ reportes: 0, faits: 0, perdus: 0, passes: 0 });
+
+  const p = file[index];
+  const suivant = (cle) => {
+    setBilan((b) => ({ ...b, [cle]: b[cle] + 1 }));
+    setIndex((i) => i + 1);
+    setMode("choix");
+    setSuite({ prochaine_action: "", date_prochaine_action: "" });
+    setNouveauStatut("");
+    setChoixPerte({ motif: "", precision: "" });
+    setErreur("");
+  };
+  const executer = async (action, cle) => {
+    setEnvoi(true);
+    setErreur("");
+    const r = await action();
+    setEnvoi(false);
+    if (r && r.erreur) { setErreur(r.erreur); return; }
+    suivant(cle);
+  };
+
+  if (!p) {
+    return (
+      <FenetreSuivi titre="Remise à plat terminée" onFermer={onFermer}>
+        <div style={{ fontSize: 13, display: "grid", gap: 6 }}>
+          {file.length === 0
+            ? <div>Aucun prospect en retard : toutes les prochaines actions sont à jour.</div>
+            : <>
+                <div><b>{bilan.reportes}</b> reporté(s), <b>{bilan.faits}</b> avec une nouvelle suite, <b>{bilan.perdus}</b> classé(s) perdu(s).</div>
+                {bilan.passes > 0 && <div style={{ color: WA, fontWeight: 800 }}>{bilan.passes} passé(s) sans décision : ils restent en retard.</div>}
+              </>}
+          {crmEnRetard > 0 && (
+            <div style={{ color: "#9CA3AF" }}>{crmEnRetard} fiche(s) du CRM Clients en retard ne sont pas dans cette file : leur suivi se modifie dans le CRM.</div>
+          )}
+        </div>
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+          <button className="inv-btn inv-btn-gold" type="button" onClick={onFermer}>Fermer</button>
+        </div>
+      </FenetreSuivi>
+    );
+  }
+
+  const retard = joursRetardSuite(p, jour);
+  return (
+    <FenetreSuivi titre={`Remise à plat — ${index + 1} / ${file.length}`} onFermer={onFermer} largeur={560}>
+      <div style={{ height: 4, background: "rgba(148,163,184,.2)", borderRadius: 4, marginBottom: 12 }}>
+        <div style={{ height: 4, width: `${(index / file.length) * 100}%`, background: SU, borderRadius: 4 }} />
+      </div>
+      <div style={{ display: "grid", gap: 4, marginBottom: 12 }}>
+        <div style={{ fontSize: 16, fontWeight: 900 }}>{prospectName(p)}</div>
+        <div style={{ fontSize: 12, color: "#9CA3AF" }}>
+          {libelleStatut(p.statut, statusOf(p.statut).label)}
+          {p.responsable ? ` · ${conseillerDisplayName(p.responsable)}` : " · sans conseiller"}
+          {p.source ? ` · ${p.source}` : ""}
+        </div>
+        {p.telephone && <a href={`tel:${p.telephone}`} style={{ fontSize: 13, fontWeight: 800 }}>{p.telephone}</a>}
+        <div style={{ fontSize: 12.5, marginTop: 4, color: WA, fontWeight: 800 }}>
+          {p.prochaine_action ? `« ${p.prochaine_action} »` : "Aucune prochaine action"}
+          {retard === null ? " — sans date" : ` — prévue le ${fmtDate(p.date_prochaine_action)}, ${retard} jour(s) de retard`}
+        </div>
+        {p.commentaire && <div style={{ fontSize: 12, color: "#9CA3AF", whiteSpace: "pre-wrap", maxHeight: 60, overflow: "hidden" }}>{p.commentaire}</div>}
+      </div>
+
+      {mode === "choix" && (
+        <div style={{ display: "grid", gap: 10 }}>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF", marginBottom: 5 }}>Reporter la même action</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {REPORTS.map((r) => (
+                <button key={r.id} className="inv-btn inv-btn-out" type="button" disabled={envoi || !p.prochaine_action}
+                  title={p.prochaine_action ? `Nouvelle date : ${fmtDate(dateReport(jour, r.id))}` : "Aucune action à reporter : choisir « Fait, prochaine étape »"}
+                  onClick={() => executer(() => onReporter(p, dateReport(jour, r.id)), "reportes")}>
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            <button className="inv-btn inv-btn-gold" type="button" disabled={envoi} onClick={() => { setMode("fait"); setErreur(""); }}>
+              <Icon as={CheckCircle2} size={13} /> Fait, prochaine étape
+            </button>
+            <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => { setMode("perdu"); setErreur(""); }}>
+              <Icon as={XCircle} size={13} /> Classer perdu
+            </button>
+            <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => suivant("passes")} style={{ marginLeft: "auto" }}>
+              Passer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {mode === "fait" && (
+        <div style={{ display: "grid", gap: 10 }}>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF", marginBottom: 5 }}>Changer d'étape (facultatif)</div>
+            <select className="inv-sel" value={nouveauStatut} onChange={(e) => setNouveauStatut(e.target.value)} style={{ height: 34 }}>
+              <option value="">Rester en « {libelleStatut(p.statut, statusOf(p.statut).label)} »</option>
+              {STATUTS.filter((s) => estActif(s.id) && s.id !== etapeAffichage(p.statut)).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </select>
+          </div>
+          <ChampsSuite valeur={suite} onChange={(s) => { setSuite(s); setErreur(""); }} jour={jour} />
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => setMode("choix")}>Retour</button>
+            <button className="inv-btn inv-btn-gold" type="button" disabled={envoi} onClick={() => {
+              const v = validerSuite(suite, jour);
+              if (!v.ok) { setErreur(v.erreur); return; }
+              executer(() => onFait(p, suite, nouveauStatut || null), "faits");
+            }}>{envoi ? "Enregistrement…" : "Enregistrer et suivant"}</button>
+          </div>
+        </div>
+      )}
+
+      {mode === "perdu" && (
+        <div style={{ display: "grid", gap: 10 }}>
+          <ChoixMotifPerte valeur={choixPerte} onChange={(c) => { setChoixPerte(c); setErreur(""); }} />
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => setMode("choix")}>Retour</button>
+            <button className="inv-btn inv-btn-gold" type="button" disabled={envoi} onClick={() => {
+              const v = validerPerte(choixPerte);
+              if (!v.ok) { setErreur(v.erreur); return; }
+              executer(() => onPerdu(p, v.raison_perte), "perdus");
+            }}>{envoi ? "Enregistrement…" : "Classer perdu et suivant"}</button>
+          </div>
+        </div>
+      )}
+
+      {erreur && <div style={{ color: DA, fontWeight: 800, fontSize: 12, marginTop: 10 }}>{erreur}</div>}
+    </FenetreSuivi>
   );
 }
 
@@ -3130,6 +3432,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const [quickFilter, setQuickFilter] = useState("all");
   const [advisorFilter, setAdvisorFilter] = useState("all");
   const [viewMode, setViewMode] = useState("pipeline");
+  const [demandeSuite, setDemandeSuite] = useState(null); // { prospect, nouveauStatut } ou { prospect, echange }
+  const [demandePerte, setDemandePerte] = useState(null); // { prospect }
+  const [remiseAPlatOuverte, setRemiseAPlatOuverte] = useState(null); // file figée à l'ouverture
   // Colonnes « Signé » et « Perdu » masquées par défaut ; choix mémorisé sur cet appareil.
   const [afficherTerminees, setAfficherTerminees] = useState(() => {
     try { return localStorage.getItem(CLE_AFFICHER_TERMINEES) === "1"; } catch { return false; }
@@ -3839,6 +4144,16 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       return;
     }
 
+    // Un nouveau prospect actif part avec une prochaine action datée.
+    if (isNew && estActif(payload.statut)) {
+      const v = validerSuite(payload, todayIso());
+      if (!v.ok) {
+        setError(`${v.erreur} (bloc « Prochaine action » de la fiche)`);
+        setSaving(false);
+        return;
+      }
+    }
+
     if (isNew) {
       // Jamais deux lignes pour la même personne : e-mail, téléphone ou nom + prénom.
       const connus = await lireConnus();
@@ -3984,12 +4299,27 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     setTimeout(() => setMsg(""), 2200);
   };
 
+  // Changement d'étape : « Perdu » demande un motif, une étape active demande
+  // la suite (« Et ensuite ? ») ; Signé / converti s'applique directement.
   const updateProspectStatus = async (prospectId, newStatus) => {
     const prospect = prospects.find((p) => p.id === prospectId);
     if (!prospect) return;
     if (prospect._depuisCrm) { setMsg("Cette personne est une fiche du CRM Clients : son statut se change dans le CRM."); return; }
     newStatus = statutCible(prospect.statut, newStatus);
     if (prospect.statut === newStatus) return;
+    if (newStatus === "perdu") { setDemandePerte({ prospect }); return; }
+    if (estActif(newStatus)) { setDemandeSuite({ prospect, nouveauStatut: newStatus }); return; }
+    await appliquerStatut(prospectId, newStatus);
+  };
+
+  // Écrit le statut (et les champs liés : suite, motif de perte) puis l'historique.
+  // Renvoie { erreur } en cas d'échec, pour que la fenêtre appelante l'affiche.
+  const appliquerStatut = async (prospectId, newStatus, extra = {}, resumeExtra = "") => {
+    const prospect = prospects.find((p) => p.id === prospectId);
+    if (!prospect) return { erreur: "Prospect introuvable : actualise la page." };
+    newStatus = statutCible(prospect.statut, newStatus);
+    // Un prospect qui revient dans le pipe perd son ancien motif de perte (il reste dans l'historique).
+    if (prospect.statut === "perdu" && newStatus !== "perdu") extra = { raison_perte: null, date_perte: null, ...extra };
 
     setError("");
     setMsg("");
@@ -3997,19 +4327,25 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     setProspects((prev) =>
       prev.map((p) =>
         p.id === prospectId
-          ? { ...p, statut: newStatus, updated_at: new Date().toISOString() }
+          ? { ...p, ...extra, statut: newStatus, updated_at: new Date().toISOString() }
           : p
       )
     );
 
     if (selected?.id === prospectId) {
-      setSelected((prev) => (prev ? { ...prev, statut: newStatus } : prev));
-      setForm((prev) => ({ ...prev, statut: newStatus }));
+      setSelected((prev) => (prev ? { ...prev, ...extra, statut: newStatus } : prev));
+      setForm((prev) => ({
+        ...prev,
+        statut: newStatus,
+        ...("prochaine_action" in extra ? { prochaine_action: extra.prochaine_action || "" } : {}),
+        ...("date_prochaine_action" in extra ? { date_prochaine_action: extra.date_prochaine_action || "" } : {}),
+      }));
     }
 
     const { data, error: err } = await supabase
       .from("invest_prospects")
       .update({
+        ...extra,
         statut: newStatus,
         updated_by: auteur(profil),
       })
@@ -4020,7 +4356,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     if (err) {
       setError(err.message || "Impossible de déplacer le prospect.");
       await loadProspects();
-      return;
+      return { erreur: `Non enregistré : ${err.message || "erreur inconnue"}` };
     }
 
     if (selected?.id === prospectId) {
@@ -4031,7 +4367,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     await addHistoryEntry({
       prospectId,
       type_action: "changement statut",
-      resume: `Statut mis à jour : ${libelleStatut(prospect.statut, statusOf(prospect.statut).label)} → ${libelleStatut(newStatus, statusOf(newStatus).label)}`,
+      resume: `Statut mis à jour : ${libelleStatut(prospect.statut, statusOf(prospect.statut).label)} → ${libelleStatut(newStatus, statusOf(newStatus).label)}${resumeExtra}`,
       resultat: "Statut modifié",
       prochaine_action: data.prochaine_action || "",
       date_prochaine_action: data.date_prochaine_action || null,
@@ -4039,6 +4375,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         changement_statut: true,
         ancien_statut: prospect.statut,
         nouveau_statut: newStatus,
+        ...(extra.raison_perte ? { raison_perte: extra.raison_perte } : {}),
       },
     });
 
@@ -4056,11 +4393,94 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
   const quickStatus = async (statut) => {
     statut = statutCible(form.statut, statut);
-    setField("statut", statut);
-
-    if (!selected?.id) return;
+    // Fiche pas encore enregistrée : on change seulement le formulaire. Sinon le
+    // statut affiché ne change qu'une fois enregistré (fenêtre annulable).
+    if (!selected?.id) { setField("statut", statut); return; }
     await updateProspectStatus(selected.id, statut);
   };
+
+  // ── Suivi : « Et ensuite ? », « Classer perdu », remise à plat ──
+  const jourSuivi = todayIso();
+  const remiseAPlat = useMemo(() => fileRemiseAPlat(prospects, jourSuivi), [prospects, jourSuivi]);
+
+  const libelleSuite = (suite) => ` · prochaine action : ${suite.prochaine_action} le ${fmtDate(suite.date_prochaine_action)}`;
+
+  const validerEtEnsuite = async (suite) => {
+    const d = demandeSuite;
+    if (!d) return null;
+    const champs = { prochaine_action: suite.prochaine_action.trim(), date_prochaine_action: suite.date_prochaine_action };
+    if (d.nouveauStatut) {
+      const r = await appliquerStatut(d.prospect.id, d.nouveauStatut, champs, libelleSuite(champs));
+      if (r?.erreur) return r;
+    } else if (d.echange) {
+      setDemandeSuite(null);
+      await addAction({ ...d.echange, ...champs });
+      return null;
+    }
+    setDemandeSuite(null);
+    return null;
+  };
+
+  const validerPerteFenetre = async (raison) => {
+    const d = demandePerte;
+    if (!d) return null;
+    const r = await appliquerStatut(d.prospect.id, "perdu",
+      { raison_perte: raison, date_perte: jourSuivi, prochaine_action: null, date_prochaine_action: null },
+      ` · motif : ${libelleMotifPerte(raison)}`);
+    if (r?.erreur) return r;
+    setDemandePerte(null);
+    return null;
+  };
+
+  // Report dans la remise à plat : même action, nouvelle date, trace dans l'historique.
+  const reporterSuite = async (prospect, date) => {
+    const { data, error: err } = await supabase
+      .from("invest_prospects")
+      .update({ date_prochaine_action: date, updated_by: auteur(profil) })
+      .eq("id", prospect.id)
+      .select("*")
+      .single();
+    if (err) return { erreur: `Report non enregistré : ${err.message}` };
+    setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, ...data } : p)));
+    await addHistoryEntry({
+      prospectId: prospect.id,
+      type_action: "relance",
+      resume: `Remise à plat : « ${prospect.prochaine_action} » reportée${prospect.date_prochaine_action ? ` du ${fmtDate(prospect.date_prochaine_action)}` : ""} au ${fmtDate(date)}`,
+      resultat: "Suite reportée",
+      prochaine_action: data.prochaine_action || "",
+      date_prochaine_action: date,
+      donnees: { remise_a_plat: true, ancienne_date: prospect.date_prochaine_action || null },
+    });
+    return null;
+  };
+
+  const faitSuite = async (prospect, suite, nouveauStatut) => {
+    const champs = { prochaine_action: suite.prochaine_action.trim(), date_prochaine_action: suite.date_prochaine_action };
+    if (nouveauStatut && statutCible(prospect.statut, nouveauStatut) !== prospect.statut) {
+      return appliquerStatut(prospect.id, nouveauStatut, champs, ` (remise à plat)${libelleSuite(champs)}`);
+    }
+    const { data, error: err } = await supabase
+      .from("invest_prospects")
+      .update({ ...champs, updated_by: auteur(profil) })
+      .eq("id", prospect.id)
+      .select("*")
+      .single();
+    if (err) return { erreur: `Non enregistré : ${err.message}` };
+    setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, ...data } : p)));
+    await addHistoryEntry({
+      prospectId: prospect.id,
+      type_action: "note",
+      resume: `Remise à plat : « ${prospect.prochaine_action || "aucune action"} » faite${libelleSuite(champs)}`,
+      resultat: "Nouvelle suite",
+      ...champs,
+      donnees: { remise_a_plat: true, ancienne_action: prospect.prochaine_action || null, ancienne_date: prospect.date_prochaine_action || null },
+    });
+    return null;
+  };
+
+  const perduRemiseAPlat = (prospect, raison) => appliquerStatut(prospect.id, "perdu",
+    { raison_perte: raison, date_perte: jourSuivi, prochaine_action: null, date_prochaine_action: null },
+    ` (remise à plat) · motif : ${libelleMotifPerte(raison)}`);
 
   const handleDragStart = (e, prospect) => {
     setDraggingId(prospect.id);
@@ -4172,12 +4592,19 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       return;
     }
 
+    const nextAction = currentActionForm.prochaine_action || form.prochaine_action || selected.prochaine_action || "";
+    const nextDate = currentActionForm.date_prochaine_action || form.date_prochaine_action || selected.date_prochaine_action || null;
+
+    // Un échange avec un prospect actif repart toujours avec une suite datée.
+    if (!isAssignedTask && !selected._depuisCrm && estActif(selected.statut)
+      && !suiteAJour({ prochaine_action: nextAction, date_prochaine_action: nextDate }, todayIso())) {
+      setDemandeSuite({ prospect: { ...selected, prochaine_action: nextAction, date_prochaine_action: nextDate }, echange: { ...override, resume } });
+      return;
+    }
+
     setSaving(true);
     setError("");
     setMsg("");
-
-    const nextAction = form.prochaine_action || selected.prochaine_action || "";
-    const nextDate = form.date_prochaine_action || selected.date_prochaine_action || null;
 
     if (isAssignedTask && !currentActionForm.tache_collaborateur) {
       setError("Pour assigner une tâche, renseigne le nom du collaborateur.");
@@ -4732,6 +5159,17 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           icone={Target}
           actions={(
             <div className="inv-prosp-actions">
+              <button
+                className="inv-btn inv-btn-out"
+                type="button"
+                onClick={() => setRemiseAPlatOuverte(remiseAPlat)}
+                disabled={loading}
+                title="Passer en revue, un par un, les prospects dont la prochaine action est dépassée ou absente"
+                style={{ background: remiseAPlat.file.length ? `${WA}33` : "rgba(255,255,255,0.10)", border: `1px solid ${remiseAPlat.file.length ? WA : "rgba(247,241,229,0.30)"}`, color: MARQUE.creme }}
+              >
+                <Icon as={ListChecks} size={14} />
+                Remise à plat{remiseAPlat.file.length ? ` (${remiseAPlat.file.length})` : ""}
+              </button>
               <button className="inv-btn inv-btn-out" type="button" onClick={loadProspects} disabled={loading} style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}>
                 <Icon as={RefreshCw} size={14} />
                 Actualiser
@@ -5047,6 +5485,12 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
                 <div style={{ marginBottom: 12 }}>
                   <StatusPills value={form.statut} onChange={quickStatus} />
+                  {selected?.statut === "perdu" && (
+                    <div style={{ fontSize: 12, fontWeight: 800, color: "#94A3B8", marginTop: 6 }}>
+                      Motif de perte : {libelleMotifPerte(selected.raison_perte) || "non renseigné (classé avant la règle)"}
+                      {selected.date_perte ? ` · le ${fmtDate(selected.date_perte)}` : ""}
+                    </div>
+                  )}
                 </div>
 
                 <ProspectSummaryCard prospect={currentProspect} T={T} />
@@ -5480,6 +5924,24 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           </div>
         </div>
         </div>
+      )}
+
+      {demandeSuite && (
+        <FenetreEtEnsuite demande={demandeSuite} jour={jourSuivi} onValider={validerEtEnsuite} onAnnuler={() => setDemandeSuite(null)} />
+      )}
+      {demandePerte && (
+        <FenetrePerte prospect={demandePerte.prospect} onValider={validerPerteFenetre} onAnnuler={() => setDemandePerte(null)} />
+      )}
+      {remiseAPlatOuverte && (
+        <FenetreRemiseAPlat
+          file={remiseAPlatOuverte.file}
+          crmEnRetard={remiseAPlatOuverte.crmEnRetard}
+          jour={jourSuivi}
+          onReporter={reporterSuite}
+          onFait={faitSuite}
+          onPerdu={perduRemiseAPlat}
+          onFermer={() => { setRemiseAPlatOuverte(null); loadProspects(); }}
+        />
       )}
 
       {importAideOpen && (
