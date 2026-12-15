@@ -41,8 +41,42 @@ export function populationDuJeton(accessToken) {
   } catch { return null; }
 }
 
+// Petits mots de liaison laissés en minuscules au milieu d'un nom (« LEO ET LEA » → « Leo et Lea »).
+const LIAISONS = new Set(["et", "de", "du", "des", "la", "le", "les", "d", "l"]);
+const capitale = (m) => m.charAt(0).toLocaleUpperCase("fr-FR") + m.slice(1).toLocaleLowerCase("fr-FR");
+
+/**
+ * Prénom (ou nom) mis en forme pour l'affichage : « FRANÇOIS » → « François », « JEAN-BAPTISTE » →
+ * « Jean-Baptiste », « LEO et LEA » → « Leo et Lea », « jean d'ormesson » → « Jean d'Ormesson ».
+ *   - nom saisi tout en majuscules ou tout en minuscules : chaque morceau prend une capitale, sauf les
+ *     petits mots de liaison (et, de, du, la…) au milieu du nom ;
+ *   - nom en casse mixte : seuls les morceaux tout en majuscules (2 lettres et plus) sont retouchés ; un
+ *     morceau déjà en minuscules ou en casse mixte (« et », « McKenzie ») est gardé tel que saisi ;
+ *   - un mot qui contient un chiffre (« CGP49 ») et une initiale isolée restent tels quels.
+ * Ne vide jamais un nom : un résultat vide rend le texte d'origine (espaces superflus retirés).
+ */
+export function nomAffiche(brut) {
+  const propre = String(brut ?? "").trim().replace(/\s+/g, " ");
+  if (!propre) return "";
+  const toutBas = propre === propre.toLocaleLowerCase("fr-FR");
+  const toutHaut = propre === propre.toLocaleUpperCase("fr-FR");
+  const uniforme = toutBas || toutHaut;
+  let rang = 0; // rang du morceau de lettres dans le nom (le premier prend toujours une capitale)
+  const morceau = (m) => {
+    const premier = rang++ === 0;
+    const bas = m.toLocaleLowerCase("fr-FR");
+    const haut = m.toLocaleUpperCase("fr-FR");
+    if (m.length === 1) return premier && haut.length === 1 ? haut : m; // initiale
+    if (m === haut) return !premier && LIAISONS.has(bas) ? bas : capitale(m);
+    if (m === bas && uniforme) return !premier && LIAISONS.has(bas) ? bas : capitale(m);
+    return m; // minuscules dans un nom mixte, ou casse mixte : saisie volontaire
+  };
+  const res = propre.split(" ").map((mot) => (/\d/.test(mot) ? (rang++, mot) : mot.replace(/\p{L}+/gu, morceau))).join(" ");
+  return res.trim() || propre;
+}
+
 export function bonjour(client) {
-  const nom = String(client?.prenom || "").trim() || String(client?.nom || "").trim();
+  const nom = nomAffiche(client?.prenom) || nomAffiche(client?.nom);
   return nom ? `Bonjour ${nom}` : "Bonjour";
 }
 

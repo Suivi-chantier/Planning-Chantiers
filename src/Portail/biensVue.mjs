@@ -11,7 +11,9 @@
 //   - jamais l'adresse exacte (réservée aux propositions validées sous mission signée, tâche 9) : la ville ;
 //   - statut en langage client : « Proposé », « Visite prévue », « Visité », « Retenu », « Écarté » ;
 //   - un bien écarté porte toujours sa raison (motif + précision éventuelle) ;
-//   - aucun bien montré : « Votre conseiller sélectionne des biens pour vous… » ;
+//   - aucun bien montré : un texte qui suit l'étape réelle (tâche 4a du lancement) — « Votre conseiller
+//     sélectionne des biens pour vous… » seulement pendant la recherche ; avant, « La recherche de biens
+//     n'a pas encore commencé… » ; après, les biens « n'ont pas encore été ajoutés à votre espace » ;
 //   - erreur de lecture : affichée comme une erreur, jamais comme une carte vide ;
 //   - pas de photo : les photos des biens sont rangées dans des données internes et peuvent montrer la rue.
 //
@@ -78,6 +80,10 @@ export const TEXTES_BIENS = Object.freeze({
   chargement: "Chargement des biens sélectionnés…",
   erreur: "Impossible d'afficher les biens sélectionnés pour le moment. Réessayez dans quelques instants.",
   vide: "Votre conseiller sélectionne des biens pour vous…",
+  avantStrategie: "La recherche de biens n'a pas encore commencé : elle démarrera une fois votre stratégie d'investissement définie avec votre conseiller. Les biens retenus pour vous apparaîtront alors ici.",
+  avantRecherche: "La recherche de biens va bientôt commencer : les biens retenus pour vous apparaîtront ici.",
+  apresRecherche: "Les biens étudiés pour vous n'ont pas encore été ajoutés à votre espace. Votre conseiller vous les présentera ici ; n'hésitez pas à lui en parler.",
+  neutre: "Les biens que votre conseiller retiendra pour vous apparaîtront ici.",
   raison: "Pourquoi il est écarté",
   raisonInconnue: "Votre conseiller vous en expliquera la raison.",
   sansTitre: "Bien sélectionné pour vous",
@@ -114,16 +120,31 @@ export function titreBien(ligne = {}) {
 const ordre = (a, b) => String(b.propose_le || "").localeCompare(String(a.propose_le || "")) || String(a.id).localeCompare(String(b.id));
 
 /**
+ * Texte d'une carte sans bien, selon l'étape réelle (repereParcours() de ouEnEst.mjs) : jamais « sélectionne
+ * des biens » avant que la recherche ait commencé. Repère absent : texte historique ; repère inconnu : neutre.
+ */
+export function texteBiensVide(repere) {
+  if (repere === undefined) return TEXTES_BIENS.vide;
+  if (!repere || !repere.connu) return TEXTES_BIENS.neutre;
+  const recherche = repere.position?.recherche;
+  if (recherche === "pendant") return TEXTES_BIENS.vide;
+  if (recherche === "avant") return repere.position?.strategie === "apres" ? TEXTES_BIENS.avantRecherche : TEXTES_BIENS.avantStrategie;
+  if (recherche === "apres") return TEXTES_BIENS.apresRecherche;
+  return TEXTES_BIENS.neutre;
+}
+
+/**
  * Biens à afficher.
  * @param section  résultat d'etatSection() sur la vue portail_biens ; undefined = encore en chargement.
+ * @param repere   repereParcours() (ouEnEst.mjs) : choisit le texte d'une carte sans bien ; absent = texte historique.
  * @returns { etat: "chargement" | "erreur" | "vide", texte }
  *        | { etat: "pret", biens: [{ id, titre, details: [texte…], statut: { cle, libelle, ton }, raison: { motif, precision } | null, date }] }
  */
-export function biensSelectionnes(section) {
+export function biensSelectionnes(section, repere) {
   if (section === undefined || section === null || section.etat === "chargement") return { etat: "chargement", texte: TEXTES_BIENS.chargement };
   if (section.etat === "erreur" || !Array.isArray(section.lignes)) return { etat: "erreur", texte: TEXTES_BIENS.erreur };
   const lignes = section.lignes.filter((l) => l && l.id !== undefined && l.id !== null);
-  if (!lignes.length) return { etat: "vide", texte: TEXTES_BIENS.vide };
+  if (!lignes.length) return { etat: "vide", texte: texteBiensVide(repere) };
   const biens = [...lignes].sort(ordre).map((l) => {
     const cle = STATUTS_BIEN_CLIENT[l.statut] ? l.statut : "propose";
     const prix = prixFr(l.prix);

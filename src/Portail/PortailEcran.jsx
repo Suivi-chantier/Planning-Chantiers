@@ -16,7 +16,7 @@ import MesPiecesEcran from "./MesPiecesEcran";
 import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
 import { bonjour, etapesTriees, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
 import { C, TON } from "./portailCharte";
-import { ouEnEstLeProjet } from "./ouEnEst";
+import { ouEnEstLeProjet, repereParcours, texteRienAFaire, presentationInfos, TEXTES_INFOS } from "./ouEnEst";
 import { carteConseiller } from "./conseillerVue";
 import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
 import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
@@ -130,6 +130,11 @@ export const CSS_ESPACE = `
   @media (min-width:900px){.pc-memo-voile{padding:24px 6vw}}
   .pc-prop-mentions{margin-top:14px;padding-top:10px;border-top:1px solid ${C.bord};font-size:13px;color:${C.doux}}
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
+  .pc-infos-texte{margin:0 0 6px;color:${C.doux};font-size:15px}
+  .pc-infos-texte[data-attendu="oui"]{color:${C.texte};font-weight:600;padding:12px 14px;border-radius:12px;background:${C.creme};border-left:4px solid ${C.or}}
+  .pc-depliable>summary{list-style:none;margin-top:10px}
+  .pc-depliable>summary::-webkit-details-marker{display:none}
+  .pc-depliable[open]>summary{margin-bottom:16px}
 ${CSS_CONSEILLER}
 ${CSS_REPONSE}
 ${CSS_MESSAGES}
@@ -198,6 +203,8 @@ function LienRubrique({ ancre, children }) {
     const cible = typeof document !== "undefined" ? document.getElementById(ancre) : null;
     if (!cible) return;
     ev.preventDefault();
+    const repliee = cible.querySelector("details[data-depliable]"); // rubrique repliée (« Vos informations ») : on la déplie
+    if (repliee && !repliee.open) repliee.open = true;
     cible.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   return <a className="pc-btn" href={`#${ancre}`} onClick={aller} style={{ fontSize: 15, padding: "8px 14px" }}>{children}</a>;
@@ -230,10 +237,12 @@ function BlocOuEnEst({ b, plusieurs }) {
   );
 }
 
-/** Accueil « Où en est votre projet ? » : un bloc par dossier retenu (en pratique, le dossier en cours). */
-function OuEnEst({ espace, infos, pieces, aujourdhui }) {
-  // conseiller : « Nous avons besoin de vous » renvoie à la carte « Votre conseiller » quand elle en affiche un (tâche 5b).
-  const blocs = ouEnEstLeProjet({ dossiers: espace.dossiers, etapes: espace.etapes, taches: espace.taches, pieces, infos, aujourdhui, conseiller: espace.conseiller });
+/**
+ * Accueil « Où en est votre projet ? » : un bloc par dossier retenu (en pratique, le dossier en cours).
+ * Les blocs sont calculés une seule fois par EspaceClientEcran : les autres rubriques (textes selon l'étape,
+ * « Vos informations », « Ce qui vous concerne ») lisent exactement les mêmes.
+ */
+function OuEnEst({ blocs }) {
   return (
     <Carte titre="Où en est votre projet ?" id="pc-ou-en-est">
       {blocs.map((b, i) => <BlocOuEnEst key={b.dossierId || i} b={b} plusieurs={blocs.length > 1} />)}
@@ -247,8 +256,8 @@ function OuEnEst({ espace, infos, pieces, aujourdhui }) {
  * affiché ; une erreur de lecture est annoncée comme telle, jamais comme une carte vide.
  * Le renvoi vers la carte du conseiller n'existe que si elle affiche un conseiller (jamais un lien mort).
  */
-function CarteRecherche({ section, conseiller }) {
-  const r = criteresRecherche(section);
+function CarteRecherche({ section, conseiller, repere }) {
+  const r = criteresRecherche(section, repere);
   const avecConseiller = carteConseiller(conseiller).etat === "pret";
   return (
     <section className="pc-carte" id="pc-recherche" data-recherche={r.etat}>
@@ -281,8 +290,8 @@ function CarteRecherche({ section, conseiller }) {
  * jamais d'adresse (la ville seulement), pas de photo. Un bien écarté affiche toujours sa raison.
  * Une erreur de lecture est annoncée comme telle, jamais comme « aucun bien ».
  */
-function CarteBiens({ section }) {
-  const r = biensSelectionnes(section);
+function CarteBiens({ section, repere }) {
+  const r = biensSelectionnes(section, repere);
   return (
     <section className="pc-carte" id="pc-biens" data-biens={r.etat}>
       <h2 className="pc-h2">{TEXTES_BIENS.titre}</h2>
@@ -420,8 +429,8 @@ function DetailProposition({ envoiId, ouvert, memorandums, proposition, lecture 
  * Sous chaque proposition, le bloc « Votre réponse » (tâche 10) : trois boutons puis une confirmation pour le client ;
  * l'état seul (sans bouton) dans l'aperçu admin.
  */
-function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureSeule = false, onRepondre, conseiller }) {
-  const r = propositionsRecues(section, aujourdhui);
+function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureSeule = false, onRepondre, conseiller, repere }) {
+  const r = propositionsRecues(section, aujourdhui, repere);
   const [ouverts, setOuverts] = useState({});
   const memos = sectionMemorandums(memorandums);
   const brute = (id) => (Array.isArray(section?.lignes) ? section.lignes.find((l) => l && l.id === id) : null) || {};
@@ -469,6 +478,34 @@ function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureS
   );
 }
 
+/**
+ * Rubrique « Vos informations » (tâche 4a du lancement, I2) : formulaire REPLIÉ par défaut, sous une phrase qui
+ * suit l'étape et le haut de page (presentationInfos() dans ouEnEst.mjs) — mis en avant quand « Nous avons
+ * besoin de vous » le demande, présenté comme facultatif sinon. Erreur et chargement restent visibles sans
+ * rien déplier. Même rendu dans l'aperçu (lecture seule : champs désactivés, aucun envoi).
+ */
+function CarteInfos({ infos, blocs, lectureSeule, actions }) {
+  const [ouvert, setOuvert] = useState(false);
+  const p = presentationInfos({ infos, blocs });
+  return (
+    <section className="pc-carte" id="pc-infos" data-infos={p.etat}>
+      <h2 className="pc-h2">Vos informations</h2>
+      {p.etat === "erreur" && <Erreur>{p.texte}</Erreur>}
+      {p.etat === "chargement" && <Info>{p.texte}</Info>}
+      {(p.etat === "attendu" || p.etat === "facultatif") && (
+        <>
+          <p className="pc-infos-texte" data-attendu={p.etat === "attendu" ? "oui" : "non"}>{p.texte}</p>
+          {!ouvert && <div className="pc-meta">{p.progression}</div>}
+          <details className="pc-depliable" data-depliable="" onToggle={(ev) => setOuvert(ev.currentTarget.open)}>
+            <summary className={`pc-btn${p.etat === "attendu" ? " pc-btn-or" : ""}`}>{ouvert ? TEXTES_INFOS.replier : p.bouton}</summary>
+            <MonDossierEcran {...infos} lectureSeule={lectureSeule}
+              onEnregistrer={actions.enregistrerReponse} onMajTelephone={actions.majTelephone} onRecharger={actions.rechargerInfos} />
+          </details>
+        </>)}
+    </section>
+  );
+}
+
 /** Phrase d'accueil : « Votre projet avance » seulement quand un projet est réellement affiché. */
 function introAccueil(dossiers) {
   if (dossiers.etat === "ok") return "Votre projet avance : retrouvez ici chaque étape de votre accompagnement, vos documents et ce que votre conseiller attend de vous.";
@@ -504,6 +541,11 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
   if (!espace) return <main className="pc-main"><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main>;
   const { dossiers, etapes, taches, documents, evenements } = espace;
   const t = tachesClient(taches.lignes, aujourdhui);
+  // conseiller : « Nous avons besoin de vous » renvoie à la carte « Votre conseiller » quand elle en affiche un (tâche 5b).
+  const blocs = ouEnEstLeProjet({ dossiers: espace.dossiers, etapes: espace.etapes, taches: espace.taches, pieces, infos, aujourdhui, conseiller: espace.conseiller });
+  // Repère d'étape commun : les textes des rubriques vides suivent l'étape affichée en haut de page (tâche 4a, I3).
+  const repere = repereParcours(blocs);
+  const rienAFaire = texteRienAFaire(blocs);
   return (
     <main className="pc-main">
       <section className="pc-hero">
@@ -513,17 +555,17 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
         <div className="pc-filet" />
       </section>
 
-      <OuEnEst espace={espace} infos={infos} pieces={pieces} aujourdhui={aujourdhui} />
+      <OuEnEst blocs={blocs} />
 
       <CarteConseiller section={espace.conseiller} />
 
-      <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} />
+      <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} repere={repere} />
 
-      <CarteBiens section={espace.biens} />
+      <CarteBiens section={espace.biens} repere={repere} />
 
       {/* `lecture` (photos, mémorandum) ne fait que lire : honorée aussi dans l'aperçu en lecture seule. */}
       <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} memorandums={espace.memorandums} lecture={lecture}
-        lectureSeule={lectureSeule} onRepondre={a.repondreProposition} conseiller={espace.conseiller} />
+        lectureSeule={lectureSeule} repere={repere} onRepondre={a.repondreProposition} conseiller={espace.conseiller} />
 
       {/* Fil de messages avec le conseiller (tâche 12) : en lecture seule (aperçu admin), le fil sans saisie. */}
       <CarteMessages section={espace.messages} lectureSeule={lectureSeule} onEnvoyer={a.envoyerMessage} />
@@ -553,9 +595,9 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
 
       <Carte titre="Ce qui vous concerne" id="pc-taches">
         {taches.etat === "erreur" ? <Erreur>Impossible d'afficher vos prochaines actions pour le moment.</Erreur>
-          : taches.etat === "vide" ? <Info>Rien à faire de votre côté pour le moment : votre conseiller avance pour vous.</Info>
+          : taches.etat === "vide" ? <Info>{rienAFaire}</Info>
           : <>
-              {t.aFaire.length === 0 && <Info>Rien à faire de votre côté pour le moment : votre conseiller avance pour vous.</Info>}
+              {t.aFaire.length === 0 && <Info>{rienAFaire}</Info>}
               {t.aFaire.map((x) => (
                 <div className="pc-ligne" key={x.id}>
                   <div style={{ minWidth: 0 }}><div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{x.titre}</div>{x.etape && <div className="pc-meta">{x.etape}</div>}</div>
@@ -566,10 +608,7 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
             </>}
       </Carte>
 
-      <Carte titre="Vos informations" id="pc-infos">
-        <MonDossierEcran {...infos} lectureSeule={lectureSeule}
-          onEnregistrer={a.enregistrerReponse} onMajTelephone={a.majTelephone} onRecharger={a.rechargerInfos} />
-      </Carte>
+      <CarteInfos infos={infos} blocs={blocs} lectureSeule={lectureSeule} actions={a} />
 
       <Carte titre="Documents à nous transmettre" id="pc-pieces">
         <MesPiecesEcran {...pieces} lectureSeule={lectureSeule} onDeposer={a.deposer} onRecharger={a.rechargerPieces} />
@@ -581,8 +620,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
           : documents.lignes.map((doc) => <Document key={doc.id} doc={doc} telecharger={a.telecharger} lectureSeule={lectureSeule} />)}
       </Carte>
 
-      <Carte titre="Les dernières nouvelles">
-        {evenements.etat === "erreur" ? <Erreur>Impossible d'afficher les dernières nouvelles pour le moment.</Erreur>
+      <Carte titre="Les nouvelles de votre dossier">
+        {evenements.etat === "erreur" ? <Erreur>Impossible d'afficher les nouvelles de votre dossier pour le moment.</Erreur>
           : evenements.etat === "vide" ? <Info>Pas encore de nouvelle : votre conseiller vous tiendra informé ici.</Info>
           : evenements.lignes.map((e) => <div className="pc-ligne" key={e.id}><div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{e.resume}</div><div className="pc-meta" style={{ whiteSpace: "nowrap" }}>{dateFr(e.survenu_le)}</div></div>)}
       </Carte>

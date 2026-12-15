@@ -13,7 +13,9 @@
 //   - chaque bloc de chiffres porte la mention « Estimations prévisionnelles, non garanties » ;
 //   - adresse exacte seulement si la base la fournit (client sous mission signée) ; sinon la ville et le secteur ;
 //   - une valeur « à confirmer » reste affichée comme telle, jamais comme un chiffre ;
-//   - aucune proposition : « Votre conseiller vous présentera ici… » ; erreur de lecture : affichée comme une erreur ;
+//   - aucune proposition : « Votre conseiller vous présentera ici… » ; avant la recherche de biens, un texte qui le
+//     dit (tâche 4a du lancement : un texte ne présuppose pas une étape pas commencée) ; erreur de lecture : affichée
+//     comme une erreur ;
 //   - une proposition dont la validité est dépassée le dit (elle n'est plus d'actualité), sans disparaître.
 
 /** Colonnes lues dans la vue portail_propositions : les seules que le client peut recevoir. */
@@ -29,6 +31,7 @@ export const TEXTES_PROPOSITIONS = Object.freeze({
   chargement: "Chargement de vos propositions…",
   erreur: "Impossible d'afficher vos propositions pour le moment. Réessayez dans quelques instants.",
   vide: "Votre conseiller vous présentera ici les opportunités d'investissement retenues pour vous.",
+  avantRecherche: "Les propositions d'investissement viendront après la recherche de biens : votre conseiller vous les présentera ici.",
   sansTitre: "Proposition d'investissement",
   detail: "Voir le détail",
   chiffres: "Chiffres clés",
@@ -79,19 +82,25 @@ export function lieuProposition(l = {}) {
 /** Plus récente d'abord, puis identifiant : même ordre pour le client et l'aperçu. */
 const ordre = (a, b) => String(b.envoye_le || "").localeCompare(String(a.envoye_le || "")) || String(a.id).localeCompare(String(b.id));
 
+/** Texte d'une carte sans proposition : avant la recherche de biens, il le dit ; sinon texte historique. */
+export function textePropositionsVide(repere) {
+  return repere && repere.connu && repere.position?.recherche === "avant" ? TEXTES_PROPOSITIONS.avantRecherche : TEXTES_PROPOSITIONS.vide;
+}
+
 /**
  * Propositions à afficher.
  * @param section     résultat d'etatSection() sur la vue portail_propositions ; undefined = encore en chargement.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert à signaler une proposition arrivée à échéance).
+ * @param repere      repereParcours() (ouEnEst.mjs) : choisit le texte d'une carte sans proposition ; absent = texte historique.
  * @returns { etat: "chargement" | "erreur" | "vide", texte }
  *        | { etat: "pret", propositions: [{ id, titre, accroche, description, strategie, lieu, chiffres, financement,
  *            logements, pointsForts, risques, mentions, recueLe, validite: { jusquau, depassee, texte } | null }] }
  */
-export function propositionsRecues(section, aujourdhui = "") {
+export function propositionsRecues(section, aujourdhui = "", repere) {
   if (section === undefined || section === null || section.etat === "chargement") return { etat: "chargement", texte: TEXTES_PROPOSITIONS.chargement };
   if (section.etat === "erreur" || !Array.isArray(section.lignes)) return { etat: "erreur", texte: TEXTES_PROPOSITIONS.erreur };
   const lignes = section.lignes.filter((l) => l && l.id !== undefined && l.id !== null);
-  if (!lignes.length) return { etat: "vide", texte: TEXTES_PROPOSITIONS.vide };
+  if (!lignes.length) return { etat: "vide", texte: textePropositionsVide(repere) };
   const jour = dateIso(aujourdhui);
   const propositions = [...lignes].sort(ordre).map((l) => {
     const jusquau = dateIso(l.valide_jusquau);

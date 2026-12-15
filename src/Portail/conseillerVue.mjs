@@ -55,6 +55,21 @@ export function lienTelephone(tel) {
   return null;
 }
 
+/**
+ * Numéro affiché, lisible : « 0687634856 » → « 06 87 63 48 56 », « +33687634856 » → « +33 6 87 63 48 56 ».
+ * Seuls ces deux formats français sont regroupés ; tout autre format (étranger, poste, texte inattendu)
+ * est affiché tel que saisi, espaces superflus retirés : jamais vidé ni tronqué. Le lien d'appel
+ * (lienTelephone) n'en dépend pas.
+ */
+export function telephoneLisible(tel) {
+  const brut = texte(tel).replace(/\s+/g, " ");
+  const chiffres = brut.replace(/[\s.()-]/g, "");
+  const paires = (s) => s.match(/\d{2}/g).join(" ");
+  if (/^0[1-9]\d{8}$/.test(chiffres)) return paires(chiffres);
+  if (/^\+33[1-9]\d{8}$/.test(chiffres)) return `+33 ${chiffres.charAt(3)} ${paires(chiffres.slice(4))}`;
+  return brut;
+}
+
 /** Lien WhatsApp https://wa.me/<numéro international sans +> ; null si le numéro n'est pas international. */
 export function lienWhatsApp(numero) {
   const chiffres = texte(numero).replace(/[\s.()+-]/g, "");
@@ -81,7 +96,7 @@ export function carteConseiller(section) {
   if (section.etat === "vide" || !ligne) return { etat: "aucun", texte: TEXTES_CONSEILLER.aucun };
   const nom = texte(ligne.nom_complet) || TEXTES_CONSEILLER.role;
   const telHref = lienTelephone(ligne.telephone);
-  const telephone = telHref ? { texte: texte(ligne.telephone), href: telHref } : null;
+  const telephone = telHref ? { texte: telephoneLisible(ligne.telephone), href: telHref } : null;
   const whatsapp = lienWhatsApp(ligne.whatsapp);
   const rdv = lienRendezVous(ligne.lien_rdv);
   const messages = [];
