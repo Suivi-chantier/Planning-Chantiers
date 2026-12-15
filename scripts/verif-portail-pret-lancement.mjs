@@ -79,7 +79,7 @@ test("2. client complet : « Prêt pour le portail », huit points remplis, doss
   assert.equal(r.dossierId, "d-1"); assert.equal(r.responsable, "Camille Exemple"); assert.equal(r.nom, "Alice Exemple");
   assert.match(pt(r, "action").detail, /Recherche : « Visiter le bien de la rue A » avant le 20\/12\/2026/);
   assert.match(pt(r, "biens").detail, /^2 biens montrés au client \(dont 1 écarté avec sa raison\) ; 1 autre bien non montré\.$/);
-  assert.match(pt(r, "criteres").detail, /^Budget : 250\s000 € · Zone recherchée : Angers \+ 30 km · Travaux : Travaux moyens$/, "mêmes libellés que la carte « Votre recherche »");
+  assert.match(pt(r, "criteres").detail, /^Budget : 250\s000\s€ · Zone recherchée : Angers \+ 30 km · Travaux : Travaux moyens$/, "mêmes libellés que la carte « Votre recherche »");
   assert.ok(r.points.every((p) => p.qui === null), "un point rempli ne désigne personne");
 });
 
@@ -141,7 +141,7 @@ test("6. critères : budget + zone + (stratégie | travaux | rendement visé), m
   assert.equal(c({ zones: "Angers", rendement_min: "6.5" }, 150000).etat, "ok", "budget de la fiche, rendement visé");
   const seul = c({}, 260000);
   assert.equal(seul.etat, "manque");
-  assert.match(seul.detail, /^Manque : zone recherchée, stratégie, travaux acceptés ou rendement visé \(au moins un\)\. Le client verrait seulement : budget 260\s000 €\.$/);
+  assert.match(seul.detail, /^Manque : zone recherchée, stratégie, travaux acceptés ou rendement visé \(au moins un\)\. Le client verrait seulement : budget 260\s000\s€\.$/);
   assert.match(c({ budget_max: "", zones: "", objectif: "", travaux_acceptes: "" }, 0).detail, /^Manque : budget, zone recherchée, .*« Vos critères seront précisés avec votre conseiller »\.$/);
   assert.equal(c({ budget_max: 200000, zones: "Angers", objectif: "À préciser" }).etat, "manque", "valeur hors liste : non montrée, non comptée");
   assert.equal(c({ budget_max: 200000, zones: "Angers", rendement_min: 150 }).etat, "manque", "rendement incohérent : non montré");
