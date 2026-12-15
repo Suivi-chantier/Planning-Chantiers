@@ -452,6 +452,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-blocage-commerciaux.mjs
 
+      - name: 'Prospection Invest (tableau de discipline CRM pour la direction : par commercial et par semaine, retards seulement pour aujourd''hui, « non mesurable » plutôt que 0, réservé à l''admin)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-discipline-crm.mjs
+
       - name: 'Prospection Invest (Fluidify plus proposé comme source, conseiller et source obligatoires à la création)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-prospection-sources.mjs

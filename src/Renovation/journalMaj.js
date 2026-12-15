@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "nouveaute",
+    titre: "Invest : tableau « Discipline CRM » pour suivre, par commercial et par semaine, si le CRM est tenu",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Pour le point pipeline du lundi, la direction voit d'un coup d'œil, pour chaque commercial et pour chacune des 8 dernières semaines, combien d'échanges ont été notés, combien de prochaines actions ont été repoussées sans échange, combien de RDV ont été obtenus et combien de consultations d'urgence ont été faites pendant le blocage ; et, pour aujourd'hui, combien de prospects sont en retard ou sans suite.",
+    comment: "Dans la Prospection, bouton « Discipline CRM » (visible seulement par l'administrateur). Un tableau par commercial, une ligne par semaine (la semaine en cours en tête). Les chiffres viennent de l'historique des prospects et du journal des consultations d'urgence. « En retard » et « Sans suite » ne sont connus que pour aujourd'hui (même liste que l'écran « À mettre à jour ») : pour les semaines passées, la case indique « non mesurable », car l'application ne garde pas l'état des prospects semaine par semaine. Les consultations d'urgence sont « non mesurables » avant l'ouverture de leur journal (15/12/2026). Si une lecture échoue, les cases concernées affichent « non mesurable » et un message le dit, jamais un 0. Le survol d'un titre de colonne explique ce qui est compté.",
+  },
+  {
+    date: "2026-12-15",
+    type: "nouveaute",
     titre: "Invest : à partir du 4 janvier 2027, un commercial doit mettre à jour ses prospects en retard avant d'accéder à la partie Invest",
     pages: [{ id: "prospection", label: "Prospection" }, { id: "admin", label: "Réglages Invest" }],
     quoi: "Le CRM doit refléter la réalité chaque jour, sans relance de la direction. Jusqu'ici, l'écran « À mettre à jour » pouvait être remis à plus tard. À partir de la date réglée par l'administrateur (le lundi 4 janvier 2027 au départ), un commercial qui a au moins un prospect en retard ou sans prochaine action n'a plus accès qu'à cet écran dans la partie Invest, jusqu'à ce que la liste soit terminée. Les autres profils (administrateur, direction, conseillers…) et la partie Rénovation ne sont jamais bloqués.",

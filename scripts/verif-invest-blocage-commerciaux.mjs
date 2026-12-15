@@ -249,11 +249,12 @@ ok("workflow : étape branchée dans un lot rapide", () => {
   assert.equal((w.match(/node scripts\/verif-invest-blocage-commerciaux\.mjs/g) || []).length, 1);
   assert.match(w, /- name: '.+'\n\s+if: \$\{\{ !cancelled\(\) \}\}\n\s+run: node scripts\/verif-invest-blocage-commerciaux\.mjs/);
 });
-ok("journal des mises à jour : entrée en tête, en langage métier", () => {
+ok("journal des mises à jour : entrée présente, en langage métier", () => {
   const j = lire("src/Renovation/journalMaj.js");
   const debut = j.indexOf("export const JOURNAL_MAJ = [");
   const i = j.indexOf("à partir du 4 janvier 2027, un commercial doit mettre à jour");
-  assert.ok(i > debut && j.indexOf("titre:", debut) === j.lastIndexOf("titre:", i), "première entrée");
+  // Entrée en tête à sa livraison (tâche 3b) ; des entrées plus récentes passent devant depuis.
+  assert.ok(debut >= 0 && i > debut, "entrée présente dans le journal");
   const e = j.slice(i, j.indexOf("\n  },", i));
   assert.ok(!/\.mjs|\.jsx|supabase|policy|planning_config|rls/i.test(e), "langage métier");
 });
