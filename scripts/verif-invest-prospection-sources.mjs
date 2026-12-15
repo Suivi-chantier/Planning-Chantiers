@@ -1,6 +1,7 @@
 // scripts/verif-invest-prospection-sources.mjs — Prospection : Fluidify plus
 // proposé comme source d'un nouveau prospect (mais conservé sur les fiches qui
-// l'ont), conseiller et source obligatoires à la création.
+// l'ont), conseiller et source obligatoires à la création. Même règle pour
+// la fiche client du CRM Clients (tâche 1c).
 // Exemples issus des tests, données fictives ; aucun accès base.
 
 import assert from "node:assert/strict";
@@ -90,6 +91,52 @@ ok("entrée dans le journal des mises à jour, en langage métier", () => {
   assert.ok(i > 0);
   const e = j.slice(i, j.indexOf("\n  },", i));
   assert.ok(!/\.mjs|\.jsx|supabase|policy|responsable:|source:/i.test(e), "langage métier");
+});
+
+// ── CRM Clients (tâche 1c) — exemples issus des tests, données fictives ──
+const crm = lire("src/Invest/CRM.jsx");
+
+ok("CRM Clients, nouveau client : Fluidify absent des sources proposées ; les autres toujours là", () => {
+  const liste = S.sourcesClientPourFiche("");
+  assert.ok(!liste.some((s) => /fluidify/i.test(s)));
+  assert.deepEqual(liste, ["Réseau personnel", "Cold calling", "Autre"]);
+  assert.deepEqual(S.sourcesClientPourFiche(null), liste);
+  assert.deepEqual(S.sourcesClientPourFiche("Cold calling"), liste);
+});
+
+ok("CRM Clients, client existant Fluidify ou hors liste : la source reste affichée et sélectionnée", () => {
+  const liste = S.sourcesClientPourFiche("Fluidify");
+  assert.equal(liste[liste.length - 1], "Fluidify");
+  assert.equal(liste.filter((s) => s === "Fluidify").length, 1);
+  assert.ok(S.sourcesClientPourFiche("Salon de l'immobilier").includes("Salon de l'immobilier"));
+  assert.ok(!S.SOURCES_CLIENT_PROPOSEES.includes("Fluidify"), "liste de référence non modifiée");
+});
+
+ok("CRM Clients, filtre par source : on retrouve toujours les clients Fluidify et toute source existante", () => {
+  const f = S.sourcesClientPourFiltre(["Cold calling", "Fluidify", "", null, "Salon de l'immobilier", "Salon de l'immobilier"]);
+  assert.ok(f.includes("Fluidify"));
+  assert.ok(f.includes("Salon de l'immobilier"));
+  assert.equal(f.filter((s) => s === "Fluidify").length, 1);
+  assert.equal(f.filter((s) => s === "Salon de l'immobilier").length, 1);
+  assert.ok(!f.includes(""));
+  assert.ok(S.sourcesClientPourFiltre().includes("Fluidify"), "Fluidify reste filtrable même sans client chargé");
+});
+
+ok("CRM Clients, page : les listes viennent du module, plus de liste locale contenant Fluidify", () => {
+  assert.match(crm, /import \{ sourcesClientPourFiche, sourcesClientPourFiltre \} from "\.\/prospectionSources\.mjs";/);
+  assert.ok(!/SOURCES_CLIENT\b/.test(crm), "plus de liste SOURCES_CLIENT locale");
+  assert.ok(!/"Fluidify"/.test(crm));
+  assert.match(crm, /sourcesClientPourFiche\(form\.source\)\.map\(s=><option key=\{s\} value=\{s\}>/, "formulaire contact");
+  assert.match(crm, /const clientSourceOptions = sourcesClientPourFiche\(client\.source\);/, "fiche client");
+  assert.match(crm, /const sources = sourcesClientPourFiltre\(clients\.map\(c => c\.source\)\);/, "filtre");
+});
+
+ok("CRM Clients : entrée dans le journal des mises à jour, en langage métier", () => {
+  const j = lire("src/Renovation/journalMaj.js");
+  const i = j.indexOf("CRM Clients : Fluidify n'est plus proposé comme source d'un nouveau client");
+  assert.ok(i > 0);
+  const e = j.slice(i, j.indexOf("\n  },", i));
+  assert.ok(!/\.mjs|\.jsx|supabase|policy|source:/i.test(e), "langage métier");
 });
 
 console.log(`\n${n} vérifications OK`);

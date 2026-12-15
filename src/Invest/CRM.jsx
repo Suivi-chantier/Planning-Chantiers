@@ -10,6 +10,8 @@ import { A_CLASSER, champsNouvelleTache } from "./dossiers/dossierVue";
 import FicheDossier from "./dossiers/FicheDossier";
 import CrmV2 from "./crm/CrmV2";
 import { chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
+// CRM rigueur 1c : Fluidify (arrêté) n'est plus proposé pour un nouveau client ; une fiche qui l'a le garde.
+import { sourcesClientPourFiche, sourcesClientPourFiltre } from "./prospectionSources.mjs";
 import { indexerPilotage, projeterClient, resumePilotage } from "./dossiers/pilotage";
 import { OngletAcces } from "../Renovation/Admin";
 import {
@@ -194,7 +196,6 @@ const STATUTS_CLIENT  = ["Prospect","Actif","Inactif","Terminé"];
 // Statuts proposés dans le formulaire client (CRM refondu 13/11/2026) : « En attente » et « En pause » s'ajoutent aux quatre historiques.
 // Le kanban et le filtre de l'ancienne vue gardent STATUTS_CLIENT : leurs colonnes ne changent pas.
 const STATUTS_CLIENT_FORMULAIRE = [...STATUTS_CLIENT.slice(0, 2), "En attente", "En pause", ...STATUTS_CLIENT.slice(2)];
-const SOURCES_CLIENT  = ["Fluidify","Réseau personnel","Cold calling","Autre"];
 const TYPES_NOTE      = ["appel","rendez-vous","relance","commentaire","document","autre"];
 
 function CRMStatusPill({ statut, T }) {
@@ -574,7 +575,7 @@ function CRMAncien({ profil, T=THEMES_INV.dark, onOpenStructuration, onOpenBien,
   }) : null, [pilotageDonnees, crmMissionActions, today]);
   const clients = useMemo(() => clientsBruts.map(c => projeterClient(c, pilotagesParClient?.get(c.id) || null, { inconnu:!pilotagesParClient })), [clientsBruts, pilotagesParClient]);
   const conseillers = [...new Set(clients.map(c => c.conseiller).filter(Boolean))];
-  const sources = [...new Set([...SOURCES_CLIENT, ...clients.map(c => c.source).filter(Boolean)])];
+  const sources = sourcesClientPourFiltre(clients.map(c => c.source));
   const addDays = (n) => {
     const d = new Date();
     d.setDate(d.getDate() + n);
@@ -1707,7 +1708,7 @@ function FormulaireClient({ client, profil, onSave, onClose, onOuvrirExistant = 
           <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Conseiller référent</label><input className="inv-inp" value={form.conseiller} style={{ width:"100%", textAlign:"left" }} onChange={e=>setForm({...form,conseiller:e.target.value})}/></div>
           <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Source</label>
             <select className="inv-sel" value={form.source} style={{ width:"100%" }} onChange={e=>setForm({...form,source:e.target.value})}>
-              {SOURCES_CLIENT.map(s=><option key={s}>{s}</option>)}
+              {sourcesClientPourFiche(form.source).map(s=><option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Statut</label>
@@ -3578,7 +3579,7 @@ function FicheClient({ id, profil, onRetour, T=THEMES_INV.dark, onOpenStructurat
   const prochaineActionLate = !dossierInfo?.dossierEnCoursId && client.date_prochaine_action && client.date_prochaine_action < ficheToday;
   const prochaineActionToday = !dossierInfo?.dossierEnCoursId && client.date_prochaine_action && client.date_prochaine_action === ficheToday;
   const clientContact = [client.email, client.telephone].filter(Boolean).join(" · ") || "Coordonnées à compléter";
-  const clientSourceOptions = Array.from(new Set([...SOURCES_CLIENT, client.source].filter(Boolean)));
+  const clientSourceOptions = sourcesClientPourFiche(client.source);
   const clientConseillerOptions = Array.from(new Set([profil?.nom, client.conseiller, ...missionResponsables()].filter(Boolean)));
   const inlineInputStyle = { width:"100%", textAlign:"left", fontSize:12.5, padding:"7px 8px", background:"#fff" };
   const inlineSelectStyle = { width:"100%", fontSize:12.5, padding:"7px 8px", background:"#fff" };
