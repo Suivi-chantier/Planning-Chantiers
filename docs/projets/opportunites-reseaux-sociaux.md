@@ -175,7 +175,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | en ligne (11/12/2026 ; 98 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #560 | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
 | 9 | Analyses par réseau (demandes, intérêts, conversions) | en ligne (11/12/2026 ; 98 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #563 | auto | la somme par réseau retrouve le total du tableau de bord | |
 | 3n | **Mention « Visuel de projection » sans chevauchement** : jamais sur le logo Profero, la ville, le titre ou la référence, sur tous les supports (fiche, mémorandum, image 4 formats, carrousel, page publique) ; en plus, carte de la ville centrée sur la commune sur la page publique et bouton « Appeler » lisible sur téléphone | en ligne (#678) | auto | aucune intersection entre la mention et le logo / la ville / le titre (mesure des boîtes) ; `verif-*` vert | |
-| 3o | **Page publique sans bande coupée** : sur la page publique, la bande « Visuel de projection, non contractuel » dessinée dans le fichier d'un visuel de projection n'est plus affichée (rognée à l'affichage) ; la mention de la page reste sur chaque visuel de projection ; le fichier, l'aperçu de lien et les supports gardent leur bande | en cours | auto | sur la vraie page de Sablé (iPhone) plus aucun texte coupé sous la photo, mention de la page présente ; `verif-*` vert | |
+| 3o | **Page publique sans bande coupée** : sur la page publique, la bande « Visuel de projection, non contractuel » dessinée dans le fichier d'un visuel de projection n'est plus affichée (rognée à l'affichage) ; la mention de la page reste sur chaque visuel de projection ; le fichier, l'aperçu de lien et les supports gardent leur bande | en ligne (#682) | auto | sur la vraie page de Sablé (iPhone) plus aucun texte coupé sous la photo, mention de la page présente ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 4** | en attente de François (Matthieu) : publication réelle de OPP-2026-0003 depuis l'écran Publier | arrêt | | |
 
 ## Journal des décisions
@@ -961,6 +961,20 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   (tâche P2) apparaît coupée sous le dégradé de la page publique ; les
   supports imprimables gardent la carte en vue France (choix 3c) ; une fiche
   du Stock porte « TOM » comme conseiller (à compléter).
+
+### Tâche 3o — page publique sans bande coupée (15/12/2026, #682)
+
+- **Fait.** Sur la page publique, la bande dessinée dans le fichier d'un
+  visuel de projection est rognée à l'affichage (photo principale et
+  galerie), sans déformer la photo. La mention de la page reste sur chaque
+  visuel de projection. Fichier, aperçu de lien et supports inchangés.
+  Navigateur trop ancien ou image pas encore mesurée : image entière, comme
+  avant, mention présente.
+- **Vérifié.** Nouveau contrôle `bande-page-publique` (7/7, données
+  fictives) ; 18 contrôles verts ; fusionné, déploiement terminé, application
+  ouverte. Page réelle de Sablé sur iPhone (Chromium, 390 px) : plus aucun
+  texte coupé sous la photo, mention présente, aucun débordement de page.
+  Non essayé sur un vrai Safari.
 
 ## Synthèse de fin de projet — 11/12/2026
 
