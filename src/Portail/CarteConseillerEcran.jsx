@@ -23,8 +23,8 @@ export const CSS_CONSEILLER = `
   .pc-cons-note{margin:12px 0 0}
 `;
 
-/** Photo, ou initiales dans un rond si la photo manque ou ne s'affiche pas. */
-function Portrait({ photo, nom, initiales }) {
+/** Photo, ou initiales dans un rond si la photo manque ou ne s'affiche pas. Réutilisé par l'accueil (AccueilEcran.jsx). */
+export function Portrait({ photo, nom, initiales }) {
   const [casse, setCasse] = useState(false);
   return (
     <div className="pc-cons-rond" data-portrait={photo && !casse ? "photo" : "initiales"} aria-hidden={photo && !casse ? undefined : "true"}>

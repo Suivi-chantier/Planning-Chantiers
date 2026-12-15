@@ -24,7 +24,7 @@ const JSX = lire("src/Portail/PortailClient.jsx");
 const MAIN = lire("src/main.jsx");
 const VITE = lire("vite.config.js");
 // Partie AFFICHAGE (aucun appel à la base) : réutilisée telle quelle par l'aperçu du bureau.
-const AFFICHAGE = ["src/Portail/PortailEcran.jsx", "src/Portail/MonDossierEcran.jsx", "src/Portail/MesPiecesEcran.jsx", "src/Portail/CarteConseillerEcran.jsx", "src/Portail/ReponsePropositionEcran.jsx", "src/Portail/MessagesEcran.jsx", "src/Portail/ActualitesEcran.jsx"];
+const AFFICHAGE = ["src/Portail/PortailEcran.jsx", "src/Portail/MonDossierEcran.jsx", "src/Portail/MesPiecesEcran.jsx", "src/Portail/CarteConseillerEcran.jsx", "src/Portail/ReponsePropositionEcran.jsx", "src/Portail/MessagesEcran.jsx", "src/Portail/ActualitesEcran.jsx", "src/Portail/AccueilEcran.jsx"]; // lancement 4f : accueil
 let n = 0, total = 0;
 const test = async (nom, fn) => { total++; try { await fn(); n++; console.log(`  ✔ ${nom}`); } catch (e) { console.log(`  ✘ ${nom}\n      ${e.message.split("\n")[0]}`); process.exitCode = 1; } };
 const jwt = (charge) => `e30.${Buffer.from(JSON.stringify(charge)).toString("base64url")}.sig`;
@@ -104,8 +104,8 @@ await test("7. le téléchargement passe uniquement par la fonction portail-docu
 });
 await test("8. aucun module du bureau n'est importé par le portail (seule exception : la charte de couleurs, module sans aucun import)", () => {
   const imports = [...(JSX + lire("src/Portail/portailVue.mjs") + lire("src/Portail/MonDossier.jsx") + lire("src/Portail/MesPieces.jsx") + lire("src/Portail/portailChamps.mjs")
-    + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + lire("src/Portail/conseillerVue.mjs") + lire("src/Portail/rechercheVue.mjs") + lire("src/Portail/biensVue.mjs") + lire("src/Portail/propositionsVue.mjs") + lire("src/Portail/memorandumVue.mjs") + lire("src/Portail/lecturePortail.js") + lire("src/Portail/messagesVue.mjs") + lire("src/Portail/MesMessages.jsx") + lire("src/Portail/actualitesVue.mjs") + lire("src/Portail/lectureActualites.js") + lire("src/Portail/rubriquesVue.mjs") + lire("src/Portail/friseVue.mjs") + lire("src/Portail/connexionVue.mjs") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../Invest/charteFiche.mjs", "../SousTraitant/espaceSousTraitantVue.mjs", "../SousTraitant/routageSousTraitant", "../supabase", "./ActualitesEcran", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./actualitesVue", "./biensVue", "./biensVue.mjs", "./connexionVue", "./conseillerVue", "./friseVue", "./lectureActualites", "./lecturePortail", "./memorandumVue", "./messagesVue", "./ouEnEst", "./ouEnEst.mjs", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailVue", "./portailVue.mjs", "./propositionsVue", "./propositionsVue.mjs", "./rechercheVue", "./rechercheVue.mjs", "./reponsePropositionVue", "./rubriquesVue"]); // lancement 4b : rubriquesVue.mjs ; 4c : friseVue.mjs ; 4e : connexionVue.mjs (modules du portail seulement)
+    + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + lire("src/Portail/conseillerVue.mjs") + lire("src/Portail/rechercheVue.mjs") + lire("src/Portail/biensVue.mjs") + lire("src/Portail/propositionsVue.mjs") + lire("src/Portail/memorandumVue.mjs") + lire("src/Portail/lecturePortail.js") + lire("src/Portail/messagesVue.mjs") + lire("src/Portail/MesMessages.jsx") + lire("src/Portail/actualitesVue.mjs") + lire("src/Portail/lectureActualites.js") + lire("src/Portail/rubriquesVue.mjs") + lire("src/Portail/friseVue.mjs") + lire("src/Portail/connexionVue.mjs") + lire("src/Portail/accueilVue.mjs") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../Invest/charteFiche.mjs", "../SousTraitant/espaceSousTraitantVue.mjs", "../SousTraitant/routageSousTraitant", "../supabase", "./AccueilEcran", "./ActualitesEcran", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./accueilVue", "./actualitesVue", "./biensVue", "./biensVue.mjs", "./connexionVue", "./conseillerVue", "./conseillerVue.mjs", "./friseVue", "./lectureActualites", "./lecturePortail", "./memorandumVue", "./messagesVue", "./messagesVue.mjs", "./ouEnEst", "./ouEnEst.mjs", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailVue", "./portailVue.mjs", "./propositionsVue", "./propositionsVue.mjs", "./raccourciEspaceClient.mjs", "./rechercheVue", "./rechercheVue.mjs", "./reponsePropositionVue", "./rubriquesVue"]); // lancement 4b : rubriquesVue.mjs ; 4c : friseVue.mjs ; 4e : connexionVue.mjs ; 4f : accueil (modules du portail seulement)
   assert.ok(!/Invest|Renovation|App\.jsx|constants/.test(imports.filter((i) => i !== "../Invest/charteFiche.mjs").join(" ")));
   assert.ok(!/\bimport\b|require\(/.test(lire("src/Invest/charteFiche.mjs").replace(/\/\/.*$/gm, "")), "charteFiche.mjs ne charge rien d'autre");
   // Seconde exception (tâche 9b) : le mémorandum est mis en page par le MÊME module que le bureau (même chiffre = même
@@ -169,7 +169,8 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
    
     "Portail/ReponsePropositionEcran.jsx", "Portail/reponsePropositionVue.js", "Portail/reponsePropositionVue.mjs", // tâche 10 : réponse à une proposition
     "Portail/MessagesEcran.jsx", "Portail/messagesVue.js", "Portail/messagesVue.mjs", // tâche 12 : fil de messages
-    "Portail/ActualitesEcran.jsx", "Portail/actualitesVue.js", "Portail/actualitesVue.mjs"].sort()); // tâche 17 : actualités
+    "Portail/ActualitesEcran.jsx", "Portail/actualitesVue.js", "Portail/actualitesVue.mjs", // tâche 17 : actualités
+    "Portail/AccueilEcran.jsx", "Portail/accueilVue.js", "Portail/accueilVue.mjs", "Portail/raccourciEspaceClient.mjs"].sort()); // lancement 4f : première connexion guidée
   const M = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
@@ -426,6 +427,27 @@ await test("26. 4e (C2) : « Se déconnecter » rendu en bas de page, après tou
   assert.equal((h.match(/Se déconnecter/g) || []).length, 1);
   const ls = html({ espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: true });
   assert.ok(!ls.includes("Se déconnecter") && !ls.includes("<footer"), "lecture seule : aucune déconnexion");
+});
+await test("27. 4f (U2) : accueil de la première connexion rendu seulement quand il est ouvert, pour le client connecté ; jamais en lecture seule ; « Revoir la présentation » en bas de page", () => {
+  const { html } = exiger();
+  const base = { espace: ESPACE, infos: INFOS, pieces: PIECES };
+  const ferme = html({ ...base, lectureSeule: false });
+  assert.ok(!ferme.includes('role="dialog"'), "fermé par défaut");
+  const ouvert = html({ ...base, lectureSeule: false, accueil: { ouvert: true, appareil: { appareil: "iphone", safari: true }, pleinEcran: false } });
+  const dlg = ouvert.match(/<div class="pc-acc"[^>]*>/);
+  assert.ok(dlg && /role="dialog"/.test(dlg[0]) && /aria-modal="true"/.test(dlg[0]) && /aria-labelledby="[^"]+"/.test(dlg[0]), "fenêtre modale nommée par son titre");
+  const id = dlg[0].match(/aria-labelledby="([^"]+)"/)[1];
+  assert.ok(ouvert.includes(`<h2 id="${id}" tabindex="-1" class="pc-acc-titre">Bienvenue Alice`), "titre focalisable : « Bienvenue Alice »");
+  assert.ok(ouvert.includes(">Passer</button>") && ouvert.includes(">Suivant</button>"), "passable dès le premier écran");
+  assert.ok(ouvert.indexOf('class="pc-acc-voile"') > ouvert.lastIndexOf("</main>"), "rendu par-dessus l'espace, qui reste chargé dessous");
+  const ls = html({ ...base, lectureSeule: true, accueil: { ouvert: true, appareil: { appareil: "iphone" } }, actions: { revoirAccueil: () => {}, fermerAccueil: () => {} } });
+  assert.ok(!ls.includes('role="dialog"') && !ls.includes('class="pc-acc'), "jamais ouvert en lecture seule (aperçu), même si on le demande");
+  assert.ok(!ls.includes("Revoir la présentation"), "aucun lien « Revoir » en lecture seule");
+  assert.ok(!ferme.includes("Revoir la présentation"), "sans action fournie, pas de lien (jamais un bouton mort)");
+  const avecRevoir = html({ ...base, lectureSeule: false, actions: { deconnexion: () => {}, revoirAccueil: () => {} } });
+  const pied = avecRevoir.match(/<footer class="pc-pied">[\s\S]*?<\/footer>/)[0];
+  assert.ok(pied.includes('<button type="button" class="pc-pied-revoir">Revoir la présentation</button>'), "lien discret en bas de page");
+  assert.ok(pied.indexOf("Revoir la présentation") < pied.indexOf("Se déconnecter"));
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);

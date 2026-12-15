@@ -26,6 +26,9 @@ import { propositionsRecues, TEXTES_PROPOSITIONS, MENTION_ESTIMATIONS } from "./
 import ReponseProposition, { CSS_REPONSE } from "./ReponsePropositionEcran";
 import CarteMessages, { CSS_MESSAGES } from "./MessagesEcran";
 import CarteActualites, { CSS_ACTUALITES } from "./ActualitesEcran";
+// Lancement 4f (U2) : première connexion guidée, ouverte par la partie chargement (jamais en lecture seule).
+import AccueilEcran, { CSS_ACCUEIL } from "./AccueilEcran";
+import { TEXTES_ACCUEIL } from "./accueilVue";
 import { sectionMemorandums, etatMemorandum, etatPhotos, donneesMemorandumClient, adresseMemorandum, TEXTES_MEMORANDUM, TEXTES_PHOTOS } from "./memorandumVue";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
@@ -191,6 +194,7 @@ ${CSS_CONSEILLER}
 ${CSS_REPONSE}
 ${CSS_MESSAGES}
 ${CSS_ACTUALITES}
+${CSS_ACCUEIL}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
   @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:stretch;gap:8px}.pc-ligne .pc-btn{width:100%}.pc-etiquette{display:none}}
 `;
@@ -211,7 +215,7 @@ export const Info = ({ children }) => <div className="pc-info">{children}</div>;
  * sur téléphone) pour le bas de page, discret mais toujours au même endroit, sur téléphone comme sur
  * ordinateur. Il n'existe jamais en lecture seule.
  */
-export function CadrePortail({ children, onDeconnexion, lectureSeule = false }) {
+export function CadrePortail({ children, onDeconnexion, onRevoirAccueil, lectureSeule = false }) {
   return (
     <div className="pc-racine">
       <style>{CSS}</style>
@@ -228,7 +232,11 @@ export function CadrePortail({ children, onDeconnexion, lectureSeule = false }) 
       {onDeconnexion && !lectureSeule && (
         <footer className="pc-pied"><div className="pc-pied-in">
           <span className="pc-pied-marque">Profero Invest</span>
-          <button type="button" className="pc-btn pc-btn-clair" onClick={onDeconnexion}>Se déconnecter</button>
+          <div className="pc-pied-actions">
+            {/* Lancement 4f : rouvre la présentation de la première connexion (rien n'est écrit). */}
+            {onRevoirAccueil && <button type="button" className="pc-pied-revoir" onClick={onRevoirAccueil}>{TEXTES_ACCUEIL.revoir}</button>}
+            <button type="button" className="pc-btn pc-btn-clair" onClick={onDeconnexion}>Se déconnecter</button>
+          </div>
         </div></footer>
       )}
     </div>
@@ -760,12 +768,18 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
 /**
  * Écran complet de l'espace client (en-tête + contenu), tel que le client le voit.
  * Mêmes paramètres qu'EspaceClientEcran ; `actions.deconnexion` affiche « Se déconnecter » (jamais en lecture seule).
+ * Lancement 4f : `accueil` = { ouvert, appareil, pleinEcran } ouvre la première connexion guidée ;
+ * `actions.revoirAccueil` ajoute « Revoir la présentation » en bas de page ; `actions.fermerAccueil` la ferme.
+ * Rien de tout cela en lecture seule.
  */
 export default function EcranPortail(props) {
-  const { lectureSeule = false, actions = {} } = props;
+  const { lectureSeule = false, actions = {}, accueil = null, espace = null } = props;
+  // Lancement 4f : l'accueil n'existe que pour le client connecté, une fois son espace chargé.
+  const avecAccueil = !lectureSeule && accueil?.ouvert === true && espace !== null;
   return (
-    <CadrePortail onDeconnexion={lectureSeule ? undefined : actions.deconnexion} lectureSeule={lectureSeule}>
+    <CadrePortail onDeconnexion={lectureSeule ? undefined : actions.deconnexion} onRevoirAccueil={lectureSeule ? undefined : actions.revoirAccueil} lectureSeule={lectureSeule}>
       <EspaceClientEcran {...props} />
+      {avecAccueil && <AccueilEcran espace={espace} appareil={accueil.appareil} pleinEcran={accueil.pleinEcran} onFermer={actions.fermerAccueil} />}
     </CadrePortail>
   );
 }
