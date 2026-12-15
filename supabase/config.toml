@@ -90,6 +90,12 @@ verify_jwt = true
 [functions.portail-recap-hebdo]
 verify_jwt = true
 
+# ── Invest : rappel du matin des commerciaux (projet crm-rigueur-commerciaux, tâche 5).
+# Appel serveur seulement (dispatcher Vercel, clé serveur du projet vérifiée dans le
+# code par _partage/pushServeur.estAppelServeur, comme portail-recap-hebdo). JWT exigé. ──
+[functions.invest-rappel-matin]
+verify_jwt = true
+
 # ── Notifications sur téléphone (projet notifications-push) : JWT exigé ──
 # L'appelant est ensuite identifié dans le code (collaborateur actif, rôle
 # bureau, jamais « ouvrier »). Les envois automatiques de send-push (tâche 2)

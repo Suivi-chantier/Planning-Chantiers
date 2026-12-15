@@ -105,7 +105,7 @@ Découpage proposé ; il sera revu après chaque tâche.
 | 2 | Garde-fous : 3e report sans échange bloqué, 31 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | en ligne | contrôles verts | verif dédiée (module pur) | #695 |
 | 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | en ligne | contrôles verts | verif dédiée ; seuls les prospects du commercial | #697 |
 | 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | en attente de Matthieu | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
-| 4 | « Ma journée » + saisie rapide d'un appel | en cours | contrôles verts | verif dédiée | |
+| 4 | « Ma journée » + saisie rapide d'un appel | en ligne | contrôles verts | verif dédiée | #699 |
 | 5 | Rappel du matin | à faire | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | |
 | 6 | Tableau de suivi de la discipline (direction) | à faire | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | |
 
@@ -155,6 +155,15 @@ Découpage proposé ; il sera revu après chaque tâche.
   bloquer le projet ; 3b ne dépend pas de 4 et 4 ne dépend pas de 3b.
 
 ## Comptes rendus
+
+### Tâche 4 — en ligne (15/12/2026, demande de fusion #699)
+
+- Un commercial arrive sur « Ma journée » : ses prospects actifs en trois blocs (En retard — y compris sans suite —, Aujourd'hui — action ou RDV du jour —, À venir 7 jours), un prospect dans un seul bloc, tri par score de transformation.
+- Bouton « Appelé » : résultat obligatoire, note facultative, suite obligatoire (garde-fous de la tâche 2 : 31 jours max hors long terme, répondeur = report, refusé au 3e). « RDV pris » propose de passer l'étape en RDV ; « Pas intéressé » propose « Classer perdu » avec motif. L'historique enregistre une entrée de type « appel ». Aucun nouveau chemin d'écriture.
+- Admin / direction : page toujours sur le Pipeline, « Ma journée » disponible avec sélecteur « Voir la journée de ».
+- Choix fait sans Matthieu : recherche et filtres rapides masqués dans « Ma journée » (ils n'agissent pas sur cette vue).
+- Aucun changement d'accès, de base ni de rôle. Vérification `verif-invest-prospection-suivi` : 34 contrôles (8 nouveaux). Tous les contrôles GitHub verts, déploiement terminé.
+- Pas encore essayé dans l'application réelle par un commercial.
 
 ### Tâche 3a — en ligne (15/12/2026, demande de fusion #697)
 

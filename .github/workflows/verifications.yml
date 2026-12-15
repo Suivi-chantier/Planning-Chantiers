@@ -257,6 +257,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-correctifs-t4.mjs
 
+      - name: 'Stock de biens : photos de visite terrain, menu conseiller, archivage depuis « Modifier » (cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-biens-visite-photos.mjs
+
       # --- verify-invest-crm-fiche-coherence.yml
       - name: 'Fiche client Invest (frise à 11 étapes, budget une source, capacité bancaire, statut de pièce unique)'
         if: ${{ !cancelled() }}
@@ -435,6 +439,10 @@ jobs:
       - name: 'Prospection Invest (motif de perte, prochaine action obligatoire, remise à plat des retards)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-prospection-suivi.mjs
+
+      - name: 'Prospection Invest (rappel du matin des commerciaux : mêmes chiffres que « Ma journée », commerciaux actifs seulement, rien envoyé si la lecture échoue)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-rappel-matin.mjs
 
       - name: 'Prospection Invest (Fluidify plus proposé comme source, conseiller et source obligatoires à la création)'
         if: ${{ !cancelled() }}

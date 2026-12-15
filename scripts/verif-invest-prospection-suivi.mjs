@@ -73,8 +73,11 @@ ok("Analyse : perdus sans motif sur une ligne à part, jamais rangés dans « Au
 });
 
 ok("module pur : ni base, ni horloge ; façade .js", () => {
-  const src = lire("src/Invest/prospectionSuivi.mjs");
-  assert.ok(!/supabase|new Date\(\)|Date\.now/.test(src));
+  // Le module vit dans _partage (partagé avec la fonction Edge invest-rappel-matin) ;
+  // src/Invest/prospectionSuivi.mjs n'en est que la façade.
+  const src = lire("supabase/functions/_partage/prospectionSuivi.mjs").replace(/^\s*\/\/.*$/gm, "");
+  assert.ok(!/supabase|new Date\(\)|Date\.now|^\s*import\b/m.test(src));
+  assert.match(lire("src/Invest/prospectionSuivi.mjs"), /export \* from "\.\.\/\.\.\/supabase\/functions\/_partage\/prospectionSuivi\.mjs"/);
   assert.match(lire("src/Invest/prospectionSuivi.js"), /export \* from "\.\/prospectionSuivi\.mjs"/);
 });
 

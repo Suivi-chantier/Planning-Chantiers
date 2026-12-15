@@ -33,10 +33,26 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Stock de biens : photos pendant la visite terrain, conseiller choisi dans une liste, archivage depuis « Modifier »",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour que la visite terrain garde la preuve de ce qui a été vu (par exemple l'état de la toiture), que le conseiller d'un bien soit toujours écrit de la même façon, et qu'un bien puisse être archivé sans repasser par la liste.",
+    comment: "Onglet « Visite terrain » d'un bien : chaque point de la checklist (Toiture, Humidité, Électricité…) a un bouton « Photo » ; sur téléphone, il ouvre l'appareil photo ou la galerie. La photo est rattachée au point, apparaît en vignette (un appui l'ouvre en grand, la croix la supprime) et se retrouve aussi dans le bloc « Photos de la visite » et dans le dossier Photos des Documents du bien. Le bouton « Ajouter des photos » sert aux photos générales. Le conseiller se choisit désormais dans une liste (comptes administrateurs et commerciaux actifs), dans « Modifier le bien » comme dans la visite terrain ; un nom saisi à la main avant cette liste reste affiché avec la mention « ancienne saisie, à remplacer » tant qu'on n'a pas choisi le bon. « Modifier le bien » : bouton « Archiver le bien » (ou « Désarchiver ») en bas à gauche, et les champs « Travaux estimés » et « Offre cible » sont retirés : ces chiffres viennent du Simulateur et de la carte « Offre d'achat », qui restent les seuls à les modifier.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Espace client Invest : une frise d'avancement « Étape N sur M »",
     pages: [],
     quoi: "Le client voit d'un coup d'œil où il en est sur l'ensemble de son accompagnement, pas seulement l'étape en cours. En haut de « Où en est votre projet ? », il lit par exemple « Étape 1 sur 11 », avec une barre en cases : or pour les étapes terminées, bleu nuit pour l'étape en cours, rayée pour une étape en attente, grise pour celles à venir. Dans « Votre projet », chaque étape porte son numéro, une coche or quand elle est terminée, et l'étape actuelle est encadrée : les deux affichages se répondent.",
     comment: "Rien à faire au bureau : la frise suit les étapes du dossier telles qu'elles sont tenues dans le Dossier Invest (case « Montrer au client » cochée). Une étape « Sans objet » n'est pas comptée (elle reste visible, grisée, dans la liste). Quand aucune étape n'est en cours, la frise ne devine pas : elle dit « 3 étapes terminées sur 11 » ou « Votre accompagnement compte 11 étapes ». Dossier terminé : « Accompagnement terminé ». Pas de dossier montré ou lecture impossible : pas de frise, le message habituel reste affiché. L'aperçu « Voir comme le client » montre la même frise.",
+  },
+  {
+    date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Prospection : rappel du matin des commerciaux",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Rappel du matin des commerciaux : pour que chaque commercial commence sa journée en sachant ce qui l'attend. Du lundi au vendredi vers 7h30, chaque commercial actif reçoit le nombre d'actions prévues aujourd'hui et de prospects en retard parmi SES prospects, par e-mail et par notification sur le téléphone. Les chiffres sont exactement ceux de « Ma journée ».",
+    comment: "Exemple de message : « Bonjour Tom — aujourd'hui : 5 actions prévues, 12 prospects en retard. Ouvre Ma journée pour les traiter. » Les actions du jour comptent les prochaines actions et les rendez-vous datés d'aujourd'hui ; un prospect est en retard dès le lendemain de la date prévue, ou s'il n'a pas de prochaine action. Un commercial qui n'a ni action ni retard ne reçoit rien. Si la liste des prospects ne peut pas être lue, aucun message ne part (jamais un faux « 0 retard »). La notification n'arrive que sur un téléphone où les notifications Profero sont activées ; l'e-mail part dans tous les cas. Un seul rappel par jour et par commercial.",
   },
   {
     date: "2026-12-15",

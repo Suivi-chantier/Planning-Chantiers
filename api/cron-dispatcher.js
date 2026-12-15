@@ -62,6 +62,10 @@
 //                          e-mail à la seule adresse Profero de Matthieu
 //                          (?job=quotidien_brouillons ; pg_cron « quotidien_brouillons »,
 //                          20261214180000_quotidien_brouillons.sql)
+//   Lun-Ven 7h30 Paris   → rappel du matin des commerciaux Invest (actions du jour,
+//                          prospects en retard ; notification + e-mail)
+//                          (?job=invest_rappel_matin ; pg_cron « invest_rappel_matin »,
+//                          20261215150000_invest_rappel_matin.sql)
 
 const { createClient } = require("@supabase/supabase-js");
 const { verifierAppelServeur } = require("./_lib/autorisationServeur");
@@ -85,6 +89,7 @@ const { runPasserellesTravaux } = require("./_cron/cron-passerelles-travaux.js")
 const { runPortailRecapHebdo, runPortailRecapApercu } = require("./_cron/cron-portail-recap.js");
 const { runQuotidienCollecte } = require("./_cron/cron-quotidien-collecte.js");
 const { runQuotidienBrouillons } = require("./_cron/cron-quotidien-brouillons.js");
+const { runInvestRappelMatin } = require("./_cron/cron-invest-rappel-matin.js");
 
 // Une tâche = un nom, une fenêtre horaire Paris (ou null si elle ne s'appelle
 // que par `?job=`), et la fonction à exécuter.
@@ -257,6 +262,14 @@ const TACHES = {
   quotidien_brouillons: {
     fenetre: null,
     run: (req, supabase, t) => runQuotidienBrouillons(req, supabase, t),
+  },
+  // CRM Invest suivi avec rigueur, tâche 5 : rappel du matin des commerciaux actifs (actions du jour et
+  // prospects en retard, mêmes chiffres que « Ma journée »), notification + e-mail, du lundi au vendredi à
+  // 7h30 Paris (pg_cron « invest_rappel_matin »). Calcul et envoi dans la fonction Edge invest-rappel-matin.
+  // `&dry_run=1` (et `&date=AAAA-MM-JJ`) : ce qui serait envoyé, sans rien envoyer. Par `?job=` seulement.
+  invest_rappel_matin: {
+    fenetre: null,
+    run: (req) => runInvestRappelMatin(req),
   },
 };
 
