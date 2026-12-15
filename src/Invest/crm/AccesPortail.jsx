@@ -4,9 +4,14 @@
 // portail-inviter-client : l'écran ne fait que masquer ce qui serait refusé). Invite le
 // client à son espace /espace-client, renvoie le lien, ou révoque l'accès. Rien n'est
 // envoyé sans confirmation.
+// « Voir l'e-mail d'invitation » (tâche 5a, lancement du portail) : aperçu en LECTURE SEULE,
+// construit par le même module que le vrai e-mail (invitation.mjs) ; il ne crée aucun compte,
+// aucun lien, n'enregistre rien et n'envoie rien.
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase, invoquerFonction } from "../../supabase";
 import { Section, Discret, Pastille, dateFr, VERT, ORANGE, GRIS, ROUGE } from "./ui";
+import { apercuCourrielInvitation, choisirConseillerDossier } from "./invitationEmail";
+import { peutLireCarteConseiller } from "../opportunites/supports/carteConseiller.js";
 
 export const ROLES_GESTIONNAIRES = ["admin", "commercial"];
 
@@ -15,6 +20,7 @@ export default function AccesPortail({ T, client, profil }) {
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState("");
   const [erreur, setErreur] = useState("");
+  const [apercu, setApercu] = useState(null); // null = fermé ; { chargement } ; résultat d'apercuCourrielInvitation
   const autorise = ROLES_GESTIONNAIRES.includes(profil?.role);
 
   const charger = useCallback(async () => {
@@ -41,6 +47,29 @@ export default function AccesPortail({ T, client, profil }) {
     } catch (e) { setErreur(e.message); }
     setOccupe(false);
     charger();
+  };
+
+  // Aperçu de l'e-mail : lectures seules (dossier, conseiller, carte), rien n'est écrit ni envoyé.
+  const voirApercu = async () => {
+    if (apercu) { setApercu(null); return; }
+    setApercu({ chargement: true });
+    try {
+      const rd = await supabase.from("invest_dossiers").select("conseiller_id,statut,date_ouverture,created_at").eq("client_id", client.id);
+      const id = rd.error ? null : choisirConseillerDossier(rd.data);
+      let utilisateur = null, utilisateurLu = true, carte = null, carteLue = "ok";
+      if (id) {
+        const ru = await supabase.from("utilisateurs").select("nom,actif").eq("id", id).maybeSingle();
+        if (ru.error) utilisateurLu = false; else utilisateur = ru.data;
+        if (!peutLireCarteConseiller(profil?.role)) carteLue = "reservee";
+        else {
+          const rk = await supabase.from("invest_conseiller_cartes").select("telephone_pro,whatsapp,lien_rdv").eq("utilisateur_id", id).maybeSingle();
+          if (rk.error) carteLue = "erreur"; else carte = rk.data;
+        }
+      }
+      setApercu(apercuCourrielInvitation({ client, renvoi: !!actif, dossiers: rd.error ? null : (rd.data || []), utilisateur, utilisateurLu, carte, carteLue }));
+    } catch (e) {
+      setApercu({ courriel: null, notes: [], erreur: `Aperçu impossible pour le moment : ${e.message || "lecture refusée"}` });
+    }
   };
 
   const revoquer = async () => {
@@ -72,9 +101,28 @@ export default function AccesPortail({ T, client, profil }) {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="inv-btn inv-btn-blue inv-btn-sm" disabled={occupe || !email} onClick={inviter}>{actif ? "Renvoyer le lien" : revoque ? "Inviter de nouveau" : "Inviter au portail"}</button>
             {actif && <button className="inv-btn inv-btn-sm" disabled={occupe} onClick={revoquer}>Révoquer l'accès</button>}
+            <button className="inv-btn inv-btn-sm" disabled={apercu?.chargement} onClick={voirApercu}>{apercu && !apercu.chargement ? "Masquer l'aperçu" : "Voir l'e-mail d'invitation"}</button>
           </div>
         )}
       </div>
+      {apercu?.chargement && <Discret T={T} style={{ marginTop: 10 }}>Préparation de l'aperçu…</Discret>}
+      {apercu && !apercu.chargement && (
+        <div style={{ marginTop: 12 }}>
+          {apercu.erreur && <Discret T={T} style={{ color: ROUGE, marginBottom: 6 }}>{apercu.erreur}</Discret>}
+          {(apercu.notes || []).map((n) => <Discret key={n} T={T} style={{ marginBottom: 4 }}>{n}</Discret>)}
+          {apercu.courriel && (
+            <>
+              <div style={{ fontSize: 13, margin: "8px 0 6px" }}><strong>Objet :</strong> {apercu.courriel.sujet}</div>
+              <iframe title="Aperçu de l'e-mail d'invitation" sandbox="" srcDoc={apercu.courriel.html}
+                style={{ width: "100%", maxWidth: 640, height: 980, border: `1px solid ${GRIS}`, borderRadius: 8, background: "#071426", display: "block" }} />
+              <details style={{ marginTop: 8 }}>
+                <summary style={{ cursor: "pointer", fontSize: 13 }}>Version texte (messageries sans mise en forme)</summary>
+                <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, margin: "6px 0 0" }}>{apercu.courriel.texte}</pre>
+              </details>
+            </>
+          )}
+        </div>
+      )}
       {message && <Discret T={T} style={{ marginTop: 8, color: VERT }}>{message}</Discret>}
       {erreur && <Discret T={T} style={{ marginTop: 8, color: ROUGE }}>{erreur}</Discret>}
     </Section>

@@ -29,7 +29,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as M from "../supabase/functions/_partage/emailClientModele.mjs";
 import { CHARTE_FICHE } from "../src/Invest/charteFiche.mjs";
-import { lienTelephone, lienWhatsApp, lienRendezVous } from "../src/Portail/conseillerVue.mjs";
+import { lienTelephone, lienWhatsApp, lienRendezVous, telephoneLisible } from "../src/Portail/conseillerVue.mjs";
 import { EXEMPLES_EMAILS_CLIENTS } from "./lib/emailsClientsExemples.mjs";
 import { construireCourriel, lienPortail } from "../supabase/functions/portail-inviter-client/invitation.mjs";
 import { construireEmailPieces } from "../src/Invest/crm/emailPieces.mjs";
@@ -187,11 +187,22 @@ for (const ex of EXEMPLES_EMAILS_CLIENTS) {
   verifier(e.version === M.VERSION_MODELE_EMAIL, "version du modèle renvoyée");
 }
 
+// Blocs « sous le bouton » (tâche 5a, lancement du portail : validité du lien d'invitation).
+{
+  const ap = M.construireEmailClient({ ...base(), apresBouton: [{ note: `Sous le bouton ${PIEGE}` }] });
+  verifier(ap.html.includes(`Sous le bouton ${PIEGE_ECHAPPE}`) && !ap.html.includes(PIEGE), "sous le bouton : texte échappé");
+  verifier(ap.html.indexOf(">Ouvrir</a>") < ap.html.indexOf("Sous le bouton") && ap.html.indexOf("Sous le bouton") < ap.html.indexOf(">L&#39;équipe<"), "sous le bouton : entre le bouton et la signature");
+  verifier(ap.texte.indexOf("Ouvrir :") < ap.texte.indexOf("Sous le bouton"), "sous le bouton : présent dans la version texte, après le lien");
+  verifier(M.construireEmailClient({ ...base(), apresBouton: [] }).html === M.construireEmailClient(base()).html, "sans bloc sous le bouton : e-mail inchangé");
+  refuse(() => M.construireEmailClient({ ...base(), apresBouton: [{ note: "  " }] }), "champ_obligatoire", "sous le bouton : bloc vide refusé");
+}
+
 // ─── 6. Charte et règles du conseiller identiques au reste de l'application ─
 console.log("6. Charte et liens du conseiller");
 verifier(JSON.stringify(M.COULEURS_EMAIL) === JSON.stringify(CHARTE_FICHE), "couleurs du modèle = CHARTE_FICHE");
 const tels = ["06 12 34 56 78", "0612345678", "+33 6 12 34 56 78", "06.12.34.56.78", "12345", "", null, "+1 415 555 0100", "<b>06</b>", "00 33 6 12"];
 for (const t of tels) verifier(M.lienTelephoneEmail(t) === lienTelephone(t), `téléphone ${JSON.stringify(t)} : même lien que l'espace client`);
+for (const t of [...tels, "+33687634856", "0687634856", "  06  87 63 48 56 "]) verifier(M.telephoneLisibleEmail(t) === telephoneLisible(t), `téléphone ${JSON.stringify(t)} : même affichage que l'espace client`);
 const was = ["33612345678", "+33 6 12 34 56 78", "0612345678", "abc", "", null, "1234567"];
 for (const w of was) verifier(M.lienWhatsAppEmail(w) === lienWhatsApp(w), `WhatsApp ${JSON.stringify(w)} : même lien que l'espace client`);
 const rdvs = ["https://calendar.app.google/abc", "https://calendar.google.com/x", "http://calendar.app.google/abc", "https://pirate.fr/calendar.app.google", "https://calendar.app.google/a b", "", null];
@@ -351,6 +362,7 @@ console.log("10. Les 6 e-mails clients produits par le code migré, dont le réc
   const action = { action_title: "Signer la lettre de mission (fictif)", step_label: "Signature", due_date: "2026-12-18", relance_rule: "J+2 puis J+5 (interne)", document_drive_attendu: true, justificatif_drive_url: "https://drive.google.com/file/d/fictif", responsable: "Client" };
   const reels = [
     ["invitation", construireCourriel({ prenom: "Alice", nom: "Exemple", lien: lienPortail(APP, "jeton-fictif", "invite"), renvoi: false })],
+    ["invitation avec conseiller (tâche 5a)", construireCourriel({ prenom: "Alice", nom: "Exemple", lien: lienPortail(APP, "jeton-fictif", "invite"), renvoi: false, conseiller: { nom: "Camille Exemple", telephone: "0600000000", whatsapp: "33600000000", lienRdv: "https://calendar.app.google/fictif" } })],
     ["nouvel accès", construireCourriel({ prenom: "Alice", nom: "Exemple", lien: lienPortail(APP, "jeton-fictif", "recovery"), renvoi: true })],
     ["pièces", construireEmailPieces({ prenom: "Alice", pieces: ["Avis d'imposition (fictif)", "Bulletins de salaire (fictif)"], signataire: "Camille Exemple" })],
     ["action client", construireEmailActionClient({ action, client })],

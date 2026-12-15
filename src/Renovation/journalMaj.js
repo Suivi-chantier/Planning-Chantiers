@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Invest : l'e-mail d'invitation à l'espace client présente le conseiller, et peut être relu avant l'envoi",
+    pages: [],
+    quoi: "Le client invité à son espace client reçoit un e-mail plus chaleureux et plus clair : son conseiller est nommé (« Matthieu Fumoleau vous ouvre votre espace client »), il sait ce qu'il y trouvera (l'avancement de son projet, les biens et propositions, ses documents et une messagerie avec son conseiller), et il sait quoi faire si le lien ne fonctionne plus (demander un nouveau lien à son conseiller ou écrire à contact@groupe-profero.com). La carte du conseiller (téléphone, WhatsApp, prise de rendez-vous) figure en bas, comme dans l'espace client.",
+    comment: "Dans la fiche d'un client, menu « ••• » puis « Gérer l'accès au portail » : le nouveau bouton « Voir l'e-mail d'invitation » affiche l'e-mail exactement comme le client le recevra (objet, mise en page bleu nuit et or, version texte). C'est un simple aperçu : il ne crée aucun accès et n'envoie rien ; son bouton mène à la page de connexion, alors que le vrai e-mail contient un lien personnel. Si l'aperçu ne peut pas tout savoir (par exemple la carte du conseiller, lisible par un administrateur seulement), il le dit. Le nouvel e-mail partira quand la nouvelle version de l'envoi des invitations aura été mise en service.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Espace client Invest : « Vos informations » s'ouvre d'office quand le conseiller attend ces informations",
     pages: [],
     quoi: "Pendant la collecte des informations du client (ou quand une partie est à revoir), le formulaire « Vos informations » est déjà ouvert à l'arrivée sur l'espace : le client n'a plus à chercher le bouton pour commencer. Le reste du temps (avant la collecte, ou une fois tout envoyé), la rubrique reste repliée, comme avant.",

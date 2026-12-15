@@ -135,6 +135,19 @@ export function lienTelephoneEmail(tel) {
   if (/^\+[1-9]\d{7,14}$/.test(chiffres)) return `tel:${chiffres}`;
   return null;
 }
+/**
+ * Numéro affiché, lisible (même règle que telephoneLisible de conseillerVue) :
+ * « 0687634856 » → « 06 87 63 48 56 », « +33687634856 » → « +33 6 87 63 48 56 » ;
+ * tout autre format est gardé tel que saisi (espaces superflus retirés).
+ */
+export function telephoneLisibleEmail(tel) {
+  const brut = propre(tel);
+  const chiffres = brut.replace(/[\s.()-]/g, "");
+  const paires = (x) => x.match(/\d{2}/g).join(" ");
+  if (/^0[1-9]\d{8}$/.test(chiffres)) return paires(chiffres);
+  if (/^\+33[1-9]\d{8}$/.test(chiffres)) return `+33 ${chiffres.charAt(3)} ${paires(chiffres.slice(4))}`;
+  return brut;
+}
 /** Lien WhatsApp https://wa.me/<chiffres>, ou null (même règle que lienWhatsApp de conseillerVue). */
 export function lienWhatsAppEmail(numero) {
   const chiffres = propre(numero).replace(/[\s.()+-]/g, "");
@@ -154,7 +167,7 @@ export function coordonneesConseiller(c) {
   const nom = propre(c.nom).slice(0, 120);
   const role = propre(c.role).slice(0, 120) || ROLE_CONSEILLER;
   const telHref = lienTelephoneEmail(c.telephone);
-  const telephone = telHref ? propre(c.telephone).slice(0, 30) : "";
+  const telephone = telHref ? telephoneLisibleEmail(c.telephone).slice(0, 30) : "";
   const email = adresseEmail(c.email);
   const whatsapp = lienWhatsAppEmail(c.whatsapp);
   const rdv = lienRendezVousEmail(c.lienRdv);
@@ -232,6 +245,8 @@ function conseillerTexte(c) {
  * @param {string} p.salutation       « Bonjour Alice, »
  * @param {Array<string|{liste:string[]}|{note:string}>} p.paragraphes
  * @param {{libelle:string, lien:string, lienEnClair?:boolean}} [p.bouton]  lien https vers DOMAINES_BOUTON
+ * @param {Array<string|{liste:string[]}|{note:string}>} [p.apresBouton]  blocs affichés juste sous le bouton
+ *                                    (ex. validité du lien), mêmes formats que paragraphes
  * @param {string[]} [p.signature]    lignes de signature (défaut : « L'équipe Profero Invest »)
  * @param {{nom?,role?,telephone?,email?,whatsapp?,lienRdv?}} [p.conseiller]  bloc conseiller (valeurs illisibles écartées)
  * @param {string} p.raisonEnvoi      pourquoi le client reçoit cet e-mail (pied de page, obligatoire)
@@ -246,6 +261,7 @@ export function construireEmailClient(p = {}) {
   const apercu = borner(propre(p.apercu), "apercu", L.apercu, "Le texte d'aperçu");
   const salutation = exiger(p.salutation, "salutation", L.salutation, "La salutation");
   const blocs = normaliserBlocs(p.paragraphes);
+  const blocsApres = p.apresBouton == null || (Array.isArray(p.apresBouton) && p.apresBouton.length === 0) ? [] : normaliserBlocs(p.apresBouton);
   const raison = exiger(p.raisonEnvoi, "raisonEnvoi", L.raison, "La raison de l'envoi");
 
   let bouton = null;
@@ -272,6 +288,7 @@ export function construireEmailClient(p = {}) {
     `<p style="margin:0 0 16px;font-family:${POLICE};font-size:16px;line-height:25px;color:${C.encre};">${echapperHtml(salutation)}</p>`,
     ...blocs.map(blocHtml),
     bouton ? boutonHtml(bouton) : "",
+    ...blocsApres.map(blocHtml),
     bouton && bouton.lienEnClair ? `<p style="margin:0 0 16px;font-family:${POLICE};font-size:13px;line-height:19px;color:${C.discret};word-break:break-all;">Si le bouton ne s'ouvre pas, copiez ce lien dans votre navigateur : ${lienHtml(bouton.lien, bouton.lien)}</p>` : "",
     signature.length ? `<p style="margin:8px 0 16px;font-family:${POLICE};font-size:16px;line-height:24px;color:${C.encre};">${signature.map(echapperHtml).join("<br>")}</p>` : "",
     conseiller ? conseillerHtml(conseiller) : "",
@@ -308,6 +325,7 @@ ${apercu ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-
     ...blocs.flatMap((b) => [blocTexte(b), ""]),
     bouton ? `${bouton.libelle} : ${bouton.lien}` : "",
     bouton ? "" : null,
+    ...blocsApres.flatMap((b) => [blocTexte(b), ""]),
     signature.join("\n"),
     conseiller ? `\n${conseillerTexte(conseiller)}` : "",
     "",
