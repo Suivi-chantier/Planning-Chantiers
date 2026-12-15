@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Espace client Invest : une courte présentation à la première connexion",
+    pages: [],
+    quoi: "Un client qui ouvrait son espace pour la première fois arrivait directement sur la page, sans savoir qui était son conseiller ni à quoi servait l'espace. Il est désormais accueilli par une présentation de trois écrans au plus, qu'il peut passer à tout moment : son conseiller, les trois choses à savoir sur l'espace, et comment l'ajouter à l'écran d'accueil de son téléphone.",
+    comment: "Écran 1 : « Bienvenue » avec la photo, le nom et les boutons de contact du conseiller (exactement ceux de la carte « Votre conseiller » : un bouton n'apparaît que si le lien existe). Écran 2 : où en est le projet, ce que Profero attend du client, les messages avec la réponse sous 72 h ouvrées. Écran 3 : les gestes pour ajouter l'espace à l'écran d'accueil, selon le téléphone (iPhone ou Android ; sur ordinateur, les deux) ; il n'apparaît pas quand l'espace est déjà ouvert depuis l'icône. « Passer », « Commencer » ou la touche Échap ferment la présentation. Elle ne s'affiche qu'une fois par téléphone : c'est le téléphone qui s'en souvient, rien n'est enregistré dans l'application et aucun e-mail n'est envoyé. Le client peut la revoir avec le lien « Revoir la présentation » en bas de page. Dans la fiche client, l'aperçu « Voir comme le client » ne l'ouvre jamais tout seul : un bouton « Voir l'accueil de la première connexion » permet de la regarder, sans rien changer.",
+  },
+  {
+    date: "2026-12-15",
     type: "amelioration",
     titre: "Espace client Invest : aide à la connexion, mot de passe visible à la demande, « Se déconnecter » en bas de page",
     pages: [],

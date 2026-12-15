@@ -610,7 +610,9 @@ test("15. rendu de l'aperçu (données fictives) : bandeau, contenu du client, A
   for (const t of ["Se déconnecter", "Enregistrer le brouillon", "Envoyer à mon conseiller", ">Enregistrer<", "Déposer", "Choisir le fichier", "Retirer", "Ajouter un enfant", "Télécharger", 'type="file"', "Un autre document"])
     assert.ok(!h.includes(t), `action d'écriture rendue dans l'aperçu : ${t}`);
   const boutons = (h.match(/<button[^>]*>[^<]*/g) || []).filter((b) => !/role="tab"/.test(b));
-  assert.deepEqual(boutons.map((b) => b.replace(/<button[^>]*>/, "")), ["Fermer l'aperçu"], "seul bouton hors onglets : fermer l'aperçu");
+  // Lancement 4f : bouton d'aperçu de l'accueil de la première connexion (lecture seule, fermé par défaut).
+  assert.deepEqual(boutons.map((b) => b.replace(/<button[^>]*>/, "")), ["Voir l'accueil de la première connexion", "Fermer l'aperçu"], "seuls boutons hors onglets : voir l'accueil, fermer l'aperçu");
+  assert.ok(!/role="dialog"/.test(h), "l'accueil ne s'ouvre jamais tout seul dans l'aperçu");
   const champs = h.match(/<(input|select|textarea)\b[^>]*>/g) || [];
   assert.ok(champs.length > 0 && champs.every((c) => /\sdisabled=""/.test(c)), "tout champ est désactivé");
   assert.ok(!/<form\b/.test(h));

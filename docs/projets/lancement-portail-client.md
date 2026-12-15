@@ -105,8 +105,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4b | I1 rubriques vides regroupées « Bientôt dans votre espace », contenu d'abord ; U5 actualités remontées, résumés plus courts | en ligne (15/12/2026) | auto | 17 contrôles verts ; téléphone 8,2 → 4,7 écrans (dossier montré : 9,3 → 6,0) ; application ouverte après déploiement | #698 |
 | 4c | U1 frise d'avancement « Étape N sur M » | en ligne (15/12/2026) | auto | 17 contrôles verts ; captures téléphone / ordinateur (`captures/lancement-t4c/`) ; application ouverte après déploiement | #700 |
 | 4d | I4 icône « écran d'accueil » propre à l'espace client (nom, point d'entrée `/espace-client`) | en ligne (15/12/2026) — essai sur iPhone à faire par Matthieu | auto | 18 contrôles verts ; manifeste servi en production vérifié (`/espace-client` → « Profero Invest », ouverture `/espace-client` ; bureau inchangé) | #703 |
-| 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | en cours | auto | captures | |
-| 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | à faire | auto | captures | |
+| 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4e/`) ; application ouverte après déploiement | #704 |
+| 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | en cours | auto | captures | |
 | 4g | C1 deux colonnes sur ordinateur | à faire | auto | captures 1440 px | |
 | 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | à faire | auto | captures | |
 | 5 | Invitation finale + page de première connexion + mot d'accueil du conseiller | à faire | auto, envoi réel = arrêt | e-mail d'essai reçu sur l'adresse Profero de Matthieu seulement | |
@@ -200,6 +200,14 @@ Premier découpage, à revoir après la validation de Matthieu.
   plus. Icône : symbole or du groupe sur fond bleu nuit (le logo « PROFERO
   INVEST » complet est illisible à cette taille) ; essai sur iPhone à faire
   par Matthieu (4 gestes dans le compte rendu). Prochaine tâche : 4e.
+- **15/12/2026** — Tâche 4e en ligne (#704). Contact affiché sur la page de
+  connexion : contact@groupe-profero.com (seule adresse générique existante,
+  déjà destinataire des demandes Invest ; partagée avec l'urbanisme). Aucun
+  numéro affiché : le seul numéro « Profero Invest » trouvé en base est le
+  portable de Matthieu (06 87 63 48 56) et la page de connexion est publique.
+  Questions pour Matthieu (non bloquantes, à poser à la démonstration de
+  l'étape 4) : afficher ce numéro sur la page de connexion ? une boîte e-mail
+  propre à Invest est-elle prévue ? Prochaine tâche : 4f.
 
 ## Comptes rendus
 
@@ -446,3 +454,22 @@ Longueurs de page remesurées (vraies données de FRANÇOIS TEST, iPhone 13,
 écrans de 664 px visibles dans Safari) : aujourd'hui 3 990 px = 6,0 écrans
 (10,5 avant la 4b) ; dossier montré (simulation) 5 209 px = 7,8 écrans avec la
 frise (11,8 avant la 4b).
+
+### Tâche 4e — page de connexion et déconnexion (15/12/2026, en ligne)
+
+Demande de fusion #704, 18 contrôles verts (une correction : nouveau module
+ajouté à la liste des fichiers autorisés de l'écran), fusionnée ; déploiement
+terminé ; application et `/espace-client` ouvertes sans erreur. Aucune
+migration, aucun droit modifié, aucun e-mail envoyé.
+
+- U3 : sous « Se connecter », encadré « Un souci pour vous connecter ? » :
+  contacter son conseiller, ou écrire à contact@groupe-profero.com (ouvre la
+  messagerie du client, l'application n'envoie rien). Pas de « mot de passe
+  oublié » par e-mail (il n'y en avait pas).
+- C3 : bouton « Afficher / Masquer » sur les 3 champs mot de passe (connexion,
+  première connexion : nouveau mot de passe et confirmation).
+- C2 : « Se déconnecter » retiré de l'en-tête, placé en bas de page (client
+  connecté seulement ; jamais dans l'aperçu « Voir comme le client »).
+- Page sur téléphone (FRANÇOIS TEST) : 3 990 → 4 073 px (6,0 → 6,1 écrans de
+  664 px), le bas de page.
+- Contrôle `scripts/verif-portail-connexion.mjs` (lot `rapides-3`).

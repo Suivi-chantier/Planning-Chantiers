@@ -17,18 +17,28 @@ import { LECTURE_PORTAIL } from "../../Portail/lecturePortail";
 import { lireActualites } from "../../Portail/lectureActualites";
 import { sectionActualites } from "../../Portail/actualitesVue";
 import { Discret, ROUGE } from "./ui";
+// Lancement 4f : l'accueil de la première connexion, montré à la demande seulement (jamais tout seul),
+// sans rien écrire sur l'appareil du collaborateur.
+import AccueilEcran from "../../Portail/AccueilEcran";
+import { appareilDuNavigateur, TEXTES_ACCUEIL } from "../../Portail/accueilVue";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 /** Affichage de l'aperçu (aucun appel à la base) : bandeau + écran du client en lecture seule. */
 export function ApercuClientEcran({ T, client, vue, aujourdhui: jour, onFermer }) {
   const qui = vue.etat === "pret" ? vue.espace.client : client;
+  // Accueil de la première connexion : fermé par défaut ; l'appareil est lu au clic (celui du collaborateur).
+  const [accueil, setAccueil] = useState(null);
+  const voirAccueil = () => setAccueil(appareilDuNavigateur({ agent: navigator.userAgent, pointsTactiles: navigator.maxTouchPoints }));
   return (
     <div style={{ marginBottom: 14 }}>
       <div role="status" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap",
         background: "#071426", color: "#fff", border: "2px solid #d6a84c", borderRadius: 12, padding: "10px 14px", marginBottom: 10 }}>
         <strong style={{ fontSize: 14 }}>{bandeauApercu(qui)}</strong>
-        <button className="inv-btn inv-btn-sm" onClick={onFermer}>Fermer l'aperçu</button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {vue.etat === "pret" && <button className="inv-btn inv-btn-sm" onClick={voirAccueil}>{TEXTES_ACCUEIL.apercu}</button>}
+          <button className="inv-btn inv-btn-sm" onClick={onFermer}>Fermer l'aperçu</button>
+        </div>
       </div>
       {vue.etat === "chargement" && <Discret T={T}>Chargement de l'aperçu…</Discret>}
       {vue.etat === "erreur" && (
@@ -43,6 +53,7 @@ export function ApercuClientEcran({ T, client, vue, aujourdhui: jour, onFermer }
         <div className="pc-racine" style={{ minHeight: 0, borderRadius: 16, overflow: "hidden", border: "1px solid rgba(15,23,42,.12)" }}>
           <style>{CSS_ESPACE}</style>
           <EspaceClientEcran espace={vue.espace} infos={vue.infos} pieces={vue.pieces} aujourdhui={jour} lecture={LECTURE_PORTAIL} lectureSeule={true} actions={{}} />
+          {accueil && <AccueilEcran espace={vue.espace} appareil={accueil} onFermer={() => setAccueil(null)} />}
         </div>
       )}
     </div>

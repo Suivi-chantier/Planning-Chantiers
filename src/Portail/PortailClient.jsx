@@ -31,6 +31,8 @@ import { destinationExterne } from "../SousTraitant/routageSousTraitant";
 import { CHEMIN_ESPACE_SOUS_TRAITANT } from "../SousTraitant/espaceSousTraitantVue.mjs";
 // Lancement 4e : contact Profero sur la page de connexion (U3), bouton « Afficher » du mot de passe (C3).
 import { AIDE_CONNEXION, libelleVoirMotDePasse, typeChampMotDePasse } from "./connexionVue";
+// Lancement 4f : première connexion guidée, mémorisée sur le téléphone seulement (rien en base, aucun e-mail).
+import { cleAccueil, etatMemoire, doitAfficherAccueil, appareilDuNavigateur, estPleinEcran, VALEUR_VU } from "./accueilVue";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 /** Colonnes des étapes avant la tâche 5b (vue sans client_doit_agir). */
@@ -151,8 +153,27 @@ async function telechargerDocument(doc) {
   return true;
 }
 
+// ── Première connexion guidée (lancement 4f) : lecture du téléphone, passée au module pur accueilVue ──
+/** Lit la mémoire du téléphone : { ok: true, valeur } ou { ok: false } (stockage refusé par le téléphone, navigation privée stricte). */
+function lireMemoireAccueil(cle) {
+  if (!cle) return { ok: false };
+  try { return { ok: true, valeur: window.localStorage.getItem(cle) }; } catch { return { ok: false }; }
+}
+/** Écrit « vu » ; un échec est sans conséquence (l'accueil ne se rouvre alors pas tout seul, voir doitAfficherAccueil). */
+function ecrireMemoireAccueil(cle) {
+  if (!cle) return;
+  try { window.localStorage.setItem(cle, VALEUR_VU); } catch { /* stockage indisponible : rien à faire */ }
+}
+/** Appareil et plein écran, lus dans le navigateur. */
+function lireAppareil() {
+  const nav = typeof navigator !== "undefined" ? navigator : {};
+  let modeAutonome = false;
+  try { modeAutonome = ["standalone", "fullscreen"].some((m) => window.matchMedia?.(`(display-mode: ${m})`)?.matches === true); } catch { modeAutonome = false; }
+  return { appareil: appareilDuNavigateur({ agent: nav.userAgent, pointsTactiles: nav.maxTouchPoints }), pleinEcran: estPleinEcran({ modeAutonome, standaloneIos: nav.standalone === true }) };
+}
+
 /** Charge l'espace du client connecté et le passe à l'écran d'affichage (EcranPortail). */
-function Espace({ onDeconnexion }) {
+function Espace({ onDeconnexion, idCompte = null, premiereConnexion = false }) {
   const [espaceCharge, setEspace] = useState(null);
   const charger = useCallback(async () => {
     const lire = (v, colonnes) => supabase.from(v).select(colonnes);
@@ -238,20 +259,42 @@ function Espace({ onDeconnexion }) {
 
   const espace = espaceCharge ? { ...espaceCharge, actualites } : null;
 
+  // Première connexion guidée : décidée UNE fois, quand l'espace est chargé (la carte du conseiller est alors
+  // connue). « vu » est écrit dès l'ouverture : l'accueil ne revient jamais tout seul sur ce téléphone, même
+  // si le client ferme l'application au milieu. « Revoir la présentation » (bas de page) le rouvre sans rien écrire.
+  const [accueil, setAccueil] = useState({ ouvert: false });
+  const accueilDecide = useRef(false);
+  useEffect(() => {
+    if (!espaceCharge || accueilDecide.current) return;
+    accueilDecide.current = true;
+    const cle = cleAccueil(idCompte);
+    const memoire = etatMemoire(lireMemoireAccueil(cle));
+    if (!doitAfficherAccueil({ lectureSeule: false, memoire, premiereConnexion })) return;
+    ecrireMemoireAccueil(cle);
+    setAccueil({ ouvert: true, ...lireAppareil() });
+  }, [espaceCharge, idCompte, premiereConnexion]);
+  const fermerAccueil = useCallback(() => setAccueil({ ouvert: false }), []);
+  const revoirAccueil = useCallback(() => setAccueil({ ouvert: true, ...lireAppareil() }), []);
+
   const { infos, actions: actionsInfos } = useMonDossier();
   const { pieces, actions: actionsPieces } = useMesPieces();
   const actionsPropositions = useReponsesPropositions(charger);
-  const actions = useMemo(() => ({ ...actionsInfos, ...actionsPieces, ...actionsPropositions, envoyerMessage: actionsMessages.envoyerMessage, telecharger: telechargerDocument, deconnexion: onDeconnexion }),
-    [actionsInfos, actionsPieces, actionsPropositions, actionsMessages, onDeconnexion]);
+  const actions = useMemo(() => ({ ...actionsInfos, ...actionsPieces, ...actionsPropositions, envoyerMessage: actionsMessages.envoyerMessage, telecharger: telechargerDocument, deconnexion: onDeconnexion,
+    revoirAccueil, fermerAccueil }),
+    [actionsInfos, actionsPieces, actionsPropositions, actionsMessages, onDeconnexion, revoirAccueil, fermerAccueil]);
 
   return (
     <EcranPortail espace={espace ? { ...espace, messages } : null} infos={{ ...infos, telephone: espace?.client?.telephone || "" }} pieces={pieces}
-      aujourdhui={aujourdhui()} lectureSeule={false} actions={actions} lecture={LECTURE_PORTAIL} />
+      aujourdhui={aujourdhui()} lectureSeule={false} actions={actions} lecture={LECTURE_PORTAIL} accueil={accueil} />
   );
 }
 
 export default function PortailClient() {
   const [phase, setPhase] = useState("chargement"); // chargement | connexion | refuse | espace | motdepasse | lieninvalide
+  // Lancement 4f : compte connecté (clé de la mémoire de l'accueil) et vraie première connexion (mot de passe
+  // tout juste créé depuis le lien d'invitation : connue même quand le téléphone ne peut rien mémoriser).
+  const [idCompte, setIdCompte] = useState(null);
+  const [premiereConnexion, setPremiereConnexion] = useState(false);
   useEffect(() => { document.title = "Espace client · Profero Invest"; }, []);
   // Le lien est lu UNE fois (état initial) et validé UNE fois (le jeton est à usage unique,
   // même si React rejoue l'effet en développement).
@@ -260,6 +303,7 @@ export default function PortailClient() {
 
   const decider = useCallback(async (session) => {
     if (!session) { setPhase("connexion"); return; }
+    setIdCompte(session.user?.id ?? null); // lancement 4f : clé de la mémoire de l'accueil (rien d'autre)
     if (populationDuJeton(session.access_token) === POPULATION_CLIENT) {
       // Sous-traitant : son espace. Client (ou réponse impossible) : l'espace client, comme avant
       // (les vues portail_* ne montrent rien d'autre que le dossier du client connecté).
@@ -294,7 +338,7 @@ export default function PortailClient() {
 
   if (phase === "chargement") return <Cadre><main className="pc-main" style={{ maxWidth: 460 }}><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main></Cadre>;
   if (phase === "connexion") return <Cadre><Connexion onConnecte={decider} /></Cadre>;
-  if (phase === "motdepasse") return <Cadre><ChoixMotDePasse onTermine={decider} /></Cadre>;
+  if (phase === "motdepasse") return <Cadre><ChoixMotDePasse onTermine={(session) => { setPremiereConnexion(true); decider(session); }} /></Cadre>;
   if (phase === "lieninvalide") {
     return (
       <Cadre>
@@ -321,5 +365,5 @@ export default function PortailClient() {
       </Cadre>
     );
   }
-  return <Espace onDeconnexion={deconnexion} />;
+  return <Espace onDeconnexion={deconnexion} idCompte={idCompte} premiereConnexion={premiereConnexion} />;
 }
