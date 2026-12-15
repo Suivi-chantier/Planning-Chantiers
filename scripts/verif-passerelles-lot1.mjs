@@ -263,7 +263,7 @@ test("18. Réglages : onglet admin seulement ; source « Client Rénovation » d
   const admin = lire("src/Renovation/Admin.jsx");
   assert.match(admin, /\.\.\.\(isAdmin \? \[\["passerelles", "Passerelles Invest", Plug\]\] : \[\]\)/);
   assert.match(admin, /\{adminTab==="passerelles" && isAdmin && \(\s*<ReglagesPasserellesAdmin T=\{T\} profil=\{profil\}\/>/);
-  const sources = lire("src/Invest/Prospection.jsx").match(/const SOURCES = \[([\s\S]*?)\];/)[1];
+  const sources = lire("src/Invest/prospectionSources.mjs").match(/export const SOURCES_PROPOSEES = \[([\s\S]*?)\];/)[1]; // liste des sources de la fiche Prospection
   assert.ok(sources.includes(`"${P.SOURCE_CLIENT_RENOVATION}"`));
 });
 test("19. périmètre : rien vers ProGBat, invest_dossier_etapes, opérations ou chantiers ; un seul ajout Invest (prospect)", () => {
