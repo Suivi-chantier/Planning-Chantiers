@@ -15,8 +15,6 @@
 //   - erreur de lecture : affichée comme une erreur, jamais comme une carte vide ;
 //   - montants au format français (« 250 000 € »), pourcentages avec virgule (« 6,5 % »).
 
-import { libelleEtape } from "./portailVue.mjs";
-
 /** Colonnes lues dans la vue portail_recherche : les seules que le client peut recevoir. */
 export const COLONNES_RECHERCHE = Object.freeze(["budget", "apport", "rendement_vise", "zones", "strategie", "travaux_acceptes"]);
 
@@ -26,7 +24,8 @@ export const TEXTES_RECHERCHE = Object.freeze({
   chargement: "Chargement de vos critères de recherche…",
   erreur: "Impossible d'afficher vos critères de recherche pour le moment. Réessayez dans quelques instants.",
   vide: "Vos critères seront précisés avec votre conseiller.",
-  avantStrategie: `Vos critères de recherche seront définis avec votre conseiller à l'étape « ${libelleEtape("strategie")} ». Ils apparaîtront alors ici.`,
+  // Nom d'étape identique à libelleEtape("strategie") (portailVue.mjs) : contrôlé par verif-portail-ou-en-est (module sans import).
+  avantStrategie: "Vos critères de recherche seront définis avec votre conseiller à l'étape « Stratégie d'investissement ». Ils apparaîtront alors ici.",
   pendantStrategie: "Vos critères de recherche sont en cours de définition avec votre conseiller. Ils apparaîtront ici dès qu'ils seront arrêtés.",
   apresStrategie: "Vos critères de recherche n'ont pas encore été ajoutés à votre espace. Votre conseiller les complétera ; n'hésitez pas à lui en parler.",
   changement: "Un changement ? Parlez-en à votre conseiller.",
