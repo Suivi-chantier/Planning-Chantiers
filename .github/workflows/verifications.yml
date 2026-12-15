@@ -859,6 +859,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-nouveautes.mjs
 
+      # --- CRM : mission en accès direct (projet simplification-crm, tâche 1)
+      - name: 'CRM Clients — mission en accès direct (un clic sur un dossier ouvre la mission en pleine page, fil d''Ariane CRM › Client › Mission, plus de mission rangée dans l''onglet Missions de la fiche client, anciens liens et onglet « structuration » toujours valides, client illisible affiché)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-mission-directe.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

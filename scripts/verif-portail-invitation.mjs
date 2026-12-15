@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { adresseInvitable, decisionCompte, lienPortail, construireCourriel, estUuid } from "../supabase/functions/portail-inviter-client/invitation.mjs";
-import { lireLienInvitation, validerMotDePasse } from "../src/Portail/portailVue.mjs";
+import { adresseInvitable, decisionCompte, lienPortail, construireCourriel, estUuid, choisirConseillerDossier, conseillerInvitation, nomAfficheEmail, apercuCourrielInvitation, CONTENU_ESPACE, CONTACT_INVEST, LIEN_APERCU, TEXTES_APERCU } from "../supabase/functions/portail-inviter-client/invitation.mjs";
+import { lireLienInvitation, validerMotDePasse, nomAffiche } from "../src/Portail/portailVue.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (r) => readFileSync(join(racine, r), "utf8");
@@ -51,11 +51,11 @@ test("4. courriel en français, au modèle unique des e-mails clients : lien pr�
   assert.ok(!c.html.includes("<b>"), "prénom échappé");
   assert.match(c.html, /&lt;b&gt;/);
   assert.match(c.html, /href="https:\/\/planning-chantiers\.vercel\.app\/espace-client\?token_hash=a&amp;type=invite"/);
-  assert.match(c.texte, /ignorez ce message/);
+  assert.match(c.texte, /Si vous n'attendiez pas ce message, ignorez-le simplement\./);
   assert.match(c.html, /Profero <span/, "modèle unique (en-tête Profero Invest)");
   assert.match(construireCourriel({ prenom: "", nom: "Martin", lien: `${APP}/espace-client`, renvoi: true }).texte, /\nBonjour Martin,/);
   assert.match(construireCourriel({ prenom: "", nom: "", lien: `${APP}/espace-client`, renvoi: false }).texte, /\nBonjour,/);
-  assert.match(construireCourriel({ lien: `${APP}/espace-client`, renvoi: true }).sujet, /Votre accès/);
+  assert.match(construireCourriel({ lien: `${APP}/espace-client`, renvoi: true }).sujet, /Votre nouveau lien d'accès/);
   for (const l of ["l", "https://x.fr/espace-client", "http://planning-chantiers.vercel.app/espace-client", ""]) {
     assert.throws(() => construireCourriel({ prenom: "A", lien: l, renvoi: false }), (e) => e.name === "ErreurModeleEmail" && e.code === "lien_refuse", `lien refusé : ${l}`);
   }
@@ -119,6 +119,111 @@ test("13. portail : lien lu une seule fois, retiré de l'adresse avant validatio
   assert.equal(validerMotDePasse("12345678", "12345679"), "Les deux mots de passe ne sont pas identiques.");
   assert.equal(validerMotDePasse("12345678", "12345678"), "");
   assert.ok(!/resetPasswordForEmail/.test(PORTAIL), "pas de réinitialisation libre : le conseiller renvoie le lien");
+});
+
+// ─── Tâche 5a (lancement du portail) : e-mail d'invitation final ─────────────
+// Exemples issus des tests, données fictives (conseillère « Camille Exemple », client « Alice »).
+const APP = "https://planning-chantiers.vercel.app";
+const CONS = conseillerInvitation({ utilisateur: { nom: "Camille Exemple", actif: true }, carte: { telephone_pro: "0612345678", whatsapp: "33612345678", lien_rdv: "https://calendar.app.google/fictif" } });
+const INV = construireCourriel({ prenom: "ALICE", nom: "Exemple", lien: `${APP}/espace-client?token_hash=jeton-fictif&type=invite`, renvoi: false, conseiller: CONS });
+const tout = (c) => `${c.sujet}\n${c.html}\n${c.texte}`;
+
+test("14. prénom mis en forme comme dans l'espace client (copie de nomAffiche, mêmes résultats)", () => {
+  for (const v of ["FRANÇOIS", "jean-baptiste", "LEO ET LEA", "jean d'ormesson", "McKenzie", "CGP49 MARTIN", "a", "", "  ÉLODIE  ", null, "Marie-ÈVE de LA TOUR"]) assert.equal(nomAfficheEmail(v), nomAffiche(v), String(v));
+  assert.match(INV.texte, /\nBonjour Alice,/);
+});
+test("15. conseiller : même choix de dossier que la vue portail_conseiller ; désactivé = aucun ; jamais son e-mail", () => {
+  const d = (conseiller_id, statut, date_ouverture, created_at) => ({ conseiller_id, statut, date_ouverture, created_at });
+  assert.equal(choisirConseillerDossier([d("A", "clos", "2026-12-01", "2026-12-01T00:00:00Z"), d("B", "ouvert", "2026-01-01", "2026-01-01T00:00:00Z")]), "B", "dossier non clos d'abord");
+  assert.equal(choisirConseillerDossier([d("A", "abandonne", "2026-12-01", "x"), d("B", "suspendu", null, "2026-01-01T00:00:00Z")]), "B");
+  assert.equal(choisirConseillerDossier([d("A", "ouvert", null, "2026-12-09T00:00:00Z"), d("B", "ouvert", "2026-02-01", "2026-01-01T00:00:00Z")]), "B", "sans date d'ouverture en dernier");
+  assert.equal(choisirConseillerDossier([d("A", "ouvert", "2026-02-01", "2026-01-01T00:00:00Z"), d("B", "ouvert", "2026-02-01", "2026-03-01T00:00:00Z")]), "B", "puis le plus récemment créé");
+  assert.equal(choisirConseillerDossier([d(null, "ouvert", "2026-02-01", "x")]), null);
+  assert.equal(choisirConseillerDossier([]), null);
+  assert.equal(choisirConseillerDossier(null), null);
+  assert.equal(conseillerInvitation({ utilisateur: { nom: "X", actif: false }, carte: {} }), null, "désactivé");
+  assert.equal(conseillerInvitation({ utilisateur: null }), null);
+  assert.deepEqual(Object.keys(CONS).sort(), ["lienRdv", "nom", "telephone", "whatsapp"], "uniquement les champs de la carte de l'espace client");
+  assert.deepEqual(conseillerInvitation({ utilisateur: { nom: "Camille Exemple", actif: true, email: "camille@groupe-profero.com" }, carte: null }), { nom: "Camille Exemple", telephone: "", whatsapp: "", lienRdv: "" });
+});
+test("16. e-mail final : conseiller nommé, 3 points, gros bouton, validité, lien expiré, astuce, carte du conseiller, pied commun", () => {
+  assert.equal(INV.sujet, "Camille Exemple vous ouvre votre espace client Profero Invest");
+  assert.match(INV.texte, /Camille Exemple, votre conseiller Profero Invest, vous ouvre votre espace client personnel/);
+  assert.equal(CONTENU_ESPACE.length, 3);
+  for (const p of CONTENU_ESPACE) assert.ok(INV.texte.includes(p), p);
+  assert.match(INV.html, />Créer mon mot de passe<\/a>/);
+  assert.match(INV.html, /background-color:#d6a84c;border-radius:10px;/, "bouton or du modèle");
+  assert.match(INV.texte, /ne sert qu'une fois ; pour votre sécurité, il n'est valable que pour une durée limitée\./);
+  assert.ok(INV.texte.includes(`demandez-en simplement un nouveau à Camille Exemple ou écrivez-nous à ${CONTACT_INVEST}`));
+  assert.equal(CONTACT_INVEST, "contact@groupe-profero.com");
+  assert.match(INV.texte, /écran d'accueil de votre téléphone/);
+  assert.ok(INV.html.indexOf("Créer mon mot de passe") < INV.html.indexOf("durée limitée"), "validité juste sous le bouton");
+  assert.match(INV.texte, /Téléphone : 06 12 34 56 78/, "numéro lisible");
+  assert.match(INV.html, /href="tel:\+33612345678"/);
+  assert.match(INV.html, /https:\/\/calendar\.app\.google\/fictif/);
+  assert.match(INV.texte, /À très bientôt dans votre espace,\nCamille Exemple/);
+  assert.match(INV.html, /Profero Invest · Groupe Profero/);
+  assert.ok(!/@groupe-profero\.com/.test(INV.texte.replace(CONTACT_INVEST, "")), "aucune adresse e-mail de collaborateur");
+  for (const interdit of ["honoraires", "note interne", "urgence", "urgent", "vendeur", "agence", "prix négocié", "balle", "bloquée", "préconisation"]) assert.ok(!tout(INV).toLowerCase().includes(interdit), interdit);
+  assert.ok(/vous/.test(INV.texte) && !/(?<!\p{L})(tu|ton|ta|tes)(?!\p{L})/iu.test(INV.texte), "vouvoiement");
+  assert.ok(INV.html.length < 15000, "e-mail léger");
+  const d24 = construireCourriel({ prenom: "A", lien: `${APP}/espace-client`, renvoi: false, conseiller: CONS, dureeValidite: "24 heures" });
+  assert.match(d24.texte, /ne sert qu'une fois et reste valable 24 heures\./);
+});
+test("17. sans conseiller : formulation neutre, aucune carte ; renvoi : « nouveau lien », sans les 3 points", () => {
+  const n = construireCourriel({ prenom: "Alice", lien: `${APP}/espace-client`, renvoi: false, conseiller: null });
+  assert.equal(n.sujet, "Votre espace client Profero Invest");
+  assert.match(n.texte, /Votre conseiller Profero Invest vous ouvre votre espace client personnel/);
+  assert.match(n.texte, /un nouveau à votre conseiller ou écrivez-nous/);
+  assert.ok(!n.html.includes(">Votre conseiller</div>"), "pas de carte vide");
+  assert.match(n.texte, /L'équipe Profero Invest/);
+  const r = construireCourriel({ prenom: "Alice", lien: `${APP}/espace-client`, renvoi: true, conseiller: CONS });
+  assert.match(r.sujet, /nouveau lien d'accès/);
+  assert.match(r.texte, /Camille Exemple, votre conseiller Profero Invest, vous envoie un nouveau lien/);
+  assert.match(r.html, />Choisir mon mot de passe<\/a>/);
+  assert.ok(!r.texte.includes(CONTENU_ESPACE[0]));
+});
+test("18. fonction : conseiller lu APRÈS les contrôles (inchangés) et AVANT toute création de compte ; e-mail complet vérifié avant ; mêmes champs que la carte", () => {
+  const i = (t) => FN.indexOf(t);
+  assert.ok(i('rpc("portail_gestionnaire")') < i('from("invest_dossiers")'), "après le contrôle du droit");
+  assert.ok(i('createClient(url, cleService') < i('from("invest_dossiers")'));
+  assert.ok(i('from("invest_conseiller_cartes")') < i("generateLink"), "avant toute création de compte");
+  assert.match(FN, /\.from\("invest_dossiers"\)\.select\("conseiller_id, statut, date_ouverture, created_at"\)\.eq\("client_id", clientId\)/);
+  assert.match(FN, /\.from\("utilisateurs"\)\.select\("nom, actif"\)\.eq\("id", conseillerId\)/);
+  assert.match(FN, /\.from\("invest_conseiller_cartes"\)\.select\("telephone_pro, whatsapp, lien_rdv"\)\.eq\("utilisateur_id", conseillerId\)/);
+  const essai = i('lien: lienPortail(SITE, "verification", "invite"), renvoi: false, conseiller })');
+  assert.ok(essai > 0 && essai < i("generateLink"), "e-mail complet construit avant de créer le compte");
+  assert.match(FN, /lienPortail\(SITE, jeton, type\), renvoi, conseiller \}\)/);
+  assert.equal((FN.match(/\.(insert|update|delete|upsert)\(/g) || []).length, 2, "aucune nouvelle écriture (seulement l'accès client <-> compte)");
+});
+test("19. aperçu au bureau : même constructeur, lien sans jeton, ce qui ne peut être su est dit ; lecture seule", () => {
+  const base = { client: { prenom: "ALICE" }, dossiers: [{ conseiller_id: "c1", statut: "ouvert", date_ouverture: "2026-12-01" }], utilisateur: { nom: "Camille Exemple", actif: true } };
+  const ok = apercuCourrielInvitation({ ...base, carte: { telephone_pro: "0612345678" }, carteLue: "ok" });
+  assert.equal(ok.erreur, "");
+  assert.match(ok.courriel.html, new RegExp(`href="${LIEN_APERCU.replace(/[.]/g, "\\.")}"`));
+  assert.ok(!/token_hash/.test(tout(ok.courriel)), "aucun jeton");
+  assert.deepEqual(ok.notes, [TEXTES_APERCU.lien]);
+  assert.match(ok.courriel.texte, /06 12 34 56 78/);
+  const res = apercuCourrielInvitation({ ...base, carte: { telephone_pro: "0612345678" }, carteLue: "reservee" });
+  assert.ok(res.notes.includes(TEXTES_APERCU.carteReservee) && !/06 12/.test(res.courriel.texte), "carte réservée : dit, jamais montrée vide en silence");
+  assert.ok(apercuCourrielInvitation({ ...base, carteLue: "erreur" }).notes.includes(TEXTES_APERCU.carteIllisible));
+  assert.ok(apercuCourrielInvitation({ ...base, dossiers: null }).notes.includes(TEXTES_APERCU.conseillerIllisible));
+  assert.ok(apercuCourrielInvitation({ ...base, utilisateurLu: false }).notes.includes(TEXTES_APERCU.conseillerIllisible));
+  assert.ok(apercuCourrielInvitation({ ...base, dossiers: [] }).notes.includes(TEXTES_APERCU.sansConseiller));
+  assert.ok(apercuCourrielInvitation({ ...base, utilisateur: { nom: "X", actif: false } }).notes.includes(TEXTES_APERCU.sansConseiller));
+  assert.match(apercuCourrielInvitation({ ...base, renvoi: true }).courriel.sujet, /nouveau lien/);
+  // Écran : aperçu en iframe isolée, construit par la façade du module ; aucune écriture, aucun envoi.
+  assert.match(UI, /import \{ apercuCourrielInvitation, choisirConseillerDossier \} from "\.\/invitationEmail";/);
+  assert.match(lire("src/Invest/crm/invitationEmail.js"), /export \* from "\.\.\/\.\.\/\.\.\/supabase\/functions\/portail-inviter-client\/invitation\.mjs";/);
+  assert.match(UI, /<iframe title="Aperçu de l'e-mail d'invitation" sandbox="" srcDoc=\{apercu\.courriel\.html\}/);
+  const corps = UI.slice(UI.indexOf("const voirApercu = async"), UI.indexOf("const revoquer = async"));
+  assert.ok(corps.length > 100 && !/invoquerFonction|\.insert\(|\.update\(|\.delete\(|\.upsert\(|\.rpc\(|send-email|envoyer/i.test(corps), "aperçu : lectures seules");
+  assert.ok(!/<p>|font-family/.test(UI), "aucun HTML d'e-mail construit dans l'écran");
+});
+test("20. module pur : aucun accès base, réseau, horloge ; seul import = le modèle unique", () => {
+  const src = lire("supabase/functions/portail-inviter-client/invitation.mjs").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
+  assert.deepEqual([...src.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]), ["../_partage/emailClientModele.mjs"]);
+  assert.ok(!/supabase\.|fetch\(|new Date|Date\.now|Deno\.|process\.|window\.|document\./.test(src));
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);
