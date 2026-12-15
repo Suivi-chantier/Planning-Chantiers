@@ -261,6 +261,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-biens-visite-photos.mjs
 
+      - name: 'Stock de biens : statut = avis du conseiller, avancement calculé, transmission sur offre acceptée (cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-statut-bien.mjs
+
       # --- verify-invest-crm-fiche-coherence.yml
       - name: 'Fiche client Invest (frise à 11 étapes, budget une source, capacité bancaire, statut de pièce unique)'
         if: ${{ !cancelled() }}

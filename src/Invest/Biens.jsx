@@ -36,6 +36,7 @@ import { CLE_GOOGLE_MAPS_INVEST } from "./cleGoogleMaps.js";
 import { optionsConseillers } from "./conseillersBien.js";
 import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL } from "./visiteTerrainPhotos.js";
 import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
+import { COULEURS_AVIS, AVIS_PAR_DEFAUT, AVANCEMENTS_BIEN, avisDuBien, avancementBien, offreDepuisAncienStatut, statutOffreDuBien } from "./statutBien.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
   const score = computeAutoBienScore(bien);
@@ -86,9 +87,9 @@ function MatchingClientsBienCard({ bien, clients=[], propositions=[], T=THEMES_I
 
 function OffreAchatBienCard({ bien, T=THEMES_INV.dark, onSaved }) {
   const initial = bien?.visite_data?.offre_achat || {};
-  const [data, setData] = useState({ prix_recommande:bien.montant_offre || initial.prix_recommande || "", marge_negociation:initial.marge_negociation || "", statut:initial.statut || "À préparer", arguments:initial.arguments || "", conditions:initial.conditions || "", date_relance:initial.date_relance || bien.date_relance || "" });
+  const [data, setData] = useState({ prix_recommande:bien.montant_offre || initial.prix_recommande || "", marge_negociation:initial.marge_negociation || "", statut:initial.statut || offreDepuisAncienStatut(bien?.statut) || "À préparer", arguments:initial.arguments || "", conditions:initial.conditions || "", date_relance:initial.date_relance || bien.date_relance || "" });
   const [msg, setMsg] = useState("");
-  useEffect(()=>{ const i=bien?.visite_data?.offre_achat || {}; setData({ prix_recommande:bien.montant_offre || i.prix_recommande || "", marge_negociation:i.marge_negociation || "", statut:i.statut || "À préparer", arguments:i.arguments || "", conditions:i.conditions || "", date_relance:i.date_relance || bien.date_relance || "" }); }, [bien?.id]);
+  useEffect(()=>{ const i=bien?.visite_data?.offre_achat || {}; setData({ prix_recommande:bien.montant_offre || i.prix_recommande || "", marge_negociation:i.marge_negociation || "", statut:i.statut || offreDepuisAncienStatut(bien?.statut) || "À préparer", arguments:i.arguments || "", conditions:i.conditions || "", date_relance:i.date_relance || bien.date_relance || "" }); }, [bien?.id]);
   const upd = (k,v)=>setData(prev=>({...prev,[k]:v}));
   const save = async () => {
     const visite_data = { ...(bien.visite_data || {}), offre_achat:data };
@@ -146,7 +147,7 @@ function ChecklistDocumentsBienCard({ bien, T=THEMES_INV.dark, onSaved }) {
 function HistoriqueBienCard({ bien, propositions=[], T=THEMES_INV.dark }) {
   const events = [];
   if (bien.created_at) events.push([bien.created_at, "Création du bien", bien.created_by || "Stock de biens"]);
-  if (bien.updated_at) events.push([bien.updated_at, "Dernière mise à jour", bien.statut || "Fiche bien"]);
+  if (bien.updated_at) events.push([bien.updated_at, "Dernière mise à jour", bien.statut ? avisDuBien(bien.statut) : "Fiche bien"]);
   if (bien.date_visite) events.push([bien.date_visite, "Visite du bien", bien.conseiller_profero || "Conseiller"]);
   if (bien.visite_data?.simulateur_updated_at) events.push([bien.visite_data.simulateur_updated_at, "Simulation mise à jour", "Simulateur intégré"]);
   propositions.forEach(p => events.push([p.created_at || p.date_proposition, `Bien proposé à ${p.client?.prenom || ""} ${p.client?.nom || ""}`.trim(), p.statut || "proposé"]));
@@ -524,14 +525,6 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   const aVerifier = pointLabels.filter(([key]) => data.points?.[key]?.statut === "À vérifier").map(([,label]) => label);
   const docsChecked = VISITE_TERRAIN_DOCS.filter(([key]) => !!data.docs?.[key]).length;
 
-  const getSuggestedStatut = (d) => {
-    if (d.conclusion === "Offre possible") return "Offre à faire";
-    if (d.conclusion === "Abandonner") return "Abandonné";
-    if (d.conclusion === "Contre-visite") return "À relancer";
-    if (d.conclusion === "À creuser") return "Visité";
-    return bien.statut || "Visité";
-  };
-
   const save = async ({ silent=false } = {}) => {
     if (!bien?.id) return;
     const d = latestRef.current;
@@ -557,7 +550,9 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
       visite_data,
       date_visite: d.date_visite || bien.date_visite || null,
       date_relance: d.prochaine_action_date || bien.date_relance || null,
-      statut: getSuggestedStatut(d),
+      // Le statut du bien (avis du conseiller) n'est PAS écrit ici : la visite
+      // ne change jamais l'avis (projet statuts-biens-avis). Elle alimente
+      // l'avancement (« Visité ») par sa date.
       statut_relance: d.prochaine_action || bien.statut_relance || null,
     };
     const { error } = await supabase.from("invest_biens").update(payload).eq("id", bien.id);
@@ -865,13 +860,13 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
 }
 
 
-const STATUTS_BIEN = ["À analyser","Agent contacté","Visite programmée","Visité","À relancer","Offre à faire","Offre envoyée","Offre refusée","Offre acceptée","Abandonné","Proposé à un client","En cours d'acquisition"];
-const STATUT_BIEN_COLORS = {
-  "À analyser":"#9aa0b0","Agent contacté":"#1f4ea1","Visite programmée":"#6b3a8a",
-  "Visité":"#1a7a4a","À relancer":"#c0392b","Offre à faire":"#c9a84c",
-  "Offre envoyée":"#d4610a","Offre refusée":"#c0392b","Offre acceptée":"#1a7a4a",
-  "Abandonné":"#5a6070","Proposé à un client":"#1f4ea1","En cours d'acquisition":"#1a7a4a",
-};
+// Statut d'un bien = l'AVIS du conseiller (projet statuts-biens-avis) : il le
+// choisit, l'application ne le change jamais seule. Un bien pas encore repris
+// (ancien statut d'étape) affiche la traduction de son ancien statut
+// (avisDuBien). L'avancement est calculé à côté (avancementBien).
+const STATUTS_BIEN = ["À qualifier","Intéressant","À négocier","Pas intéressant"];
+const STATUT_BIEN_COLORS = COULEURS_AVIS;
+const couleurBien = (b) => STATUT_BIEN_COLORS[avisDuBien(b?.statut)];
 
 
 const GOOGLE_MAPS_API_KEY = CLE_GOOGLE_MAPS_INVEST;
@@ -1200,7 +1195,7 @@ function CarteBiens({ biens, T=THEMES_INV.dark, onOpenBien }) {
         <div style="font-size:14px;font-weight:800;margin-bottom:4px">${escapeHtml(b.adresse || b.ville || "Bien")}</div>
         <div style="font-size:12px;color:#4a5568;line-height:1.45;margin-bottom:8px">${escapeHtml(address)}</div>
         <div style="font-size:12px;line-height:1.7">
-          <div><strong>Statut :</strong> ${escapeHtml(b.statut || "—")}</div>
+          <div><strong>Statut :</strong> ${escapeHtml(avisDuBien(b.statut))}</div>
           <div><strong>Prix :</strong> ${escapeHtml(fmtEur(b.prix_vente))}</div>
           <div><strong>Offre :</strong> ${escapeHtml(fmtEur(b.montant_offre))}</div>
           <div><strong>Travaux :</strong> ${escapeHtml(fmtEur(b.prix_travaux))}</div>
@@ -1225,7 +1220,7 @@ function CarteBiens({ biens, T=THEMES_INV.dark, onOpenBien }) {
 
     const bounds = new maps.LatLngBounds();
     points.forEach((point, idx) => {
-      const color = STATUT_BIEN_COLORS[point.b.statut] || "#d6a84c";
+      const color = couleurBien(point.b);
       const marker = new maps.Marker({
         position: { lat: point.lat, lng: point.lng },
         map,
@@ -1347,7 +1342,7 @@ function CarteBiens({ biens, T=THEMES_INV.dark, onOpenBien }) {
                   const addr = getBienGoogleAddress(b);
                   const point = points.find(p => p.b.id === b.id);
                   const active = selectedId === b.id;
-                  const color = STATUT_BIEN_COLORS[b.statut] || T.accent;
+                  const color = couleurBien(b);
                   return (
                     <button
                       key={b.id}
@@ -1378,7 +1373,7 @@ function CarteBiens({ biens, T=THEMES_INV.dark, onOpenBien }) {
                             {point?.formatted_address || addr}
                           </div>
                           <div style={{display:"flex", gap:6, flexWrap:"wrap", marginTop:6, fontSize:FONT.xs.size, color:T.textMuted}}>
-                            {b.statut && <span style={{color, fontWeight:700}}>{b.statut}</span>}
+                            <span style={{color, fontWeight:700}}>{avisDuBien(b.statut)}</span>
                             {b.prix_vente > 0 && <span>· {fmtEur(b.prix_vente)}</span>}
                             {b.rendement_brut > 0 && <span>· {Number(b.rendement_brut).toFixed(1)} %</span>}
                             {!point && <span style={{color:DA}}>· non positionné</span>}
@@ -1463,7 +1458,12 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   // Ouverture directe d'un onglet de la fiche (ex. Simulateur depuis une opportunité).
   const [ouvertureFiche, setOuvertureFiche] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  // filtreStatut = un des 4 avis ; filtreAvancement = un libellé d'AVANCEMENTS_BIEN.
   const [filtreStatut, setFiltreStatut] = useState("");
+  const [filtreAvancement, setFiltreAvancement] = useState("");
+  // Propositions aux clients (bien_id seulement) : alimentent l'avancement
+  // « Proposé à un client ».
+  const [propositionsBiens, setPropositionsBiens] = useState([]);
   const [filtreVille, setFiltreVille]   = useState("");
   const [filtreAgentImmobilier, setFiltreAgentImmobilier] = useState("");
   const [specialFilter, setSpecialFilter] = useState("");
@@ -1486,8 +1486,13 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
 
   const charger = async () => {
     setLoading(true);
-    const { data } = await supabase.from("invest_biens").select("*").order("created_at", { ascending: false });
+    const [{ data }, { data: props, error: errProps }] = await Promise.all([
+      supabase.from("invest_biens").select("*").order("created_at", { ascending: false }),
+      supabase.from("invest_propositions").select("bien_id"),
+    ]);
+    if (errProps) console.warn("[Biens] propositions illisibles :", errProps.message);
     setBiens(data || []);
+    setPropositionsBiens(props || []);
     setLoading(false);
   };
   useEffect(() => { charger(); }, []);
@@ -1504,8 +1509,9 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
       setFicheId(cible.id); return;
     }
 
-    setFiltreStatut(""); setFiltreVille(""); setFiltreAgentImmobilier(""); setSpecialFilter(""); setSearch("");
-    if (cible.key === "statut") setFiltreStatut(cible.value || "");
+    setFiltreStatut(""); setFiltreAvancement(""); setFiltreVille(""); setFiltreAgentImmobilier(""); setSpecialFilter(""); setSearch("");
+    // Un ancien statut reçu par navigation est traduit en avis.
+    if (cible.key === "statut") setFiltreStatut(cible.value ? avisDuBien(cible.value) : "");
     if (cible.key === "a_relancer") { setSpecialFilter("a_relancer"); setSortConfig({ key:"date_relance", direction:"asc" }); }
     if (cible.key === "all") setSortConfig({ key:"created_at", direction:"desc" });
   }, [initialFilter]);
@@ -1519,20 +1525,33 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   ].filter(Boolean).join(" ").trim();
   const handleSort = (key) => setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc" }));
 
+  // Avis et avancement de chaque bien, calculés une fois (statutBien.mjs).
+  const propsParBien = new Map();
+  propositionsBiens.forEach(p => { if (p?.bien_id != null) { const k = String(p.bien_id); propsParBien.set(k, [...(propsParBien.get(k) || []), p]); } });
+  const statutsCalcules = new Map(biens.map(b => [b.id, {
+    avis: avisDuBien(b.statut),
+    avancement: avancementBien({ bien: b, propositions: propsParBien.get(String(b.id)) || [], jour: today }).libelle,
+  }]));
+  const statutDe = (b) => statutsCalcules.get(b.id) || { avis: avisDuBien(b.statut), avancement: "" };
   const nbArchives = biens.filter(b => b.archive_le).length;
   let filtered = biens.filter(b => {
     if (!!b.archive_le !== voirArchives) return false;
-    if (filtreStatut && b.statut !== filtreStatut) return false;
+    if (filtreStatut && statutDe(b).avis !== filtreStatut) return false;
+    if (filtreAvancement && statutDe(b).avancement !== filtreAvancement) return false;
     if (filtreVille && b.ville !== filtreVille) return false;
     if (filtreAgentImmobilier && !normTxt(getAgentImmobilierLabel(b)).includes(normTxt(filtreAgentImmobilier))) return false;
     if (specialFilter === "a_relancer" && !(b.date_relance && b.date_relance <= today)) return false;
-    if (search && !normTxt(`${b.adresse||""} ${b.ville||""} ${b.code_postal||""} ${b.agence||""} ${b.interlocuteur||""} ${b.statut||""}`).includes(normTxt(search))) return false;
+    if (search && !normTxt(`${b.adresse||""} ${b.ville||""} ${b.code_postal||""} ${b.agence||""} ${b.interlocuteur||""} ${statutDe(b).avis} ${statutDe(b).avancement}`).includes(normTxt(search))) return false;
     return true;
   });
 
   filtered = [...filtered].sort((a,b) => {
     if (sortConfig.key === "agent_immobilier") {
       return compareValues(getAgentImmobilierLabel(a), getAgentImmobilierLabel(b), sortConfig.direction);
+    }
+    // Tri par statut = par avis, dans l'ordre des 4 avis.
+    if (sortConfig.key === "statut") {
+      return compareValues(STATUTS_BIEN.indexOf(statutDe(a).avis), STATUTS_BIEN.indexOf(statutDe(b).avis), sortConfig.direction);
     }
     return compareValues(a[sortConfig.key], b[sortConfig.key], sortConfig.direction);
   });
@@ -1617,8 +1636,12 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
             style={{ width:"100%", textAlign:"left", paddingLeft:30, fontSize:FONT.sm.size+1 }}/>
         </div>
         <select className="inv-sel" value={filtreStatut} onChange={e=>{setFiltreStatut(e.target.value); setSpecialFilter("");}}>
-          <option value="">Tous statuts</option>
+          <option value="">Tous avis</option>
           {STATUTS_BIEN.map(s=><option key={s}>{s}</option>)}
+        </select>
+        <select className="inv-sel" value={filtreAvancement} onChange={e=>{setFiltreAvancement(e.target.value); setSpecialFilter("");}}>
+          <option value="">Tout avancement</option>
+          {AVANCEMENTS_BIEN.map(s=><option key={s}>{s}</option>)}
         </select>
         <select className="inv-sel" value={filtreVille} onChange={e=>setFiltreVille(e.target.value)}>
           <option value="">Toutes villes</option>
@@ -1648,7 +1671,7 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
           onClick={() => { setSpecialFilter("a_relancer"); setSortConfig({key:"date_relance", direction:"asc"}); }}>
           <Icon as={Bell} size={12} strokeWidth={2.2}/> Voir à relancer
         </button>
-        <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => { setFiltreStatut(""); setFiltreVille(""); setFiltreAgentImmobilier(""); setSpecialFilter(""); setSearch(""); setSortConfig({key:"created_at", direction:"desc"}); }}>
+        <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => { setFiltreStatut(""); setFiltreAvancement(""); setFiltreVille(""); setFiltreAgentImmobilier(""); setSpecialFilter(""); setSearch(""); setSortConfig({key:"created_at", direction:"desc"}); }}>
           <Icon as={X} size={12} strokeWidth={2.2}/> Réinitialiser
         </button>
         {compareIds.length > 0 && (
@@ -1686,7 +1709,8 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
             {filtered.length === 0 ? (
               <div style={{ textAlign:"center", padding:`${SPACING.xl}px 0`, color:T.textMuted, fontSize:FONT.base.size, fontStyle:"italic" }}>{voirArchives ? "Aucun bien archivé" : "Aucun bien trouvé"}</div>
             ) : filtered.map(b => {
-              const couleurStatut = STATUT_BIEN_COLORS[b.statut] || T.textMuted;
+              const { avis: avisB, avancement: avancementB } = statutDe(b);
+              const couleurStatut = STATUT_BIEN_COLORS[avisB] || T.textMuted;
               const enRelance = b.date_relance && b.date_relance <= today;
               const rendCol = b.rendement_brut >= 8 ? SU : b.rendement_brut >= 5 ? WA : T.textMuted;
               const cfVal = b.cashflow_estime || 0;
@@ -1729,12 +1753,13 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
                       </div>
                     </div>
                   </div>
-                  <div>
+                  <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-start", gap:3, minWidth:0 }}>
                     <span style={{
                       background:`${couleurStatut}18`, color:couleurStatut,
                       border:`1px solid ${couleurStatut}33`, borderRadius:RADIUS.pill,
                       padding:`${SPACING.xs-2}px ${SPACING.sm+1}px`, fontSize:FONT.xs.size-1, fontWeight:700, whiteSpace:"nowrap",
-                    }}>{b.statut}</span>
+                    }}>{avisB}</span>
+                    <span style={{ fontSize:FONT.xs.size-1, color:T.textMuted, whiteSpace:"nowrap" }} title="Avancement, calculé à partir de la visite, des propositions et de la carte « Offre d'achat »">{avancementB}</span>
                   </div>
                   <div style={{ fontFamily:"'DM Mono',monospace", fontSize:FONT.sm.size, fontWeight:600, color:T.textSub }}>{fmtEur(b.cout_total)}</div>
                   <div style={{ fontFamily:"'DM Mono',monospace", fontSize:FONT.sm.size+1, fontWeight:700, color:rendCol }}>
@@ -1833,7 +1858,9 @@ function FormulaireBien({ bien, profil, onSave, onClose, onArchive, T=THEMES_INV
       commentaire: bien?.commentaire||"", interlocuteur: bien?.interlocuteur||"",
       telephone_interlocuteur: bien?.telephone_interlocuteur||"", agence: bien?.agence||"",
       lien_annonce: bien?.lien_annonce||"", lien_drive: bien?.lien_drive||"", lien_rentabilite: bien?.lien_rentabilite||"",
-      statut: bien?.statut||"À analyser", prix_vente: bien?.prix_vente||0,
+      // Avis du conseiller : un bien pas encore repris arrive avec la traduction
+      // de son ancien statut ; un nouveau bien est « À qualifier ».
+      statut: bien ? avisDuBien(bien.statut) : AVIS_PAR_DEFAUT, prix_vente: bien?.prix_vente||0,
       date_relance: bien?.date_relance||"", statut_relance: bien?.statut_relance||"",
       date_visite: bien?.date_visite||"",
       reference_interne: bien?.reference_interne||"", conseiller_profero: bien?.conseiller_profero||"", source_bien: bien?.source_bien||"",
@@ -1842,7 +1869,8 @@ function FormulaireBien({ bien, profil, onSave, onClose, onArchive, T=THEMES_INV
   }, [bien]);
   // Brouillon : seules les clés encore présentes dans le formulaire sont
   // reprises (un ancien brouillon contenait les travaux estimés et l'offre cible).
-  const [form, setForm] = useState(() => { const d = loadDraft(draftKey); return d ? { ...pristine, ...Object.fromEntries(Object.entries(d).filter(([k]) => k in pristine)) } : pristine; });
+  // Un ancien brouillon peut contenir un ancien statut : traduit en avis.
+  const [form, setForm] = useState(() => { const d = loadDraft(draftKey); if (!d) return pristine; const f = { ...pristine, ...Object.fromEntries(Object.entries(d).filter(([k]) => k in pristine)) }; return { ...f, statut: avisDuBien(f.statut) }; });
   const [saving, setSaving] = useState(false);
   const [archivage, setArchivage] = useState(false);
   const utilisateursConseillers = useUtilisateursConseillers();
@@ -1882,7 +1910,7 @@ function FormulaireBien({ bien, profil, onSave, onClose, onArchive, T=THEMES_INV
       lien_drive:              form.lien_drive?.trim() || null,
       lien_rentabilite:        form.lien_rentabilite?.trim() || null,
       statut_relance:          form.statut_relance?.trim() || null,
-      statut:                  form.statut || "À analyser",
+      statut:                  avisDuBien(form.statut),
       prix_vente:              parseFloat(form.prix_vente) || 0,
       // Travaux estimés et offre cible : retirés du formulaire (décision du
       // 15/12/2026). Ils sont écrits par le Simulateur et la carte « Offre
@@ -1897,6 +1925,19 @@ function FormulaireBien({ bien, profil, onSave, onClose, onArchive, T=THEMES_INV
       conseiller_profero:      form.conseiller_profero?.trim() || null,
       source_bien:             form.source_bien || null,
     };
+    // Bien pas encore repris dont l'ancien statut portait une étape d'offre
+    // (ex. « En cours d'acquisition ») : l'avis le remplace, donc l'étape est
+    // gardée dans la carte « Offre d'achat » si celle-ci est vide. visite_data
+    // est relu en base juste avant (jamais écrasé par un objet partiel).
+    const offreAncienne = isEdit ? offreDepuisAncienStatut(bien.statut) : null;
+    if (offreAncienne) {
+      const { data: frais, error: errLecture } = await supabase.from("invest_biens").select("visite_data").eq("id", bien.id).single();
+      if (errLecture) { setSaving(false); alert("Erreur : lecture du bien impossible avant l'enregistrement (" + errLecture.message + "). Rien n'a été modifié."); return; }
+      const vd = frais?.visite_data && typeof frais.visite_data === "object" ? frais.visite_data : {};
+      if (!statutOffreDuBien({ visite_data: vd })) {
+        payload.visite_data = { ...vd, offre_achat: { ...(vd.offre_achat || {}), statut: offreAncienne } };
+      }
+    }
     const write = async (p) => isEdit
       ? await supabase.from("invest_biens").update(p).eq("id", bien.id)
       : await supabase.from("invest_biens").insert(p);
@@ -1927,7 +1968,7 @@ function FormulaireBien({ bien, profil, onSave, onClose, onArchive, T=THEMES_INV
           </div>
           <div style={{ marginBottom:12 }}>
             <label style={{ fontSize:10, fontWeight:700, color:"#9aa0b0", textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:4 }}>Statut</label>
-            <select className="inv-sel" value={form.statut} style={{ width:"100%" }} onChange={e=>setForm({...form,statut:e.target.value})}>
+            <select className="inv-sel" value={form.statut} style={{ width:"100%" }} onChange={e=>setForm({...form,statut:e.target.value})} title="Avis du conseiller : Intéressant = rentable au prix affiché ; À négocier = rentable seulement si le prix baisse ; Pas intéressant = ne passe pas, même négocié ; À qualifier = pas encore d'avis">
               {STATUTS_BIEN.map(s=><option key={s}>{s}</option>)}
             </select>
           </div>
@@ -3343,7 +3384,7 @@ function getSimulationMetricsFromBien(bien = {}, selectedSimulationId = "") {
     score: computeAutoBienScore(bien),
     ville: bien.ville || "—",
     adresse: getBienFullAddress(bien) || "—",
-    statut: bien.statut || "—",
+    statut: avisDuBien(bien.statut),
   };
 }
 
@@ -4414,7 +4455,10 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
 
   if (!bien) return <div style={{ textAlign:"center", padding:"60px", color:T.textMuted }}>Chargement…</div>;
 
-  const couleur = STATUT_BIEN_COLORS[bien.statut] || "#9aa0b0";
+  // Statut = avis du conseiller + avancement calculé (statutBien.mjs).
+  const avisFiche = avisDuBien(bien.statut);
+  const avancementFiche = avancementBien({ bien, propositions: props, jour: new Date().toISOString().slice(0,10) }).libelle;
+  const couleur = STATUT_BIEN_COLORS[avisFiche] || "#9aa0b0";
   const currentTheme = T?.bg === THEMES_INV.light.bg ? "light" : "dark";
   const visiteDataBien = bien.visite_data || {};
   const simulationsBien = getBienSimulations(bien);
@@ -4561,7 +4605,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
             {bien.ville||""}{bien.code_postal ? ` ${bien.code_postal}` : ""}{bien.agence ? ` · ${bien.agence}` : ""}
           </div>
         </div>
-        <span style={{ background:`${couleur}18`, color:couleur, border:`1px solid ${couleur}33`, borderRadius:20, padding:"4px 14px", fontSize:12, fontWeight:700 }}>{bien.statut}</span>
+        <span style={{ background:`${couleur}18`, color:couleur, border:`1px solid ${couleur}33`, borderRadius:20, padding:"4px 14px", fontSize:12, fontWeight:700 }} title="Avis du conseiller · avancement calculé">{avisFiche} · {avancementFiche}</span>
         <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => setFicheTab("dossier")} title="Préparer le dossier investisseur">
           <Icon as={Briefcase} size={12} strokeWidth={2.2}/> Dossier investisseur
         </button>
@@ -4725,7 +4769,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
                     <div style={{fontSize:FONT.xs.size,fontWeight:900,color:T.accent,textTransform:"uppercase",letterSpacing:1.2,marginBottom:8}}>Identification</div>
                     {[
                       ["Référence", bien.reference_interne || "—"],
-                      ["Statut", bien.statut || "—"],
+                      ["Statut", `${avisFiche} · ${avancementFiche}`],
                       ["Adresse", [bien.adresse,bien.code_postal,bien.ville].filter(Boolean).join(" ") || "—"],
                       ["Interlocuteur", bien.interlocuteur || "—"],
                       ["Téléphone", bien.telephone_interlocuteur || "—"],

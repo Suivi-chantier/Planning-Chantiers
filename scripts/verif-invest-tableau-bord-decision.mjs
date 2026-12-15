@@ -18,12 +18,13 @@ let n = 0;
 const ok = (libelle, fn) => { fn(); n++; console.log(`  ✓ ${libelle}`); };
 const JOUR = "2026-12-03";
 
-ok("chaque statut réel de Biens.jsx a une action propre, ou un libellé « aucune action »", () => {
+ok("chaque statut réel de Biens.jsx (les 4 avis) a une action propre, ou un libellé « aucune action »", () => {
   const src = lire("src/Invest/Biens.jsx");
   const m = /const STATUTS_BIEN = \[([^\]]+)\]/.exec(src);
   assert.ok(m, "liste des statuts introuvable");
   const statuts = [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
-  assert.ok(statuts.length >= 12);
+  // Projet statuts-biens-avis : le statut est l'avis du conseiller, 4 valeurs.
+  assert.deepEqual(statuts, ["À qualifier", "Intéressant", "À négocier", "Pas intéressant"]);
   const vus = new Set();
   for (const s of statuts) {
     const r = A.actionPourBien({ statut: s, jour: JOUR });
@@ -32,6 +33,29 @@ ok("chaque statut réel de Biens.jsx a une action propre, ou un libellé « aucu
     vus.add(r.texte);
   }
   assert.ok(vus.size >= statuts.length - 1, "les actions doivent être distinctes");
+});
+
+ok("anciens statuts (biens non repris, valeurs du tableau de bord) : toujours une action propre", () => {
+  const anciens = ["À analyser", "Agent contacté", "Visite programmée", "Visité", "À relancer", "Offre à faire", "Offre envoyée", "Offre refusée", "Offre acceptée", "Proposé à un client", "En cours d'acquisition", "À visiter", "À matcher", "À trier"];
+  const vus = new Set();
+  for (const s of anciens) {
+    const r = A.actionPourBien({ statut: s, jour: JOUR });
+    assert.ok(r.pertinente && !/Aucune action proposée pour le statut/.test(r.texte), s);
+    vus.add(r.texte);
+  }
+  assert.equal(vus.size, anciens.length, "les actions doivent être distinctes");
+});
+
+ok("avis + avancement : action selon l'étape", () => {
+  const act = (statut, avancement, echeance) => A.actionPourBien({ statut, avancement, echeance, jour: JOUR }).texte;
+  assert.equal(act("À qualifier"), "Donner un avis sur le bien : intéressant, à négocier ou pas intéressant");
+  assert.equal(act("Intéressant", "Pas encore visité"), "Programmer la visite du bien");
+  assert.equal(act("Intéressant", { cle: "offre_envoyee", libelle: "Offre envoyée" }), "Obtenir la réponse du vendeur sur l'offre");
+  assert.equal(act("Intéressant", "Offre envoyée", "2026-12-01"), "Relancer le vendeur : pas de réponse sur l'offre");
+  assert.equal(act("À négocier", "Pas encore visité"), "Préparer une offre sous le prix affiché");
+  assert.equal(act("À négocier", "Offre acceptée"), "Lancer l'acquisition : compromis et financement");
+  const pi = A.actionPourBien({ statut: "Pas intéressant", avancement: "Offre envoyée", jour: JOUR });
+  assert.equal(pi.pertinente, false); assert.equal(pi.texte, "Aucune action : bien jugé pas intéressant");
 });
 
 ok("exemples précis", () => {
