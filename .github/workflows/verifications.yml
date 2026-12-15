@@ -812,7 +812,7 @@ jobs:
         run: node --experimental-default-type=module scripts/verif-planning-baseline-model-v1.mjs
 
       # --- lancement du portail client Invest, tâche 1
-      - name: 'Liste de contrôle « Prêt pour le portail » (huit points : e-mail, étape en cours, prochaine action et échéance non dépassée, critères, biens triés, pièces obligatoires demandées, carte du conseiller, dossier montré ; « à confirmer » et « non vérifiable » jamais présentés comme prêts ; qui agit pour chaque manque ; jour J en paramètre ; pastille sur la fiche client du bureau en lecture seule, carte lue par un administrateur seulement ; tableau « Préparation du lancement » dans CRM Clients : même lecture et même calcul que la pastille, tri des plus proches d'être prêts, regroupement par conseiller, chargement / erreur / vide distincts ; données fictives)'
+      - name: 'Liste de contrôle « Prêt pour le portail » (huit points : e-mail, étape en cours, prochaine action et échéance non dépassée, critères, biens triés, pièces obligatoires demandées, carte du conseiller, dossier montré ; « à confirmer » et « non vérifiable » jamais présentés comme prêts ; qui agit pour chaque manque ; jour J en paramètre ; pastille sur la fiche client du bureau en lecture seule, carte lue par un administrateur seulement ; tableau « Préparation du lancement » dans CRM Clients : même lecture et même calcul que la pastille, tri des clients les plus proches du prêt, regroupement par conseiller, chargement / erreur / vide distincts ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-pret-lancement.mjs
 
