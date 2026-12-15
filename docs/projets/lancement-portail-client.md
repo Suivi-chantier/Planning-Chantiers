@@ -102,8 +102,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | en ligne (15/12/2026) | auto (lecture seule) | `docs/projets/lancement-portail-audit.md` + 29 captures (`captures/lancement-t3/`), vraies données de FRANÇOIS TEST | #692 |
 | — | **Démonstration étape 2** | en ligne (15/12/2026) | arrêt | « OUI, lance toutes les améliorations » | |
 | 4a | Textes et petites corrections : I2 « Vos informations » replié et cohérent, I3 textes qui suivent l'étape réelle, U6 numéro mis en forme, U7 « Les nouvelles de votre dossier », C4 prénom mis en forme | en ligne (15/12/2026) | auto | 17 contrôles verts ; 18 captures avant / après (`captures/lancement-t4a/`) ; application ouverte après déploiement | #696 |
-| 4b | I1 rubriques vides regroupées « Bientôt dans votre espace », contenu d'abord ; U5 actualités remontées, résumés plus courts | en cours | auto | page plus courte sur téléphone (nombre d'écrans avant / après) | |
-| 4c | U1 frise d'avancement « Étape N sur M » | à faire | auto | captures téléphone / ordinateur | |
+| 4b | I1 rubriques vides regroupées « Bientôt dans votre espace », contenu d'abord ; U5 actualités remontées, résumés plus courts | en ligne (15/12/2026) | auto | 17 contrôles verts ; téléphone 8,2 → 4,7 écrans (dossier montré : 9,3 → 6,0) ; application ouverte après déploiement | #698 |
+| 4c | U1 frise d'avancement « Étape N sur M » | en cours | auto | captures téléphone / ordinateur | |
 | 4d | I4 icône « écran d'accueil » propre à l'espace client (nom, point d'entrée `/espace-client`) | à faire | auto | manifeste vérifié ; essai sur téléphone à faire par Matthieu | |
 | 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | à faire | auto | captures | |
 | 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | à faire | auto | captures | |
@@ -181,6 +181,10 @@ Premier découpage, à revoir après la validation de Matthieu.
   par un bouton or ; l'audit suggérait de l'ouvrir d'office) ; quand le
   dossier n'est pas montré, l'écran dit « La recherche de biens n'a pas encore
   commencé » (vrai du point de vue du client). Prochaine tâche : 4b.
+- **15/12/2026** — Tâche 4b en ligne (#698). Choix : « Messages » et « Vos
+  informations » restent des cartes même sans contenu (le client peut y agir) ;
+  une erreur sur le dossier s'affiche en haut et sur « Votre projet » (doublon
+  gardé par prudence). Prochaine tâche : 4c.
 
 ## Comptes rendus
 
@@ -357,3 +361,26 @@ modifié, aucun e-mail.
 - C4 : « Bonjour François » (aussi Jean-Baptiste, « Leo et Lea »).
 - Page sur téléphone, vraies données de FRANÇOIS TEST : 9,4 → 8,2 écrans
   (dossier montré, simulation : 10,5 → 9,3).
+
+### Tâche 4b — rubriques vides regroupées, actualités remontées (15/12/2026, en ligne)
+
+Demande de fusion #698, 17 contrôles verts (une correction : liste des
+fichiers autorisés de l'écran du portail complétée), fusionnée ; déploiement
+terminé ; application et `/espace-client` ouvertes sans erreur. Aucune
+migration, aucun droit modifié, aucun e-mail.
+
+- Ordre : où en est mon projet → ce qu'on attend de moi → conseiller → ce qui
+  a du contenu → actualités → « Bientôt dans votre espace ».
+- Rubriques sans contenu regroupées dans « Bientôt dans votre espace » (une
+  ligne chacune, textes de la 4a) ; une erreur de chargement n'y est jamais
+  rangée ; une rubrique où le client a une action reste en haut.
+- Doublons supprimés entre « Où en est », « Votre projet » et « Ce qui vous
+  concerne ».
+- Actualités : 3 articles récents, résumés courts sans mot coupé, « Voir
+  toutes les actualités ».
+
+| Vraies données de FRANÇOIS TEST, iPhone 13 | Avant | Après |
+|---|---|---|
+| Aujourd'hui : longueur de la page | 8,2 écrans | 4,7 écrans |
+| Dossier montré (simulation) | 9,3 écrans | 6,0 écrans |
+| Début des actualités (aujourd'hui) | 3,9 écrans | 2,1 écrans |
