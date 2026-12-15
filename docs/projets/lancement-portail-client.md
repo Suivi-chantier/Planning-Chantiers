@@ -101,8 +101,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 2 | Tableau « Préparation du lancement » : clients × points manquants, responsable, lien vers la fiche | en ligne (15/12/2026) | auto (aucune nouvelle page : placé dans « CRM Clients », droits inchangés) | 18 contrôles verts ; tableau réel identique point par point à la tâche 1 ; application et `/espace-client` ouvertes après déploiement | #689 |
 | 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | en ligne (15/12/2026) | auto (lecture seule) | `docs/projets/lancement-portail-audit.md` + 29 captures (`captures/lancement-t3/`), vraies données de FRANÇOIS TEST | #692 |
 | — | **Démonstration étape 2** | en ligne (15/12/2026) | arrêt | « OUI, lance toutes les améliorations » | |
-| 4a | Textes et petites corrections : I2 « Vos informations » replié et cohérent, I3 textes qui suivent l'étape réelle, U6 numéro mis en forme, U7 « Les nouvelles de votre dossier », C4 prénom mis en forme | en cours | auto | contrôles verts ; captures avant / après sur les vraies données de FRANÇOIS TEST | |
-| 4b | I1 rubriques vides regroupées « Bientôt dans votre espace », contenu d'abord ; U5 actualités remontées, résumés plus courts | à faire | auto | page plus courte sur téléphone (nombre d'écrans avant / après) | |
+| 4a | Textes et petites corrections : I2 « Vos informations » replié et cohérent, I3 textes qui suivent l'étape réelle, U6 numéro mis en forme, U7 « Les nouvelles de votre dossier », C4 prénom mis en forme | en ligne (15/12/2026) | auto | 17 contrôles verts ; 18 captures avant / après (`captures/lancement-t4a/`) ; application ouverte après déploiement | #696 |
+| 4b | I1 rubriques vides regroupées « Bientôt dans votre espace », contenu d'abord ; U5 actualités remontées, résumés plus courts | en cours | auto | page plus courte sur téléphone (nombre d'écrans avant / après) | |
 | 4c | U1 frise d'avancement « Étape N sur M » | à faire | auto | captures téléphone / ordinateur | |
 | 4d | I4 icône « écran d'accueil » propre à l'espace client (nom, point d'entrée `/espace-client`) | à faire | auto | manifeste vérifié ; essai sur téléphone à faire par Matthieu | |
 | 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | à faire | auto | captures | |
@@ -175,6 +175,12 @@ Premier découpage, à revoir après la validation de Matthieu.
   prévu par l'audit. Garde-fous maintenus : U3 sans envoi d'e-mail de « mot de
   passe oublié » (un envoi réel reste un arrêt) ; U2 et C5 mémorisés sur le
   téléphone du client, sans migration ni e-mail. Prochaine tâche : 4a.
+- **15/12/2026** — Matthieu : « continue jusqu'à la tâche 4h ». Tâche 4a en
+  ligne (#696). Choix laissés ouverts pour la démonstration de l'étape 4 :
+  « Vos informations » reste repliée même pendant la collecte (mise en avant
+  par un bouton or ; l'audit suggérait de l'ouvrir d'office) ; quand le
+  dossier n'est pas montré, l'écran dit « La recherche de biens n'a pas encore
+  commencé » (vrai du point de vue du client). Prochaine tâche : 4b.
 
 ## Comptes rendus
 
@@ -332,3 +338,22 @@ d'accueil du conseiller (étape 4), U5 actualités remontées, U6 numéro mis en
 forme, U7 « Les nouvelles de votre dossier » ; confort : C1 deux colonnes sur
 ordinateur, C2 déconnexion en bas, C3 afficher le mot de passe, C4 prénom mis
 en forme, C5 pastille « Nouveau ».
+
+### Tâche 4a — textes et petites corrections (15/12/2026, en ligne)
+
+Demande de fusion #696, 17 contrôles verts (une correction : une importation
+interdite dans un module pur), fusionnée ; déploiement terminé ; application
+et `/espace-client` ouvertes sans erreur. Aucune migration, aucun droit
+modifié, aucun e-mail.
+
+- I2 : « Vos informations » repliée, phrase selon l'étape (facultatif avant la
+  collecte ; mise en avant avec bouton or quand le haut de page dit « Nous
+  avons besoin de vous » ; remerciement quand tout est envoyé). « Ce qui vous
+  concerne » ne dit plus « Rien à faire » quand on attend le client.
+- I3 : biens, critères et propositions ont un texte selon l'étape réelle ;
+  étape inconnue → texte neutre.
+- U6 : « 06 87 63 48 56 » (ou « +33 6 … ») ; autre format affiché tel quel.
+- U7 : « Les nouvelles de votre dossier ».
+- C4 : « Bonjour François » (aussi Jean-Baptiste, « Leo et Lea »).
+- Page sur téléphone, vraies données de FRANÇOIS TEST : 9,4 → 8,2 écrans
+  (dossier montré, simulation : 10,5 → 9,3).

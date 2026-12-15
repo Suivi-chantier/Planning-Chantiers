@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Espace client Invest : une page deux fois plus courte, ce qui compte d'abord, les rubriques vides regroupées",
+    pages: [],
+    quoi: "Sur téléphone, l'espace client montre d'abord l'essentiel : où en est le projet, ce que Profero attend du client (actions, documents, informations, proposition à laquelle répondre), puis son conseiller, puis ce qui a déjà du contenu. Les rubriques encore vides ne s'empilent plus en grandes cartes « pas encore » : elles tiennent en un seul bloc court, « Bientôt dans votre espace », en bas de page, avec une ligne chacune. Les doublons avec « Où en est votre projet ? » disparaissent. Les actualités immobilières remontent : les 3 plus récentes, avec un résumé court, et « Voir toutes les actualités » pour la suite. Pour un client qui démarre, la page passe d'environ 8 à moins de 5 écrans de téléphone.",
+    comment: "Rien à faire au bureau : l'ordre se règle tout seul selon ce que contient chaque rubrique. Dès qu'une rubrique se remplit (critères, biens, documents, nouvelles…), elle quitte « Bientôt » et prend sa place de carte. Un problème de chargement reste toujours affiché à sa place, avec son message d'erreur. Le client peut toujours envoyer un document de lui-même depuis la ligne « Documents à nous transmettre ». L'aperçu « Voir comme le client » montre exactement le même ordre, en lecture seule.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Espace client Invest : des textes qui suivent l'étape du client, « Vos informations » repliée",
     pages: [],
     quoi: "Avant le lancement de l'espace client, les textes ne disent plus ce qui n'a pas encore commencé : « Votre conseiller sélectionne des biens pour vous… » n'apparaît que pendant la recherche de biens ; avant, le client lit que la recherche commencera une fois sa stratégie définie. Le formulaire « Vos informations » ne contredit plus « Vous n'avez rien à faire » : il est replié, présenté comme facultatif, et mis en avant seulement quand le haut de page dit « Nous avons besoin de vous ». Le prénom s'affiche en forme (« Bonjour François » au lieu de « Bonjour FRANÇOIS »), le numéro du conseiller est espacé (06 87 63 48 56) et « Les dernières nouvelles » devient « Les nouvelles de votre dossier », pour ne plus la confondre avec les actualités immobilières.",

@@ -376,12 +376,15 @@ const html = (propositions, { lectureSeule = false } = {}) => {
   return renderToStaticMarkup(React.createElement(M2.EspaceClientEcran, { espace: { ...ESPACE, propositions }, infos: { etat: "chargement" }, pieces: { etat: "chargement" },
     aujourdhui: "2026-12-10", lectureSeule, actions: {} })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 };
-const carte = (h) => { const m = h.match(/<section class="pc-carte" id="pc-propositions"[\s\S]*?<\/section>/); assert.ok(m, "carte rendue"); return m[0]; };
+// Lancement 4b : vide = une ligne du bloc « Bientôt dans votre espace » (même id, même texte) ; sinon la carte.
+const carte = (h) => { const m = h.match(/<section class="pc-carte" id="pc-propositions"[\s\S]*?<\/section>/) || h.match(/<li class="pc-bientot-ligne" id="pc-propositions"[\s\S]*?<\/li>/); assert.ok(m, "carte rendue"); return m[0]; };
 const texteVisible = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const CAS = { complet: S(LIGNES), vide: S([]), erreur: S(null, { message: "relation portail_propositions does not exist" }), chargement: undefined };
 test("20. carte juste après les biens ; détail dépliable ; chaque bloc de chiffres porte la mention ; adresse ou ville", () => {
   const h = html(CAS.complet);
-  assert.match(h, /id="pc-biens"[\s\S]*?<\/section><section class="pc-carte" id="pc-propositions"/, "juste après « Les biens sélectionnés pour vous »");
+  // Lancement 4b : recherche et biens vides sont regroupés dans « Bientôt » ; la proposition suit la carte du conseiller.
+  assert.match(h, /id="pc-conseiller"[\s\S]*?<\/section><section class="pc-carte" id="pc-propositions"/, "première rubrique à contenu, après le conseiller");
+  assert.ok(h.indexOf('id="pc-biens"') > h.indexOf('id="pc-bientot"'), "biens vides dans « Bientôt »");
   const c = carte(h), t = texteVisible(c);
   for (const x of ["Vos propositions d'investissement", "Immeuble fictif", "Quatre lots loués", "Situation : Villetest · Centre", "Adresse du bien : 12 rue Fictive, 99000 Villetest", "Reçue le 08/12/2026",
     "Proposition valable jusqu'au 31/12/2026", "arrivée à échéance le 01/12/2026", "Voir le détail", "Chiffres clés", "Rendement brut", "6,2 %", "Plan de financement estimé", "210 000 €", "à confirmer",

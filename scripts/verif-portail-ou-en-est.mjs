@@ -440,12 +440,13 @@ await test("22. 4a à l'écran : « Vos informations » repliée, texte selon l'
   assert.match(c, /<details class="pc-depliable" data-depliable="">/, "repliée par défaut (pas d'attribut open)");
   assert.ok(c.includes(TEXTES_INFOS.avantCollecte) && c.includes(">Voir mes informations</summary>") && c.includes('data-attendu="non"'));
   assert.ok(bloc(sig).includes("Votre conseiller s'en occupe"), "aucune contradiction : facultatif sous « s'en occupe »");
-  assert.ok(texteVisible(sig).includes(TEXTES_RIEN_A_FAIRE.conseiller));
+  // Lancement 4b : « Ce qui vous concerne » sans action = doublon du haut de page, retiré.
+  assert.ok(!sig.includes('id="pc-taches"') && !texteVisible(sig).includes(TEXTES_RIEN_A_FAIRE.conseiller));
   const col = html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES });
   const cc = carteInfos(col);
   assert.ok(cc.includes(">Compléter mes informations</summary>") && cc.includes('data-attendu="oui"') && cc.includes(TEXTES_INFOS.attendu) && !/<details[^>]*\sopen/.test(cc));
   assert.ok(bloc(col).includes('href="#pc-infos"') && bloc(col).includes("Nous avons besoin de vous"), "le haut de page renvoie à la rubrique");
-  assert.ok(texteVisible(col).includes(TEXTES_RIEN_A_FAIRE.voirHaut) && !texteVisible(col).includes("Rien à faire de votre côté"));
+  assert.ok(!col.includes('id="pc-taches"') && !texteVisible(col).includes("Rien à faire de votre côté"), "doublon retiré, jamais « rien à faire »");
   const err = carteInfos(html({ espace: ESPACE, infos: { etat: "erreur" }, pieces: PIECES }));
   assert.ok(/role="alert"[^>]*>Impossible d'afficher vos informations/.test(err) && !err.includes("<details"), "erreur visible sans rien déplier");
   assert.ok(carteInfos(html({ espace: ESPACE, infos: { etat: "chargement" }, pieces: PIECES })).includes(TEXTES_INFOS.chargement));

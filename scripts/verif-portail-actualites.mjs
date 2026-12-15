@@ -23,6 +23,7 @@ import { ID, J, jeton, lire, nouvelleBase, sous, lanceur } from "./lib/banc-inve
 import {
   sectionActualites, articleClient, lienSourceSur, libelleRubrique, interrupteurOuvert, dateCourte,
   CLE_INTERRUPTEUR_ACTUALITES, MENTION_ACTUALITES, TEXTES_ACTUALITES, ARTICLES_MAX,
+  resumeCourt, apercuActualites, ARTICLES_APERCU, RESUME_MAX,
 } from "../src/Portail/actualitesVue.mjs";
 import { motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
 
@@ -319,10 +320,50 @@ test("17. écran du client complet : sans section ou masquée, aucune trace de l
   for (const actualites of [undefined, sectionActualites(undefined), sectionActualites({ data: { visible: false }, error: null }), sectionActualites({ data: null, error: { message: "x" } })])
     assert.ok(!/Actualités immobilières|pc-actualites/.test(espace({ espace: { ...base, actualites }, ...props })), "rubrique révélée alors qu'elle est fermée");
   const h = espace({ espace: { ...base, actualites: PRET }, ...props });
-  assert.ok(h.indexOf('id="pc-actualites"') > h.indexOf("Les nouvelles de votre dossier"), "en fin de page");
+  // Lancement 4b (U5) : après les rubriques qui ont du contenu, avant le bloc « Bientôt dans votre espace ».
+  assert.ok(h.indexOf('id="pc-actualites"') > h.indexOf('id="pc-conseiller"'), "après la carte du conseiller");
+  assert.ok(h.indexOf('id="pc-actualites"') < h.indexOf('id="pc-bientot"'), "avant « Bientôt dans votre espace »");
 });
 
 // ── 5. Branchement, workflow, journal ───────────────────────────────────────────────────────────
+// ── Lancement 4b (U5) : aperçu des actualités, résumés courts sans couper un mot ─────────────────
+// Exemples issus des tests, données fictives.
+test("17b. résumé court : texte court inchangé ; phrases entières quand elles tiennent ; sinon dernier mot entier suivi de « … »", () => {
+  assert.equal(resumeCourt("Chapô fictif."), "Chapô fictif.");
+  assert.equal(resumeCourt(""), "");
+  assert.equal(resumeCourt(null), "");
+  const deux = `${"Première phrase fictive assez longue pour compter. ".repeat(2).trim()} ${"Mot ".repeat(60).trim()}.`;
+  const r = resumeCourt(deux);
+  assert.equal(r, "Première phrase fictive assez longue pour compter. Première phrase fictive assez longue pour compter.", "phrases entières");
+  const long = `Un ${"mot-fictif ".repeat(40).trim()} final.`;
+  const c = resumeCourt(long, 60);
+  assert.ok(c.endsWith("…") && c.length <= 61, c);
+  const sans = c.slice(0, -1);
+  assert.ok(long.startsWith(sans) && /\s/.test(long[sans.length]), "coupé entre deux mots, jamais au milieu");
+  for (let max = 20; max <= RESUME_MAX; max += 7) {
+    const x = resumeCourt(long, max);
+    const corps = x.endsWith("…") ? x.slice(0, -1) : x;
+    assert.ok(corps.length <= max && long.startsWith(corps) && (corps.length === long.length || /[\s]/.test(long[corps.length])), `max ${max} : ${x}`);
+  }
+});
+test("17c. aperçu : les 3 plus récents d'abord, le reste derrière « Voir toutes les actualités » ; aucun bouton, mention sur chaque article", async () => {
+  const art = (id, edition) => ({ ...VALIDE, id, edition, titre: `Titre ${id}`, chapo: `Résumé ${id}. ${"Suite fictive du résumé. ".repeat(12)}` });
+  const S = sectionActualites({ data: { visible: true, ouvert_aux_clients: true, articles: [art("a", "2026-12-10"), art("b", "2026-12-14"), art("c", "2026-12-12"), art("d", "2026-12-14"), art("e", "2026-12-01")] }, error: null });
+  const { premiers, suite } = apercuActualites(S.articles);
+  assert.equal(ARTICLES_APERCU, 3);
+  assert.deepEqual(premiers.map((a) => a.id), ["b", "d", "c"], "plus récents d'abord, ordre de la base à date égale");
+  assert.deepEqual(suite.map((a) => a.id), ["a", "e"]);
+  for (const a of premiers) assert.ok(a.resume.length <= RESUME_MAX && a.resumeCoupe && a.chapo.startsWith(a.resume.replace(/…$/, "")));
+  const { carte } = await rendre();
+  const h = carte(S);
+  assert.equal((h.match(/Information générale, ne constitue pas un conseil personnalisé\./g) || []).length, 5, "mention sur chaque article");
+  assert.ok(h.indexOf("Titre d") < h.indexOf(TEXTES_ACTUALITES.voirTout) && h.indexOf(TEXTES_ACTUALITES.voirTout) < h.indexOf("Titre a"), "les plus anciens derrière « Voir toutes les actualités »");
+  assert.match(h, /<details class="pc-actu-tout"[^>]*><summary class="pc-btn">/, "dépliable, replié par défaut");
+  assert.ok(!/<details[^>]*\sopen/.test(h) && !/<button|<input|<form|<textarea/.test(h), "aucune action, rien d'ouvert d'office");
+  assert.ok(h.includes(art("b").chapo.trim()), "chapô complet gardé dans « Lire l'article »");
+  const peu = carte(PRET);
+  assert.ok(!peu.includes(TEXTES_ACTUALITES.voirTout), "3 articles ou moins : pas de lien");
+});
 test("18. branchement : une seule lecture (portail_actualites), client sans aperçu, aperçu admin avec p_apercu ; aucune écriture, aucun e-mail", () => {
   const lect = sansCommentaires(lire("src/Portail/lectureActualites.js"));
   assert.deepEqual([...lect.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]), ["portail_actualites"]);

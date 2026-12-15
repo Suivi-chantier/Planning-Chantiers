@@ -389,7 +389,9 @@ test("17. écran client : construit sans le module supabase ; carte « Messages 
   const sec = (l) => ({ etat: l.length ? "ok" : "vide", lignes: l });
   const espace = { client: { prenom: "Alice" }, dossiers: sec([]), etapes: sec([]), taches: sec([]), documents: sec([]), evenements: sec([]), conseiller: sec([]), recherche: sec([]), biens: sec([]), propositions: sec([]), memorandums: [], messages: sec(L) };
   const h = rendre(Espace, { espace, infos: { etat: "chargement" }, pieces: { etat: "chargement" }, aujourdhui: "2026-12-10", actions: { envoyerMessage: async () => ({ ok: true }) } });
-  assert.match(h, /id="pc-propositions"[\s\S]*?<\/section><section class="pc-carte" id="pc-messages"/, "juste après les propositions");
+  // Lancement 4b : propositions vides regroupées dans « Bientôt » ; les messages suivent la carte du conseiller.
+  assert.match(h, /id="pc-conseiller"[\s\S]*?<\/section><section class="pc-carte" id="pc-messages"/, "après le conseiller, avant « Bientôt »");
+  assert.ok(h.indexOf('id="pc-propositions"') > h.indexOf('id="pc-bientot"'), "propositions vides dans « Bientôt »");
   assert.ok(h.includes("Réponse sous 72 h ouvrées") && h.includes("Envoyer mon message"));
   const ls = rendre(Espace, { espace, infos: { etat: "chargement" }, pieces: { etat: "chargement" }, aujourdhui: "2026-12-10", lectureSeule: true, actions: { envoyerMessage: () => { throw new Error("appelée"); } } });
   const carte = (ls.match(/<section class="pc-carte" id="pc-messages"[\s\S]*?<\/section>/) || [])[0];
