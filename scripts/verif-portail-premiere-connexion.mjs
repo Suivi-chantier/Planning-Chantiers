@@ -58,7 +58,7 @@ const E = {
 };
 
 // Aucun texte montré au client ne contient de jargon technique ni d'anglais de l'authentification.
-const TECHNIQUE = /supabase|token|otp|jwt|session|expired|invalid|error|failed|hash|auth\b|api\b|code \d|http|null|undefined/i;
+const TECHNIQUE = /supabase|token|otp|jwt|session|expired|invalid|error|failed|hash|auth\b|api\b|code \d|http|\bnull\b|undefined/i;
 const propre = (t, ou) => {
   assert.ok(typeof t === "string" && t.trim().length > 0, `${ou} : texte vide`);
   assert.ok(!TECHNIQUE.test(t), `${ou} : jargon technique « ${t} »`);
