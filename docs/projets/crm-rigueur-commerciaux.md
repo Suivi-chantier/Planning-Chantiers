@@ -104,10 +104,10 @@ Découpage proposé ; il sera revu après chaque tâche.
 | 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | en ligne | contrôles verts | verif dédiée | #694 |
 | 2 | Garde-fous : 3e report sans échange bloqué, 31 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | en ligne | contrôles verts | verif dédiée (module pur) | #695 |
 | 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | en ligne | contrôles verts | verif dédiée ; seuls les prospects du commercial | #697 |
-| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | à faire (date validée : 04/01/2027) | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
+| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | en cours (date validée : 04/01/2027) | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
 | 4 | « Ma journée » + saisie rapide d'un appel | en ligne | contrôles verts | verif dédiée | #699 |
 | 5 | Rappel du matin | en ligne | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | #701 + migration 20261215143340 |
-| 5b | Bouton « Activer les notifications » dans la partie Invest (les commerciaux n'ont aucun appareil enregistré) | à faire | contrôles verts | verif dédiée ; aucun changement d'accès | |
+| 5b | Bouton « Activer les notifications » dans la partie Invest (les commerciaux n'ont aucun appareil enregistré) | en ligne | contrôles verts | verif dédiée ; aucun changement d'accès | #706 |
 | 6 | Tableau de suivi de la discipline (direction) | à faire | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | |
 
 ## Journal des décisions
@@ -159,6 +159,13 @@ Découpage proposé ; il sera revu après chaque tâche.
 - 15/12/2026 — Découverte tâche 5 : Tom et Benjamin n'ont aucun appareil enregistré pour les notifications (bouton présent seulement côté Rénovation). Matthieu valide l'ajout d'une tâche 5b « bouton notifications dans Invest », faite avant 3b.
 
 ## Comptes rendus
+
+### Tâche 5b — en ligne (15/12/2026, demande de fusion #706)
+
+- Bannière dans « Ma journée » (commerciaux) « Active les notifications pour recevoir ton rappel du matin », avec un message distinct par obstacle (iPhone sans application installée, navigateur incompatible, autorisation refusée, serveur indisponible, appareil désinscrit). Bouton téléphone permanent à côté de la cloche Invest (tous rôles sauf ouvrier).
+- Mécanisme d'abonnement de « Mon profil » Rénovation réutilisé (extrait en `useNotificationsAppareil`). `push-abonnement` accepte un commercial (refuse seulement non connecté, non collaborateur, ouvrier) : aucun changement d'accès.
+- Vérification `verif-invest-notifications` (19 contrôles). Contrôles GitHub verts, déploiement terminé, application s'ouvre (200).
+- Points ouverts : jamais essayé sur un vrai téléphone ; tutoiement (Invest) et vouvoiement (messages repris de « Mon profil ») mélangés dans le panneau.
 
 ### Tâche 5 — en ligne (15/12/2026, demande de fusion #701)
 
