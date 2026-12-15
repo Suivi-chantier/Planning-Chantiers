@@ -277,7 +277,7 @@ test("11. écran complet : le bloc reçoit la MÊME section que la carte « Votr
   const boutons = (apercu.match(/<button[^>]*>[^<]*/g) || []).filter((b) => !/role="tab"/.test(b));
   assert.deepEqual(boutons.map((b) => b.replace(/<button[^>]*>/, "")), [TEXTES_RDV.bouton]);
   assert.ok(boutons.every((b) => /disabled=""/.test(b)));
-  assert.match(sansCommentaires(lire("src/Portail/PortailEcran.jsx")), /onRepondre=\{a\.repondreProposition\} conseiller=\{espace\.conseiller\} \/>/);
+  assert.match(sansCommentaires(lire("src/Portail/PortailEcran.jsx")), /onRepondre=\{a\.repondreProposition\} conseiller=\{espace\.conseiller\}( nouveautes=\{nouveautes\})? \/>/);
   assert.match(sansCommentaires(lire("src/Portail/PortailClient.jsx")), /lire\("portail_conseiller", "nom_complet,photo,telephone,whatsapp,lien_rdv"\)/, "une seule lecture du conseiller");
   assert.match(P.CSS_ESPACE, /\.pc-rdv-actions \.pc-btn\{width:100%;min-height:48px;text-align:center\}/, "téléphone d'abord : bouton pleine largeur, 48 px");
 });

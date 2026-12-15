@@ -23,7 +23,7 @@ import {
 } from "../src/Portail/nouveautesVue.mjs";
 import { sectionActualites } from "../src/Portail/actualitesVue.mjs";
 import { etatSection } from "../src/Portail/portailVue.mjs";
-import { CHARTE_PORTAIL } from "../src/Portail/portailCharte.mjs";
+import { C as CHARTE_PORTAIL } from "../src/Portail/portailCharte.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (r) => readFileSync(join(racine, r), "utf8");
