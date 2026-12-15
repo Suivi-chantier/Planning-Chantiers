@@ -83,8 +83,8 @@ GitHub sont verts. Aucune migration attendue.
 | 1 | Mission en accès direct depuis le tableau CRM, fil d'Ariane CRM › Client › Mission (`CrmV2.jsx`, `FicheClientV2.jsx`) | en ligne | contrôles verts | un clic sur une ligne Avancement / Planning ouvre la mission ; liens `?crm_client=…` et notifications toujours valides | n° 717 — en ligne |
 | 2 | Fiche client en 3 onglets (Suivi · Patrimoine & documents · Activité) + **bandeau clés façon Salesforce** : statut, conseiller, téléphone et e-mail cliquables, budget, étape en cours, prochaine action + échéance ; boutons rapides Appeler · E-mail · Note · Nouvelle mission. Anciens noms d'onglets redirigés (`ongletValide`) | en ligne | contrôles verts | filet `verif-*` : 3 onglets, anciens noms → nouvel onglet, coordonnées en `tel:` / `mailto:` | n° 721 — en ligne |
 | 3 | **Colonne de droite permanente « À faire & activité »** (saisie rapide de note / appel / RDV, prochaines actions, fil récent) + Compléter / Demander / tuiles ouverts en panneau sur place (`FicheEnsemble.jsx`) | en ligne | contrôles verts | plus aucun `onOnglet(...)` dans la vue Suivi | n° 723 — en ligne |
-| 4 | Mission 9 → 5 onglets regroupés + **chemin d'étapes** (pastilles horizontales, étape en cours en évidence, clic = panneau d'étape) en tête de mission (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | en cours | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | — |
-| 5 | Entrée `journalMaj.js` + synthèse de fin | à faire | contrôles verts | entrée en langage métier | — |
+| 4 | Mission 9 → 5 onglets regroupés + **chemin d'étapes** (pastilles horizontales, étape en cours en évidence, clic = panneau d'étape) en tête de mission (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | en ligne | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | n° 724 — en ligne |
+| 5 | Entrée `journalMaj.js` + synthèse de fin | en cours | contrôles verts | entrée en langage métier | — |
 
 ## Journal des décisions
 
@@ -107,6 +107,13 @@ GitHub sont verts. Aucune migration attendue.
   contrôles sont verts.
 - 15/12/2026 — La remise à zéro forcée de la branche de travail étant
   refusée, chaque tâche suivante part d'une nouvelle branche créée depuis main.
+- 15/12/2026 — Tâche 4 : les missions Offre 2 (24 des 26 missions en base)
+  avaient leurs propres 7 onglets ; ramenées aussi à 5 avec des noms adaptés
+  à l'offre (Vue d'ensemble · Projet · Recherche & biens · Achat · Travaux &
+  transmission). « Recherche & biens » est gardé car l'aide du « Prêt au
+  lancement » le cite déjà. Le filet sur le nombre d'onglets prévu en tâche 5
+  est déjà couvert par les filets des tâches 2 et 4 : la tâche 5 se limite au
+  journal des mises à jour et à la synthèse.
 
 ## Comptes rendus
 
@@ -156,3 +163,22 @@ GitHub sont verts. Aucune migration attendue.
 - Aucune donnée, aucun droit, aucune migration, aucun calcul modifié.
 - Contrôles : 18/18 verts. Déploiement Vercel réussi, l'application répond.
 
+### Tâche 4 — Mission en 5 onglets + chemin d'étapes (en ligne, n° 724, 15/12/2026)
+
+- Mission Offre 3 et autres : Vue d'ensemble · Préparation (projet,
+  situation, documents) · Étude (analyse, stratégie) · Recherche
+  (opportunités) · Achat (financement, acquisition).
+- Mission Offre 2 (7 → 5) : Vue d'ensemble · Projet · Recherche & biens ·
+  Achat (offre & acquisition, financement) · Travaux & transmission.
+- Tous les blocs restent, empilés avec titre et ancre ; les anciens liens
+  ouvrent le bon onglet et défilent jusqu'au bon bloc.
+- Chemin d'étapes en tête : fait = vert, en cours = bleu marque, bloqué =
+  rouge, à venir = gris ; clic = panneau de l'étape. Remplace l'ancienne
+  frise Offre 2 et la grille des 11 étapes (pas de doublon). Phases et jalons
+  de l'offre repliés sous « Phases et jalons de l'offre ».
+- Même étape en cours que le bandeau client (même fonction). Exception déjà
+  existante : pour les 2 missions Offre 3, le bandeau lit l'avancement de
+  l'étude patrimoniale.
+- En-tête allégé : le nom du client n'est plus répété.
+- Aucune donnée, aucun droit, aucune migration, aucun calcul modifié.
+- Contrôles : 18/18 verts. Déploiement Vercel réussi, l'application répond.
