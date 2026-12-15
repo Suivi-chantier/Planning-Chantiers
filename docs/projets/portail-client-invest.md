@@ -187,7 +187,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en ligne | réécriture sauvegardée | essai annulé conforme ; 53 étiquettes corrigées (`sauvegarde_20261214_quotidien_periode`), 12 textes retirés (`sauvegarde_20261214_quotidien_elements`, 56 lignes au total) ; 62 éléments ; passage réel 19/19 | #665 |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | en ligne | arrêt (droits) — « Oui, mets en ligne avec ces règles » (14/12) | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller ; migration `quotidien_brouillons` appliquée ; essai réel : 6 brouillons, 0 échec, e-mail reçu par Matthieu seul | #668 |
 | 17 | Quotidien : rubrique dans le portail | en ligne | arrêt (droits) — « Oui, mets en ligne en la laissant fermée » (14/12) | migration `portail_client_invest_actualites` appliquée ; interrupteur `portail_actualites_clients` absent = fermé | #672 |
-| 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
+| 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | en attente de François | arrêt (page publique) — « Oui, prépare-la sans la publier » (15/12) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche ; préparée, rien fusionné ; interrupteur `site_actualites_public` absent = fermé (404) | Planning-Chantiers #675 ; profero-site #1, #2 |
 | — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
 
 ## Journal des décisions
@@ -1156,6 +1156,23 @@ fusionnée, déploiement réussi, application et espace client ouverts sans
 erreur. Interrupteur `portail_actualites_clients` toujours absent : rubrique
 fermée aux clients.
 
-**Prochaine étape pour la session qui reprend :** 17b (page publique sur
-www.groupe-profero.com, dépôt `profero-site`) — arrêt obligatoire avant de
-publier quoi que ce soit ; puis démonstration (étape 8) et synthèse finale.
+### Tâche 17b — page publique (15/12/2026, préparée, en attente de Matthieu)
+
+Accord pour préparer sans publier. Rien fusionné, aucune migration, aucun droit
+`anon`. Planning-Chantiers #675 (18/18 verts) : la route publique existante
+`api/opportunite-publique?actualites=1` sert, côté serveur avec la clé de
+service, les articles « valide » seulement (liste blanche de colonnes), et
+seulement si `planning_config.site_actualites_public` vaut
+`{"visible_public": true}` (absent = fermé). profero-site #1 : pages rendues
+côté serveur (`/actualites/`, une adresse par article, sitemap dédié, données
+structurées), 404 tant que c'est fermé, charte des pages guides. profero-site
+#2 : lien de menu, `sitemap.xml`, `robots.txt` — à fusionner en dernier.
+Captures (vrais brouillons forcés « valide » dans le seul script de capture,
+bandeau « Aperçu — non publiés ») envoyées à Matthieu.
+
+Ordre de publication : #675 → vérifier `{"ouvert":false}` → profero-site #1 →
+valider au moins un article → ouvrir l'interrupteur (décision de Matthieu) →
+profero-site #2 → Search Console (facultatif).
+
+**Prochaine étape pour la session qui reprend :** noter la réponse de Matthieu
+sur la publication ; puis démonstration (étape 8) et synthèse finale.
