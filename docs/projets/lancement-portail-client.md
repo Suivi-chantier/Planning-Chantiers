@@ -99,7 +99,7 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 0 | Validation de ce fichier par Matthieu | en ligne (validé le 15/12/2026) | arrêt | « Oui, je valide le plan, lance le projet » | #681 |
 | 1 | Liste de contrôle « Prêt pour le portail » (module pur) et pastille sur la fiche client | en ligne (15/12/2026) | auto | 18 contrôles verts ; module = requête SQL indépendante, client par client (21/21) ; application et `/espace-client` ouvertes après déploiement | #686 |
 | 2 | Tableau « Préparation du lancement » : clients × points manquants, responsable, lien vers la fiche | en ligne (15/12/2026) | auto (aucune nouvelle page : placé dans « CRM Clients », droits inchangés) | 18 contrôles verts ; tableau réel identique point par point à la tâche 1 ; application et `/espace-client` ouvertes après déploiement | #689 |
-| 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | à faire | auto (lecture seule) | document d'audit + captures | |
+| 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | en cours | auto (lecture seule) | document d'audit + captures | |
 | — | **Démonstration étape 2** | à faire | arrêt | choix de Matthieu noté | |
 | 4… | Améliorations retenues (une tâche par amélioration) | à faire | selon la tâche | | |
 | 5 | Invitation finale + page de première connexion + mot d'accueil du conseiller | à faire | auto, envoi réel = arrêt | e-mail d'essai reçu sur l'adresse Profero de Matthieu seulement | |
@@ -149,6 +149,11 @@ Premier découpage, à revoir après la validation de Matthieu.
   sont comptés parmi les 21 clients concernés — à exclure ou à clore ;
   (2) quel client sert de pilote à l'audit d'ergonomie (proposition : Paul
   Bossard, le plus proche d'être prêt, 2 manques). Prochaine tâche : 3.
+- **15/12/2026** — Réponse de Matthieu : « Non prends François TEST comme
+  pilote de l'audit ». Le client pilote de l'audit (tâche 3) est donc
+  « FRANÇOIS TEST » (conseiller : Matthieu Fumoleau ; 4 manques au tableau).
+  Les clients de test restent dans le tableau (pas de réponse sur leur
+  exclusion ; FRANÇOIS TEST doit y rester puisqu'il sert de pilote).
 
 ## Comptes rendus
 
