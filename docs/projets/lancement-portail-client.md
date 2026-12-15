@@ -98,7 +98,7 @@ Premier découpage, à revoir après la validation de Matthieu.
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation de ce fichier par Matthieu | en ligne (validé le 15/12/2026) | arrêt | « Oui, je valide le plan, lance le projet » | #681 |
 | 1 | Liste de contrôle « Prêt pour le portail » (module pur) et pastille sur la fiche client | en ligne (15/12/2026) | auto | 18 contrôles verts ; module = requête SQL indépendante, client par client (21/21) ; application et `/espace-client` ouvertes après déploiement | #686 |
-| 2 | Tableau « Préparation du lancement » : clients × points manquants, responsable, lien vers la fiche | en cours | auto (droits si nouvelle page : visible admin, autres rôles à confirmer) | tableau recopié dans le compte rendu (vraies données) | |
+| 2 | Tableau « Préparation du lancement » : clients × points manquants, responsable, lien vers la fiche | en ligne (15/12/2026) | auto (aucune nouvelle page : placé dans « CRM Clients », droits inchangés) | 18 contrôles verts ; tableau réel identique point par point à la tâche 1 ; application et `/espace-client` ouvertes après déploiement | #689 |
 | 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | à faire | auto (lecture seule) | document d'audit + captures | |
 | — | **Démonstration étape 2** | à faire | arrêt | choix de Matthieu noté | |
 | 4… | Améliorations retenues (une tâche par amélioration) | à faire | selon la tâche | | |
@@ -137,6 +137,18 @@ Premier découpage, à revoir après la validation de Matthieu.
   une pièce que le client ne verra jamais ; (c) seul un administrateur peut
   lire la carte du conseiller : pour les autres rôles, ce point reste « non
   vérifiable ». Prochaine tâche : 2.
+- **15/12/2026** — Tâche 2 en ligne (#689). Le tableau est placé dans la page
+  existante « CRM Clients » (bouton « Préparation du lancement ») plutôt que
+  dans une nouvelle page : une nouvelle page aurait modifié `src/access.js`,
+  arrêt obligatoire. La pastille et le tableau lisent désormais les données au
+  même endroit (`pretPortailChargement.js`). Le sous-agent a lancé en local le
+  script `verif-portail-pret-lancement` pour mettre au point ses tests, contre
+  la règle « pas de vérifications en local » : signalé, sans conséquence.
+  Questions pour Matthieu notées (réponse attendue avant la tâche 3) :
+  (1) les clients de test « NE PAS UTILISER RECETTE-T2A » et « FRANÇOIS TEST »
+  sont comptés parmi les 21 clients concernés — à exclure ou à clore ;
+  (2) quel client sert de pilote à l'audit d'ergonomie (proposition : Paul
+  Bossard, le plus proche d'être prêt, 2 manques). Prochaine tâche : 3.
 
 ## Comptes rendus
 
@@ -201,3 +213,69 @@ client par client entre le module et une requête SQL écrite à part) :
 | Pièces | 8 | 13 | 0 |
 | Carte du conseiller | 0 | 0 | 21 |
 | Dossier montré au client | 20 | 0 | 1 |
+
+### Tâche 2 — tableau « Préparation du lancement » (15/12/2026, en ligne)
+
+Demande de fusion #689, 18 contrôles verts, fusionnée ; déploiement terminé ;
+page de connexion du bureau et `/espace-client` ouvertes sans erreur.
+
+- **Où** : page « CRM Clients » de l'espace Invest, bouton « Préparation du
+  lancement » à côté de « Actualiser ». Une ligne par client concerné, une case
+  par point (Fait, Manque, À confirmer, Pas encore attendu, Non vérifiable),
+  qui doit agir, « Ce qui manque » déplie le même texte que la pastille ; clic
+  sur le nom = fiche du client. Tri : les plus proches d'être prêts en premier ;
+  boutons « Regrouper par conseiller » et « Mes clients ». Sur téléphone, une
+  carte par client. Chargement, erreur et liste vide distincts.
+- **Qui le voit** : les rôles qui ont déjà « CRM Clients » — administrateur
+  (aussi par l'auto-grant), direction, commercial, conseiller, super
+  administrateur (configuration en base vérifiée). `src/access.js` non touché.
+  Hors administrateur, « Carte du conseiller » s'affiche « Non vérifiable ».
+- **Fichiers** : `src/Invest/crm/preparationLancement.mjs` (+ façade),
+  `pretPortailChargement.js` (lecture partagée pastille / tableau),
+  `PreparationLancement.jsx`, `CrmV2.jsx`, `PretPortailClient.jsx`,
+  `FicheClientV2.jsx`, `pretPortail.mjs` (libellés communs, aucune règle
+  changée), `scripts/verif-portail-pret-lancement.mjs` (25 contrôles),
+  `src/Renovation/journalMaj.js`.
+- Petite correction : la pastille prend désormais la même étude patrimoniale
+  que l'espace client (la plus récemment créée) ; sans effet aujourd'hui.
+- Pas de migration, pas de changement de droits, aucun e-mail.
+
+Tableau réel (requête sur la base, lecture seule, vue administrateur,
+15/12/2026) : 28 clients, 7 hors lancement, 21 concernés, 0 prêt. Ratés par
+point identiques à la tâche 1. Colonnes : e-mail / étape / action et échéance /
+critères / biens / pièces / carte / dossier montré.
+
+**Matthieu Fumoleau** (16 clients, 0 prêt)
+
+| Client | Manques | e-mail | étape | action | critères | biens | pièces | carte | montré |
+|---|---|---|---|---|---|---|---|---|---|
+| NE PAS UTILISER RECETTE-T2A | 3 | fait | fait | MANQUE | MANQUE | pas encore | MANQUE | fait | fait |
+| MATHIEU RABINEAU | 3 | fait | fait | MANQUE | MANQUE | à conf. | à conf. | fait | MANQUE |
+| FRANÇOIS TEST | 4 | fait | fait | MANQUE | MANQUE | pas encore | MANQUE | fait | MANQUE |
+| Laurent Martin | 4 | fait | fait | MANQUE | MANQUE | pas encore | MANQUE | fait | MANQUE |
+| FABIEN NORNIELLA | 4 | fait | fait | MANQUE | MANQUE | à conf. | MANQUE | fait | MANQUE |
+| JULES LANDAIS | 4 | fait | fait | MANQUE | MANQUE | MANQUE | à conf. | fait | MANQUE |
+| MARTIN LUCIENNE | 4 | fait | fait | MANQUE | MANQUE | à conf. | MANQUE | fait | MANQUE |
+| RAPHAEL SANYAS | 4 | fait | fait | MANQUE | MANQUE | MANQUE | à conf. | fait | MANQUE |
+| Stéphane MARET | 4 | fait | fait | MANQUE | MANQUE | à conf. | MANQUE | fait | MANQUE |
+| THIBAULT MARTIN | 4 | fait | fait | MANQUE | MANQUE | MANQUE | à conf. | fait | MANQUE |
+| WILLIAM ANITEI | 4 | fait | fait | MANQUE | MANQUE | MANQUE | à conf. | fait | MANQUE |
+| CGP49 Marius and co | 4 | MANQUE | fait | MANQUE | MANQUE | à conf. | à conf. | fait | MANQUE |
+| LOUISON PELLETREAU | 4 | fait | MANQUE | MANQUE | MANQUE | à conf. | à conf. | fait | MANQUE |
+| LEO et LEA | 5 | fait | fait | MANQUE | MANQUE | MANQUE | MANQUE | fait | MANQUE |
+| MAËLYS et LUCAS | 5 | fait | fait | MANQUE | MANQUE | MANQUE | MANQUE | fait | MANQUE |
+| Loris Bessonneau | 5 | MANQUE | fait | MANQUE | MANQUE | MANQUE | à conf. | fait | MANQUE |
+
+**Tom Fourmond** (5 clients, 0 prêt)
+
+| Client | Manques | e-mail | étape | action | critères | biens | pièces | carte | montré |
+|---|---|---|---|---|---|---|---|---|---|
+| Paul Bossard | 2 | fait | fait | MANQUE | fait | pas encore | à conf. | fait | MANQUE |
+| Quentin Marcheix | 3 | fait | fait | MANQUE | MANQUE | pas encore | à conf. | fait | MANQUE |
+| THOMAS LEGAULT | 3 | fait | fait | MANQUE | MANQUE | à conf. | à conf. | fait | MANQUE |
+| ALEX et DELPHINE | 4 | fait | fait | MANQUE | MANQUE | MANQUE | à conf. | fait | MANQUE |
+| PIERRE POILVILAIN | 4 | fait | fait | MANQUE | MANQUE | MANQUE | à conf. | fait | MANQUE |
+
+Hors lancement (aucun dossier en cours) : 49 CGP, ARTHUR FOURMOND,
+Jean-Baptiste Voisin, LOU ERCEAU, MARIUS CHAILLOU, NE PAS UTILISER RECETTE-T1,
+TOM et CAMILLE.
