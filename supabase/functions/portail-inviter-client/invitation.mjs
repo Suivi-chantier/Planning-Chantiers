@@ -1,9 +1,12 @@
 // supabase/functions/portail-inviter-client/invitation.mjs — logique PURE de l'invitation
 // d'un client au portail (aucun réseau, aucune base, aucune horloge). Testée dans Node
-// par scripts/verif-portail-invitation.mjs ; importée par index.ts. Seul import : le
-// modèle unique des e-mails clients (module pur partagé, déployé avec la fonction).
+// par scripts/verif-portail-invitation.mjs ; importée par index.ts. Imports : le
+// modèle unique des e-mails clients (module pur partagé, déployé avec la fonction) et la durée du
+// lien (../_partage/dureeLienPortail.mjs, déployée elle aussi).
 
 import { construireEmailClient, ErreurModeleEmail } from "../_partage/emailClientModele.mjs";
+// Tâche 5c : durée du lien (« 24 heures »), reflet du réglage Supabase de Matthieu du 15/12/2026.
+import { DUREE_LIEN_INVITATION } from "../_partage/dureeLienPortail.mjs";
 
 export { ErreurModeleEmail };
 
@@ -199,7 +202,7 @@ export function apercuCourrielInvitation({ client = {}, renvoi = false, dossiers
   else if (carteLue === "reservee") notes.push(TEXTES_APERCU.carteReservee);
   else if (carteLue !== "ok") notes.push(TEXTES_APERCU.carteIllisible);
   try {
-    const courriel = construireCourriel({ prenom: client?.prenom, nom: client?.nom, lien: LIEN_APERCU, renvoi: renvoi === true, conseiller });
+    const courriel = construireCourriel({ prenom: client?.prenom, nom: client?.nom, lien: LIEN_APERCU, renvoi: renvoi === true, conseiller, dureeValidite: DUREE_LIEN_INVITATION });
     return { courriel, notes, erreur: "" };
   } catch (e) {
     return { courriel: null, notes, erreur: `${TEXTES_APERCU.erreur}${e?.message ? ` (${e.message})` : ""}` };

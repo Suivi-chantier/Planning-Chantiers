@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Espace client Invest : le conseiller accueille son client par un premier message",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "À sa première connexion, le client trouve dans « Messages » un mot d'accueil de son conseiller (« Bonjour François, je suis Matthieu Fumoleau, votre conseiller Profero Invest… ») qui l'accueille dans son espace et l'invite à répondre. L'e-mail d'invitation dit aussi maintenant combien de temps le lien reste valable : 24 heures (même durée sur la page qui s'affiche quand un lien a expiré).",
+    comment: "Fiche client → « ••• » → « Gérer l'accès au portail » : un mot d'accueil est proposé, déjà rédigé avec le prénom du client et le nom de son conseiller. Vous pouvez le modifier, et l'aperçu montre exactement ce que verra le client. Il part avec l'invitation, comme premier message de son espace, une seule fois : renvoyer un lien n'en ajoute pas un second, et rien n'est ajouté si des messages ont déjà été échangés. Il n'envoie aucun e-mail de plus et ne déclenche aucune alerte au bureau ; la réponse du client, elle, arrive comme tout message. Pas de conseiller actif sur le dossier : pas de mot d'accueil, et c'est dit.",
+  },
+  {
+    date: "2026-12-15",
     type: "amelioration",
     titre: "Fiche bien : la carte « Clients associés » n'affiche plus que le client final",
     pages: [{ id: "biens", label: "Biens" }],

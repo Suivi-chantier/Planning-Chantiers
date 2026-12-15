@@ -20,8 +20,16 @@
 // conseiller » de l'espace client, même choix de dossier que la vue portail_conseiller). Ces
 // lectures se font APRÈS les contrôles 1 et 2 (inchangés), avec le service_role, et AVANT toute
 // création de compte ; illisibles = e-mail à la formulation neutre (« votre conseiller »).
+// Tâche 5c : l'e-mail dit la durée du lien (« reste valable 24 heures », ../_partage/dureeLienPortail.mjs,
+// reflet du réglage Supabase de Matthieu du 15/12/2026). Mot d'accueil du conseiller (motAccueil.mjs) :
+// texte facultatif envoyé par le bureau, vérifié AVANT toute création de compte, enregistré APRÈS
+// l'ouverture de l'accès comme premier message du fil (invest_portail_messages, auteur « profero », signé
+// du conseiller du dossier), seulement si le fil est encore vide (renvoyer un lien n'en ajoute jamais un
+// second). Aucun e-mail ni alerte de plus ; un échec n'empêche jamais l'invitation (statut renvoyé au bureau).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { adresseInvitable, decisionCompte, estUuid, lienPortail, construireCourriel, choisirConseillerDossier, conseillerInvitation } from "./invitation.mjs";
+import { decisionMotAccueil, nettoyerMotAccueil, problemeMotAccueil } from "./motAccueil.mjs";
+import { DUREE_LIEN_INVITATION } from "../_partage/dureeLienPortail.mjs";
 
 const MODELE_REFUSE = "Le courriel d'invitation n'a pas pu être préparé (adresse du portail refusée par le modèle des e-mails clients). Aucun accès n'a été créé : prévenez l'administrateur.";
 
@@ -62,8 +70,16 @@ Deno.serve(async (req) => {
   if (eDroit || gestionnaire !== true) return json({ ok: false, error: "Réservé aux administrateurs et aux commerciaux." }, 403);
 
   let clientId = "";
-  try { clientId = String((await req.json())?.clientId || ""); } catch { /* corps invalide */ }
+  let motAccueil = "";
+  try {
+    const corps = await req.json();
+    clientId = String(corps?.clientId || "");
+    motAccueil = nettoyerMotAccueil(typeof corps?.motAccueil === "string" ? corps.motAccueil : "");
+  } catch { /* corps invalide */ }
   if (!estUuid(clientId)) return json({ ok: false, error: "Client invalide." }, 400);
+  // Mot d'accueil (facultatif) : texte refusé = rien n'est créé, le bureau corrige et recommence.
+  const problemeAccueil = motAccueil ? problemeMotAccueil(motAccueil) : null;
+  if (problemeAccueil) return json({ ok: false, error: `Mot d'accueil : ${problemeAccueil} Aucun accès n'a été créé.` }, 422);
 
   // Modèle des e-mails clients : l'adresse du portail doit être acceptée AVANT de créer quoi que ce soit.
   try { construireCourriel({ prenom: "", nom: "", lien: lienPortail(SITE, "verification", "invite"), renvoi: false }); }
@@ -90,7 +106,7 @@ Deno.serve(async (req) => {
     conseiller = conseillerInvitation({ utilisateur, carte });
   }
   // L'e-mail complet doit pouvoir être construit AVANT de créer quoi que ce soit.
-  try { construireCourriel({ prenom: client.prenom, nom: client.nom, lien: lienPortail(SITE, "verification", "invite"), renvoi: false, conseiller }); }
+  try { construireCourriel({ prenom: client.prenom, nom: client.nom, lien: lienPortail(SITE, "verification", "invite"), renvoi: false, conseiller, dureeValidite: DUREE_LIEN_INVITATION }); }
   catch { return json({ ok: false, error: "Le courriel d'invitation n'a pas pu être préparé (refusé par le modèle des e-mails clients). Aucun accès n'a été créé : prévenez l'administrateur." }, 500); }
 
   // Compte de connexion : création (invitation) ou compte déjà existant (lien de réinitialisation)
@@ -125,11 +141,27 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "Impossible d'enregistrer l'accès pour le moment." }, 500);
   }
 
+  // 4 bis. Mot d'accueil du conseiller : APRÈS l'ouverture de l'accès, une seule fois (fil encore vide).
+  // Message du conseiller (auteur « profero ») : aucune alerte au bureau, aucun e-mail au client.
+  let statutAccueil = "non_demande";
+  if (motAccueil) {
+    let existants: number | null = null;
+    if (conseillerId) {
+      const { count, error: eFil } = await admin.from("invest_portail_messages").select("id", { count: "exact", head: true }).eq("client_id", clientId);
+      existants = eFil ? null : (count ?? null);
+    }
+    const accueil = decisionMotAccueil({ texte: motAccueil, clientId, conseillerId: conseiller ? conseillerId : null, messagesExistants: existants });
+    if (accueil.action === "inserer") {
+      const { error: eAccueil } = await admin.from("invest_portail_messages").insert(accueil.ligne);
+      statutAccueil = eAccueil ? "erreur" : "ajoute";
+    } else statutAccueil = accueil.statut;
+  }
+
   // 5. Courriel
   const renvoi = decision.action === "renvoyer" || type === "recovery";
   let courriel: { sujet: string; texte: string; html: string };
-  try { courriel = construireCourriel({ prenom: client.prenom, nom: client.nom, lien: lienPortail(SITE, jeton, type), renvoi, conseiller }); }
-  catch { return json({ ok: false, error: "L'accès est prêt mais le courriel n'a pas pu être préparé (refusé par le modèle des e-mails clients). Prévenez l'administrateur.", accesPret: true }, 500); }
+  try { courriel = construireCourriel({ prenom: client.prenom, nom: client.nom, lien: lienPortail(SITE, jeton, type), renvoi, conseiller, dureeValidite: DUREE_LIEN_INVITATION }); }
+  catch { return json({ ok: false, error: "L'accès est prêt mais le courriel n'a pas pu être préparé (refusé par le modèle des e-mails clients). Prévenez l'administrateur.", accesPret: true, motAccueil: statutAccueil }, 500); }
   let envoye = false;
   try {
     const rep = await fetch(scriptUrl, {
@@ -147,7 +179,7 @@ Deno.serve(async (req) => {
     try { j = brut ? JSON.parse(brut) : {}; } catch { j = { ok: false }; }
     envoye = rep.ok && j.ok !== false;
   } catch { envoye = false; }
-  if (!envoye) return json({ ok: false, error: "L'accès est prêt mais le courriel n'a pas pu partir. Réessayez dans un instant.", accesPret: true }, 502);
+  if (!envoye) return json({ ok: false, error: "L'accès est prêt mais le courriel n'a pas pu partir. Réessayez dans un instant.", accesPret: true, motAccueil: statutAccueil }, 502);
 
-  return json({ ok: true, renvoi, envoyeA: email });
+  return json({ ok: true, renvoi, envoyeA: email, motAccueil: statutAccueil });
 });
