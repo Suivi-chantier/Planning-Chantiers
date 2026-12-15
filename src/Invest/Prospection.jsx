@@ -6,7 +6,7 @@ import { FONT, RADIUS, MARQUE } from "../constants";
 import { TuileChiffre, BlocCarte, BandeauAccueil } from "./styleRenovation.jsx";
 import {
   EXPLICATIONS_TUILES, valeursTuiles, detailTotalProspects, couleurConseiller, joursDeRetard,
-  colonnesPipeline, LARGEUR_COLONNE_TELEPHONE,
+  colonnesPipeline, LARGEUR_COLONNE_TELEPHONE, colonnesAffichees,
 } from "./prospectionPresentation.mjs";
 import {
   estEnRelance, etapeAffichage, libelleCompteur, libelleStatut, rangTri, statutCible,
@@ -51,6 +51,8 @@ import {
   TrendingUp,
   Bell,
   ExternalLink,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 /**
@@ -2320,9 +2322,13 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
   );
 }
 
+const CLE_AFFICHER_TERMINEES = "profero.prospection.afficherSignePerdu";
+
 function PipelineView({
   glisser,
   grouped,
+  afficherTerminees,
+  onBasculerTerminees,
   selectedId,
   dragOverStatus,
   onSelect,
@@ -2333,15 +2339,30 @@ function PipelineView({
   onDrop,
   T,
 }) {
+  const visibles = colonnesAffichees(grouped, afficherTerminees);
+  const masquees = grouped.filter((g) => !visibles.includes(g));
   return (
+    <div>
+    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+      <QuickFilterButton
+        active={afficherTerminees}
+        icon={afficherTerminees ? EyeOff : Eye}
+        label={afficherTerminees
+          ? "Masquer Signé et Perdu"
+          : `Afficher Signé (${masquees.find((g) => g.statut.id === "signe")?.prospects.length ?? 0}) et Perdu (${masquees.find((g) => g.statut.id === "perdu")?.prospects.length ?? 0})`}
+        color={SU}
+        onClick={onBasculerTerminees}
+        T={T}
+      />
+    </div>
     <div
       className="inv-prospection-kanban"
       style={{
-        "--inv-cols": colonnesPipeline(STATUTS.map((s) => s.id)),
-        "--inv-cols-tel": `repeat(${STATUTS.length}, minmax(${LARGEUR_COLONNE_TELEPHONE}px, ${LARGEUR_COLONNE_TELEPHONE}px))`,
+        "--inv-cols": colonnesPipeline(visibles.map((g) => g.statut.id)),
+        "--inv-cols-tel": `repeat(${visibles.length}, minmax(${LARGEUR_COLONNE_TELEPHONE}px, ${LARGEUR_COLONNE_TELEPHONE}px))`,
       }}
     >
-      {grouped.map(({ statut, prospects: items }) => (
+      {visibles.map(({ statut, prospects: items }) => (
         <PipelineColumn
           key={statut.id}
           statut={statut}
@@ -2358,6 +2379,7 @@ function PipelineView({
           T={T}
         />
       ))}
+    </div>
     </div>
   );
 }
@@ -3108,6 +3130,16 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const [quickFilter, setQuickFilter] = useState("all");
   const [advisorFilter, setAdvisorFilter] = useState("all");
   const [viewMode, setViewMode] = useState("pipeline");
+  // Colonnes « Signé » et « Perdu » masquées par défaut ; choix mémorisé sur cet appareil.
+  const [afficherTerminees, setAfficherTerminees] = useState(() => {
+    try { return localStorage.getItem(CLE_AFFICHER_TERMINEES) === "1"; } catch { return false; }
+  });
+  const basculerTerminees = useCallback(() => {
+    setAfficherTerminees((v) => {
+      try { localStorage.setItem(CLE_AFFICHER_TERMINEES, v ? "0" : "1"); } catch { /* stockage indisponible */ }
+      return !v;
+    });
+  }, []);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [importAideOpen, setImportAideOpen] = useState(false);
   const telephone = useIsMobile();
@@ -4938,6 +4970,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
             <PipelineView
               glisser={!telephone}
               grouped={grouped}
+              afficherTerminees={afficherTerminees}
+              onBasculerTerminees={basculerTerminees}
               selectedId={selected?.id}
               dragOverStatus={dragOverStatus}
               onSelect={selectProspect}

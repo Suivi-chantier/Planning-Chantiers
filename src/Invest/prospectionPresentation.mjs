@@ -64,6 +64,20 @@ export function colonnesPipeline(ids, { etroites = ["perdu"], min = 124, minEtro
   return ids.map((id) => (etroites.includes(id) ? `minmax(${minEtroite}px, .6fr)` : `minmax(${min}px, 1fr)`)).join(" ");
 }
 
+/** Étapes terminées, repliables dans le pipeline pour gagner de la place. */
+export const ETAPES_TERMINEES = ["signe", "perdu"];
+
+/**
+ * Colonnes réellement affichées dans le pipeline. Quand les étapes terminées
+ * sont masquées, « Signé » et « Perdu » disparaissent de l'écran ; les
+ * prospects concernés restent en base, comptés dans les tuiles et visibles en
+ * vue Liste.
+ */
+export function colonnesAffichees(colonnes, afficherTerminees) {
+  if (afficherTerminees) return colonnes;
+  return colonnes.filter((c) => !ETAPES_TERMINEES.includes(c?.statut?.id ?? c?.id ?? c));
+}
+
 /** Largeur minimale d'une colonne sur téléphone (défilement au doigt). */
 export const LARGEUR_COLONNE_TELEPHONE = 264;
 
