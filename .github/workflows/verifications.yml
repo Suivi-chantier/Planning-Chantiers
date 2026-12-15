@@ -828,6 +828,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-pret-lancement.mjs
 
+      # --- page de connexion de l'espace client (lancement du portail, tâche 4e)
+      - name: 'Connexion à l''espace client (contact Profero Invest sur la page de connexion, adresse générique déjà utilisée par l''application et jamais inventée, aucun envoi d''e-mail « mot de passe oublié », aucune donnée de dossier avant la connexion ; bouton « Afficher / Masquer » sur les trois champs mot de passe, lisible par lecteur d''écran, 44 px, sans valider le formulaire ; « Se déconnecter » en bas de page, jamais dans l''en-tête ni dans l''aperçu ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-connexion.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

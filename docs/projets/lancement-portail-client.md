@@ -104,8 +104,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4a | Textes et petites corrections : I2 « Vos informations » replié et cohérent, I3 textes qui suivent l'étape réelle, U6 numéro mis en forme, U7 « Les nouvelles de votre dossier », C4 prénom mis en forme | en ligne (15/12/2026) | auto | 17 contrôles verts ; 18 captures avant / après (`captures/lancement-t4a/`) ; application ouverte après déploiement | #696 |
 | 4b | I1 rubriques vides regroupées « Bientôt dans votre espace », contenu d'abord ; U5 actualités remontées, résumés plus courts | en ligne (15/12/2026) | auto | 17 contrôles verts ; téléphone 8,2 → 4,7 écrans (dossier montré : 9,3 → 6,0) ; application ouverte après déploiement | #698 |
 | 4c | U1 frise d'avancement « Étape N sur M » | en ligne (15/12/2026) | auto | 17 contrôles verts ; captures téléphone / ordinateur (`captures/lancement-t4c/`) ; application ouverte après déploiement | #700 |
-| 4d | I4 icône « écran d'accueil » propre à l'espace client (nom, point d'entrée `/espace-client`) | en cours | auto | manifeste vérifié ; essai sur téléphone à faire par Matthieu | |
-| 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | à faire | auto | captures | |
+| 4d | I4 icône « écran d'accueil » propre à l'espace client (nom, point d'entrée `/espace-client`) | en ligne (15/12/2026) — essai sur iPhone à faire par Matthieu | auto | 18 contrôles verts ; manifeste servi en production vérifié (`/espace-client` → « Profero Invest », ouverture `/espace-client` ; bureau inchangé) | #703 |
+| 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | en cours | auto | captures | |
 | 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | à faire | auto | captures | |
 | 4g | C1 deux colonnes sur ordinateur | à faire | auto | captures 1440 px | |
 | 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | à faire | auto | captures | |
@@ -192,6 +192,14 @@ Premier découpage, à revoir après la validation de Matthieu.
   7,6 (dossier montré) AVANT son changement, là où la 4b annonçait 4,7 et 6,0
   après le sien ; demandé à la tâche 4d de remesurer et d'expliquer.
   Prochaine tâche : 4d.
+- **15/12/2026** — Tâche 4d en ligne (#703). Écart de mesure expliqué : aucun
+  recul, la 4c divisait la hauteur de la page par 664 px (partie visible dans
+  Safari) et les tâches précédentes par 844 px (écran entier) ; mêmes pixels
+  (3 990 px aujourd'hui, 5 053 px dossier montré avant la frise, 5 209 px
+  après). Décision du pilote : désormais 664 px, valeur en pixels donnée en
+  plus. Icône : symbole or du groupe sur fond bleu nuit (le logo « PROFERO
+  INVEST » complet est illisible à cette taille) ; essai sur iPhone à faire
+  par Matthieu (4 gestes dans le compte rendu). Prochaine tâche : 4e.
 
 ## Comptes rendus
 
@@ -410,3 +418,31 @@ ouvertes sans erreur. Aucune migration, aucun droit modifié, aucun e-mail.
 - Captures : vraies données de FRANÇOIS TEST en simulation « dossier montré »
   (01 à 04) ; 05 et 06 = exemple issu des tests, données fictives (frise à
   mi-parcours).
+
+### Tâche 4d — icône « écran d'accueil » de l'espace client (15/12/2026, en ligne)
+
+Demande de fusion #703, 18 contrôles verts (dont la nouvelle étape
+« Raccourci écran d'accueil »), fusionnée ; déploiement terminé ; application
+et `/espace-client` ouvertes sans erreur ; balises vérifiées sur le site en
+ligne : `/espace-client` annonce « Profero Invest » et son propre manifeste
+(ouverture et périmètre `/espace-client`), `/` garde « Profero Planning ».
+Aucune migration, aucun droit modifié, aucun e-mail.
+
+- Avant : l'icône ajoutée depuis l'espace client s'appelait « Profero
+  Planning » et ouvrait la connexion du bureau.
+- Après : « Profero Invest », symbole or sur fond bleu nuit, ouvre l'espace
+  client en plein écran ; bureau identique au caractère près.
+- `/espace-client` a sa propre page d'entrée (`espace-client.html`, fabriquée
+  à partir de `index.html` à la construction) ; contrôle
+  `scripts/verif-portail-raccourci.mjs` (lot construction).
+
+Essai sur iPhone (Matthieu) : 1. ouvrir `…/espace-client` dans Safari ;
+2. Partager → « Sur l'écran d'accueil » : symbole or sur bleu nuit, nom
+« Profero Invest » ; 3. « Ajouter » ; 4. ouvrir l'icône : l'espace client
+s'ouvre en plein écran, jamais la connexion du bureau (l'iPhone peut
+redemander l'e-mail et le mot de passe la première fois : normal).
+
+Longueurs de page remesurées (vraies données de FRANÇOIS TEST, iPhone 13,
+écrans de 664 px visibles dans Safari) : aujourd'hui 3 990 px = 6,0 écrans
+(10,5 avant la 4b) ; dossier montré (simulation) 5 209 px = 7,8 écrans avec la
+frise (11,8 avant la 4b).

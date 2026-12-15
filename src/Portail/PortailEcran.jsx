@@ -66,6 +66,21 @@ export const CSS_ESPACE = `
   .pc-btn:focus-visible,.pc-input:focus-visible,.pc-racine summary:focus-visible,.pc-racine [role="tab"]:focus-visible{outline:3px solid ${C.or};outline-offset:2px}
   .pc-input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:11px 14px;border:1px solid rgba(7,20,38,.28);border-radius:12px;background:#fff;color:${C.texte}}
   .pc-input:disabled{background:${C.creme};color:${C.texte};opacity:1}
+  .pc-mdp{position:relative}
+  .pc-mdp .pc-input{padding-right:104px}
+  .pc-mdp .pc-input::-ms-reveal,.pc-mdp .pc-input::-ms-clear{display:none}
+  .pc-mdp-voir{position:absolute;top:2px;right:2px;bottom:2px;min-width:88px;min-height:44px;padding:0 14px;border:0;border-left:1px solid rgba(7,20,38,.14);border-radius:0 10px 10px 0;background:${C.creme};color:${C.marine};font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  .pc-mdp-voir:hover{color:${C.orFonce}}
+  .pc-mdp-voir:focus-visible{outline:3px solid ${C.or};outline-offset:2px}
+  .pc-aide{margin-top:20px;padding:14px;border-radius:12px;background:${C.creme};border-left:4px solid ${C.or}}
+  .pc-aide-titre{margin:0 0 4px;font-weight:700;color:${C.marine}}
+  .pc-aide-texte{margin:0;font-size:15px;color:${C.texte}}
+  .pc-aide-lien{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:16px;color:${C.bleu};text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+  .pc-aide-lien:focus-visible{outline:3px solid ${C.or};outline-offset:2px;border-radius:4px}
+  .pc-pied{border-top:1px solid ${C.bordSurFond}}
+  .pc-pied-in{max-width:760px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .pc-pied-marque{color:${C.surFondDoux};font-size:14px}
+  .pc-pied .pc-btn-clair{font-size:15px;padding:8px 16px}
   .pc-libelle{display:block;font-size:15px;font-weight:600;margin:0 0 6px;color:${C.texte}}
   .pc-ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid ${C.bord}}
   .pc-ligne:first-of-type{border-top:0}
@@ -190,7 +205,12 @@ export const Carte = ({ titre, id, children }) => <section className="pc-carte" 
 export const Erreur = ({ children }) => <div role="alert" className="pc-erreur">{children}</div>;
 export const Info = ({ children }) => <div className="pc-info">{children}</div>;
 
-/** En-tête et fond de l'espace client. Le bouton « Se déconnecter » n'existe jamais en lecture seule. */
+/**
+ * En-tête, fond et bas de page de l'espace client.
+ * Lancement 4e (C2) : « Se déconnecter » quitte l'en-tête (il y prenait la place à côté du logo, en gros
+ * sur téléphone) pour le bas de page, discret mais toujours au même endroit, sur téléphone comme sur
+ * ordinateur. Il n'existe jamais en lecture seule.
+ */
 export function CadrePortail({ children, onDeconnexion, lectureSeule = false }) {
   return (
     <div className="pc-racine">
@@ -202,10 +222,15 @@ export function CadrePortail({ children, onDeconnexion, lectureSeule = false }) 
         </div>
         <div className="pc-entete-droite">
           <span className="pc-etiquette">Espace client</span>
-          {onDeconnexion && !lectureSeule && <button className="pc-btn pc-btn-clair" onClick={onDeconnexion} style={{ fontSize: 15, padding: "8px 14px" }}>Se déconnecter</button>}
         </div>
       </div></header>
       {children}
+      {onDeconnexion && !lectureSeule && (
+        <footer className="pc-pied"><div className="pc-pied-in">
+          <span className="pc-pied-marque">Profero Invest</span>
+          <button type="button" className="pc-btn pc-btn-clair" onClick={onDeconnexion}>Se déconnecter</button>
+        </div></footer>
+      )}
     </div>
   );
 }
