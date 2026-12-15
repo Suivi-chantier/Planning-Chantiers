@@ -188,12 +188,17 @@ test("13. onglets : trois (simplification-crm, tâche 2), anciennes clés rediri
 });
 test("14. câblage : en-tête, ordre de la vue d'ensemble, aucun envoi sans confirmation, aucune écriture hors périmètre", () => {
   const f = (n) => sansCommentaires(lire(`src/Invest/crm/${n}.jsx`));
-  const tout = ["FicheClientV2", "FicheEntete", "FicheEnsemble", "FicheMissions", "FichePatrimoine", "FicheDocuments", "FicheActivite", "FicheUi"].map(f).join("\n");
+  const tout = ["FicheClientV2", "FicheEntete", "FicheEnsemble", "FicheMissions", "FichePatrimoine", "FicheDocuments", "FicheActivite", "FicheColonneActivite", "FicheUi"].map(f).join("\n");
   const e = f("FicheEntete");
   assert.ok(e.indexOf("Nouvelle mission") < e.indexOf("＋ Note") && e.indexOf("＋ Note") < e.indexOf("•••"));
   for (const l of ["Modifier le client", "Gérer l'accès au portail", "Archiver le client", "Journal système"]) assert.ok(tout.includes(l), l);
-  const ens = f("FicheEnsemble"), u = ens.indexOf("<AFaireMaintenant"), m = ens.indexOf("en cours\""), s = ens.indexOf('titre="État du dossier"'), a = ens.indexOf('titre="Activité récente"');
-  assert.ok(u > 0 && m > u && s > m && a > s, "À faire · Missions en cours · État du dossier · Activité récente");
+  // Tâche 3 (simplification-crm) : colonne de droite = Saisie rapide · Prochaine action · À faire · Activité récente ;
+  // centre du Suivi = Missions en cours (FicheMissions) puis État du dossier (FicheEnsemble).
+  const col = f("FicheColonneActivite"), q = col.indexOf('titre="Saisie rapide"'), p = col.indexOf("<ProchaineAction "), u = col.indexOf("<AFaireMaintenant "), a = col.indexOf("<ActiviteRecente ");
+  assert.ok(q > 0 && p > q && u > p && a > u, "colonne : Saisie rapide · Prochaine action · À faire · Activité récente");
+  assert.ok(f("FicheMissions").includes('titre="Aucune mission en cours"') && f("FicheEnsemble").includes('titre="État du dossier"'));
+  const fiche = f("FicheClientV2");
+  assert.ok(fiche.indexOf('<div id="fiche-missions"') < fiche.indexOf("<FicheEnsemble ") && fiche.indexOf("<FicheEnsemble ") < fiche.indexOf("<FicheColonneActivite "), "Missions · État du dossier · colonne de droite");
   assert.ok(/window\.confirm\([^)]*Envoyer à/.test(f("FicheDocuments")) && f("FicheDocuments").indexOf("window.confirm") < f("FicheDocuments").indexOf("envoyerEmailApi({"), "confirmation avant tout envoi");
   assert.equal((tout.match(/envoyerEmailApi\(/g) || []).length, 1, "un seul point d'envoi d'e-mail dans la fiche");
   assert.ok(!/\.(delete)\(/.test(tout), "aucune suppression");

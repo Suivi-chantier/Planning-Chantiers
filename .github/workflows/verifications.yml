@@ -873,6 +873,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-fiche-client-bandeau.mjs
 
+      # --- CRM : Suivi de la fiche client sur place (projet simplification-crm, tâche 3)
+      - name: 'CRM Clients — Suivi de la fiche client sur place (colonne de droite « À faire & activité » : saisie rapide d''une note, d''un appel ou d''un rendez-vous avec la même écriture que l''onglet Activité, prochaines actions déjà calculées, activité récente dépliable ; « Compléter », « Demander » et tuiles Patrimoine / Documents ouverts dans un panneau latéral ; missions en cours affichées une seule fois ; aucun bouton perdu ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-suivi-sur-place.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

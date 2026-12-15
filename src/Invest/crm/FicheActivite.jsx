@@ -25,15 +25,23 @@ export function ListeActivite({ T, items }) {
   );
 }
 
-export default function FicheActivite({ T, vue, client, profil, onAjoute, journal, onJournal, signalNote }) {
-  const [filtre, setFiltre] = useState("tout");
-  const [limite, setLimite] = useState(30);
+/**
+ * Saisie d'une note (note, appel, rendez-vous, relance…) : la SEULE écriture de note de la fiche client (invest_notes, types
+ * TYPES_NOTE). Utilisée par l'onglet Activité et par la saisie rapide de la colonne « À faire & activité » (rapide = types en
+ * pastilles, zone plus étroite). `signalNote` : chaque incrément place le curseur dans la zone (bouton « ＋ Note » du bandeau).
+ */
+export function SaisieNote({ T, client, profil, onAjoute, signalNote, rapide = false }) {
   const [note, setNote] = useState({ type: "commentaire", contenu: "" });
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const zone = useRef(null);
-  useEffect(() => { if (signalNote) zone.current?.focus(); }, [signalNote]);
-  const items = filtrerActivite(vue.historique, { filtre, technique: journal });
+  const signalVu = useRef(signalNote);   // seul un nouveau clic sur « ＋ Note » place le curseur (pas un simple changement d'onglet)
+  useEffect(() => {
+    if (signalNote === signalVu.current || !zone.current) return;
+    signalVu.current = signalNote;
+    zone.current.focus();
+    if (zone.current.scrollIntoView) zone.current.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [signalNote]);
   const ajouter = async () => {
     if (!note.contenu.trim()) return;
     setEnvoi(true); setErreur("");
@@ -42,15 +50,39 @@ export default function FicheActivite({ T, vue, client, profil, onAjoute, journa
     if (error) { setErreur(error.message); return; }
     setNote({ type: "commentaire", contenu: "" }); onAjoute();
   };
+  const choixType = rapide
+    ? (
+      <div role="radiogroup" aria-label="Type de note" style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+        {TYPES_NOTE.map(([v, l]) => (
+          <button key={v} role="radio" aria-checked={note.type === v} className="inv-btn inv-btn-sm" onClick={() => setNote((n) => ({ ...n, type: v }))}
+            style={note.type === v ? { background: T.accentBg, color: T.accent, border: `1.5px solid ${T.accent}` } : undefined}>{l}</button>
+        ))}
+      </div>
+    )
+    : <select className="inv-sel" value={note.type} onChange={(e) => setNote((n) => ({ ...n, type: e.target.value }))} aria-label="Type de note">{TYPES_NOTE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>;
+  return (
+    <>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start", flexDirection: rapide ? "column" : "row" }}>
+        {choixType}
+        <textarea ref={zone} className="inv-inp" rows={rapide ? 3 : 2} aria-label="Contenu de la note"
+          style={{ textAlign: "left", flex: rapide ? "none" : "1 1 320px", width: rapide ? "100%" : undefined, minHeight: 44, boxSizing: "border-box" }}
+          placeholder={rapide ? "Appel, rendez-vous, remarque… (noté dans l'activité du client)" : "Compte rendu d'appel, échange, remarque…"}
+          value={note.contenu} onChange={(e) => setNote((n) => ({ ...n, contenu: e.target.value }))} />
+        <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={ajouter} disabled={envoi || !note.contenu.trim()}>{envoi ? "Enregistrement…" : "Enregistrer"}</button>
+      </div>
+      {erreur && <Discret T={T} style={{ color: ROUGE, marginTop: 6 }}>{erreur}</Discret>}
+    </>
+  );
+}
+
+export default function FicheActivite({ T, vue, client, profil, onAjoute, journal, onJournal, signalNote }) {
+  const [filtre, setFiltre] = useState("tout");
+  const [limite, setLimite] = useState(30);
+  const items = filtrerActivite(vue.historique, { filtre, technique: journal });
   return (
     <>
       <SectionBloc T={T} compact titre="Ajouter une note">
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <select className="inv-sel" value={note.type} onChange={(e) => setNote((n) => ({ ...n, type: e.target.value }))} aria-label="Type de note">{TYPES_NOTE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <textarea ref={zone} className="inv-inp" rows={2} style={{ textAlign: "left", flex: "1 1 320px", minHeight: 44 }} placeholder="Compte rendu d'appel, échange, remarque…" value={note.contenu} onChange={(e) => setNote((n) => ({ ...n, contenu: e.target.value }))} />
-          <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={ajouter} disabled={envoi || !note.contenu.trim()}>{envoi ? "Enregistrement…" : "Enregistrer"}</button>
-        </div>
-        {erreur && <Discret T={T} style={{ color: ROUGE, marginTop: 6 }}>{erreur}</Discret>}
+        <SaisieNote T={T} client={client} profil={profil} onAjoute={onAjoute} signalNote={signalNote} />
       </SectionBloc>
       <SectionBloc T={T} compact titre={`Activité · ${items.length}`} action={
         <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>

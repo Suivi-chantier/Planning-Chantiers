@@ -20,7 +20,7 @@ const CRM = lire("src/Invest/CRM.jsx");
 // Et le drapeau « sujet de structuration » posé quand on démarre une Offre 3 depuis « Nouvelle mission » (même colonne qu'avant).
 const sansSuiviDocuments = (src) => src.replace(/from\("invest_clients"\)\.update\(\{ strategie_data: strat \}\)/g, "").replace(/from\("invest_clients"\)\.update\(\{ sujet_structuration: true \}\)/g, "");
 const CRMV2 = lire("src/Invest/crm/CrmV2.jsx") + lire("src/Invest/crm/CrmCartes.jsx");
-const FICHE = ["FicheClientV2", "FicheEntete", "FicheEnsemble", "FicheMissions", "FichePatrimoine", "FicheDocuments", "FicheActivite", "FicheUi"].map((f) => lire(`src/Invest/crm/${f}.jsx`)).join("\n");
+const FICHE = ["FicheClientV2", "FicheEntete", "FicheEnsemble", "FicheMissions", "FichePatrimoine", "FicheDocuments", "FicheActivite", "FicheColonneActivite", "FicheUi"].map((f) => lire(`src/Invest/crm/${f}.jsx`)).join("\n");
 const VUE = lire("src/Invest/crm/crmV2Vue.mjs");
 // Projet simplification-crm, tâche 1 : la mission et l'étude s'ouvrent en pleine page (plus dans l'onglet Missions).
 const MISSION = lire("src/Invest/crm/MissionPleinePage.jsx");
@@ -290,7 +290,11 @@ test("18. structuration : la case n'écrit que invest_clients.sujet_structuratio
 });
 
 test("19. refonte fiche Client : À faire maintenant d'abord, l'action d'une mission n'est pas répétée", () => {
-  assert.ok(FICHE.indexOf("<AFaireMaintenant") < FICHE.indexOf("en cours`}>") && FICHE.indexOf("titre=\"État du dossier\"") > FICHE.indexOf("<AFaireMaintenant"), "ordre : À faire · Missions · État · Activité");
+  // Tâche 3 (simplification-crm) : « À faire maintenant » est en tête de la colonne de droite, à côté des missions, et n'est
+  // plus répété au centre du Suivi.
+  const col = lire("src/Invest/crm/FicheColonneActivite.jsx"), ens = lire("src/Invest/crm/FicheEnsemble.jsx");
+  assert.ok(col.indexOf("<AFaireMaintenant ") > 0 && col.indexOf("<AFaireMaintenant ") < col.indexOf("<ActiviteRecente "), "colonne : À faire avant l'activité");
+  assert.ok(!/<AFaireMaintenant|<ProchaineAction|Activité récente/.test(ens) && /titre="État du dossier"/.test(ens), "centre du Suivi : plus de doublon de la colonne");
   assert.ok(!/titre="Opérations"|Plus d'informations|Autres actions à venir/.test(FICHE), "blocs vides ou redondants retirés");
   // les données ne changent pas : le modèle de la page Client produit toujours les mêmes actions
   const m = V.construireClient({ client: CLIENTS[0], dossiers: DOSSIERS, etapes: ETAPES, taches: TACHES, utilisateurs: U, aujourdhui: AUJ });
