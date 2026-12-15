@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Prospection : remise à plat des retards, prochaine action obligatoire et motif de perte",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Le pipeline redevient fiable : chaque prospect actif a une prochaine action datée, les retards se traitent en une séance, et chaque perte a un motif. L'onglet Analyse montre désormais pourquoi les prospects sortent du pipe.",
+    comment: "Le bouton « Remise à plat (n) », en haut de la page, fait défiler un par un les prospects dont la prochaine action est dépassée ou absente : reporter la même action (+3 jours, +1 semaine, +1 mois), « Fait, prochaine étape » (nouvelle action, nouvelle date, changement d'étape si besoin), « Classer perdu » ou « Passer ». Un bilan s'affiche à la fin. Quand on change l'étape d'un prospect, la fenêtre « Et ensuite ? » demande la prochaine action et sa date (aujourd'hui ou plus tard) ; elle s'ouvre aussi si l'on note un échange alors que la suite est dépassée. Un nouveau prospect ne s'enregistre qu'avec une prochaine action datée. Passer un prospect en « Perdu » demande un motif (trop cher, pas le bon moment, financement, injoignable, parti ailleurs, pas sérieux, autre) ; il s'affiche sur la fiche et dans l'onglet Analyse (« Motifs de perte »). Les prospects perdus avant cette mise à jour apparaissent « sans motif ». Chaque report, suite ou perte est noté dans l'historique du prospect.",
+  },
+  {
+    date: "2026-12-15",
     type: "amelioration",
     titre: "Prospection : les colonnes « Signé » et « Perdu » peuvent être masquées pour gagner de la place",
     pages: [{ id: "prospection", label: "Prospection" }],
