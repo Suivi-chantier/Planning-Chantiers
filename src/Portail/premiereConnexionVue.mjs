@@ -12,13 +12,16 @@
 // de Supabase, jamais un écran vide.
 //
 // Le lien est personnel, à usage unique et valable une durée limitée : cette durée est réglée dans
-// Supabase (décision de Matthieu) et n'est écrite nulle part ici.
+// Supabase (décision de Matthieu) et n'est écrite nulle part ici. Le texte la lit dans la constante
+// partagée DUREE_LIEN_INVITATION (supabase/functions/_partage/dureeLienPortail.mjs, reflet du réglage
+// Supabase de Matthieu du 15/12/2026), la même que l'e-mail d'invitation (tâche 5c).
 //
 // Module PUR : aucun accès réseau, aucune horloge, aucun stockage, aucun effet de bord. Les erreurs
 // arrivent en paramètre, telles que rendues par supabase-js ({ name, status, code, message, reasons }).
 // Façade front : premiereConnexionVue.js.
 import { EMAIL_CONTACT_PROFERO_INVEST, lienEmailAide } from "./connexionVue.mjs";
 import { MOT_DE_PASSE_MIN } from "./portailVue.mjs";
+import { DUREE_LIEN_INVITATION } from "../../supabase/functions/_partage/dureeLienPortail.mjs";
 
 export const TYPES_LIEN = Object.freeze(["invite", "recovery"]);
 
@@ -197,7 +200,7 @@ function ecranBrut(cas, session) {
   switch (cas) {
     case "expire_ou_utilise": return {
       titre: "Ce lien n'est plus valable",
-      texte: "Pour votre sécurité, ce lien est personnel : il ne sert qu'une seule fois et pendant une durée limitée. Il a expiré, ou il a déjà servi.",
+      texte: `Pour votre sécurité, ce lien est personnel : il ne sert qu'une seule fois et reste valable ${DUREE_LIEN_INVITATION}. Il a expiré, ou il a déjà servi.`,
       complement: dejaCree, principal: connexion, aide: true };
     case "deja_utilise": return session
       ? { titre: "Ce lien a déjà servi", texte: "Votre mot de passe a déjà été créé avec ce lien, et vous êtes connecté sur ce téléphone.",

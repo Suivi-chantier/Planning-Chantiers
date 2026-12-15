@@ -88,7 +88,7 @@ test("8. fonction : le lien et le jeton ne sont jamais journalisés ni renvoyés
   assert.ok(!/console\.(log|info|warn|error)/.test(FN), "aucune journalisation");
   const reponses = [...FN.matchAll(/return json\(\{[^}]*\}/g)].map((m) => m[0]).join("\n");
   assert.ok(!/jeton|hashed_token|action_link|lienPortail/.test(reponses), "aucune réponse ne contient le lien");
-  assert.match(FN, /return json\(\{ ok: true, renvoi, envoyeA: email \}\)/);
+  assert.match(FN, /return json\(\{ ok: true, renvoi, envoyeA: email, motAccueil: statutAccueil \}\)/, "tâche 5c : seul ajout, le statut du mot d'accueil");
 });
 test("9. fonction : aucune adresse reprise à la légère (existant non lié refusé sauf essai interrompu)", () => {
   assert.match(FN, /decisionCompte\(\{ compte, lienExistant: lien, clientId \}\)/);
@@ -98,9 +98,9 @@ test("9. fonction : aucune adresse reprise à la légère (existant non lié ref
 test("10. écran : bloc réservé aux rôles admin et commercial ; confirmation avant envoi et avant révocation", () => {
   assert.match(UI, /ROLES_GESTIONNAIRES = \["admin", "commercial"\]/);
   assert.match(UI, /if \(!autorise\) return null;/);
-  assert.match(UI, /if \(!window\.confirm\(question\)\) return;/);
+  assert.match(UI, /if \(!window\.confirm\(accueilEnvoye \? `\$\{question\}[^`]*` : question\)\) return;/, "tâche 5c : la confirmation mentionne le mot d'accueil s'il part");
   assert.match(UI, /if \(!window\.confirm\(`Révoquer l'accès/);
-  assert.match(UI, /invoquerFonction\("portail-inviter-client", \{ clientId: client\.id \}\)/);
+  assert.match(UI, /invoquerFonction\("portail-inviter-client", accueilEnvoye \? \{ clientId: client\.id, motAccueil: accueilEnvoye \} : \{ clientId: client\.id \}\)/, "tâche 5c : mot d'accueil facultatif");
 });
 test("11. écran : la révocation n'écrit que statut / qui / quand, et seulement sur les accès actifs", () => {
   assert.match(UI, /\.update\(\{ statut: "revoque", revoque_le: [^}]*revoque_par: [^}]*\}\)\s*\.eq\("client_id", client\.id\)\.eq\("statut", "actif"\)/);
@@ -193,10 +193,12 @@ test("18. fonction : conseiller lu APRÈS les contrôles (inchangés) et AVANT t
   assert.match(FN, /\.from\("invest_dossiers"\)\.select\("conseiller_id, statut, date_ouverture, created_at"\)\.eq\("client_id", clientId\)/);
   assert.match(FN, /\.from\("utilisateurs"\)\.select\("nom, actif"\)\.eq\("id", conseillerId\)/);
   assert.match(FN, /\.from\("invest_conseiller_cartes"\)\.select\("telephone_pro, whatsapp, lien_rdv"\)\.eq\("utilisateur_id", conseillerId\)/);
-  const essai = i('lien: lienPortail(SITE, "verification", "invite"), renvoi: false, conseiller })');
+  const essai = i('lien: lienPortail(SITE, "verification", "invite"), renvoi: false, conseiller, dureeValidite: DUREE_LIEN_INVITATION })');
   assert.ok(essai > 0 && essai < i("generateLink"), "e-mail complet construit avant de créer le compte");
-  assert.match(FN, /lienPortail\(SITE, jeton, type\), renvoi, conseiller \}\)/);
-  assert.equal((FN.match(/\.(insert|update|delete|upsert)\(/g) || []).length, 2, "aucune nouvelle écriture (seulement l'accès client <-> compte)");
+  assert.match(FN, /lienPortail\(SITE, jeton, type\), renvoi, conseiller, dureeValidite: DUREE_LIEN_INVITATION \}\)/);
+  // Tâche 5c : une seule écriture de plus, le mot d'accueil (détail : scripts/verif-portail-mot-accueil.mjs).
+  assert.equal((FN.match(/\.(insert|update|delete|upsert)\(/g) || []).length, 3, "l'accès client <-> compte, et le mot d'accueil");
+  assert.equal((FN.match(/\.insert\(accueil\.ligne\)/g) || []).length, 1);
 });
 test("19. aperçu au bureau : même constructeur, lien sans jeton, ce qui ne peut être su est dit ; lecture seule", () => {
   const base = { client: { prenom: "ALICE" }, dossiers: [{ conseiller_id: "c1", statut: "ouvert", date_ouverture: "2026-12-01" }], utilisateur: { nom: "Camille Exemple", actif: true } };
@@ -222,9 +224,9 @@ test("19. aperçu au bureau : même constructeur, lien sans jeton, ce qui ne peu
   assert.ok(corps.length > 100 && !/invoquerFonction|\.insert\(|\.update\(|\.delete\(|\.upsert\(|\.rpc\(|send-email|envoyer/i.test(corps), "aperçu : lectures seules");
   assert.ok(!/<p>|font-family/.test(UI), "aucun HTML d'e-mail construit dans l'écran");
 });
-test("20. module pur : aucun accès base, réseau, horloge ; seul import = le modèle unique", () => {
+test("20. module pur : aucun accès base, réseau, horloge ; imports = le modèle unique et la durée du lien", () => {
   const src = lire("supabase/functions/portail-inviter-client/invitation.mjs").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
-  assert.deepEqual([...src.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]), ["../_partage/emailClientModele.mjs"]);
+  assert.deepEqual([...src.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]), ["../_partage/emailClientModele.mjs", "../_partage/dureeLienPortail.mjs"], "le modèle unique, et la durée du lien (tâche 5c)");
   assert.ok(!/supabase\.|fetch\(|new Date|Date\.now|Deno\.|process\.|window\.|document\./.test(src));
 });
 

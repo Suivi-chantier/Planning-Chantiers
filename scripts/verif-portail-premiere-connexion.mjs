@@ -29,6 +29,7 @@ import { EMAIL_CONTACT_PROFERO_INVEST } from "../src/Portail/connexionVue.mjs";
 import { MOT_DE_PASSE_MIN } from "../src/Portail/portailVue.mjs";
 import { motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
 import { lienPortail } from "../supabase/functions/portail-inviter-client/invitation.mjs";
+import { DUREE_LIEN_INVITATION, DUREE_LIEN_SECONDES } from "../supabase/functions/_partage/dureeLienPortail.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (r) => readFileSync(join(racine, r), "utf8");
@@ -36,6 +37,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[
 const PORTAIL = sansCommentaires(lire("src/Portail/PortailClient.jsx"));
 const MEMOIRE = sansCommentaires(lire("src/Portail/memoireLien.js"));
 const MODULE = lire("src/Portail/premiereConnexionVue.mjs");
+const DUREE = lire("supabase/functions/_partage/dureeLienPortail.mjs");
 const cas = [];
 const test = (n, f) => cas.push([n, f]);
 
@@ -173,12 +175,29 @@ test("8. chaque écran d'erreur du lien : titre, explication, une issue ; franç
     assert.ok(e.aide || e.principal.action !== "connexion", `${ou} : aller à la connexion seul ne suffit pas`);
   }
   assert.equal(ecranLien("expire_ou_utilise").titre, "Ce lien n'est plus valable");
-  assert.match(ecranLien("expire_ou_utilise").texte, /une seule fois et pendant une durée limitée/);
+  // Tâche 5c : la durée est dite (« reste valable 24 heures »), lue dans la constante partagée avec l'e-mail.
+  assert.equal(ecranLien("expire_ou_utilise").texte, `Pour votre sécurité, ce lien est personnel : il ne sert qu'une seule fois et reste valable ${DUREE_LIEN_INVITATION}. Il a expiré, ou il a déjà servi.`);
   assert.match(ecranLien("expire_ou_utilise").complement, /déjà créé votre mot de passe/);
   assert.equal(ecranLien("expire_ou_utilise").principal.action, "connexion");
   assert.equal(ecranLien("deja_utilise", { session: true }).principal.action, "espace");
   assert.equal(ecranLien("reseau").principal.action, "reessayer");
   assert.ok(!/\d+\s*(heure|minute|jour|h\b)/i.test(MODULE.replace(/patientez quelques minutes|dans quelques minutes/g, "")), "durée du lien jamais écrite en dur (décision de Matthieu)");
+
+  // La durée n'est écrite qu'à UN endroit : la constante partagée, reflet du réglage Supabase de Matthieu (15/12/2026).
+  assert.match(MODULE, /^import \{ DUREE_LIEN_INVITATION \} from "\.\.\/\.\.\/supabase\/functions\/_partage\/dureeLienPortail\.mjs";$/m);
+  assert.ok(!/\d+\s*(heure|minute|jour|h\b)|\b(une|deux|trois|vingt[- ]quatre)\s+(heure|jour)/i.test(MODULE.replace(/patientez quelques minutes|dans quelques minutes/g, "")), "ni en chiffres ni en lettres");
+  assert.equal(DUREE_LIEN_INVITATION, "24 heures");
+  assert.equal(DUREE_LIEN_SECONDES, 24 * 3600, "le texte et le réglage Supabase disent la même durée");
+  assert.match(DUREE, /Matthieu du 15\/12\/2026/, "constante documentée comme reflet du réglage Supabase");
+  assert.match(DUREE, /Email OTP Expiration/);
+  assert.ok(!/\bimport\b/.test(DUREE.replace(/\/\/.*$/gm, "")), "constante sans aucun import");
+  // Même durée dans l'e-mail d'invitation (fonction Edge et aperçu du bureau) : la constante, jamais une copie.
+  const FN = lire("supabase/functions/portail-inviter-client/index.ts"), INV = lire("supabase/functions/portail-inviter-client/invitation.mjs");
+  assert.equal((FN.match(/dureeValidite: DUREE_LIEN_INVITATION/g) || []).length, 2, "fonction Edge : essai avant création et vrai e-mail");
+  assert.match(INV, /dureeValidite: DUREE_LIEN_INVITATION \}\)/, "aperçu du bureau");
+  for (const f of [FN, INV, lire("src/Portail/PortailClient.jsx"), lire("src/Portail/PortailEcran.jsx"), lire("src/Portail/connexionVue.mjs")]) {
+    assert.ok(!/24 heures|24 ?h\b|86 ?400/.test(f.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), "aucune copie de la durée hors de la constante");
+  }
 });
 test("9. issue : conseiller ou contact@groupe-profero.com (décision de Matthieu), rien ne part tout seul", () => {
   assert.equal(AIDE_LIEN.email, EMAIL_CONTACT_PROFERO_INVEST);

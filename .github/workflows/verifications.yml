@@ -1873,6 +1873,9 @@ jobs:
       - name: 'Alerte au bureau à chaque message d''un client (une notification au conseiller, sinon au responsable d''équipe, sinon personne et c''est affiché ; une seule notification non lue par client en cas de rafale ; lue quand le bureau a lu ou répondu ; panne de notification = message enregistré quand même et trace visible ; déclencheurs sans SECURITY DEFINER ; heures ouvrées avec week-ends et jours fériés ; bandeau aux états distincts ; retour arrière avec sauvegarde)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-alerte-messages.mjs
+      - name: 'Mot d''accueil du conseiller (premier message du fil, texte proposé chaleureux et modifiable au bureau, même règle de texte que l''espace client et la base, vérifié avant toute création de compte, enregistré après l''ouverture de l''accès une seule fois — fil encore vide —, signé du conseiller du dossier, aucun e-mail ni alerte de plus, contrôles d''accès de l''invitation inchangés, aperçu par la carte « Messages » en lecture seule ; base embarquée : accepté par la base, vu par le client seul, aucune notification au bureau)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-mot-accueil.mjs
       - name: 'Modèle unique des e-mails clients (chaque champ échappé, liens de bouton https vers les domaines autorisés seulement, version texte, aucune image ni ressource distante, taille, charte = CHARTE_FICHE, liens du conseiller = espace client, module pur, un aperçu par e-mail recensé ; envois aux clients pas encore migrés listés en avertissement jusqu''à la fin de la tâche 14b)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-email-client-modele.mjs

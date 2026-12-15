@@ -111,8 +111,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4h | C5 pastille « Nouveau » sur les rubriques changées (mémorisée sur le téléphone, aucun e-mail) | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t4h/`) ; application ouverte après déploiement | #709 |
 | 4i | « Vos informations » ouverte d'office pendant la collecte (réponse de Matthieu) | en ligne (15/12/2026) | auto | 17 contrôles verts ; captures réel + simulation collecte (`captures/lancement-t4i/`) ; application ouverte après déploiement | #715 |
 | 5a | E-mail d'invitation final au modèle bleu nuit et or (modèle unique des e-mails clients) ; aperçu au bureau ; un e-mail d'essai à l'adresse Profero de Matthieu seulement, sans lien d'invitation valable | en ligne (15/12/2026) — fonction d'invitation à redéployer ; e-mail d'essai non envoyé (voir compte rendu) | auto, envoi à un client ou invitation réelle = arrêt | 17 contrôles verts ; captures de l'e-mail (`captures/lancement-t5a/`) | #718 |
-| 5b | Page de première connexion (création du mot de passe depuis le lien d'invitation) : relue et finalisée, cas lien expiré / déjà utilisé | en cours | auto | captures ; contrôles | |
-| 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | à faire | auto (migration additive possible ; droits = arrêt) | captures | |
+| 5b | Page de première connexion (création du mot de passe depuis le lien d'invitation) : relue et finalisée, cas lien expiré / déjà utilisé | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t5b/`) ; application ouverte après déploiement | #722 |
+| 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | en cours | auto (migration additive possible ; droits = arrêt) | captures | |
 | — | **Démonstration étape 4** | à faire | arrêt | | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
 | 7 | Vague pilote (2 à 5 clients choisis par Matthieu) | à faire | arrêt (envoi réel) | connexions des pilotes constatées | |
@@ -254,6 +254,14 @@ Premier découpage, à revoir après la validation de Matthieu.
   protégé par des secrets que la session n'a pas) ; (3) durée de validité du
   lien d'invitation, réglée dans Supabase (probablement 1 heure par défaut) :
   proposition 24 heures. Prochaine tâche : 5b.
+- **15/12/2026** — Matthieu : « OK, passe la durée du lien à 24 heures ».
+  Réglage hors de portée des outils de la session (paramètres
+  d'authentification Supabase) : Matthieu l'a fait lui-même (Authentication →
+  Email → Email OTP Expiration = 86400 s) — « C'est fait. » (non vérifiable
+  par Claude ; l'essai de la démonstration le confirmera). L'e-mail
+  d'invitation dira « reste valable 24 heures » (ligne ajoutée en 5c).
+- **15/12/2026** — Tâche 5b en ligne (#722, après résolution d'un conflit dans
+  le journal des mises à jour). Prochaine tâche : 5c.
 
 ## Comptes rendus
 
@@ -633,3 +641,27 @@ envoyé.
   fictif « FRANÇOIS TEST », bouton sans jeton.
 - Écart signalé : le sous-agent a lancé deux scripts de vérification en local
   pour mettre au point ses tests.
+
+### Tâche 5b — page de première connexion (15/12/2026, en ligne)
+
+Demande de fusion #722, 18 contrôles verts (une correction, puis un conflit
+avec main résolu), fusionnée ; déploiement terminé ; application et
+`/espace-client` ouvertes sans erreur. Aucune migration, aucun droit modifié,
+aucun e-mail, aucun compte créé ; fonction d'invitation et réglages Supabase
+non touchés.
+
+- « Créez votre mot de passe » (ou « Choisissez un nouveau mot de passe ») :
+  adresse de connexion rappelée, règles affichées avant la saisie et cochées
+  au fil de la frappe ; écran « Votre mot de passe est créé » puis
+  « Découvrir mon espace » (présentation 4f).
+- Chaque erreur a un message clair en français et une issue (nouveau lien
+  auprès du conseiller, contact@groupe-profero.com, ou « Aller à la
+  connexion ») : lien expiré ou déjà utilisé, lien incomplet, erreur renvoyée
+  dans l'adresse, autre compte connecté sur le téléphone, mot de passe trop
+  court / différent / refusé, réseau coupé (le lien n'a pas servi, la saisie
+  est conservée), service indisponible.
+- Le jeton est retiré de la barre d'adresse avant toute vérification et n'est
+  jamais enregistré.
+- Captures : exemple issu des tests, données fictives (client
+  client@exemple.invalid, réponses d'authentification simulées) ; l'espace
+  ouvert à la fin montre les vraies données de FRANÇOIS TEST.
