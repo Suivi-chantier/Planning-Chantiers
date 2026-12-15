@@ -80,8 +80,8 @@ GitHub sont verts. Aucune migration attendue.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Mission en accès direct depuis le tableau CRM, fil d'Ariane CRM › Client › Mission (`CrmV2.jsx`, `FicheClientV2.jsx`) | en cours | contrôles verts | un clic sur une ligne Avancement / Planning ouvre la mission ; liens `?crm_client=…` et notifications toujours valides | — |
-| 2 | Fiche client en 3 onglets (Suivi · Patrimoine & documents · Activité) + **bandeau clés façon Salesforce** : statut, conseiller, téléphone et e-mail cliquables, budget, étape en cours, prochaine action + échéance ; boutons rapides Appeler · E-mail · Note · Nouvelle mission. Anciens noms d'onglets redirigés (`ongletValide`) | à faire | contrôles verts | filet `verif-*` : 3 onglets, anciens noms → nouvel onglet, coordonnées en `tel:` / `mailto:` | — |
+| 1 | Mission en accès direct depuis le tableau CRM, fil d'Ariane CRM › Client › Mission (`CrmV2.jsx`, `FicheClientV2.jsx`) | en ligne | contrôles verts | un clic sur une ligne Avancement / Planning ouvre la mission ; liens `?crm_client=…` et notifications toujours valides | n° 717 — en ligne |
+| 2 | Fiche client en 3 onglets (Suivi · Patrimoine & documents · Activité) + **bandeau clés façon Salesforce** : statut, conseiller, téléphone et e-mail cliquables, budget, étape en cours, prochaine action + échéance ; boutons rapides Appeler · E-mail · Note · Nouvelle mission. Anciens noms d'onglets redirigés (`ongletValide`) | en cours | contrôles verts | filet `verif-*` : 3 onglets, anciens noms → nouvel onglet, coordonnées en `tel:` / `mailto:` | — |
 | 3 | **Colonne de droite permanente « À faire & activité »** (saisie rapide de note / appel / RDV, prochaines actions, fil récent) + Compléter / Demander / tuiles ouverts en panneau sur place (`FicheEnsemble.jsx`) | à faire | contrôles verts | plus aucun `onOnglet(...)` dans la vue Suivi | — |
 | 4 | Mission 9 → 5 onglets regroupés + **chemin d'étapes** (pastilles horizontales, étape en cours en évidence, clic = panneau d'étape) en tête de mission (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | à faire | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | — |
 | 5 | Entrée `journalMaj.js` + synthèse de fin | à faire | contrôles verts | entrée en langage métier | — |
@@ -101,7 +101,24 @@ GitHub sont verts. Aucune migration attendue.
   un bandeau clés (équivalent des « highlights » Salesforce), tâche 3 devient
   une colonne de droite permanente (équivalent du panneau activité Salesforce),
   tâche 4 reçoit un chemin d'étapes (équivalent du « path » Salesforce).
+- 15/12/2026 — La fusion automatique a été bloquée par le mode automatique
+  de la session ; Matthieu a donné son accord écrit : « tu as mon accord pour
+  fusionner chaque étape ». Chaque tâche est donc fusionnée dès que ses
+  contrôles sont verts.
+- 15/12/2026 — La remise à zéro forcée de la branche de travail étant
+  refusée, chaque tâche suivante part d'une nouvelle branche créée depuis main.
 
 ## Comptes rendus
 
-_Aucun pour l'instant._
+### Tâche 1 — Mission en accès direct (en ligne, n° 717, 15/12/2026)
+
+- Dans les vues Avancement et Actions & planning, un clic sur un dossier ouvre
+  directement la mission en pleine page.
+- Fil d'Ariane « CRM › Client › Mission » : retour en un clic au tableau ou à
+  la fiche client. Même écran depuis la fiche client et pour l'étude
+  patrimoniale.
+- Anciens liens (tableau de bord, notifications, `?crm_client=`, ancien onglet
+  « structuration ») conservés.
+- Contrôles : 18/18 verts. Déploiement Vercel réussi, l'application répond.
+- Aucune donnée, aucun droit, aucune migration touchés. Pas de chiffre
+  financier concerné.

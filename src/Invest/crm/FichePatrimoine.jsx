@@ -1,4 +1,4 @@
-// src/Invest/crm/FichePatrimoine.jsx — onglet « Patrimoine » : UN patrimoine par client, commun à toutes ses missions.
+// src/Invest/crm/FichePatrimoine.jsx — bloc « Patrimoine » de l’onglet « Patrimoine & documents » : UN patrimoine par client, commun à toutes ses missions.
 // Résumé par section (« non renseigné » ≠ 0 €), complétude, puis la carte de saisie existante (SituationPatrimonialeCard).
 import React, { useState } from "react";
 import SituationPatrimonialeCard from "../dossiers/SituationPatrimonialeCard";

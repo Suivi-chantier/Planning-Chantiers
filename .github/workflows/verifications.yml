@@ -864,6 +864,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-mission-directe.mjs
 
+      # --- CRM : fiche client en 3 onglets + bandeau clés (projet simplification-crm, tâche 2)
+      - name: 'CRM Clients — fiche client en 3 onglets (Suivi, Patrimoine & documents, Activité) et bandeau clés (téléphone et e-mail cliquables, budget, étape en cours, prochaine action en rouge si en retard, « Non renseigné » jamais présenté comme 0 ; anciens onglets Missions, Patrimoine, Documents et liens existants redirigés vers le nouvel onglet ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-fiche-client-bandeau.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

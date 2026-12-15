@@ -49,7 +49,7 @@ test("6. câblage : l'écran passe par le périmètre, ne montre plus le portail
   assert.ok(!/\.(insert|update|upsert|delete)\(/.test(L + V2));
   assert.match(L, /onMission\(m\.clientId, m\.dossierId\)/); assert.match(L, /onClient\(l\.id\)/);
 });
-test("7. fiche client : cinq onglets, plus d'« Opérations », plus de bloc « Plus d'informations », rubriques sans numéros", () => {
+test("7. fiche client : trois onglets (simplification-crm, tâche 2), plus d'« Opérations », plus de bloc « Plus d'informations », rubriques sans numéros", () => {
   const F = ["FicheClientV2", "FicheEnsemble", "FicheMissions", "FichePatrimoine", "FicheDocuments", "FicheActivite"].map((f) => lire(`src/Invest/crm/${f}.jsx`)).join("\n");
   assert.match(F, /onglets=\{ONGLETS_CLIENT\}/);
   assert.ok(!/operations/.test(lire("src/Invest/crm/crmV2Vue.mjs").split("ONGLET_HERITE")[0]), "plus d'onglet Opérations");

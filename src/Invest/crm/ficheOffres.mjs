@@ -426,3 +426,45 @@ export function filtrerActivite(historique = [], { filtre = "tout", technique = 
     return filtre === "tout" || filtre === c;
   });
 }
+
+// ── Bandeau clés de la fiche client (projet simplification-crm, tâche 2) ─────────────────────────────
+/** Lien d'appel : chiffres et « + » seulement (espaces, points, tirets retirés). null si aucun chiffre. */
+export function lienTelephone(telephone) {
+  const n = String(telephone || "").replace(/[^\d+]/g, "");
+  return /\d/.test(n) ? `tel:${n}` : null;
+}
+/** Lien d'e-mail : null si l'adresse n'a pas la forme x@y. */
+export function lienEmail(email) {
+  const e = String(email || "").trim();
+  return /^[^\s@]+@[^\s@]+$/.test(e) ? `mailto:${e}` : null;
+}
+
+/**
+ * Bandeau clés en tête de fiche (équivalent des « highlights » Salesforce). AUCUN calcul nouveau : il relit
+ *   · l'en-tête de construireClient (statut, conseiller, téléphone, e-mail),
+ *   · le budget de la fiche client par besoinClient (même source et même explication que la carte de mission),
+ *   · l'étape de la première mission en cours (même carte que le Suivi),
+ *   · la première action de actionsAFaire (même « Prochaine action » que le Suivi).
+ * Donnée absente : `null` + un libellé explicite (« Non renseigné »), jamais 0. Missions illisibles : « illisible ».
+ */
+export function bandeauClient({ entete = {}, client = null, missions = [], actions = null, illisible = false }) {
+  const tel = plein(entete.telephone) ? String(entete.telephone).trim() : null;
+  const mail = plein(entete.email) ? String(entete.email).trim() : null;
+  const budget = besoinClient(client || {}).budget;
+  const principale = illisible ? null : missions[0] || null;
+  const action = illisible || !actions ? null : actions.tout?.[0] || null;
+  return {
+    nom: entete.nom || null,
+    statut: entete.statutRelation || "Non renseigné",
+    conseiller: entete.conseiller || null,
+    telephone: { valeur: tel, lien: lienTelephone(tel), manque: tel ? (lienTelephone(tel) ? null : "Numéro de téléphone inutilisable") : "Téléphone non renseigné" },
+    email: { valeur: mail, lien: lienEmail(mail), manque: mail ? (lienEmail(mail) ? null : "Adresse e-mail inutilisable") : "E-mail non renseigné" },
+    budget: { valeur: budget ?? null, source: SOURCE_BUDGET },
+    etape: illisible ? { etat: "illisible", libelle: "Missions illisibles" }
+      : !principale ? { etat: "aucune", libelle: "Aucune mission en cours" }
+        : { etat: principale.etape ? "ok" : "inconnue", libelle: principale.etape || "Étape non renseignée", mission: principale.intitule || principale.offreLibelle || null },
+    prochaineAction: illisible ? { etat: "illisible", libelle: "Actions indisponibles" }
+      : !action ? { etat: "aucune", libelle: "Aucune action ouverte" }
+        : { etat: "ok", libelle: action.titre, echeance: action.echeance || null, retardJours: action.retardJours || 0, enRetard: (action.retardJours || 0) > 0 },
+  };
+}
