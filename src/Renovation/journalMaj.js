@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Site www.groupe-profero.com : rubrique « Actualités » prête, fermée au public tant que Matthieu ne l'a pas ouverte",
+    pages: [{ id: "actualites", label: "Actualités immobilières" }],
+    quoi: "Les articles du quotidien immobilier pourront être publiés sur le site www.groupe-profero.com, dans une rubrique « Actualités » : une page qui liste les articles et une page par article, lisibles par Google. Le site reçoit seulement les articles validés (jamais un brouillon ni un article refusé), avec leur titre, leur chapô, l'explication, « Ce que ça change pour un investisseur », les sources avec leur lien et leur date, et la mention « Information générale, ne constitue pas un conseil personnalisé. ». Rien d'interne ne sort : ni le nom de la personne qui a validé, ni le motif d'un refus, ni les points « à vérifier ». La rubrique est fermée : tant que Matthieu ne l'a pas ouverte, le site ne reçoit aucun article et la page n'existe pas pour les visiteurs.",
+    comment: "Rien à faire dans l'application : un article validé dans « Actualités immobilières » apparaîtra sur le site quelques minutes après sa validation, une fois la rubrique ouverte. L'ouverture se fera sur décision de Matthieu, avec l'ajout du lien « Actualités » dans le menu du site. Si le site ne peut pas lire les articles, il affiche « Les actualités sont momentanément indisponibles » au lieu d'une page vide.",
+  },
+  {
     date: "2026-12-14",
     type: "nouveaute",
     titre: "Actualités immobilières : brouillons d'articles rédigés chaque matin, à valider avant toute publication",
