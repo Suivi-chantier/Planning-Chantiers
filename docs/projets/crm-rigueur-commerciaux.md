@@ -1,8 +1,7 @@
 # Projet : CRM Invest suivi avec rigueur par les commerciaux
 
 Fichier rédigé par Claude le 15/12/2026 à partir des décisions de Matthieu,
-prises en conversation le même jour. **À valider par Matthieu avant tout
-démarrage** : tant qu'il ne l'a pas validé, le projet n'est pas lancé.
+prises en conversation le même jour, et validé par Matthieu le 15/12/2026.
 
 ---
 
@@ -80,8 +79,8 @@ l'équipe.
    jour (à appeler, RDV, à relancer), triée par priorité, avec la saisie rapide
    d'un appel (résultat et suite) depuis le téléphone.
 5. **Rappel du matin** — chaque jour ouvré, chaque commercial reçoit le nombre
-   d'actions du jour et de retards (canal : notification sur le téléphone et/ou
-   e-mail, à préciser par Matthieu).
+   d'actions du jour et de retards, par notification sur le téléphone et par
+   e-mail.
 6. **Tableau de suivi de la discipline (direction)** — par commercial et par
    semaine : échanges notés, reports, prospects en retard, sans suite, RDV
    obtenus, consultations d'urgence. Sert au point pipeline du lundi.
@@ -100,7 +99,7 @@ Découpage proposé ; il sera revu après chaque tâche.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | à faire | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | |
+| 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | en cours | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | |
 | 1b | Responsable « Matthieu » unifié en « Matthieu Fumoleau » (reprise de données) | à faire | **arrêt obligatoire** : reprise de données appliquée pour de vrai | simulation : nombre de lignes touchées ; sauvegarde datée | |
 | 2 | Garde-fous : 3e report sans échange bloqué, 30 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | à faire | contrôles verts | verif dédiée (module pur) | |
 | 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | à faire | contrôles verts | verif dédiée ; seuls les prospects du commercial | |
@@ -119,7 +118,8 @@ Découpage proposé ; il sera revu après chaque tâche.
   source Fluidify, dont 76 actifs, à reprendre par l'équipe.
 - 15/12/2026 — Déjà en ligne avant le projet : colonnes Signé/Perdu masquables,
   remise à plat des retards, « Et ensuite ? », motif de perte obligatoire.
-- Question ouverte : canal du rappel du matin (notification, e-mail ou les deux).
+- 15/12/2026 — Matthieu valide le fichier et lance le projet (« Oui lance le
+  projet »). Rappel du matin : **notification et e-mail**.
 
 ## Comptes rendus
 
