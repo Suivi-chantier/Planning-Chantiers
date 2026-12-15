@@ -16,6 +16,9 @@ import { expliquerScore } from "./prospectionScoreExplication.mjs";
 import {
   MOTIFS_PERTE, REPORTS, ajouterJours, dateReport, estActif, fileRemiseAPlat, joursRetardSuite,
   libelleMotifPerte, repartitionMotifsPerte, suiteAJour, validerPerte, validerSuite,
+  RESULTATS_FAIT, MESSAGE_TROP_LOIN, dateMaxSuite, depasseHorizon, donneesAvecSuivi, estLongTerme,
+  estUnReport, libelleReports, longTermeAEcrire, reportAutorise, reportsSansEchange, validerFait,
+  validerLongTerme, validerSuiteEtLongTerme,
 } from "./prospectionSuivi.mjs";
 import { sourcesPourFiche, validerCreation } from "./prospectionSources.mjs";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
@@ -139,6 +142,8 @@ const EMPTY_FORM = {
   date_prochaine_action: "",
   prochain_point_etape: "",
   date_prochain_point_etape: "",
+  long_terme: false,
+  justification_long_terme: "",
   date_rdv: "",
   honoraires_estimes_ht: "",
   commentaire: "",
@@ -556,6 +561,8 @@ function prospectToForm(p) {
     date_prochaine_action: dateOnly(p.date_prochaine_action),
     prochain_point_etape: p.donnees?.suivi?.prochain_point_etape || p.donnees?.prochain_point_etape || "",
     date_prochain_point_etape: dateOnly(p.donnees?.suivi?.date_prochain_point_etape || p.donnees?.date_prochain_point_etape),
+    long_terme: estLongTerme(p.donnees),
+    justification_long_terme: p.donnees?.suivi?.long_terme?.justification || "",
     date_rdv: dateOnly(p.date_rdv),
     honoraires_estimes_ht: p.honoraires_estimes_ht ?? p.ca_potentiel_ht ?? "",
     commentaire: p.commentaire || "",
@@ -1664,13 +1671,14 @@ function Field({ label, children }) {
   );
 }
 
-function Input({ value, onChange, type = "text", placeholder = "" }) {
+function Input({ value, onChange, type = "text", placeholder = "", max }) {
   return (
     <input
       className="inv-inp"
       type={type}
       value={value || ""}
       placeholder={placeholder}
+      max={max}
       onChange={(e) => onChange(e.target.value)}
       style={{
         width: "100%",
@@ -2337,6 +2345,38 @@ function FenetreSuivi({ titre, children, onFermer, largeur = 520 }) {
   );
 }
 
+// Valeur de départ des champs de suite : la case « long terme » reprend la fiche.
+function suiteDepart(p, action = "", date = "") {
+  return {
+    prochaine_action: action,
+    date_prochaine_action: date,
+    long_terme: estLongTerme(p?.donnees),
+    justification_long_terme: p?.donnees?.suivi?.long_terme?.justification || "",
+  };
+}
+
+// Case « Prospect long terme » + justification : seule façon de fixer une suite
+// à plus de 31 jours. Partagée par les fenêtres de suite et la fiche.
+function CaseLongTerme({ coche, justification, onChange }) {
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>
+        <input type="checkbox" checked={Boolean(coche)} onChange={(e) => onChange({ coche: e.target.checked, justification })} />
+        Prospect long terme (prochaine action à plus de 31 jours)
+      </label>
+      {coche && (
+        <input
+          className="inv-inp"
+          value={justification || ""}
+          onChange={(e) => onChange({ coche, justification: e.target.value })}
+          placeholder="Pourquoi ? (obligatoire) Ex : projet prévu pour 2028"
+          style={{ height: 34 }}
+        />
+      )}
+    </div>
+  );
+}
+
 // Champs « prochaine action + date » réutilisés par « Et ensuite ? » et la remise à plat.
 function ChampsSuite({ valeur, onChange, jour }) {
   const raccourcis = [["Aujourd'hui", 0], ["J+2", 2], ["J+7", 7], ["J+15", 15]];
@@ -2364,6 +2404,7 @@ function ChampsSuite({ valeur, onChange, jour }) {
           type="date"
           className="inv-inp"
           min={jour}
+          max={valeur.long_terme ? undefined : dateMaxSuite(jour)}
           value={valeur.date_prochaine_action}
           onChange={(e) => onChange({ ...valeur, date_prochaine_action: e.target.value })}
           style={{ height: 34, width: 160 }}
@@ -2374,6 +2415,14 @@ function ChampsSuite({ valeur, onChange, jour }) {
           </button>
         ))}
       </div>
+      {!valeur.long_terme && (
+        <div style={{ fontSize: 11, color: "#9CA3AF" }}>Au plus tard le {fmtDate(dateMaxSuite(jour))} (31 jours), sauf prospect long terme.</div>
+      )}
+      <CaseLongTerme
+        coche={valeur.long_terme}
+        justification={valeur.justification_long_terme}
+        onChange={({ coche, justification }) => onChange({ ...valeur, long_terme: coche, justification_long_terme: justification })}
+      />
     </div>
   );
 }
@@ -2383,13 +2432,13 @@ function ChampsSuite({ valeur, onChange, jour }) {
 function FenetreEtEnsuite({ demande, jour, onValider, onAnnuler }) {
   const p = demande.prospect;
   const depart = suiteAJour(p, jour)
-    ? { prochaine_action: p.prochaine_action || "", date_prochaine_action: String(p.date_prochaine_action).slice(0, 10) }
-    : { prochaine_action: "", date_prochaine_action: "" };
+    ? suiteDepart(p, p.prochaine_action || "", String(p.date_prochaine_action).slice(0, 10))
+    : suiteDepart(p);
   const [suite, setSuite] = useState(depart);
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const valider = async () => {
-    const v = validerSuite(suite, jour);
+    const v = validerSuiteEtLongTerme(suite, jour);
     if (!v.ok) { setErreur(v.erreur); return; }
     setEnvoi(true);
     const r = await onValider(suite);
@@ -2473,8 +2522,9 @@ function FenetrePerte({ prospect, onValider, onAnnuler }) {
 function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPerdu, onFermer }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState("choix"); // choix | fait | perdu
-  const [suite, setSuite] = useState({ prochaine_action: "", date_prochaine_action: "" });
+  const [suite, setSuite] = useState(() => suiteDepart(file[0]));
   const [nouveauStatut, setNouveauStatut] = useState("");
+  const [resultat, setResultat] = useState("");
   const [choixPerte, setChoixPerte] = useState({ motif: "", precision: "" });
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -2483,10 +2533,11 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
   const p = file[index];
   const suivant = (cle) => {
     setBilan((b) => ({ ...b, [cle]: b[cle] + 1 }));
+    setSuite(suiteDepart(file[index + 1]));
     setIndex((i) => i + 1);
     setMode("choix");
-    setSuite({ prochaine_action: "", date_prochaine_action: "" });
     setNouveauStatut("");
+    setResultat("");
     setChoixPerte({ motif: "", precision: "" });
     setErreur("");
   };
@@ -2521,6 +2572,10 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
   }
 
   const retard = joursRetardSuite(p, jour);
+  const report = reportAutorise(p.donnees);
+  const compteurReports = libelleReports(p.donnees);
+  // « Répondeur » sans changement d'étape compte comme un report : refusé au 3e.
+  const repondeurBloque = resultat === "repondeur" && !nouveauStatut && !report.ok;
   return (
     <FenetreSuivi titre={`Remise à plat — ${index + 1} / ${file.length}`} onFermer={onFermer} largeur={560}>
       <div style={{ height: 4, background: "rgba(148,163,184,.2)", borderRadius: 4, marginBottom: 12 }}>
@@ -2538,6 +2593,9 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
           {p.prochaine_action ? `« ${p.prochaine_action} »` : "Aucune prochaine action"}
           {retard === null ? " — sans date" : ` — prévue le ${fmtDate(p.date_prochaine_action)}, ${retard} jour(s) de retard`}
         </div>
+        {compteurReports && (
+          <div style={{ fontSize: 12, fontWeight: 800, color: report.ok ? WA : DA }}>{compteurReports}</div>
+        )}
         {p.commentaire && <div style={{ fontSize: 12, color: "#9CA3AF", whiteSpace: "pre-wrap", maxHeight: 60, overflow: "hidden" }}>{p.commentaire}</div>}
       </div>
 
@@ -2547,13 +2605,19 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
             <div style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF", marginBottom: 5 }}>Reporter la même action</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {REPORTS.map((r) => (
-                <button key={r.id} className="inv-btn inv-btn-out" type="button" disabled={envoi || !p.prochaine_action}
-                  title={p.prochaine_action ? `Nouvelle date : ${fmtDate(dateReport(jour, r.id))}` : "Aucune action à reporter : choisir « Fait, prochaine étape »"}
+                <button key={r.id} className="inv-btn inv-btn-out" type="button" disabled={envoi || !p.prochaine_action || !report.ok}
+                  title={!report.ok ? report.raison : p.prochaine_action ? `Nouvelle date : ${fmtDate(dateReport(jour, r.id))}` : "Aucune action à reporter : choisir « Fait, prochaine étape »"}
                   onClick={() => executer(() => onReporter(p, dateReport(jour, r.id)), "reportes")}>
                   {r.label}
                 </button>
               ))}
             </div>
+            {!report.ok && (
+              <div style={{ fontSize: 11.5, fontWeight: 800, color: DA, marginTop: 5 }}>Report impossible : {report.raison}.</div>
+            )}
+            {report.ok && !p.prochaine_action && (
+              <div style={{ fontSize: 11.5, color: "#9CA3AF", marginTop: 5 }}>Aucune action à reporter : choisir « Fait, prochaine étape ».</div>
+            )}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             <button className="inv-btn inv-btn-gold" type="button" disabled={envoi} onClick={() => { setMode("fait"); setErreur(""); }}>
@@ -2578,14 +2642,45 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
               {STATUTS.filter((s) => estActif(s.id) && s.id !== etapeAffichage(p.statut)).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           </div>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF", marginBottom: 5 }}>Résultat de l'action (obligatoire)</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              {RESULTATS_FAIT.map((r) => (
+                <label key={r.id} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
+                  <input type="radio" name="resultat-fait" checked={resultat === r.id} onChange={() => { setResultat(r.id); setErreur(""); }} />
+                  {r.label}
+                </label>
+              ))}
+            </div>
+            {resultat === "repondeur" && (
+              <div style={{ fontSize: 11.5, color: repondeurBloque ? DA : "#9CA3AF", fontWeight: repondeurBloque ? 800 : 400, marginTop: 5 }}>
+                {repondeurBloque
+                  ? `Un répondeur n'est pas un échange : ${report.raison}.`
+                  : "Un répondeur n'est pas un échange : il compte comme un report."}
+              </div>
+            )}
+            {resultat === "pas_interesse" && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 6, fontSize: 12 }}>
+                <span>Pas intéressé : le classer perdu ?</span>
+                <button className="inv-btn inv-btn-out inv-btn-sm" type="button" disabled={envoi}
+                  onClick={() => { setMode("perdu"); setErreur(""); }}>
+                  <Icon as={XCircle} size={12} /> Classer perdu
+                </button>
+              </div>
+            )}
+          </div>
           <ChampsSuite valeur={suite} onChange={(s) => { setSuite(s); setErreur(""); }} jour={jour} />
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
             <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => setMode("choix")}>Retour</button>
-            <button className="inv-btn inv-btn-gold" type="button" disabled={envoi} onClick={() => {
-              const v = validerSuite(suite, jour);
-              if (!v.ok) { setErreur(v.erreur); return; }
-              executer(() => onFait(p, suite, nouveauStatut || null), "faits");
-            }}>{envoi ? "Enregistrement…" : "Enregistrer et suivant"}</button>
+            <button className="inv-btn inv-btn-gold" type="button" disabled={envoi || repondeurBloque}
+              title={repondeurBloque ? report.raison : undefined}
+              onClick={() => {
+                const f = validerFait({ resultat, changementEtape: Boolean(nouveauStatut) }, p.donnees);
+                if (!f.ok) { setErreur(f.erreur); return; }
+                const v = validerSuiteEtLongTerme(suite, jour);
+                if (!v.ok) { setErreur(v.erreur); return; }
+                executer(() => onFait(p, suite, nouveauStatut || null, resultat), "faits");
+              }}>{envoi ? "Enregistrement…" : "Enregistrer et suivant"}</button>
           </div>
         </div>
       )}
@@ -4140,14 +4235,61 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       }
     }
 
-    // Un nouveau prospect actif part avec une prochaine action datée.
+    // Case « Prospect long terme » : cochée, elle exige une justification.
+    const lt = validerLongTerme({ coche: form.long_terme, justification: form.justification_long_terme });
+    if (!lt.ok) {
+      setError(`${lt.erreur} (bloc « Prochaine action » de la fiche)`);
+      setSaving(false);
+      return;
+    }
+    const longTerme = Boolean(form.long_terme);
+
+    // Un nouveau prospect actif part avec une prochaine action datée (31 jours au plus, sauf long terme).
     if (isNew && estActif(payload.statut)) {
-      const v = validerSuite(payload, todayIso());
+      const v = validerSuite(payload, todayIso(), { longTerme });
       if (!v.ok) {
         setError(`${v.erreur} (bloc « Prochaine action » de la fiche)`);
         setSaving(false);
         return;
       }
+    }
+
+    if (isNew) {
+      payload.donnees = donneesAvecSuivi(payload.donnees, {
+        long_terme: longTermeAEcrire(null, { coche: form.long_terme, justification: form.justification_long_terme }, todayIso()),
+      });
+    } else {
+      // Fiche existante : on repart de donnees lues en base (jamais d'une copie périmée)
+      // et on n'y remplace que les clés de suivi de la fiche.
+      const lu = await lireDonnees(selected.id);
+      if (lu.erreur) {
+        setError(lu.erreur);
+        setSaving(false);
+        return;
+      }
+      const patchSuivi = {
+        prochain_point_etape: payload.donnees.suivi.prochain_point_etape,
+        date_prochain_point_etape: payload.donnees.suivi.date_prochain_point_etape,
+        long_terme: longTermeAEcrire(lu.donnees?.suivi?.long_terme, { coche: form.long_terme, justification: form.justification_long_terme }, todayIso()),
+      };
+      const dateChangee = dateOnly(payload.date_prochaine_action) !== dateOnly(selected.date_prochaine_action);
+      if (dateChangee && !selected._depuisCrm && estActif(payload.statut)
+        && depasseHorizon(payload.date_prochaine_action, todayIso(), { longTerme })) {
+        setError(`${MESSAGE_TROP_LOIN} (bloc « Prochaine action » de la fiche)`);
+        setSaving(false);
+        return;
+      }
+      // Repousser la date sans changer d'étape = un report sans échange ; refusé au 3e.
+      if (!selected._depuisCrm && estUnReport(selected, payload)) {
+        const autorise = reportAutorise(lu.donnees);
+        if (!autorise.ok) {
+          setError(`Date de la prochaine action non repoussée : ${autorise.raison}. Rien n'a été enregistré.`);
+          setSaving(false);
+          return;
+        }
+        patchSuivi.reports_sans_echange = reportsSansEchange(lu.donnees) + 1;
+      }
+      payload.donnees = donneesAvecSuivi(lu.donnees, patchSuivi);
     }
 
     if (isNew) {
@@ -4310,12 +4452,18 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
   // Écrit le statut (et les champs liés : suite, motif de perte) puis l'historique.
   // Renvoie { erreur } en cas d'échec, pour que la fenêtre appelante l'affiche.
-  const appliquerStatut = async (prospectId, newStatus, extra = {}, resumeExtra = "") => {
+  // options.suivi : clés de donnees.suivi à écrire en plus (ex. long_terme) ;
+  // options.resultat : résultat à noter dans l'historique (remise à plat).
+  const appliquerStatut = async (prospectId, newStatus, extra = {}, resumeExtra = "", options = {}) => {
     const prospect = prospects.find((p) => p.id === prospectId);
     if (!prospect) return { erreur: "Prospect introuvable : actualise la page." };
     newStatus = statutCible(prospect.statut, newStatus);
     // Un prospect qui revient dans le pipe perd son ancien motif de perte (il reste dans l'historique).
     if (prospect.statut === "perdu" && newStatus !== "perdu") extra = { raison_perte: null, date_perte: null, ...extra };
+    // Changer d'étape est une vraie décision : le compteur de reports sans échange repart à 0.
+    const lu = await lireDonnees(prospectId);
+    if (lu.erreur) return { erreur: lu.erreur };
+    extra = { ...extra, donnees: donneesAvecSuivi(lu.donnees, { ...(options.suivi || {}), reports_sans_echange: 0 }) };
 
     setError("");
     setMsg("");
@@ -4364,7 +4512,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       prospectId,
       type_action: "changement statut",
       resume: `Statut mis à jour : ${libelleStatut(prospect.statut, statusOf(prospect.statut).label)} → ${libelleStatut(newStatus, statusOf(newStatus).label)}${resumeExtra}`,
-      resultat: "Statut modifié",
+      resultat: options.resultat || "Statut modifié",
       prochaine_action: data.prochaine_action || "",
       date_prochaine_action: data.date_prochaine_action || null,
       donnees: {
@@ -4401,16 +4549,29 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
   const libelleSuite = (suite) => ` · prochaine action : ${suite.prochaine_action} le ${fmtDate(suite.date_prochaine_action)}`;
 
+  // Valeur à jour de donnees (lue en base juste avant d'écrire) : on ne réécrit
+  // jamais donnees à partir d'une copie périmée gardée à l'écran.
+  const lireDonnees = async (prospectId) => {
+    const { data, error: err } = await supabase.from("invest_prospects").select("donnees").eq("id", prospectId).single();
+    if (err) return { erreur: `Non enregistré : lecture du suivi impossible (${err.message || "erreur inconnue"}).` };
+    return { donnees: data?.donnees || {} };
+  };
+
+  // Case « long terme » des champs de suite → clé donnees.suivi.long_terme.
+  const suiviLongTerme = (donnees, suite) => ({
+    long_terme: longTermeAEcrire(donnees?.suivi?.long_terme, { coche: suite.long_terme, justification: suite.justification_long_terme }, jourSuivi),
+  });
+
   const validerEtEnsuite = async (suite) => {
     const d = demandeSuite;
     if (!d) return null;
     const champs = { prochaine_action: suite.prochaine_action.trim(), date_prochaine_action: suite.date_prochaine_action };
     if (d.nouveauStatut) {
-      const r = await appliquerStatut(d.prospect.id, d.nouveauStatut, champs, libelleSuite(champs));
+      const r = await appliquerStatut(d.prospect.id, d.nouveauStatut, champs, libelleSuite(champs), { suivi: suiviLongTerme(d.prospect.donnees, suite) });
       if (r?.erreur) return r;
     } else if (d.echange) {
       setDemandeSuite(null);
-      await addAction({ ...d.echange, ...champs });
+      await addAction({ ...d.echange, ...champs }, { suivi: suiviLongTerme(d.prospect.donnees, suite) });
       return null;
     }
     setDemandeSuite(null);
@@ -4428,11 +4589,18 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     return null;
   };
 
-  // Report dans la remise à plat : même action, nouvelle date, trace dans l'historique.
+  // Report dans la remise à plat : même action, nouvelle date, trace dans
+  // l'historique. Compte un report sans échange ; refusé au 3e.
   const reporterSuite = async (prospect, date) => {
+    const lu = await lireDonnees(prospect.id);
+    if (lu.erreur) return { erreur: lu.erreur };
+    const autorise = reportAutorise(lu.donnees);
+    if (!autorise.ok) return { erreur: `Report refusé : ${autorise.raison}.` };
+    if (depasseHorizon(date, jourSuivi, { longTerme: estLongTerme(lu.donnees) })) return { erreur: MESSAGE_TROP_LOIN };
+    const reports = reportsSansEchange(lu.donnees) + 1;
     const { data, error: err } = await supabase
       .from("invest_prospects")
-      .update({ date_prochaine_action: date, updated_by: auteur(profil) })
+      .update({ date_prochaine_action: date, donnees: donneesAvecSuivi(lu.donnees, { reports_sans_echange: reports }), updated_by: auteur(profil) })
       .eq("id", prospect.id)
       .select("*")
       .single();
@@ -4445,19 +4613,31 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       resultat: "Suite reportée",
       prochaine_action: data.prochaine_action || "",
       date_prochaine_action: date,
-      donnees: { remise_a_plat: true, ancienne_date: prospect.date_prochaine_action || null },
+      donnees: { remise_a_plat: true, ancienne_date: prospect.date_prochaine_action || null, reports_sans_echange: reports },
     });
     return null;
   };
 
-  const faitSuite = async (prospect, suite, nouveauStatut) => {
+  // « Fait, prochaine étape » : résultat obligatoire (écrit dans l'historique).
+  // Un échange, un RDV… remet le compteur de reports à 0 ; un répondeur compte
+  // comme un report ; un changement d'étape remet toujours à 0.
+  const faitSuite = async (prospect, suite, nouveauStatut, resultatId) => {
     const champs = { prochaine_action: suite.prochaine_action.trim(), date_prochaine_action: suite.date_prochaine_action };
-    if (nouveauStatut && statutCible(prospect.statut, nouveauStatut) !== prospect.statut) {
-      return appliquerStatut(prospect.id, nouveauStatut, champs, ` (remise à plat)${libelleSuite(champs)}`);
+    const changement = Boolean(nouveauStatut && statutCible(prospect.statut, nouveauStatut) !== prospect.statut);
+    const lu = await lireDonnees(prospect.id);
+    if (lu.erreur) return { erreur: lu.erreur };
+    const f = validerFait({ resultat: resultatId, changementEtape: changement }, lu.donnees);
+    if (!f.ok) return { erreur: f.erreur };
+    const v = validerSuiteEtLongTerme(suite, jourSuivi);
+    if (!v.ok) return { erreur: v.erreur };
+    if (changement) {
+      return appliquerStatut(prospect.id, nouveauStatut, champs, ` (remise à plat) · résultat : ${f.resultat}${libelleSuite(champs)}`,
+        { suivi: suiviLongTerme(lu.donnees, suite), resultat: f.resultat });
     }
+    const donnees = donneesAvecSuivi(lu.donnees, { ...suiviLongTerme(lu.donnees, suite), reports_sans_echange: f.reports });
     const { data, error: err } = await supabase
       .from("invest_prospects")
-      .update({ ...champs, updated_by: auteur(profil) })
+      .update({ ...champs, donnees, updated_by: auteur(profil) })
       .eq("id", prospect.id)
       .select("*")
       .single();
@@ -4466,10 +4646,10 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     await addHistoryEntry({
       prospectId: prospect.id,
       type_action: "note",
-      resume: `Remise à plat : « ${prospect.prochaine_action || "aucune action"} » faite${libelleSuite(champs)}`,
-      resultat: "Nouvelle suite",
+      resume: `Remise à plat : « ${prospect.prochaine_action || "aucune action"} » faite · résultat : ${f.resultat}${libelleSuite(champs)}`,
+      resultat: f.resultat,
       ...champs,
-      donnees: { remise_a_plat: true, ancienne_action: prospect.prochaine_action || null, ancienne_date: prospect.date_prochaine_action || null },
+      donnees: { remise_a_plat: true, resultat_fait: resultatId, ancienne_action: prospect.prochaine_action || null, ancienne_date: prospect.date_prochaine_action || null, reports_sans_echange: f.reports },
     });
     return null;
   };
@@ -4559,7 +4739,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     return data;
   };
 
-  const addAction = async (override = {}) => {
+  // options.suivi : clés de donnees.suivi à écrire avec l'échange (ex. long_terme).
+  const addAction = async (override = {}, options = {}) => {
     if (!selected?.id) {
       setError("Sauvegarde d'abord le prospect avant d'ajouter une action.");
       return;
@@ -4594,6 +4775,14 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     // Un échange avec un prospect actif repart toujours avec une suite datée.
     if (!isAssignedTask && !selected._depuisCrm && estActif(selected.statut)
       && !suiteAJour({ prochaine_action: nextAction, date_prochaine_action: nextDate }, todayIso())) {
+      setDemandeSuite({ prospect: { ...selected, prochaine_action: nextAction, date_prochaine_action: nextDate }, echange: { ...override, resume } });
+      return;
+    }
+
+    // Une nouvelle date à plus de 31 jours (prospect non « long terme ») passe par « Et ensuite ? ».
+    if (!isAssignedTask && !selected._depuisCrm && estActif(selected.statut)
+      && dateOnly(nextDate) !== dateOnly(selected.date_prochaine_action)
+      && depasseHorizon(nextDate, todayIso(), { longTerme: estLongTerme(selected.donnees) || Boolean(options.suivi?.long_terme) })) {
       setDemandeSuite({ prospect: { ...selected, prochaine_action: nextAction, date_prochaine_action: nextDate }, echange: { ...override, resume } });
       return;
     }
@@ -4657,6 +4846,12 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       date_prochaine_action: nextDate || null,
       updated_by: auteur(profil),
     };
+
+    // Un échange noté remet à 0 le compteur de reports sans échange (pas une tâche assignée).
+    if (!isAssignedTask && !selected._depuisCrm) {
+      const lu = await lireDonnees(selected.id);
+      if (!lu.erreur) prospectPatch.donnees = donneesAvecSuivi(lu.donnees, { ...(options.suivi || {}), reports_sans_echange: 0 });
+    }
 
     const { data: updatedProspect, error: updateErr } = await supabase
       .from("invest_prospects")
@@ -5614,7 +5809,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                         </Field>
 
                         <Field label="Date">
-                          <Input type="date" value={form.date_prochaine_action} onChange={(v) => setField("date_prochaine_action", v)} />
+                          <Input type="date" value={form.date_prochaine_action} onChange={(v) => setField("date_prochaine_action", v)}
+                            max={form.long_terme ? undefined : dateMaxSuite(todayIso())} />
                         </Field>
                       </div>
 
@@ -5640,6 +5836,25 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                         <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => setQuickFollowUp(form.prochaine_action || "Relancer", 2)}>J+2</button>
                         <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => setQuickFollowUp(form.prochaine_action || "Relancer", 7)}>J+7</button>
                         <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => setQuickFollowUp(form.prochaine_action || "Relancer", 15)}>J+15</button>
+                      </div>
+
+                      <div style={{ marginTop: 10 }}>
+                        <CaseLongTerme
+                          coche={form.long_terme}
+                          justification={form.justification_long_terme}
+                          onChange={({ coche, justification }) => { setField("long_terme", coche); setField("justification_long_terme", justification); }}
+                        />
+                        {!form.long_terme && (
+                          <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 4 }}>
+                            Prochaine action au plus tard le {fmtDate(dateMaxSuite(todayIso()))} (31 jours), sauf prospect long terme.
+                          </div>
+                        )}
+                        {selected?.id && reportsSansEchange(selected.donnees) > 0 && (
+                          <div style={{ fontSize: 11.5, fontWeight: 800, color: reportAutorise(selected.donnees).ok ? WA : DA, marginTop: 4 }}>
+                            {libelleReports(selected.donnees)}
+                            {!reportAutorise(selected.donnees).ok && ` : la date ne peut plus être repoussée (${reportAutorise(selected.donnees).raison}).`}
+                          </div>
+                        )}
                       </div>
                     </div>
 
