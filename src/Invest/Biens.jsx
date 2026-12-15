@@ -37,6 +37,7 @@ import { optionsConseillers } from "./conseillersBien.js";
 import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL } from "./visiteTerrainPhotos.js";
 import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
 import { champsArchivageBien } from "./decisionBien.js";
+import { clientFinalDuBien } from "./clientFinalBien.js";
 import { COULEURS_AVIS, AVIS_PAR_DEFAUT, AVANCEMENTS_BIEN, avisDuBien, avancementBien, offreDepuisAncienStatut, statutOffreDuBien } from "./statutBien.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
@@ -4130,6 +4131,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
   const [clients, setClients] = useState([]);
   const [showEdit, setShowEdit] = useState(false);
   const [showProp, setShowProp] = useState(false);
+  const [historiquePropsOuvert, setHistoriquePropsOuvert] = useState(false);
   const [newProp, setNewProp] = useState(() => loadDraft("invest-bien-prop-" + id) || { client_id:"", statut:"proposé", commentaire:"", lien_dossier:"" });
   const [savingProp, setSavingProp] = useState(false);
 
@@ -4573,28 +4575,58 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
     );
   };
 
-  const ClientsAssociesCard = () => (
-    <div className="inv-card">
-      <div className="inv-card-hd" style={{ justifyContent:"space-between" }}>
-        <span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Users} size={13} strokeWidth={2.2}/>Clients associés ({props.length})</span>
-        <button className="inv-btn inv-btn-sm" style={{ background:T.accentBg, color:"black", border:`1px solid ${T.accentBorder}` }} onClick={() => setShowProp(true)}>＋ Proposer</button>
+  const LignePropositionClient = ({ p, mise }) => (
+    <div style={{ padding:"10px 0", borderBottom:`1px solid ${T.border}` }}>
+      <div style={{ fontWeight:700, fontSize:mise ? 15 : 13, color:T.text }}>{p.client?.prenom} {p.client?.nom}</div>
+      <div style={{ fontSize:11, color:T.textMuted, marginTop:2 }}>
+        {p.date_proposition ? new Date(p.date_proposition).toLocaleDateString("fr-FR") : "Date inconnue"} · <span style={{ fontWeight:600, color:T.accent }}>{p.statut}</span>
+        {p.commentaire && ` · ${p.commentaire}`}
       </div>
-      <div className="inv-card-bd">
-        {props.length === 0 ? (
-          <div style={{ fontSize:13, color:T.textMuted, fontStyle:"italic", textAlign:"center", padding:"16px 0" }}>Aucun client associé</div>
-        ) : props.map(p => (
-          <div key={p.id} style={{ padding:"10px 0", borderBottom:`1px solid ${T.border}` }}>
-            <div style={{ fontWeight:700, fontSize:13, color:T.text }}>{p.client?.prenom} {p.client?.nom}</div>
-            <div style={{ fontSize:11, color:T.textMuted, marginTop:2 }}>
-              {new Date(p.date_proposition).toLocaleDateString("fr-FR")} · <span style={{ fontWeight:600, color:T.accent }}>{p.statut}</span>
-              {p.commentaire && ` · ${p.commentaire}`}
-            </div>
-            {p.lien_dossier && <a href={p.lien_dossier} target="_blank" rel="noreferrer" style={{ fontSize:11, color:T.accent }}>📄 Dossier présenté ↗</a>}
-          </div>
-        ))}
-      </div>
+      {p.lien_dossier && <a href={p.lien_dossier} target="_blank" rel="noreferrer" style={{ fontSize:11, color:T.accent }}>📄 Dossier présenté ↗</a>}
     </div>
   );
+
+  // Carte « Clients associés » : seul le client final est affiché ;
+  // toutes les propositions restent dans l'historique (repliable).
+  const ClientsAssociesCard = () => {
+    const { final, aVerifier, concurrents, historique } = clientFinalDuBien(props);
+    return (
+      <div className="inv-card">
+        <div className="inv-card-hd" style={{ justifyContent:"space-between" }}>
+          <span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Users} size={13} strokeWidth={2.2}/>Client final</span>
+          <button className="inv-btn inv-btn-sm" style={{ background:T.accentBg, color:"black", border:`1px solid ${T.accentBorder}` }} onClick={() => setShowProp(true)}>＋ Proposer</button>
+        </div>
+        <div className="inv-card-bd">
+          {historique.length === 0 ? (
+            <div style={{ fontSize:13, color:T.textMuted, fontStyle:"italic", textAlign:"center", padding:"16px 0" }}>Aucun client associé</div>
+          ) : final ? (
+            <>
+              <LignePropositionClient p={final} mise />
+              {aVerifier && (
+                <div style={{ fontSize:11, color:"#b45309", background:"#fef3c7", borderRadius:6, padding:"6px 8px", marginTop:8 }}>
+                  À vérifier : {concurrents.length + 1} clients sont « offre en cours » sur ce bien ({concurrents.map(c => `${c.client?.prenom||""} ${c.client?.nom||""}`.trim()).join(", ")}). Le plus récent est affiché ; passez les autres en « refusé » pour lever le doute.
+                </div>
+              )}
+            </>
+          ) : (
+            <div style={{ fontSize:13, color:T.textMuted, fontStyle:"italic", textAlign:"center", padding:"12px 0" }}>Pas encore de client final : toutes les propositions ont été refusées.</div>
+          )}
+          {historique.length > 0 && (
+            <div style={{ marginTop:10 }}>
+              <button type="button" className="inv-btn inv-btn-out inv-btn-sm" onClick={() => setHistoriquePropsOuvert(v => !v)}>
+                {historiquePropsOuvert ? "▾" : "▸"} Historique des propositions ({historique.length})
+              </button>
+              {historiquePropsOuvert && (
+                <div style={{ marginTop:6 }}>
+                  {historique.map(p => <LignePropositionClient key={p.id} p={p} />)}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div style={{ padding:"24px 28px", maxWidth:1420, margin:"0 auto" }}>

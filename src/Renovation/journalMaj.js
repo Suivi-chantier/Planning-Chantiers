@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Fiche bien : la carte « Clients associés » n'affiche plus que le client final",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour ne plus se perdre entre les clients à qui un bien a été proposé : la fiche du bien affiche maintenant le seul client final, c'est-à-dire la proposition la plus avancée (offre en cours, puis intéressé, en analyse, proposé). Une proposition refusée n'est jamais retenue. Toutes les propositions restent consultables dans « Historique des propositions ».",
+    comment: "Fiche d'un bien, carte « Client final ». Si deux clients sont « offre en cours » sur le même bien, le plus récent est affiché avec un bandeau « À vérifier » : passez l'autre en « refusé » pour lever le doute. Le bouton « Historique des propositions » déplie la liste complète, la plus récente en premier.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Invest : l'e-mail d'invitation à l'espace client présente le conseiller, et peut être relu avant l'envoi",
     pages: [],
     quoi: "Le client invité à son espace client reçoit un e-mail plus chaleureux et plus clair : son conseiller est nommé (« Matthieu Fumoleau vous ouvre votre espace client »), il sait ce qu'il y trouvera (l'avancement de son projet, les biens et propositions, ses documents et une messagerie avec son conseiller), et il sait quoi faire si le lien ne fonctionne plus (demander un nouveau lien à son conseiller ou écrire à contact@groupe-profero.com). La carte du conseiller (téléphone, WhatsApp, prise de rendez-vous) figure en bas, comme dans l'espace client.",
