@@ -188,7 +188,8 @@ test("15. écran du client : seul le stockage local du téléphone est lu / écr
   assert.ok(/try \{ return \{ ok: true, valeur: window\.localStorage\.getItem\(cle\) \}; \} catch \{ return \{ ok: false \}; \}/.test(PORTAIL), "lecture protégée : stockage bloqué = indisponible, jamais une panne");
   assert.ok(/try \{ window\.localStorage\.setItem\(cle, VALEUR_VU\); \} catch/.test(PORTAIL), "écriture protégée");
   assert.ok(!/sessionStorage|document\.cookie/.test(PORTAIL));
-  const bloc = PORTAIL.slice(PORTAIL.indexOf("function lireMemoireAccueil"), PORTAIL.indexOf("/** Charge l'espace du client connecté"));
+  assert.ok(PORTAIL.indexOf("function lireMemoireAccueil") > 0 && PORTAIL.indexOf("function lireMemoireAccueil") < PORTAIL.indexOf("function Espace("));
+  const bloc = PORTAIL.slice(PORTAIL.indexOf("function lireMemoireAccueil"), PORTAIL.indexOf("function Espace("));
   assert.ok(!/\.from\(|\.rpc\(|functions\.|fetch\(/.test(bloc), "aucune lecture ni écriture en base pour l'accueil");
   const decision = PORTAIL.slice(PORTAIL.indexOf("const [accueil, setAccueil]"), PORTAIL.indexOf("const revoirAccueil"));
   assert.ok(!/\.from\(|\.rpc\(|functions\.|fetch\(/.test(decision));

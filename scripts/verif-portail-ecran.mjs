@@ -134,7 +134,7 @@ await test("11. la partie AFFICHAGE ne touche jamais la base : ni supabase, ni f
     assert.ok(!/supabase/i.test(code), `${f} : aucune mention de supabase`);
     assert.ok(!/\.(from|rpc|select|insert|update|upsert|delete|invoke|uploadToSignedUrl)\(|\bstorage\b|\bauth\.|fetch\(|window\.open|XMLHttpRequest/.test(code), `${f} : aucun appel de chargement ni d'écriture`);
     const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./ouEnEst", "./conseillerVue", "./rechercheVue", "./biensVue", "./propositionsVue", "./memorandumVue", "./MonDossierEcran", "./MesPiecesEcran", "./CarteConseillerEcran", "./reponsePropositionVue", "./ReponsePropositionEcran", "./messagesVue", "./MessagesEcran", "./actualitesVue", "./ActualitesEcran", "./rubriquesVue", "./friseVue"].includes(i), `${f} : import interdit ${i}`);
+    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./ouEnEst", "./conseillerVue", "./rechercheVue", "./biensVue", "./propositionsVue", "./memorandumVue", "./MonDossierEcran", "./MesPiecesEcran", "./CarteConseillerEcran", "./reponsePropositionVue", "./ReponsePropositionEcran", "./messagesVue", "./MessagesEcran", "./actualitesVue", "./ActualitesEcran", "./rubriquesVue", "./friseVue", "./AccueilEcran", "./accueilVue"].includes(i), `${f} : import interdit ${i}`);
   }
 });
 await test("12. la partie CHARGEMENT alimente l'affichage : PortailClient rend EcranPortail ; MonDossier et MesPieces ne rendent plus rien", () => {

@@ -154,7 +154,7 @@ async function telechargerDocument(doc) {
 }
 
 // ── Première connexion guidée (lancement 4f) : lecture du téléphone, passée au module pur accueilVue ──
-/** Lit la mémoire du téléphone : { ok: true, valeur } ou { ok: false } (stockage bloqué, navigation privée stricte). */
+/** Lit la mémoire du téléphone : { ok: true, valeur } ou { ok: false } (stockage refusé par le téléphone, navigation privée stricte). */
 function lireMemoireAccueil(cle) {
   if (!cle) return { ok: false };
   try { return { ok: true, valeur: window.localStorage.getItem(cle) }; } catch { return { ok: false }; }
