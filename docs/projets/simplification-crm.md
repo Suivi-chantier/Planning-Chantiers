@@ -81,8 +81,8 @@ GitHub sont verts. Aucune migration attendue.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Mission en accès direct depuis le tableau CRM, fil d'Ariane CRM › Client › Mission (`CrmV2.jsx`, `FicheClientV2.jsx`) | en ligne | contrôles verts | un clic sur une ligne Avancement / Planning ouvre la mission ; liens `?crm_client=…` et notifications toujours valides | n° 717 — en ligne |
-| 2 | Fiche client en 3 onglets (Suivi · Patrimoine & documents · Activité) + **bandeau clés façon Salesforce** : statut, conseiller, téléphone et e-mail cliquables, budget, étape en cours, prochaine action + échéance ; boutons rapides Appeler · E-mail · Note · Nouvelle mission. Anciens noms d'onglets redirigés (`ongletValide`) | en cours | contrôles verts | filet `verif-*` : 3 onglets, anciens noms → nouvel onglet, coordonnées en `tel:` / `mailto:` | — |
-| 3 | **Colonne de droite permanente « À faire & activité »** (saisie rapide de note / appel / RDV, prochaines actions, fil récent) + Compléter / Demander / tuiles ouverts en panneau sur place (`FicheEnsemble.jsx`) | à faire | contrôles verts | plus aucun `onOnglet(...)` dans la vue Suivi | — |
+| 2 | Fiche client en 3 onglets (Suivi · Patrimoine & documents · Activité) + **bandeau clés façon Salesforce** : statut, conseiller, téléphone et e-mail cliquables, budget, étape en cours, prochaine action + échéance ; boutons rapides Appeler · E-mail · Note · Nouvelle mission. Anciens noms d'onglets redirigés (`ongletValide`) | en ligne | contrôles verts | filet `verif-*` : 3 onglets, anciens noms → nouvel onglet, coordonnées en `tel:` / `mailto:` | n° 721 — en ligne |
+| 3 | **Colonne de droite permanente « À faire & activité »** (saisie rapide de note / appel / RDV, prochaines actions, fil récent) + Compléter / Demander / tuiles ouverts en panneau sur place (`FicheEnsemble.jsx`) | en cours | contrôles verts | plus aucun `onOnglet(...)` dans la vue Suivi | — |
 | 4 | Mission 9 → 5 onglets regroupés + **chemin d'étapes** (pastilles horizontales, étape en cours en évidence, clic = panneau d'étape) en tête de mission (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | à faire | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | — |
 | 5 | Entrée `journalMaj.js` + synthèse de fin | à faire | contrôles verts | entrée en langage métier | — |
 
@@ -122,3 +122,20 @@ GitHub sont verts. Aucune migration attendue.
 - Contrôles : 18/18 verts. Déploiement Vercel réussi, l'application répond.
 - Aucune donnée, aucun droit, aucune migration touchés. Pas de chiffre
   financier concerné.
+
+### Tâche 2 — Fiche client en 3 onglets + bandeau clés (en ligne, n° 721, 15/12/2026)
+
+- Fiche client : Suivi (vue d'ensemble + liste des missions) · Patrimoine &
+  documents · Activité. Tous les anciens noms d'onglets redirigent vers le
+  bon onglet et le bon bloc (ex. « documents » → Patrimoine & documents, bloc
+  Documents).
+- Bandeau clés en tête : téléphone et e-mail cliquables, budget, étape en
+  cours, prochaine action + échéance (rouge si en retard). Donnée absente :
+  « Non renseigné » ; lecture impossible : « Missions illisibles ».
+- Boutons rapides : Nouvelle mission · Note · Appeler · E-mail (grisés avec
+  explication si la coordonnée manque).
+- Valeurs relues des calculs existants, aucun recalcul. Aucune donnée, aucun
+  droit, aucune migration. Pas de chiffre financier concerné.
+- Contrôles : 18/18 verts. Déploiement Vercel réussi, l'application répond.
+- Reste pour la tâche 3 : les missions en cours apparaissent deux fois dans le
+  Suivi (cartes en haut + liste) ; « Note » bascule encore sur Activité.
