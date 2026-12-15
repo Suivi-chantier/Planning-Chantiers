@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Invest : activer les notifications sur son téléphone pour recevoir le rappel du matin",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Les commerciaux n'ont accès qu'à la partie Invest, où il n'y avait aucun moyen d'activer les notifications sur leur téléphone : le rappel du matin ne pouvait donc leur arriver que par e-mail. Ils peuvent maintenant les activer eux-mêmes, appareil par appareil, sans passer par la partie Rénovation.",
+    comment: "Dans « Ma journée », un commercial dont l'appareil ne reçoit pas encore les notifications voit un encadré « Active les notifications pour recevoir ton rappel du matin » avec un bouton : le téléphone demande l'autorisation, et l'appareil est enregistré. Si ce n'est pas possible, l'encadré dit pourquoi : sur iPhone, il faut d'abord installer l'application sur l'écran d'accueil (Partager › Sur l'écran d'accueil) et l'ouvrir depuis l'icône ; un navigateur qui ne gère pas les notifications est signalé ; des notifications refusées sont signalées avec la marche à suivre pour les réautoriser. L'encadré peut être masqué sur un appareil. À tout moment, le bouton téléphone du menu Invest (à côté de la cloche) ouvre « Notifications sur ce téléphone » : activer, envoyer une notification de test, ou désactiver sur cet appareil. Ce bouton est proposé à tous les profils de la partie Invest.",
+  },
+  {
+    date: "2026-12-15",
     type: "amelioration",
     titre: "Espace client Invest : aide à la connexion, mot de passe visible à la demande, « Se déconnecter » en bas de page",
     pages: [],

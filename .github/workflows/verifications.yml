@@ -444,6 +444,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-rappel-matin.mjs
 
+      - name: 'Prospection Invest (notifications sur téléphone : les activer depuis la partie Invest pour recevoir le rappel du matin, chaque impossibilité expliquée)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-notifications.mjs
+
       - name: 'Prospection Invest (Fluidify plus proposé comme source, conseiller et source obligatoires à la création)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-prospection-sources.mjs

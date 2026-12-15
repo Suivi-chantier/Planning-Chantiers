@@ -104,9 +104,10 @@ Découpage proposé ; il sera revu après chaque tâche.
 | 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | en ligne | contrôles verts | verif dédiée | #694 |
 | 2 | Garde-fous : 3e report sans échange bloqué, 31 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | en ligne | contrôles verts | verif dédiée (module pur) | #695 |
 | 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | en ligne | contrôles verts | verif dédiée ; seuls les prospects du commercial | #697 |
-| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | en attente de Matthieu | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
+| 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | à faire (date validée : 04/01/2027) | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
 | 4 | « Ma journée » + saisie rapide d'un appel | en ligne | contrôles verts | verif dédiée | #699 |
-| 5 | Rappel du matin | à faire | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | |
+| 5 | Rappel du matin | en ligne | contrôles verts ; migration additive vérifiée si besoin | verif dédiée ; destinataires = commerciaux actifs seulement | #701 + migration 20261215143340 |
+| 5b | Bouton « Activer les notifications » dans la partie Invest (les commerciaux n'ont aucun appareil enregistré) | à faire | contrôles verts | verif dédiée ; aucun changement d'accès | |
 | 6 | Tableau de suivi de la discipline (direction) | à faire | contrôles verts ; visibilité par rôle à confirmer (accès) | verif dédiée ; chiffres issus d'une requête sur la base | |
 
 ## Journal des décisions
@@ -154,7 +155,18 @@ Découpage proposé ; il sera revu après chaque tâche.
   4 (« Ma journée », aucune modification d'accès) démarre. Raison : ne pas
   bloquer le projet ; 3b ne dépend pas de 4 et 4 ne dépend pas de 3b.
 
+- 15/12/2026 — Réponse de Matthieu (3b) : blocage réel à partir du **lundi 4 janvier 2027**. Il demande une fiche ou un e-mail pour informer les commerciaux (texte rédigé dans la conversation). Tom est prévenu et met à jour ses prospects et clients. La mise en ligne de 3b reste soumise à sa validation (modification des accès).
+- 15/12/2026 — Découverte tâche 5 : Tom et Benjamin n'ont aucun appareil enregistré pour les notifications (bouton présent seulement côté Rénovation). Matthieu valide l'ajout d'une tâche 5b « bouton notifications dans Invest », faite avant 3b.
+
 ## Comptes rendus
+
+### Tâche 5 — en ligne (15/12/2026, demande de fusion #701)
+
+- Rappel chaque jour ouvré à 7h30 (Paris) aux commerciaux actifs : nombre d'actions du jour et de prospects en retard, mêmes chiffres que « Ma journée » (module de règles partagé entre l'écran et le serveur). Rien si 0 et 0 ; rien en cas d'erreur de lecture ; un seul rappel par jour.
+- Correctif CI : le nouvel envoi classé « interne » dans `verif-email-client-modele`.
+- Fonction Edge `invest-rappel-matin` déployée (version 1, contenu vérifié identique au dépôt). Migration additive appliquée (version enregistrée 20261215143340 ; fichier du dépôt 20261215150000) : table `invest_rappels_matin` (policy `profero_collaborateurs_seulement` vérifiée), tâche planifiée `30 5,6 * * 1-5` UTC. Application : s'ouvre (200).
+- Essai à blanc sur la vraie base pour le 16/12 : Benjamin 2 actions / 2 en retard ; Tom 1 action / 63 en retard. E-mail configuré ; notification configurée mais 0 appareil pour les deux → tâche 5b.
+- Premier vrai envoi : mercredi 16/12/2026 à 7h30.
 
 ### Tâche 4 — en ligne (15/12/2026, demande de fusion #699)
 
