@@ -99,8 +99,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 0 | Validation de ce fichier par Matthieu | en ligne (validé le 15/12/2026) | arrêt | « Oui, je valide le plan, lance le projet » | #681 |
 | 1 | Liste de contrôle « Prêt pour le portail » (module pur) et pastille sur la fiche client | en ligne (15/12/2026) | auto | 18 contrôles verts ; module = requête SQL indépendante, client par client (21/21) ; application et `/espace-client` ouvertes après déploiement | #686 |
 | 2 | Tableau « Préparation du lancement » : clients × points manquants, responsable, lien vers la fiche | en ligne (15/12/2026) | auto (aucune nouvelle page : placé dans « CRM Clients », droits inchangés) | 18 contrôles verts ; tableau réel identique point par point à la tâche 1 ; application et `/espace-client` ouvertes après déploiement | #689 |
-| 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | en cours | auto (lecture seule) | document d'audit + captures | |
-| — | **Démonstration étape 2** | à faire | arrêt | choix de Matthieu noté | |
+| 3 | Audit d'ergonomie sur le client pilote : captures téléphone / ordinateur commentées, liste classée | en ligne (15/12/2026) | auto (lecture seule) | `docs/projets/lancement-portail-audit.md` + 29 captures (`captures/lancement-t3/`), vraies données de FRANÇOIS TEST | #692 |
+| — | **Démonstration étape 2** | en attente de Matthieu | arrêt | choix de Matthieu noté | |
 | 4… | Améliorations retenues (une tâche par amélioration) | à faire | selon la tâche | | |
 | 5 | Invitation finale + page de première connexion + mot d'accueil du conseiller | à faire | auto, envoi réel = arrêt | e-mail d'essai reçu sur l'adresse Profero de Matthieu seulement | |
 | — | **Démonstration étape 4** | à faire | arrêt | | |
@@ -154,6 +154,13 @@ Premier découpage, à revoir après la validation de Matthieu.
   « FRANÇOIS TEST » (conseiller : Matthieu Fumoleau ; 4 manques au tableau).
   Les clients de test restent dans le tableau (pas de réponse sur leur
   exclusion ; FRANÇOIS TEST doit y rester puisqu'il sert de pilote).
+- **15/12/2026** — Tâche 3 en ligne (#692, documentation seule). Méthode : le
+  vrai écran `/espace-client` rendu en local, alimenté par les vraies lignes de
+  FRANÇOIS TEST lues en base (lectures seules ; les appels de fonctions faits
+  dans des transactions en lecture seule annulées, aucune écriture). Une
+  seconde série simule la case « Montrer au client » cochée (non cochée en
+  base). Arrêt : démonstration de l'étape 2, Matthieu choisit les
+  améliorations (I1 à I4, U1 à U7, C1 à C5 de l'audit).
 
 ## Comptes rendus
 
@@ -284,3 +291,30 @@ critères / biens / pièces / carte / dossier montré.
 Hors lancement (aucun dossier en cours) : 49 CGP, ARTHUR FOURMOND,
 Jean-Baptiste Voisin, LOU ERCEAU, MARIUS CHAILLOU, NE PAS UTILISER RECETTE-T1,
 TOM et CAMILLE.
+
+### Tâche 3 — audit d'ergonomie (15/12/2026, en ligne)
+
+Demande de fusion #692 (document + captures, aucune modification de
+l'application), 17 contrôles verts, fusionnée. Détail :
+`docs/projets/lancement-portail-audit.md`.
+
+Constats principaux : (1) aujourd'hui FRANÇOIS TEST verrait 9 rubriques sur 13
+« pas encore » — cause : ses données (dossier non montré, critères vides,
+aucune prochaine action, aucune pièce demandée) ; (2) même avec une fiche
+complète, la page empile les cartes vides (9 à 10 écrans de téléphone), les
+actualités tout en bas ; (3) « Vous n'avez rien à faire » contredit le
+formulaire « Vos informations » ; (4) dossier montré : « Où en est votre
+projet ? » est clair, la carte du conseiller est le point fort, il manque une
+vue d'ensemble (« étape 1 sur 11 ») ; (5) le raccourci « Ajouter à l'écran
+d'accueil » s'appelle « Profero Planning » et ouvrirait probablement la
+connexion du bureau.
+
+Améliorations proposées (aucune ne demande de migration ni de changement de
+droits) — indispensables : I1 rubriques vides regroupées, I2 « Vos
+informations » replié et cohérent, I3 textes qui suivent l'étape réelle, I4
+raccourci propre à l'espace client ; utiles : U1 frise d'avancement, U2
+première connexion guidée, U3 contact sur la page de connexion, U4 mot
+d'accueil du conseiller (étape 4), U5 actualités remontées, U6 numéro mis en
+forme, U7 « Les nouvelles de votre dossier » ; confort : C1 deux colonnes sur
+ordinateur, C2 déconnexion en bas, C3 afficher le mot de passe, C4 prénom mis
+en forme, C5 pastille « Nouveau ».
