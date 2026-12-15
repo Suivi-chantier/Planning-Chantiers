@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { populationDuJeton, bonjour, nomAffiche, etapesTriees, tachesClient, etatSection, libelleEtape, statutEtape, dateFr } from "../src/Portail/portailVue.mjs";
 import { C as CHARTE_PORTAIL, MOTS_INTERDITS_CLIENT, motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
 import { CHARTE_FICHE } from "../src/Invest/charteFiche.mjs";
-import { rubriquesEspace, ORDRE_RUBRIQUES, TEXTES_RUBRIQUES } from "../src/Portail/rubriquesVue.mjs";
+import { rubriquesEspace, ORDRE_RUBRIQUES, TEXTES_RUBRIQUES, colonnesEspace, deuxColonnes, SEUIL_DEUX_COLONNES, COLONNE_LATERALE } from "../src/Portail/rubriquesVue.mjs";
 import { ouEnEstLeProjet } from "../src/Portail/ouEnEst.mjs";
 import { TEXTES_RECHERCHE } from "../src/Portail/rechercheVue.mjs";
 import { TEXTES_BIENS } from "../src/Portail/biensVue.mjs";
@@ -448,6 +448,61 @@ await test("27. 4f (U2) : accueil de la première connexion rendu seulement quan
   const pied = avecRevoir.match(/<footer class="pc-pied">[\s\S]*?<\/footer>/)[0];
   assert.ok(pied.includes('<button type="button" class="pc-pied-revoir">Revoir la présentation</button>'), "lien discret en bas de page");
   assert.ok(pied.indexOf("Revoir la présentation") < pied.indexOf("Se déconnecter"));
+});
+
+// ── Lancement 4g (C1) : deux colonnes sur ordinateur. Exemples issus des tests, données fictives. ─────
+await test("28. 4g : seuil de place réellement disponible ; répartition sans perte ni réordonnancement ; ce qu'on attend du client jamais déplacé", () => {
+  assert.equal(SEUIL_DEUX_COLONNES, 940);
+  for (const l of [undefined, null, NaN, "1440", 0, 390, 820, 834, 939]) assert.equal(deuxColonnes(l), false, `une colonne : ${l}`);
+  for (const l of [940, 986, 1146, 1440]) assert.equal(deuxColonnes(l), true, `deux colonnes : ${l}`);
+  assert.deepEqual([...COLONNE_LATERALE], ["conseiller", "messages", "actualites"]);
+  const sousSuite = (a, b) => { let i = 0; for (const x of b) { if (x === a[i]) i++; } return i === a.length; };
+  const espace = { ...VIDES,
+    taches: section([{ id: "t1", action_title: "Tâche fictive", status: "a_faire", due_date: "2026-12-20" }]),
+    propositions: section([{ id: "o1", titre: "Proposition fictive", etat_reponse: "en_attente" }]),
+    documents: section([{ id: "doc1", libelle: "Document fictif" }]), actualites: { etat: "pret", articles: [] } };
+  const err = (x) => section(null, { message: x });
+  for (const p of [planDe(VIDES), planDe(espace, { pieces: { etat: "pret", demandees: [{ id: "p1", label: "Pièce fictive" }], depots: [] } }),
+    planDe({ ...VIDES, conseiller: err("c"), messages: err("m"), taches: err("t"), documents: err("d") }, { infos: { etat: "erreur" }, pieces: { etat: "erreur" } })]) {
+    const c = colonnesEspace(p);
+    assert.deepEqual([...c.principale, ...c.laterale].sort(), [...p.ordre].sort(), "aucune rubrique ajoutée ni perdue");
+    assert.ok(sousSuite(c.principale, p.ordre) && sousSuite(c.laterale, p.ordre), "l'ordre du téléphone est gardé dans chaque colonne");
+    for (const cle of p.ordre) if (p.groupes[cle] === "attente") assert.ok(c.principale.includes(cle), `attente en colonne principale : ${cle}`);
+    const attente = p.ordre.filter((cle) => p.groupes[cle] === "attente");
+    assert.deepEqual(c.principale.slice(0, attente.length), attente, "ce qu'on attend du client : en tête de la colonne principale");
+    assert.ok(c.laterale.every((cle) => COLONNE_LATERALE.includes(cle)));
+  }
+  assert.deepEqual(colonnesEspace({}), { principale: [], laterale: [] });
+});
+await test("29. 4g à l'écran : téléphone et tablette inchangés au caractère près ; sur ordinateur, colonne principale puis colonne latérale dans le document ; erreur visible ; aperçu sans écriture", () => {
+  const { html } = exiger();
+  for (const ls of [false, true]) {
+    const props = { espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: ls };
+    const tel = html(props);
+    for (const l of [390, 820, 939]) assert.equal(html({ ...props, largeurForcee: l }), tel, `largeur ${l} : rendu identique au téléphone`);
+    assert.ok(!tel.includes("pc-colonnes") && !tel.includes("<aside"), "téléphone : une seule colonne");
+    const ordi = html({ ...props, largeurForcee: 1440 });
+    assert.ok(ordi.includes('<main class="pc-main pc-large">') && ordi.includes('class="pc-colonnes"'));
+    const debutLat = ordi.indexOf('<aside class="pc-col pc-col-laterale" aria-label="Votre conseiller, vos messages et les actualités">');
+    assert.ok(debutLat > 0, "colonne latérale nommée pour les lecteurs d'écran");
+    const titres = [...ordi.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => [m[1], m.index < debutLat ? "principale" : "laterale"]);
+    const ou = Object.fromEntries(titres);
+    assert.equal(ou["Où en est votre projet ?"], "principale");
+    assert.equal(ou["Ce qui vous concerne"], "principale");
+    assert.equal(ou["Votre conseiller"], "laterale");
+    assert.equal(ou["Messages"], "laterale");
+    assert.equal(ou["Bientôt dans votre espace"] ?? "principale", "principale");
+    assert.ok(ordi.indexOf("Bonjour Alice") < ordi.indexOf('class="pc-colonnes"'), "accueil au-dessus des deux colonnes");
+    // Mêmes rubriques, mêmes textes : seule la disposition change.
+    const h2 = (h) => [...h.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]).sort();
+    assert.deepEqual(h2(ordi), h2(tel));
+    if (ls) for (const t of ECRITURES) assert.ok(!ordi.includes(t), `aperçu deux colonnes : aucune écriture (${t})`);
+    // Une erreur reste visible, dans sa colonne, jamais rangée dans « Bientôt ».
+    const e = html({ ...props, largeurForcee: 1440, espace: { ...ESPACE, taches: section(null, { message: "x" }), conseiller: section(null, { message: "x" }) } });
+    const lat = e.indexOf("<aside");
+    assert.ok(e.indexOf("Impossible d'afficher vos prochaines actions") > 0 && e.indexOf("Impossible d'afficher vos prochaines actions") < lat, "erreur d'actions : colonne principale, en haut");
+    assert.ok(/role="alert"/.test(e.slice(lat)), "erreur du conseiller : visible dans la colonne latérale");
+  }
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);

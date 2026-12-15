@@ -10,14 +10,14 @@
 //
 // Une erreur de chargement n'est JAMAIS présentée comme « rien à afficher » : chaque section
 // distingue chargement, erreur et vide (etatSection() dans portailVue.mjs).
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import MonDossierEcran from "./MonDossierEcran";
 import MesPiecesEcran from "./MesPiecesEcran";
 import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
 import { bonjour, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
 import { C, TON } from "./portailCharte";
 import { ouEnEstLeProjet, repereParcours, texteRienAFaire, presentationInfos, TEXTES_INFOS } from "./ouEnEst";
-import { rubriquesEspace, TEXTES_RUBRIQUES } from "./rubriquesVue";
+import { rubriquesEspace, colonnesEspace, deuxColonnes, TEXTES_RUBRIQUES } from "./rubriquesVue";
 import { friseEspace, TEXTES_FRISE } from "./friseVue";
 import { carteConseiller } from "./conseillerVue";
 import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
@@ -196,6 +196,9 @@ ${CSS_MESSAGES}
 ${CSS_ACTUALITES}
 ${CSS_ACCUEIL}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
+  .pc-racine.pc-large .pc-entete-in,.pc-racine.pc-large .pc-pied-in,.pc-main.pc-large{max-width:1200px}
+  .pc-colonnes{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,32%,380px);gap:20px;align-items:start}
+  .pc-col{display:flex;flex-direction:column;gap:16px;min-width:0}
   @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:stretch;gap:8px}.pc-ligne .pc-btn{width:100%}.pc-etiquette{display:none}}
 `;
 // Écran plein du client : même styles + marge et fond du document (pas de bande claire en fin de page).
@@ -210,14 +213,53 @@ export const Erreur = ({ children }) => <div role="alert" className="pc-erreur">
 export const Info = ({ children }) => <div className="pc-info">{children}</div>;
 
 /**
+ * Lancement 4g (C1) : deux colonnes quand la place réellement disponible le permet. On mesure la largeur du
+ * cadre de l'espace (.pc-racine) et non celle de la fenêtre : l'aperçu « Voir comme le client » s'affiche
+ * dans la fiche client du bureau, plus étroite que l'écran. Seuil et répartition : rubriquesVue.mjs.
+ * Sans mesure possible (rendu serveur, navigateur ancien) : une colonne, comme sur téléphone.
+ * Pendant une saisie (curseur dans un champ, ou message / réponse commencé et pas encore envoyé), la mise en
+ * page ne bascule pas : un texte en cours n'est jamais perdu parce qu'une tablette a été tournée ; elle
+ * bascule à la sortie du champ ou une fois le texte envoyé ou effacé.
+ * `largeurForcee` (nombre) remplace la mesure (contrôles automatiques).
+ */
+const useMesureAvantAffichage = typeof window === "undefined" ? useEffect : useLayoutEffect;
+function enSaisie(cadre) {
+  if (!cadre) return false;
+  const a = typeof document !== "undefined" ? document.activeElement : null;
+  if (a && cadre.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+  // Texte libre commencé (message au conseiller, réponse à une proposition) : on ne le perd pas.
+  return [...cadre.querySelectorAll("textarea")].some((t) => t.value.trim() !== "");
+}
+export function useDeuxColonnes(refCadre, largeurForcee) {
+  const [large, setLarge] = useState(() => deuxColonnes(largeurForcee));
+  useMesureAvantAffichage(() => {
+    if (typeof largeurForcee === "number") { setLarge(deuxColonnes(largeurForcee)); return undefined; }
+    const cadre = refCadre.current;
+    if (!cadre) return undefined;
+    const mesurer = () => { if (!enSaisie(cadre)) setLarge(deuxColonnes(cadre.clientWidth)); };
+    mesurer();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const obs = new ResizeObserver(mesurer);
+    obs.observe(cadre);
+    cadre.addEventListener("focusout", mesurer);
+    cadre.addEventListener("input", mesurer);
+    return () => { obs.disconnect(); cadre.removeEventListener("focusout", mesurer); cadre.removeEventListener("input", mesurer); };
+  }, [refCadre, largeurForcee]);
+  return large;
+}
+
+/**
  * En-tête, fond et bas de page de l'espace client.
  * Lancement 4e (C2) : « Se déconnecter » quitte l'en-tête (il y prenait la place à côté du logo, en gros
  * sur téléphone) pour le bas de page, discret mais toujours au même endroit, sur téléphone comme sur
  * ordinateur. Il n'existe jamais en lecture seule.
  */
 export function CadrePortail({ children, onDeconnexion, onRevoirAccueil, lectureSeule = false }) {
+  // Lancement 4g : en-tête et bas de page s'élargissent avec le contenu (même mesure, même seuil).
+  const ref = useRef(null);
+  const large = useDeuxColonnes(ref);
   return (
-    <div className="pc-racine">
+    <div className={large ? "pc-racine pc-large" : "pc-racine"} ref={ref}>
       <style>{CSS}</style>
       <header className="pc-entete"><div className="pc-entete-in">
         <div className="pc-logo" role="img" aria-label="Profero Invest">
@@ -686,9 +728,14 @@ function introAccueil(dossiers) {
  * @param lecture  lectures sans écriture de la partie chargement (tâche 9b), honorées aussi en lecture seule :
  *                 photos(envoiId) → { data, error } (liens temporaires), memorandum(donnees, { adresse }) → HTML.
  */
-export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSeule = false, actions = {}, lecture = null }) {
+export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSeule = false, actions = {}, lecture = null, largeurForcee }) {
   const a = lectureSeule ? {} : actions;
-  if (!espace) return <main className="pc-main"><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main>;
+  // Lancement 4g : la place disponible est celle du cadre qui contient l'espace (écran du client ou aperçu du bureau).
+  const refCadre = useRef(null);
+  const refMain = useRef(null);
+  useMesureAvantAffichage(() => { refCadre.current = refMain.current ? refMain.current.parentElement : null; });
+  const large = useDeuxColonnes(refCadre, largeurForcee) && !!espace;
+  if (!espace) return <main className="pc-main" ref={refMain}><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main>;
   const { dossiers, etapes, taches, documents, evenements } = espace;
   const t = tachesClient(taches.lignes, aujourdhui);
   // conseiller : « Nous avons besoin de vous » renvoie à la carte « Votre conseiller » quand elle en affiche un (tâche 5b).
@@ -745,22 +792,49 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
     actualites: () => <CarteActualites section={espace.actualites} />,
   };
   const rubrique = (cle) => (CARTES[cle] ? CARTES[cle]() : null);
+  const rubriques = (cles) => cles.map((cle) => <React.Fragment key={cle}>{rubrique(cle)}</React.Fragment>);
+  const entete = (
+    <section className="pc-hero">
+      <p className="pc-surtitre">Votre espace client</p>
+      <h1 className="pc-titre">{bonjour(espace.client)}</h1>
+      <p className="pc-intro">{introAccueil(dossiers)}</p>
+      <div className="pc-filet" />
+    </section>
+  );
+  const bientot = <Bientot lignes={plan.bientot} pieces={pieces} lectureSeule={lectureSeule} actions={a} />;
+  if (large) {
+    // Lancement 4g (C1) : deux colonnes. Le document suit l'ordre visuel (colonne principale, puis colonne
+    // latérale) : un lecteur d'écran ou la touche Tab ne sautent jamais d'une colonne à l'autre.
+    const col = colonnesEspace(plan);
+    return (
+      <main className="pc-main pc-large" ref={refMain}>
+        {entete}
+        <div className="pc-colonnes">
+          <div className="pc-col pc-col-principale">
+            <OuEnEst blocs={blocs} frises={parcours.frises} />
+            {rubriques(col.principale)}
+            {bientot}
+          </div>
+          {col.laterale.length > 0 && (
+            <aside className="pc-col pc-col-laterale" aria-label="Votre conseiller, vos messages et les actualités">
+              {rubriques(col.laterale)}
+            </aside>
+          )}
+        </div>
+      </main>
+    );
+  }
   return (
-    <main className="pc-main">
-      <section className="pc-hero">
-        <p className="pc-surtitre">Votre espace client</p>
-        <h1 className="pc-titre">{bonjour(espace.client)}</h1>
-        <p className="pc-intro">{introAccueil(dossiers)}</p>
-        <div className="pc-filet" />
-      </section>
+    <main className="pc-main" ref={refMain}>
+      {entete}
 
       <OuEnEst blocs={blocs} frises={parcours.frises} />
 
       {/* Tâche 4b du lancement : ce qu'on attend du client, son conseiller, ce qui a du contenu, les actualités,
           puis « Bientôt dans votre espace » (rubriques vides en une ligne). Ordre calculé par rubriquesEspace(). */}
-      {plan.ordre.map((cle) => <React.Fragment key={cle}>{rubrique(cle)}</React.Fragment>)}
+      {rubriques(plan.ordre)}
 
-      <Bientot lignes={plan.bientot} pieces={pieces} lectureSeule={lectureSeule} actions={a} />
+      {bientot}
     </main>
   );
 }
