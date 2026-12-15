@@ -807,6 +807,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --experimental-default-type=module scripts/verif-planning-baseline-model-v1.mjs
 
+      # --- lancement du portail client Invest, tâche 1
+      - name: 'Liste de contrôle « Prêt pour le portail » (huit points : e-mail, étape en cours, prochaine action et échéance non dépassée, critères, biens triés, pièces obligatoires demandées, carte du conseiller, dossier montré ; « à confirmer » et « non vérifiable » jamais présentés comme prêts ; qui agit pour chaque manque ; jour J en paramètre ; pastille sur la fiche client du bureau en lecture seule, carte lue par un administrateur seulement ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-pret-lancement.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

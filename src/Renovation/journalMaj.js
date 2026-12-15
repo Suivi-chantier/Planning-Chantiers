@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Fiche client Invest : pastille « Prêt pour le portail » avant d'inviter un client dans son espace",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Avant l'ouverture de l'espace client à nos clients Invest, chaque fiche client dit si elle est prête : « Prêt pour le portail », « 3 points manquants », « 1 point à confirmer », ou « Pas de dossier en cours » pour un client qui n'a rien à voir dans son espace. Huit points sont contrôlés : l'adresse e-mail, une étape en cours dans le dossier, une prochaine action écrite avec une échéance pas encore dépassée, les critères de recherche (budget, zone et au moins le type d'investissement : stratégie, travaux acceptés ou rendement visé), les biens étudiés triés (au moins un montré au client, ou écarté avec sa raison), les pièces obligatoires demandées au client, la carte complète du conseiller (photo, téléphone, WhatsApp, lien de rendez-vous) et le dossier montré au client. Quand aucun bien n'est encore enregistré pendant la recherche, ou qu'aucune liste de pièces n'existe, le point est « à confirmer » : ce n'est ni prêt ni vide. Rien n'est envoyé au client, et le client ne voit jamais cette liste.",
+    comment: "CRM Clients → ouvrir un client : la pastille est sous l'en-tête de la fiche, à côté de « Portail client ». « Voir la liste de contrôle » déplie les huit points ; chaque point manquant dit ce qui manque, qui doit agir (en général le conseiller du dossier) et où le corriger. La carte du conseiller n'est vérifiable que par un administrateur : pour les autres rôles, ce point est marqué « non vérifiable », jamais « fait ».",
+  },
+  {
     date: "2026-12-14",
     type: "nouveaute",
     titre: "Actualités immobilières : brouillons d'articles rédigés chaque matin, à valider avant toute publication",

@@ -28,6 +28,7 @@ import PropositionsEnvoyeesClient from "./PropositionsEnvoyeesClient";
 import SansReponseClient from "./SansReponseClient";
 import MessagesClient from "./MessagesClient";
 import RecapHebdoClient from "./RecapHebdoClient";
+import PretPortailClient from "./PretPortailClient";
 import { FilAriane, Onglets, SectionBloc, Carte, Discret, Vide, aujourdhuiIso, ROUGE } from "./ui";
 // Passerelles Invest ↔ Rénovation (lot 1) : bloc « Rénovation », monté seulement si l'interrupteur des Réglages est actif.
 import { usePasserellesActives } from "../../Passerelles/passerellesDonnees.js";
@@ -93,7 +94,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
     const manques = [rd.error, rt.error, rn.error, rv.error, rs.error, ra.error, re.error, ...r2c.map((r) => r.error)].filter(Boolean).map((e) => e.message);
     setDonnees({ client: rc.data, dossiers, utilisateurs: ru.data || [], taches: rt.data || [], notes: rn.data || [], evenements: rv.data || [], etapes: re.data || [],
       structuration: rs.data?.[0] || null, acquisitions: ra.data || [],
-      collecte: Object.fromEntries(TABLES_2C.map((t, i) => [t, r2c[i].data || []])), lectureIncomplete: manques.join(" · "), dossiersIllisibles: !!(rd.error || re.error) });
+      collecte: Object.fromEntries(TABLES_2C.map((t, i) => [t, r2c[i].data || []])), lectureIncomplete: manques.join(" · "), dossiersIllisibles: !!(rd.error || re.error), structurationIllisible: !!rs.error });
   }, [clientId, rev, gestionnaire]);
   useEffect(() => { charger(); }, [charger]);
   const rafraichir = () => setRev((x) => x + 1);
@@ -135,6 +136,8 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
     <>
       <FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: entete.nom }]} />
       <FicheEntete T={T} entete={entete} onNouvelleMission={onNouvelleMission} onNote={() => { setOnglet("activite"); setSignalNote((n) => n + 1); }} actionsMenu={menu} />
+      {/* Liste de contrôle « Prêt pour le portail » (projet lancement-portail-client, tâche 1) : bureau seulement, lecture seule. */}
+      <PretPortailClient T={T} donnees={donnees} profil={profil} aujourdhui={aujourdhui} rev={rev} />
       {modifie && renderModifierClient && renderModifierClient({ client, onFerme: () => setModifie(false), onSauve: () => { setModifie(false); rafraichir(); } })}
       {portailOuvert && gestionnaire && (
         <Carte T={T} style={{ marginBottom: 14 }}>
