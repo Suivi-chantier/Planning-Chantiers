@@ -175,6 +175,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | en ligne (11/12/2026 ; 98 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #560 | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
 | 9 | Analyses par réseau (demandes, intérêts, conversions) | en ligne (11/12/2026 ; 98 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #563 | auto | la somme par réseau retrouve le total du tableau de bord | |
 | 3n | **Mention « Visuel de projection » sans chevauchement** : jamais sur le logo Profero, la ville, le titre ou la référence, sur tous les supports (fiche, mémorandum, image 4 formats, carrousel, page publique) ; en plus, carte de la ville centrée sur la commune sur la page publique et bouton « Appeler » lisible sur téléphone | en ligne (#678) | auto | aucune intersection entre la mention et le logo / la ville / le titre (mesure des boîtes) ; `verif-*` vert | |
+| 3o | **Page publique sans bande coupée** : sur la page publique, la bande « Visuel de projection, non contractuel » dessinée dans le fichier d'un visuel de projection n'est plus affichée (rognée à l'affichage) ; la mention de la page reste sur chaque visuel de projection ; le fichier, l'aperçu de lien et les supports gardent leur bande | en cours | auto | sur la vraie page de Sablé (iPhone) plus aucun texte coupé sous la photo, mention de la page présente ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 4** | en attente de François (Matthieu) : publication réelle de OPP-2026-0003 depuis l'écran Publier | arrêt | | |
 
 ## Journal des décisions
@@ -366,6 +367,11 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   reprendra la provenance de la demande (canal du lien) au lieu de « page »,
   pour que les analyses par réseau comptent les demandes à leur source. Choix
   de Claude dans le périmètre de la tâche 9 (aucune donnée existante réécrite).
+
+- **15/12/2026** — Matthieu : « oui retire la bande coupée de la page
+  publique ». Tâche 3o ajoutée. Le fichier image garde sa bande (une image
+  téléchargée ou partagée doit porter la mention) ; seule la page publique la
+  masque à l'affichage, puisqu'elle affiche déjà sa propre mention.
 
 ## Comptes rendus
 
