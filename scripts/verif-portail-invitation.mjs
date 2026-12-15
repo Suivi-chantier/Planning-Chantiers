@@ -98,7 +98,7 @@ test("9. fonction : aucune adresse reprise à la légère (existant non lié ref
 test("10. écran : bloc réservé aux rôles admin et commercial ; confirmation avant envoi et avant révocation", () => {
   assert.match(UI, /ROLES_GESTIONNAIRES = \["admin", "commercial"\]/);
   assert.match(UI, /if \(!autorise\) return null;/);
-  assert.match(UI, /if \(!window\.confirm\(question\)\) return;/);
+  assert.match(UI, /if \(!window\.confirm\(accueilEnvoye \? `\$\{question\}[^`]*` : question\)\) return;/, "tâche 5c : la confirmation mentionne le mot d'accueil s'il part");
   assert.match(UI, /if \(!window\.confirm\(`Révoquer l'accès/);
   assert.match(UI, /invoquerFonction\("portail-inviter-client", accueilEnvoye \? \{ clientId: client\.id, motAccueil: accueilEnvoye \} : \{ clientId: client\.id \}\)/, "tâche 5c : mot d'accueil facultatif");
 });

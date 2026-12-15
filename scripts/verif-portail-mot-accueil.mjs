@@ -160,6 +160,9 @@ test("10. aperçu : ce que verra le client (exemple issu des tests, données fic
 
 // ── 4. Banc réel (PGlite) ───────────────────────────────────────────────────────────────────────
 // Exemple issu des tests, données fictives. Base : même préparation que scripts/verif-portail-alerte-messages.mjs.
+const MESSAGES = "supabase/migrations/20261210220000_portail_client_invest_messages.sql";
+const RESPONSABLE = "supabase/migrations/20261210200000_invest_responsable_equipe.sql";
+const REPONSE = "supabase/migrations/20261210190000_portail_client_invest_reponse_proposition.sql";
 const M = ["supabase/migrations/20261001200000_portail_client_invest_lecture.sql", "supabase/migrations/20261001210000_portail_client_invest_documents.sql",
   "supabase/migrations/20261001220000_portail_client_invest_ecran.sql", "supabase/migrations/20261002180000_portail_client_invest_reponses.sql",
   "supabase/migrations/20261002200000_portail_client_invest_depots.sql", "supabase/migrations/20261209160000_portail_client_invest_apercu.sql",
