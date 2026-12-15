@@ -31,6 +31,14 @@ export const JOURNAL_MAJ = [
     comment: "CRM Clients → ouvrir un client : la pastille est sous l'en-tête de la fiche, à côté de « Portail client ». « Voir la liste de contrôle » déplie les huit points ; chaque point manquant dit ce qui manque, qui doit agir (en général le conseiller du dossier) et où le corriger. La carte du conseiller n'est vérifiable que par un administrateur : pour les autres rôles, ce point est marqué « non vérifiable », jamais « fait ».",
   },
   {
+    date: "2026-12-15",
+    type: "amelioration",
+    titre: "Prospection : les colonnes « Signé » et « Perdu » peuvent être masquées pour gagner de la place",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Dans la vue Pipeline, les colonnes « Signé » et « Perdu » sont désormais masquées par défaut : les étapes de travail (Nouveau, Contact, À relancer, RDV, Proposition) prennent toute la largeur de l'écran. Les prospects signés ou perdus ne sont pas supprimés : ils restent comptés dans les tuiles et visibles en vue Liste.",
+    comment: "Au-dessus du pipeline, le bouton « Afficher Signé (n) et Perdu (n) » fait réapparaître les deux colonnes (avec le nombre de prospects dans chacune) ; « Masquer Signé et Perdu » les replie. Le choix est mémorisé sur l'appareil. Pour classer un prospect signé ou perdu colonnes masquées, passer par sa fiche.",
+  },
+  {
     date: "2026-12-14",
     type: "nouveaute",
     titre: "Actualités immobilières : brouillons d'articles rédigés chaque matin, à valider avant toute publication",

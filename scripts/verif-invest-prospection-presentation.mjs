@@ -49,6 +49,15 @@ ok("pipeline : colonnes adaptatives, « Perdu » plus étroite et en dernier ; S
   assert.ok(minJusquaSigne <= 1366 - 2 * 18 - 220, `trop large : ${minJusquaSigne}`);
 });
 
+ok("pipeline : « Signé » et « Perdu » masquables, les autres étapes toujours affichées", () => {
+  const ids = ["nouveau", "contact", "relance", "rdv", "proposition", "signe", "perdu"];
+  const colonnes = ids.map((id) => ({ statut: { id }, prospects: [] }));
+  assert.deepEqual(P.colonnesAffichees(colonnes, false).map((c) => c.statut.id), ids.slice(0, 5));
+  assert.equal(P.colonnesAffichees(colonnes, true).length, 7);
+  assert.match(jsx, /colonnesAffichees\(grouped, afficherTerminees\)/);
+  assert.match(jsx, /Masquer Signé et Perdu/);
+});
+
 ok("la page utilise le socle : bandeau, quatre tuiles, un seul bloc de barre d'outils", () => {
   assert.match(jsx, /from "\.\/styleRenovation\.jsx"/);
   assert.match(jsx, /<BandeauAccueil[\s\S]{0,40}titre="CRM Prospection"/);

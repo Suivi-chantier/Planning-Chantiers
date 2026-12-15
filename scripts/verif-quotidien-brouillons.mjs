@@ -549,7 +549,10 @@ test("24. workflow (une étape dans un lot existant) et journal des mises à jou
   assert.ok(i > wf.indexOf("\n  dependances-1:") && i < wf.indexOf("\n  dependances-2:"), "lot dependances-1 (npm ci + PGlite)");
   assert.match(wf.slice(wf.lastIndexOf("- name:", i), i), /if: \$\{\{ !cancelled\(\) \}\}/);
   const j = lire("src/Renovation/journalMaj.js");
-  const d0 = j.indexOf("date:", j.indexOf("export const JOURNAL_MAJ")), d1 = j.indexOf("date:", d0 + 5);
+  // Entrée repérée par son contenu, pas par sa position : une mise à jour plus récente peut la précéder.
+  const ancre = j.indexOf("brouillons d'articles rédigés chaque matin", j.indexOf("export const JOURNAL_MAJ"));
+  assert.ok(ancre > 0, "entrée « brouillons d'articles » présente");
+  const d0 = j.lastIndexOf("date:", ancre), d1 = j.indexOf("date:", d0 + 5);
   const e = j.slice(d0, d1);
   assert.match(e, /^date: "2026-12-14",\s+type: "nouveaute"/);
   for (const m of ["brouillons d'articles", "avant 7 h", "à l'adresse Profero de Matthieu, et à elle seule", "lois, fiscalité et jurisprudence par Matthieu seulement", "Brouillons à valider", "titres de presse et les taux de référence"]) assert.ok(e.includes(m), m);
