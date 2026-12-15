@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "amelioration",
+    titre: "Stock de biens : le statut devient l'avis du conseiller, l'avancement s'affiche tout seul",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Les 12 anciens statuts décrivaient une étape du dossier, pas ce qu'on pense du bien : impossible de trier vite les biens qui valent le coup. Le statut est maintenant l'avis du conseiller, en 4 valeurs : « Intéressant » (rentable au prix affiché), « À négocier » (rentable seulement si le prix baisse), « Pas intéressant » (ne passe pas, même négocié) et « À qualifier » (personne ne s'est encore prononcé, c'est le statut d'un nouveau bien). C'est le conseiller qui choisit l'avis : l'application ne le change jamais seule.",
+    comment: "À côté de l'avis, l'avancement s'affiche automatiquement, sans rien saisir de plus : pas encore visité, visite prévue, visité, proposé à un client, offre en préparation, offre envoyée, offre acceptée, offre refusée ou offre abandonnée. Il se lit dans la date de visite, la visite terrain, les propositions aux clients et le statut de la carte « Offre d'achat » ; quand rien n'est renseigné, il indique « Pas encore visité ». La liste se filtre par avis (« Tous avis ») et par avancement (« Tout avancement »), et la recherche trouve aussi ces mots. L'avis se choisit dans « Modifier le bien ». Enregistrer une visite terrain ne change plus le statut du bien. Un bien se transmet à Profero Rénovation quand son offre est « Acceptée » dans la carte « Offre d'achat ». Les biens existants affichent pour l'instant la traduction de leur ancien statut (par exemple « Offre envoyée » devient « Intéressant · Offre envoyée ») ; leur mise à jour définitive en base viendra ensuite.",
+  },
+  {
+    date: "2026-12-15",
     type: "nouveaute",
     titre: "Invest : à partir du 4 janvier 2027, un commercial doit mettre à jour ses prospects en retard avant d'accéder à la partie Invest",
     pages: [{ id: "prospection", label: "Prospection" }, { id: "admin", label: "Réglages Invest" }],

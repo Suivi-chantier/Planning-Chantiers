@@ -4,7 +4,9 @@
 // RIEN et ne fait AUCUNE requête (hors lecture de l'interrupteur) tant que
 // l'interrupteur des Réglages est coupé pour cet utilisateur.
 //
-//   - bien « Offre acceptée » / « En cours d'acquisition » (actionBien.mjs) :
+//   - bien dont l'offre est « Acceptée » dans la carte « Offre d'achat » (ou
+//     ancien statut « Offre acceptée » / « En cours d'acquisition » d'un bien
+//     pas encore repris ; règle unique : statutBien.mjs) :
 //     bouton « Transmettre à la Rénovation » → fenêtre en 3 étapes + récap :
 //       1. acquéreur (propositions du bien ; pré-sélection seulement s'il y a
 //          une seule « offre en cours ») ;
@@ -54,7 +56,7 @@ function CarteTransmission({ T, bien, profil, onChange }) {
   const [rev, setRev] = useState(0);
   useEffect(() => { let v = true; lireLienDuBien(bien.id).then((r) => { if (v) setEtat(r); }); return () => { v = false; }; }, [bien.id, rev]);
 
-  const transmissible = bienTransmissible(bien.statut);
+  const transmissible = bienTransmissible(bien);
   if (!etat) return null;
   if (!etat.lien && !transmissible) return null; // rien à transmettre, rien de transmis : fiche identique
   const t = { text: T?.text, muted: T?.textMuted, border: T?.border || "rgba(0,0,0,0.12)" };
@@ -73,7 +75,7 @@ function CarteTransmission({ T, bien, profil, onChange }) {
           </>
         ) : (
           <>
-            <div style={{ color: t.muted }}>Bien « {bien.statut} » : il peut être transmis à la Rénovation (une seule fois).</div>
+            <div style={{ color: t.muted }}>Offre acceptée : il peut être transmis à la Rénovation (une seule fois).</div>
             <button className="inv-btn inv-btn-blue inv-btn-sm" style={{ width: "100%", justifyContent: "center" }} onClick={() => { setNotif(null); setOuverte(true); }}>Transmettre à la Rénovation</button>
           </>
         )}

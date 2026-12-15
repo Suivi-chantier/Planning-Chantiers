@@ -1,7 +1,8 @@
 // api/_cron/cron-passerelles-abandons.js — Passerelles Invest ↔ Rénovation,
 // lot 2, décision Q3 de François : un bien transmis à la Rénovation puis
-// abandonné côté Invest (statut « Abandonné », « Offre refusée », ou bien
-// archivé dans le Stock de biens) → notification au chargé d'affaires de
+// abandonné côté Invest (avis « Pas intéressant » ou ancien « Abandonné »,
+// offre « Refusée » / « Abandonnée » dans la carte « Offre d'achat » ou ancien
+// statut « Offre refusée », ou bien archivé dans le Stock de biens) → notification au chargé d'affaires de
 // l'opération (à défaut, au responsable des transmissions des Réglages).
 //
 // POURQUOI UNE TÂCHE PLANIFIÉE : le statut d'un bien change à plusieurs
@@ -72,7 +73,7 @@ async function runPasserellesAbandons(req, supabase) {
 
   const ids = [...new Set(operations.map((o) => o.invest_bien_id))];
   const [{ data: biens, error: errBiens }, { data: etats, error: errEtats }] = await Promise.all([
-    supabase.from("invest_biens").select("id, adresse, ville, statut, archive_le").in("id", ids),
+    supabase.from("invest_biens").select("id, adresse, ville, statut, archive_le, offre_statut:visite_data->offre_achat->>statut").in("id", ids),
     supabase.from(TABLE_ETAT).select("cle_objet").eq("type", N.TYPE_ABANDON),
   ]);
   if (errBiens) throw new Error(`biens Invest : ${errBiens.message}`);
