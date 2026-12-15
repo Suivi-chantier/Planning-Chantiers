@@ -1,4 +1,4 @@
-// src/Invest/crm/FicheEnsemble.jsx — onglet « Vue d'ensemble » : le poste de pilotage du conseiller.
+// src/Invest/crm/FicheEnsemble.jsx — haut de l'onglet « Suivi » (ex-« Vue d'ensemble ») : le poste de pilotage du conseiller.
 // De haut en bas : À FAIRE MAINTENANT · MISSION(S) EN COURS · ÉTAT DU DOSSIER · ACTIVITÉ RÉCENTE.
 // Aucune donnée n'est créée ici : tout vient de ficheOffres.mjs (lecture des données existantes).
 import React, { useState } from "react";
@@ -115,7 +115,9 @@ function Tuile({ T, titre, valeur, detail, couleur, onClick }) {
   return <TuileChiffre T={T} libelle={titre} valeur={valeur} ton={TON_DE[couleur] || "bleu"} explication={detail} onClick={onClick} />;
 }
 
-export default function FicheEnsemble({ T, clientId, commentaire, vue, activite, cartes, actions, etat, illisible, onOnglet, onOuvrirMission, onOuvrirEtude, onChange }) {
+// `onOnglet(cle)` accepte les anciennes clés (missions, patrimoine, documents, activite) : la fiche les traduit vers le nouvel
+// onglet et le bloc visé (cibleOnglet). La tâche 3 du projet simplification-crm les remplacera par des panneaux sur place.
+export default function FicheEnsemble({ T, clientId, commentaire, vue, activite, cartes, actions, etat, illisible, onOnglet, onNouvelleMission, onOuvrirMission, onOuvrirEtude, onChange }) {
   const portail = etat.portail === "actif" ? ["Actif", VERT] : etat.portail === "non_active" ? ["Non activé", ORANGE] : ["Non consultable", GRIS];
   return (
     <>
@@ -126,7 +128,7 @@ export default function FicheEnsemble({ T, clientId, commentaire, vue, activite,
         {illisible ? <Vide T={T} compact titre="Missions illisibles" texte="avancement indisponible" />
           : cartes.length === 0
             ? <Vide T={T} compact titre="Aucune mission en cours" texte={vue.missionsTerminees.length ? `${vue.missionsTerminees.length} terminée(s)` : "Démarrez une mission pour suivre ce client étape par étape."}
-                action={<button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => onOnglet("missions")}>＋ Nouvelle mission</button>} />
+                action={<button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => (onNouvelleMission ? onNouvelleMission() : onOnglet("missions"))}>＋ Nouvelle mission</button>} />
             : <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{cartes.map((c) => <CarteMission key={c.cle} T={T} c={c} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} />)}</div>}
       </SectionBloc>
 

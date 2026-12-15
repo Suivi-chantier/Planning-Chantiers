@@ -148,7 +148,7 @@ export function pretPourPortail({ client = {}, dossiers = [], etapes = [], propo
 
   // 2. Étape en cours
   if (!dossier) {
-    points.push(point("etape", "manque", "Aucun dossier en cours (ouvert, actif ou en pause) : il n'y a rien à montrer dans l'espace client.", `${parConseiller} — onglet Missions`));
+    points.push(point("etape", "manque", "Aucun dossier en cours (ouvert, actif ou en pause) : il n'y a rien à montrer dans l'espace client.", `${parConseiller} — fiche client, onglet Suivi (missions)`));
   } else if (actives.length) {
     const noms = actives.map((e) => `${libelleEtape(e.etape)} (${(STATUTS_ETAPE[e.statut] || e.statut).toLowerCase()}${e.date_debut ? ` depuis le ${dateFr(e.date_debut)}` : ""})`).join(", ");
     points.push(point("etape", "ok", `${noms}${dossier.statut === "suspendu" ? " — dossier en pause : le client lira que son accompagnement est en pause" : ""}`));
@@ -247,7 +247,7 @@ export function pretPourPortail({ client = {}, dossiers = [], etapes = [], propo
   // 7. Carte du conseiller (mêmes contrôles que la carte « Votre conseiller » de l'espace client)
   const ouCarte = "Un administrateur — Réglages Invest → Utilisateurs, carte du conseiller";
   if (!dossier) {
-    points.push(point("conseiller", "manque", "Aucun dossier en cours : pas de conseiller à présenter au client.", `${parConseiller} — onglet Missions`));
+    points.push(point("conseiller", "manque", "Aucun dossier en cours : pas de conseiller à présenter au client.", `${parConseiller} — fiche client, onglet Suivi (missions)`));
   } else if (!dossier.conseiller_id) {
     points.push(point("conseiller", "manque", "Aucun conseiller sur le dossier : le client lirait « Votre conseiller vous sera présenté très bientôt ».", `${parConseiller} — mission, conseiller`));
   } else if (!lu.carte) {
@@ -267,7 +267,7 @@ export function pretPourPortail({ client = {}, dossiers = [], etapes = [], propo
   }
 
   // 8. Dossier montré au client
-  if (!dossier) points.push(point("visible", "manque", "Aucun dossier en cours à montrer au client.", `${parConseiller} — onglet Missions`));
+  if (!dossier) points.push(point("visible", "manque", "Aucun dossier en cours à montrer au client.", `${parConseiller} — fiche client, onglet Suivi (missions)`));
   else if (dossier.portail_visible === true) points.push(point("visible", "ok", "Le client voit son dossier et ses étapes."));
   else points.push(point("visible", "manque", "Dossier pas encore montré au client : il ne verrait ni ses étapes ni son avancement. Bouton « Montrer au client » de la mission (rien n'est envoyé au client).", `${parConseiller} — mission, « Portail client »`));
 

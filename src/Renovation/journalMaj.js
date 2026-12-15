@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Stock de biens : les biens existants sont passés aux nouveaux avis",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour que tout le stock parle le même langage : les 122 biens existants portent maintenant l'un des quatre avis (À qualifier, Intéressant, À négocier, Pas intéressant) au lieu de leur ancien statut.",
+    comment: "Les biens « À analyser », « Visité », « Visite programmée », « À relancer » et « Offre refusée » sont « À qualifier » : c'est au conseiller de donner son avis. Les biens dont une offre était à faire, envoyée, acceptée ou en cours d'acquisition sont « Intéressant », et leur étape est notée dans la carte « Offre d'achat » (À préparer, Envoyée, Acceptée ; Refusée pour les offres refusées), si elle était vide. Les biens « Abandonné » sont « Pas intéressant ». Un nouveau bien arrive toujours « À qualifier ». Les anciens statuts sont conservés dans une sauvegarde, ce qui permet de revenir en arrière.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Stock de biens : bouton « Archiver » directement dans la fiche du bien",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Pour archiver un bien sans repasser par la liste ni ouvrir « Modifier ».",
