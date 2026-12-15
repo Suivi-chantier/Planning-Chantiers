@@ -101,8 +101,8 @@ Découpage proposé ; il sera revu après chaque tâche.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1a | Sources : Fluidify retiré de la liste pour un nouveau prospect ; conseiller et source obligatoires à la création | en ligne | contrôles verts | verif dédiée ; fiche existante Fluidify toujours affichée | #691 |
 | 1b | Responsable « Matthieu » unifié en « Matthieu Fumoleau » (reprise de données) | en ligne | **arrêt obligatoire** : reprise de données appliquée pour de vrai | simulation : nombre de lignes touchées ; sauvegarde datée | migration 20261215110725 |
-| 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | en cours | contrôles verts | verif dédiée | |
-| 2 | Garde-fous : 3e report sans échange bloqué, 30 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | à faire | contrôles verts | verif dédiée (module pur) | |
+| 1c | Fiche client du CRM Clients : Fluidify retiré des sources proposées (gardé sur les fiches existantes) | en ligne | contrôles verts | verif dédiée | #694 |
+| 2 | Garde-fous : 3e report sans échange bloqué, 30 jours max sauf « long terme » justifié, résultat obligatoire pour « Fait » | en cours | contrôles verts | verif dédiée (module pur) | |
 | 3a | Écran « À mettre à jour » pour les commerciaux, fermable (période d'essai) | à faire | contrôles verts | verif dédiée ; seuls les prospects du commercial | |
 | 3b | Blocage réel des pages Invest à la date de bascule + consultation d'urgence en lecture seule journalisée | à faire | **arrêt obligatoire** : modification des accès | Matthieu valide avant mise en ligne | |
 | 4 | « Ma journée » + saisie rapide d'un appel | à faire | contrôles verts | verif dédiée | |
@@ -134,6 +134,23 @@ Découpage proposé ; il sera revu après chaque tâche.
   Hors périmètre de 1a ; ajouté comme tâche courte 1c.
 
 ## Comptes rendus
+
+### Tâche 1c — en ligne (15/12/2026, demande de fusion #694)
+
+- CRM Clients (fenêtre de saisie et fiche client) : « Fluidify » n'est plus
+  proposé comme source ; un client existant garde sa source (Fluidify ou hors
+  liste), affichée et sélectionnée. Corrigé au passage : une source hors liste
+  s'affichait comme le premier choix de la liste dans la fenêtre de
+  modification.
+- Filtre par source de la liste des clients : propose toujours Fluidify et
+  toute source déjà portée, pour retrouver les anciens clients. Statistiques
+  par source inchangées (calculées sur les sources réelles).
+- Règle ajoutée au module pur `prospectionSources.mjs` ; 5 cas ajoutés à
+  `verif-invest-prospection-sources`. Entrée au journal des MAJ.
+- Contrôles verts ; fusionné ; déploiement terminé. La demande embarquait aussi
+  l'enregistrement de la migration 1b (20261215110725) et le fichier projet.
+- Point laissé : un nouveau client a « Autre » comme source par défaut et la
+  source n'y est pas obligatoire (comportement antérieur, hors périmètre).
 
 ### Tâche 1a — en ligne (15/12/2026, demande de fusion #691)
 
