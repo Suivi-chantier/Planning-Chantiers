@@ -187,7 +187,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en ligne | réécriture sauvegardée | essai annulé conforme ; 53 étiquettes corrigées (`sauvegarde_20261214_quotidien_periode`), 12 textes retirés (`sauvegarde_20261214_quotidien_elements`, 56 lignes au total) ; 62 éléments ; passage réel 19/19 | #665 |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | en ligne | arrêt (droits) — « Oui, mets en ligne avec ces règles » (14/12) | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller ; migration `quotidien_brouillons` appliquée ; essai réel : 6 brouillons, 0 échec, e-mail reçu par Matthieu seul | #668 |
 | 17 | Quotidien : rubrique dans le portail | en ligne | arrêt (droits) — « Oui, mets en ligne en la laissant fermée » (14/12) | migration `portail_client_invest_actualites` appliquée ; interrupteur `portail_actualites_clients` absent = fermé | #672 |
-| 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | en attente de François | arrêt (page publique) — « Oui, prépare-la sans la publier » (15/12) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche ; préparée, rien fusionné ; interrupteur `site_actualites_public` absent = fermé (404) | Planning-Chantiers #675 ; profero-site #1, #2 |
+| 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | en ligne (fermée) | arrêt (page publique) — « Oui, mets en ligne en laissant la rubrique fermée » (15/12) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche ; #675 et profero-site #1 fusionnés, #2 (menu) en attente ; interrupteur `site_actualites_public` absent = fermé (404) | Planning-Chantiers #675 ; profero-site #1, #2 |
 | — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
 
 ## Journal des décisions
@@ -1174,5 +1174,16 @@ Ordre de publication : #675 → vérifier `{"ouvert":false}` → profero-site #1
 valider au moins un article → ouvrir l'interrupteur (décision de Matthieu) →
 profero-site #2 → Search Console (facultatif).
 
-**Prochaine étape pour la session qui reprend :** noter la réponse de Matthieu
-sur la publication ; puis démonstration (étape 8) et synthèse finale.
+**Réponse de Matthieu (15/12/2026) :** « Oui, mets en ligne en laissant la
+rubrique fermée ». #675 fusionnée, déploiement réussi :
+`api/opportunite-publique?actualites=1` répond `{"ouvert":false,"articles":[]}`.
+profero-site #1 fusionnée, déploiement réussi : `/actualites/`, son sitemap et
+une adresse d'article répondent 404 « introuvable » + noindex ; accueil et pages
+guides 200 ; menu inchangé. Interrupteur `site_actualites_public` absent.
+profero-site #2 (menu, sitemap, robots) NON fusionnée : à faire seulement après
+ouverture de la rubrique, sur décision de Matthieu.
+
+**Prochaine étape pour la session qui reprend :** démonstration (étape 8) et
+synthèse finale. Restent sur décision de Matthieu : valider des articles, ouvrir
+`portail_actualites_clients` et `site_actualites_public`, puis fusionner
+profero-site #2.
