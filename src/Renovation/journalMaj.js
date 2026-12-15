@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
     type: "amelioration",
+    titre: "Stock de biens : photos pendant la visite terrain, conseiller choisi dans une liste, archivage depuis « Modifier »",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pour que la visite terrain garde la preuve de ce qui a été vu (par exemple l'état de la toiture), que le conseiller d'un bien soit toujours écrit de la même façon, et qu'un bien puisse être archivé sans repasser par la liste.",
+    comment: "Onglet « Visite terrain » d'un bien : chaque point de la checklist (Toiture, Humidité, Électricité…) a un bouton « Photo » ; sur téléphone, il ouvre l'appareil photo ou la galerie. La photo est rattachée au point, apparaît en vignette (un appui l'ouvre en grand, la croix la supprime) et se retrouve aussi dans le bloc « Photos de la visite » et dans le dossier Photos des Documents du bien. Le bouton « Ajouter des photos » sert aux photos générales. Le conseiller se choisit désormais dans une liste (comptes administrateurs et commerciaux actifs), dans « Modifier le bien » comme dans la visite terrain ; un nom saisi à la main avant cette liste reste affiché avec la mention « ancienne saisie, à remplacer » tant qu'on n'a pas choisi le bon. « Modifier le bien » : bouton « Archiver le bien » (ou « Désarchiver ») en bas à gauche, et les champs « Travaux estimés » et « Offre cible » sont retirés : ces chiffres viennent du Simulateur et de la carte « Offre d'achat », qui restent les seuls à les modifier.",
+  },
+  {
+    date: "2026-12-15",
+    type: "amelioration",
     titre: "Espace client Invest : une frise d'avancement « Étape N sur M »",
     pages: [],
     quoi: "Le client voit d'un coup d'œil où il en est sur l'ensemble de son accompagnement, pas seulement l'étape en cours. En haut de « Où en est votre projet ? », il lit par exemple « Étape 1 sur 11 », avec une barre en cases : or pour les étapes terminées, bleu nuit pour l'étape en cours, rayée pour une étape en attente, grise pour celles à venir. Dans « Votre projet », chaque étape porte son numéro, une coche or quand elle est terminée, et l'étape actuelle est encadrée : les deux affichages se répondent.",

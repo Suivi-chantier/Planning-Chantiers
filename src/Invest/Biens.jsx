@@ -14,7 +14,7 @@ import {
   Lock, AlertTriangle, ChevronDown, ChevronUp, Eye, Image as ImageIcon,
   Upload, Copy, Sparkles, Sun, Moon, LogOut, LayoutGrid, Send, Phone as PhoneIcon,
   Handshake, Bell, Briefcase, Hammer, Landmark, ClipboardList,
-  Archive, ArchiveRestore,
+  Archive, ArchiveRestore, Camera,
 } from "lucide-react";
 
 import {
@@ -33,6 +33,9 @@ import TransmissionBienRenovation from "../Passerelles/TransmissionBienRenovatio
 import TravauxRenovationBien from "../Passerelles/TravauxRenovationInvest.jsx";
 import { BudgetDevisCoutBien } from "../Passerelles/BudgetDevisCoutInvest.jsx";
 import { CLE_GOOGLE_MAPS_INVEST } from "./cleGoogleMaps.js";
+import { optionsConseillers } from "./conseillersBien.js";
+import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL } from "./visiteTerrainPhotos.js";
+import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
   const score = computeAutoBienScore(bien);
@@ -329,6 +332,7 @@ function normaliseModeVisiteTerrain(bien = {}) {
     points,
     docs,
     photos_commentaire: raw.photos_commentaire || "",
+    photos: normaliserPhotosVisite(raw.photos),
     points_forts: raw.points_forts || "",
     points_blocants: raw.points_blocants || "",
     questions_agent: raw.questions_agent || "",
@@ -373,6 +377,94 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   const autoSaveRef = useRef(null);
   const bootRef = useRef(true);
   const latestRef = useRef(data);
+  const utilisateursConseillers = useUtilisateursConseillers();
+
+  // ── Photos de visite (règles : visiteTerrainPhotos.mjs) ──────────────────
+  // Fichiers dans invest-documents/biens/{id}/photos/ (dossier Photos du bien),
+  // liste dans visite_data.mode_visite_terrain.photos.
+  const inputPhotoRef = useRef(null);
+  const pointPhotoRef = useRef(POINT_GENERAL);
+  const [envoiPhotos, setEnvoiPhotos] = useState("");
+  const [urlsPhotos, setUrlsPhotos] = useState({});
+  const cheminsPhotos = (data.photos || []).map(p => p.chemin).join("|");
+  useEffect(() => {
+    const chemins = cheminsPhotos ? cheminsPhotos.split("|") : [];
+    const manquants = chemins.filter(c => !urlsPhotos[c]);
+    if (!manquants.length) return;
+    let annule = false;
+    supabase.storage.from("invest-documents").createSignedUrls(manquants, 3600).then(({ data: liens }) => {
+      if (annule || !liens) return;
+      setUrlsPhotos(prev => ({ ...prev, ...Object.fromEntries(liens.filter(l => l.signedUrl && l.path).map(l => [l.path, l.signedUrl])) }));
+    });
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cheminsPhotos]);
+
+  const ouvrirAjoutPhoto = (point = POINT_GENERAL) => {
+    pointPhotoRef.current = point;
+    if (inputPhotoRef.current) { inputPhotoRef.current.value = ""; inputPhotoRef.current.click(); }
+  };
+  const envoyerPhotos = async (fichiers) => {
+    const liste = Array.from(fichiers || []).filter(f => String(f.type || "").startsWith("image/"));
+    if (!liste.length || !bien?.id) return;
+    const places = placesRestantes(latestRef.current.photos);
+    if (places === 0) { setMsg("Erreur : nombre maximal de photos atteint pour cette visite."); return; }
+    const point = pointPhotoRef.current;
+    const entrees = [];
+    const erreurs = [];
+    const debut = Date.now();
+    for (const [i, f] of liste.slice(0, places).entries()) {
+      setEnvoiPhotos(`Envoi photo ${i + 1}/${Math.min(liste.length, places)}…`);
+      try {
+        const chemin = cheminPhotoVisite(bien.id, point, debut + i);
+        if (!chemin) throw new Error("bien non reconnu");
+        const jpeg = await redimensionnerEnJpeg(f);
+        const { error } = await supabase.storage.from("invest-documents").upload(chemin, jpeg, { contentType:"image/jpeg", upsert:false });
+        if (error) throw error;
+        entrees.push({ chemin, point, ajoute_le:new Date().toISOString(), ajoute_par:profil?.nom || "" });
+      } catch (e) { erreurs.push(`${f.name || "photo"} : ${e?.message || "erreur inconnue"}`); }
+    }
+    setEnvoiPhotos("");
+    if (entrees.length) {
+      setData(prev => {
+        const next = { ...prev, photos:ajouterPhotos(prev.photos, entrees), docs:{ ...prev.docs, photos:true } };
+        latestRef.current = next;
+        return next;
+      });
+    }
+    if (erreurs.length) setMsg(`Erreur : ${erreurs.length} photo(s) non envoyée(s) — ${erreurs[0]}`);
+    else if (liste.length > places) setMsg(`Erreur : ${liste.length - places} photo(s) non ajoutée(s), maximum atteint.`);
+    else setMsg(`${entrees.length} photo${entrees.length > 1 ? "s" : ""} ajoutée${entrees.length > 1 ? "s" : ""}`);
+    setTimeout(() => setMsg(""), 3500);
+  };
+  const supprimerPhoto = async (chemin) => {
+    if (!window.confirm("Supprimer cette photo de la visite ?\n\nLe fichier est aussi retiré du dossier Photos du bien.")) return;
+    setData(prev => {
+      const next = { ...prev, photos:retirerPhoto(prev.photos, chemin) };
+      latestRef.current = next;
+      return next;
+    });
+    if (cheminDuBien(bien?.id, chemin)) await supabase.storage.from("invest-documents").remove([chemin]);
+  };
+  const libellePoint = (point) => point === POINT_GENERAL ? "Général" : (VISITE_TERRAIN_POINTS.flatMap(g => g.items).find(([k]) => k === point)?.[1] || point);
+  const comptePhotos = comptePhotosParPoint(data.photos);
+  const Vignettes = ({ liste, taille = 56, avecLibelle = false }) => (
+    <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+      {liste.map(p => (
+        <div key={p.chemin} style={{position:"relative",width:taille,display:"flex",flexDirection:"column",gap:2}}>
+          <a href={urlsPhotos[p.chemin] || undefined} target="_blank" rel="noreferrer" title={`${libellePoint(p.point)}${p.ajoute_par ? " — " + p.ajoute_par : ""}${p.ajoute_le ? " — " + new Date(p.ajoute_le).toLocaleString("fr-FR") : ""}`}
+            style={{display:"block",width:taille,height:taille,borderRadius:RADIUS.md,overflow:"hidden",border:`1px solid ${T.border}`,background:T.input}}>
+            {urlsPhotos[p.chemin]
+              ? <img src={urlsPhotos[p.chemin]} alt={libellePoint(p.point)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+              : <span style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100%",fontSize:FONT.xs.size,color:T.textMuted}}>…</span>}
+          </a>
+          <button type="button" onClick={() => supprimerPhoto(p.chemin)} title="Supprimer la photo"
+            style={{position:"absolute",top:2,right:2,width:18,height:18,borderRadius:9,border:"none",background:"rgba(0,0,0,.6)",color:"white",fontSize:11,lineHeight:"18px",padding:0,cursor:"pointer"}}>×</button>
+          {avecLibelle && <span style={{fontSize:FONT.xs.size-1,color:T.textMuted,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{libellePoint(p.point)}</span>}
+        </div>
+      ))}
+    </div>
+  );
 
   useEffect(() => {
     const next = normaliseModeVisiteTerrain(bien);
@@ -580,6 +672,7 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
 
   return (
     <div style={{display:"grid",gridTemplateColumns:"300px 1fr",gap:16,alignItems:"start"}}>
+      <input ref={inputPhotoRef} type="file" accept="image/*" multiple style={{display:"none"}} onChange={e => envoyerPhotos(e.target.files)}/>
       <div style={{position:"sticky",top:14,display:"flex",flexDirection:"column",gap:12}}>
         <div className="inv-card">
           <div className="inv-card-hd blue"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={PhoneIcon} size={13}/>Visite terrain rapide</span></div>
@@ -654,7 +747,10 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
           <div className="inv-card-bd">
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10}}>
               <QuickInput label="Date visite" type="date" value={data.date_visite} onChange={v=>updateData({date_visite:v})}/>
-              <QuickInput label="Conseiller" value={data.conseiller} onChange={v=>updateData({conseiller:v})} placeholder={profil?.nom||"Conseiller"}/>
+              <div>
+                <label className="inv-kpi-lbl">Conseiller</label>
+                <SelectConseiller value={data.conseiller} onChange={v=>updateData({conseiller:v})} utilisateurs={utilisateursConseillers} T={T}/>
+              </div>
               <div>
                 <label className="inv-kpi-lbl">Temps de visite</label>
                 <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:5}}>{VISITE_TERRAIN_TEMPS.map(v => <ChoiceButton key={v} value={v} activeValue={data.temps_visite} onClick={() => updateData({ temps_visite:v })} style={{padding:"7px 4px",fontSize:FONT.xs.size}}>{v}</ChoiceButton>)}</div>
@@ -690,6 +786,12 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
                           <span style={{fontSize:FONT.xs.size,fontWeight:900,color:row.statut ? meta.color : T.textMuted}}>{row.statut || "À cocher"}</span>
                         </div>
                         <StatusButtons itemKey={key} row={row}/>
+                        <div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,flexWrap:"wrap"}}>
+                          <button type="button" className="inv-btn inv-btn-out inv-btn-sm" onClick={() => ouvrirAjoutPhoto(key)} disabled={!!envoiPhotos} title={`Ajouter une photo « ${label} »`}>
+                            <Icon as={Camera} size={12}/> Photo{comptePhotos[key] ? ` (${comptePhotos[key]})` : ""}
+                          </button>
+                          {comptePhotos[key] > 0 && <Vignettes liste={photosDuPoint(data.photos, key)} taille={40}/>}
+                        </div>
                         {(needsComment || row.commentaire) && (
                           <input className="inv-inp" value={row.commentaire || ""} onChange={e=>updatePoint(key,{commentaire:e.target.value})} style={{width:"100%",textAlign:"left",fontSize:FONT.xs.size+1,marginTop:8}} placeholder={needsComment ? "Pourquoi ? détail rapide…" : "Commentaire rapide…"}/>
                         )}
@@ -721,6 +823,18 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
             <div className="inv-card-bd">
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
                 {VISITE_TERRAIN_DOCS.map(([key,label]) => <DocTile key={key} itemKey={key} label={label}/>) }
+              </div>
+              <div style={{border:`1px solid ${T.border}`,borderRadius:RADIUS.md,padding:10,marginBottom:10,background:T.card}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:8}}>
+                  <span className="inv-kpi-lbl" style={{margin:0}}>Photos de la visite ({(data.photos || []).length})</span>
+                  <button type="button" className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => ouvrirAjoutPhoto(POINT_GENERAL)} disabled={!!envoiPhotos}>
+                    <Icon as={Camera} size={12}/> {envoiPhotos || "Ajouter des photos"}
+                  </button>
+                </div>
+                {(data.photos || []).length === 0
+                  ? <div style={{fontSize:FONT.xs.size+1,color:T.textMuted}}>Aucune photo. Utilisez le bouton « Photo » d'un point de la checklist (ex. Toiture) pour rattacher la photo au point vérifié.</div>
+                  : <Vignettes liste={data.photos} taille={64} avecLibelle/>}
+                <div style={{fontSize:FONT.xs.size,color:T.textMuted,marginTop:8}}>Les photos sont aussi rangées dans le dossier Photos des Documents du bien.</div>
               </div>
               <QuickTextarea label="Note documents / photos" rows={3} value={data.photos_commentaire} onChange={v=>updateData({photos_commentaire:v})} placeholder="Photos manquantes, documents à demander, pièces bloquantes…"/>
             </div>
@@ -1363,11 +1477,9 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
 
   const basculerArchive = async (b) => {
     const archiver = !b.archive_le;
-    const libelle = b.adresse || "ce bien";
-    if (archiver && !window.confirm(`Archiver ${libelle} ?\n\nIl n'apparaîtra plus dans le Stock de biens. Rien n'est supprimé : vous le retrouverez dans « Biens archivés ».`)) return;
-    const archive_le = archiver ? new Date().toISOString() : null;
-    const { error } = await supabase.from("invest_biens").update({ archive_le }).eq("id", b.id);
-    if (error) { alert("Archivage impossible : " + error.message); return; }
+    const r = await basculerArchiveBien(b);
+    if (!r) return;
+    const { archive_le } = r;
     setBiens(prev => prev.map(x => x.id === b.id ? { ...x, archive_le } : x));
     if (archiver) setCompareIds(prev => prev.filter(id => id !== b.id));
   };
@@ -1659,10 +1771,54 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   );
 }
 
+// Archiver / désarchiver un bien : UNE seule écriture, partagée par le bouton
+// de la liste (Stock de biens) et celui du formulaire « Modifier le bien ».
+// Renvoie { archive_le } si c'est fait, null si annulé ou en erreur (alerte affichée).
+async function basculerArchiveBien(b) {
+  const archiver = !b?.archive_le;
+  const libelle = b?.adresse || "ce bien";
+  if (archiver && !window.confirm(`Archiver ${libelle} ?\n\nIl n'apparaîtra plus dans le Stock de biens. Rien n'est supprimé : vous le retrouverez dans « Biens archivés ».`)) return null;
+  const archive_le = archiver ? new Date().toISOString() : null;
+  const { error } = await supabase.from("invest_biens").update({ archive_le }).eq("id", b.id);
+  if (error) { alert("Archivage impossible : " + error.message); return null; }
+  return { archive_le };
+}
+
+// Comptes pouvant être conseiller d'un bien (admin et commercial actifs).
+// undefined = en cours de chargement ; null = liste indisponible (erreur).
+function useUtilisateursConseillers() {
+  const [utilisateurs, setUtilisateurs] = useState(undefined);
+  useEffect(() => {
+    let annule = false;
+    supabase.from("utilisateurs").select("nom,role,actif").eq("actif", true).order("nom")
+      .then(({ data, error }) => { if (!annule) setUtilisateurs(error ? null : (data || [])); });
+    return () => { annule = true; };
+  }, []);
+  return utilisateurs;
+}
+
+// Menu « Conseiller Profero » : évite les fautes de frappe (« TOM », « Matthieu »
+// au lieu de « Matthieu Fumoleau »). Règles dans conseillersBien.mjs.
+function SelectConseiller({ value, onChange, utilisateurs, T=THEMES_INV.dark, style }) {
+  if (utilisateurs === undefined) {
+    return <select className="inv-sel" disabled value={value || ""} style={{ width:"100%", ...style }}><option value={value || ""}>{value || "Chargement des conseillers…"}</option></select>;
+  }
+  const { options, ancienneSaisie, indisponible } = optionsConseillers(utilisateurs, value);
+  return (
+    <div>
+      <select className="inv-sel" value={value || ""} style={{ width:"100%", ...style }} onChange={e=>onChange(e.target.value)}>
+        {options.map(o => <option key={o.valeur || "_vide"} value={o.valeur}>{o.libelle}</option>)}
+      </select>
+      {ancienneSaisie && <div style={{ fontSize:FONT.xs.size, color:WA, marginTop:3, fontWeight:700 }}>Saisie libre d'avant la liste : choisissez le bon nom.</div>}
+      {indisponible && <div style={{ fontSize:FONT.xs.size, color:DA, marginTop:3, fontWeight:700 }}>Liste des conseillers indisponible pour le moment.</div>}
+    </div>
+  );
+}
+
 function InpText(props) { return <input className="inv-inp" {...props} style={{ width:"100%", textAlign:"left", ...props.style }}/>; }
 function InpNum(props) { return <input className="inv-inp" type="number" {...props} style={{ width:"100%", ...props.style }}/>; }
 
-function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
+function FormulaireBien({ bien, profil, onSave, onClose, onArchive, T=THEMES_INV.dark }) {
   const isEdit = !!bien;
   const draftKey = "invest-bien-" + (bien?.id || "new");
   // Valeurs telles que chargées : le brouillon localStorage n'est sauvegardé que
@@ -1677,17 +1833,28 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
       commentaire: bien?.commentaire||"", interlocuteur: bien?.interlocuteur||"",
       telephone_interlocuteur: bien?.telephone_interlocuteur||"", agence: bien?.agence||"",
       lien_annonce: bien?.lien_annonce||"", lien_drive: bien?.lien_drive||"", lien_rentabilite: bien?.lien_rentabilite||"",
-      statut: bien?.statut||"À analyser", prix_vente: bien?.prix_vente||0, prix_travaux: bien?.prix_travaux||0,
-      cout_total: bien?.cout_total||0, rendement_brut: bien?.rendement_brut||0, cashflow_estime: bien?.cashflow_estime||0,
-      montant_offre: bien?.montant_offre||0,
+      statut: bien?.statut||"À analyser", prix_vente: bien?.prix_vente||0,
       date_relance: bien?.date_relance||"", statut_relance: bien?.statut_relance||"",
       date_visite: bien?.date_visite||"",
       reference_interne: bien?.reference_interne||"", conseiller_profero: bien?.conseiller_profero||"", source_bien: bien?.source_bien||"",
     };
     return p;
   }, [bien]);
-  const [form, setForm] = useState(() => loadDraft(draftKey) || pristine);
+  // Brouillon : seules les clés encore présentes dans le formulaire sont
+  // reprises (un ancien brouillon contenait les travaux estimés et l'offre cible).
+  const [form, setForm] = useState(() => { const d = loadDraft(draftKey); return d ? { ...pristine, ...Object.fromEntries(Object.entries(d).filter(([k]) => k in pristine)) } : pristine; });
   const [saving, setSaving] = useState(false);
+  const [archivage, setArchivage] = useState(false);
+  const utilisateursConseillers = useUtilisateursConseillers();
+
+  const archiver = async () => {
+    setArchivage(true);
+    const r = await basculerArchiveBien(bien);
+    setArchivage(false);
+    if (!r) return;
+    clearDraft(draftKey);
+    if (onArchive) onArchive(r.archive_le); else onSave();
+  };
 
   useEffect(() => {
     if (JSON.stringify(form) !== JSON.stringify(pristine)) saveDraft(draftKey, form);
@@ -1717,12 +1884,13 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
       statut_relance:          form.statut_relance?.trim() || null,
       statut:                  form.statut || "À analyser",
       prix_vente:              parseFloat(form.prix_vente) || 0,
-      prix_travaux:            parseFloat(form.prix_travaux) || 0,
+      // Travaux estimés et offre cible : retirés du formulaire (décision du
+      // 15/12/2026). Ils sont écrits par le Simulateur et la carte « Offre
+      // d'achat » ; les renvoyer ici écraserait leurs chiffres.
       // Coût total, rendement brut, cash-flow : volontairement absents. Le
       // formulaire n'a aucun champ pour les saisir ; les renvoyer écrasait les
       // chiffres du Simulateur (règle doitEcrireCoutTotal, source "formulaire",
       // sans saisie manuelle → jamais).
-      montant_offre:           parseFloat(form.montant_offre) || 0,
       date_relance:            form.date_relance || null,
       date_visite:             form.date_visite || null,
       reference_interne:       form.reference_interne?.trim() || null,
@@ -1785,14 +1953,6 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
             <InpNum value={form.prix_vente} onChange={e=>setForm({...form,prix_vente:e.target.value})}/>
           </div>
           <div style={{ marginBottom:12 }}>
-            <label style={{ fontSize:10, fontWeight:700, color:"#9aa0b0", textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:4 }}>Travaux estimés TTC (€)</label>
-            <InpNum value={form.prix_travaux} onChange={e=>setForm({...form,prix_travaux:e.target.value})}/>
-          </div>
-          <div style={{ marginBottom:12 }}>
-            <label style={{ fontSize:10, fontWeight:700, color:"#9aa0b0", textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:4 }}>Offre cible (€)</label>
-            <InpNum value={form.montant_offre} onChange={e=>setForm({...form,montant_offre:e.target.value})}/>
-          </div>
-          <div style={{ marginBottom:12 }}>
             <label style={{ fontSize:10, fontWeight:700, color:"#9aa0b0", textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:4 }}>Date visite prévue</label>
             <InpText type="date" value={form.date_visite} onChange={e=>setForm({...form,date_visite:e.target.value})}/>
           </div>
@@ -1813,7 +1973,7 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
           </div>
           <div style={{ marginBottom:12 }}>
             <label style={{ fontSize:10, fontWeight:700, color:"#9aa0b0", textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:4 }}>Conseiller Profero</label>
-            <InpText value={form.conseiller_profero} onChange={e=>setForm({...form,conseiller_profero:e.target.value})} placeholder={profil?.nom || "Conseiller"}/>
+            <SelectConseiller value={form.conseiller_profero} onChange={v=>setForm(f=>({...f,conseiller_profero:v}))} utilisateurs={utilisateursConseillers} T={T}/>
           </div>
           <div style={{ marginBottom:12, gridColumn: "1 / 3" }}>
             <label style={{ fontSize:10, fontWeight:700, color:"#9aa0b0", textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:4 }}>Lien annonce</label>
@@ -1825,9 +1985,15 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
           </div>
         </div>
 
-        <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
+        <div style={{ display:"flex", gap:10, justifyContent:"flex-end", alignItems:"center", marginTop:8, flexWrap:"wrap" }}>
+          {isEdit && (
+            <button className="inv-btn inv-btn-out" onClick={archiver} disabled={archivage || saving} style={{ marginRight:"auto" }}
+              title={bien.archive_le ? `Archivé le ${new Date(bien.archive_le).toLocaleDateString("fr-FR")} — remettre dans le stock` : "Retirer ce bien du stock sans le supprimer"}>
+              <Icon as={bien.archive_le ? ArchiveRestore : Archive} size={13} strokeWidth={2.2}/> {archivage ? "…" : bien.archive_le ? "Désarchiver le bien" : "Archiver le bien"}
+            </button>
+          )}
           <button className="inv-btn inv-btn-out" onClick={onClose}>Annuler</button>
-          <button className="inv-btn inv-btn-gold" onClick={sauvegarder} disabled={saving}>{saving?"Enregistrement…":"Enregistrer"}</button>
+          <button className="inv-btn inv-btn-gold" onClick={sauvegarder} disabled={saving || archivage}>{saving?"Enregistrement…":"Enregistrer"}</button>
         </div>
       </div>
     </div>
@@ -4629,7 +4795,8 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
         </div>
       )}
 
-      {showEdit && <FormulaireBien bien={bien} profil={profil} T={T} onSave={() => { setShowEdit(false); charger(); }} onClose={() => setShowEdit(false)} />}
+      {showEdit && <FormulaireBien bien={bien} profil={profil} T={T} onSave={() => { setShowEdit(false); charger(); }} onClose={() => setShowEdit(false)}
+        onArchive={(archive_le) => { setShowEdit(false); if (archive_le) onRetour(); else charger(); }} />}
 
       {showProp && (
         <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:300 }}>
