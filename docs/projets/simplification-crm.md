@@ -80,10 +80,10 @@ GitHub sont verts. Aucune migration attendue.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Mission en accès direct depuis le tableau CRM, fil d'Ariane CRM › Client › Mission (`CrmV2.jsx`, `FicheClientV2.jsx`) | en attente de François | contrôles verts | un clic sur une ligne Avancement ouvre la mission ; lien `?crm_client=…&mission=…` toujours valide | — |
-| 2 | Fiche client 5 → 3 onglets, `ongletValide` redirige les anciens noms (`crmV2Vue.mjs`) | à faire | contrôles verts | anciens onglets → nouvel onglet (filet `verif-*`) | — |
-| 3 | Panneau latéral pour Compléter / Demander / tuiles / activité (`FicheEnsemble.jsx`) | à faire | contrôles verts | plus aucun `onOnglet(...)` dans la Vue d'ensemble | — |
-| 4 | Mission 9 → 5 onglets regroupés (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | à faire | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | — |
+| 1 | Mission en accès direct depuis le tableau CRM, fil d'Ariane CRM › Client › Mission (`CrmV2.jsx`, `FicheClientV2.jsx`) | en cours | contrôles verts | un clic sur une ligne Avancement / Planning ouvre la mission ; liens `?crm_client=…` et notifications toujours valides | — |
+| 2 | Fiche client en 3 onglets (Suivi · Patrimoine & documents · Activité) + **bandeau clés façon Salesforce** : statut, conseiller, téléphone et e-mail cliquables, budget, étape en cours, prochaine action + échéance ; boutons rapides Appeler · E-mail · Note · Nouvelle mission. Anciens noms d'onglets redirigés (`ongletValide`) | à faire | contrôles verts | filet `verif-*` : 3 onglets, anciens noms → nouvel onglet, coordonnées en `tel:` / `mailto:` | — |
+| 3 | **Colonne de droite permanente « À faire & activité »** (saisie rapide de note / appel / RDV, prochaines actions, fil récent) + Compléter / Demander / tuiles ouverts en panneau sur place (`FicheEnsemble.jsx`) | à faire | contrôles verts | plus aucun `onOnglet(...)` dans la vue Suivi | — |
+| 4 | Mission 9 → 5 onglets regroupés + **chemin d'étapes** (pastilles horizontales, étape en cours en évidence, clic = panneau d'étape) en tête de mission (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | à faire | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | — |
 | 5 | Entrée `journalMaj.js` + synthèse de fin | à faire | contrôles verts | entrée en langage métier | — |
 
 ## Journal des décisions
@@ -92,6 +92,15 @@ GitHub sont verts. Aucune migration attendue.
   d'onglets, boutons qui renvoient ailleurs. Méthode choisie : fichier projet.
 - 15/12/2026 — Claude : brouillon rédigé, en attente de validation avant de
   démarrer la tâche 1.
+- 15/12/2026 — Matthieu : plan validé, « mène les 5 étapes ». Consigne ajoutée :
+  penser comme un commercial qui doit tout avoir à portée de main en visuel
+  rapide, à la manière de Salesforce ; le CRM doit être intuitif et donner
+  envie aux collaborateurs de l'utiliser.
+- 15/12/2026 — Claude : plan enrichi en conséquence, sans changer l'objectif
+  (« arriver au travail en un clic, et le faire sur place ») : tâche 2 reçoit
+  un bandeau clés (équivalent des « highlights » Salesforce), tâche 3 devient
+  une colonne de droite permanente (équivalent du panneau activité Salesforce),
+  tâche 4 reçoit un chemin d'étapes (équivalent du « path » Salesforce).
 
 ## Comptes rendus
 
