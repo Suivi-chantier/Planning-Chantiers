@@ -103,8 +103,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | — | **Démonstration étape 2** | en ligne (15/12/2026) | arrêt | « OUI, lance toutes les améliorations » | |
 | 4a | Textes et petites corrections : I2 « Vos informations » replié et cohérent, I3 textes qui suivent l'étape réelle, U6 numéro mis en forme, U7 « Les nouvelles de votre dossier », C4 prénom mis en forme | en ligne (15/12/2026) | auto | 17 contrôles verts ; 18 captures avant / après (`captures/lancement-t4a/`) ; application ouverte après déploiement | #696 |
 | 4b | I1 rubriques vides regroupées « Bientôt dans votre espace », contenu d'abord ; U5 actualités remontées, résumés plus courts | en ligne (15/12/2026) | auto | 17 contrôles verts ; téléphone 8,2 → 4,7 écrans (dossier montré : 9,3 → 6,0) ; application ouverte après déploiement | #698 |
-| 4c | U1 frise d'avancement « Étape N sur M » | en cours | auto | captures téléphone / ordinateur | |
-| 4d | I4 icône « écran d'accueil » propre à l'espace client (nom, point d'entrée `/espace-client`) | à faire | auto | manifeste vérifié ; essai sur téléphone à faire par Matthieu | |
+| 4c | U1 frise d'avancement « Étape N sur M » | en ligne (15/12/2026) | auto | 17 contrôles verts ; captures téléphone / ordinateur (`captures/lancement-t4c/`) ; application ouverte après déploiement | #700 |
+| 4d | I4 icône « écran d'accueil » propre à l'espace client (nom, point d'entrée `/espace-client`) | en cours | auto | manifeste vérifié ; essai sur téléphone à faire par Matthieu | |
 | 4e | Page de connexion : U3 contact Profero (sans « mot de passe oublié » par e-mail), C3 afficher le mot de passe ; C2 « Se déconnecter » en bas de page | à faire | auto | captures | |
 | 4f | U2 première connexion guidée (mémorisée sur le téléphone, rien en base) | à faire | auto | captures | |
 | 4g | C1 deux colonnes sur ordinateur | à faire | auto | captures 1440 px | |
@@ -185,6 +185,13 @@ Premier découpage, à revoir après la validation de Matthieu.
   informations » restent des cartes même sans contenu (le client peut y agir) ;
   une erreur sur le dossier s'affiche en haut et sur « Votre projet » (doublon
   gardé par prudence). Prochaine tâche : 4c.
+- **15/12/2026** — Tâche 4c en ligne (#700). Choix : les étapes « Sans objet »
+  ne sont pas comptées dans « Étape N sur M » (elles restent dans la liste,
+  grisées) ; sans étape actuelle connue, la frise ne devine pas de numéro.
+  Écart de mesure à éclaircir : la 4c mesure 6,0 écrans (aujourd'hui) et
+  7,6 (dossier montré) AVANT son changement, là où la 4b annonçait 4,7 et 6,0
+  après le sien ; demandé à la tâche 4d de remesurer et d'expliquer.
+  Prochaine tâche : 4d.
 
 ## Comptes rendus
 
@@ -384,3 +391,22 @@ migration, aucun droit modifié, aucun e-mail.
 | Aujourd'hui : longueur de la page | 8,2 écrans | 4,7 écrans |
 | Dossier montré (simulation) | 9,3 écrans | 6,0 écrans |
 | Début des actualités (aujourd'hui) | 3,9 écrans | 2,1 écrans |
+
+### Tâche 4c — frise d'avancement (15/12/2026, en ligne)
+
+Demande de fusion #700, 17 contrôles verts (une correction : texte de 12 px
+sous le minimum, nom interne d'une étape inconnue lu par les lecteurs
+d'écran), fusionnée ; déploiement terminé ; application et `/espace-client`
+ouvertes sans erreur. Aucune migration, aucun droit modifié, aucun e-mail.
+
+- « Où en est votre projet ? » commence par « Étape 1 sur 11 » et une barre
+  de cases (or = terminée, bleu nuit entouré d'or = actuelle, rayé = en
+  attente, gris = à venir) avec une légende ; même calcul d'étape actuelle que
+  le haut de page.
+- « Votre projet » : étapes numérotées comme la frise, coche or pour les
+  terminées, étape actuelle encadrée ; deux colonnes sur ordinateur.
+- Pas de frise sans dossier montré, pour un dossier arrêté ou en erreur ;
+  jamais « Étape 0 sur 0 » ; dossier clos → « Accompagnement terminé ».
+- Captures : vraies données de FRANÇOIS TEST en simulation « dossier montré »
+  (01 à 04) ; 05 et 06 = exemple issu des tests, données fictives (frise à
+  mi-parcours).
