@@ -153,7 +153,7 @@ test("3. un rendu peut être la photo principale (P2b) : opportunité, vignette,
   // Héros de la page publique : mention incrustée sur la photo principale quand c'est un rendu.
   const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
   assert.ok(page.includes("photosPagePublique(rep.photos)") && !page.includes("rep.photos?.[0]"), "la page lit la même règle");
-  assert.ok(/principale\.projection\s*\?\s*<span className="pp-hero-pj" data-nature="projection"><img className="pp-photo"[^\n]*<b className="pp-pj-m">\{MENTION_PROJECTION\}<\/b><\/span>/.test(page), "héros : mention incrustée sur un rendu principal");
+  assert.ok(/principale\.projection\s*\?\s*<span className="pp-hero-pj" data-nature="projection"><VisuelSansBande className="pp-photo" photo=\{principale\}[^\n]*<b className="pp-pj-m">\{MENTION_PROJECTION\}<\/b><\/span>/.test(page), "héros : mention incrustée sur un rendu principal (tâche 3o : image affichée sans la bande de son fichier, mention de la page toujours là)");
   // Tâche 3n réseaux : coin bas-droit de la photo (même règle que les supports), jamais sur le bandeau du logo.
   assert.ok(/\.pp-hero-pj \.pp-pj-m\{[^}]*right:10px;bottom:calc\(7% \+ 8px\)/.test(page) && !/\.pp-hero-pj[^{]*\{[^}]*(display:none|visibility|opacity:0|top:)/.test(page), "héros : mention visible, en bas à droite de l'image");
   // Aperçu de lien : la photo principale, même un rendu — c'est la COPIE de l'opportunité, qui porte le bandeau dessiné.
