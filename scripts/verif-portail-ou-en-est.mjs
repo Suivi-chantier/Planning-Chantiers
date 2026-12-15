@@ -446,14 +446,14 @@ await test("22. 4a à l'écran : « Vos informations » (repliée hors collecte)
   assert.ok(!sig.includes('id="pc-taches"') && !texteVisible(sig).includes(TEXTES_RIEN_A_FAIRE.conseiller));
   const col = html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES });
   const cc = carteInfos(col);
-  assert.ok(cc.includes(">Compléter mes informations</summary>") && cc.includes('data-attendu="oui"') && cc.includes(TEXTES_INFOS.attendu) && /<details[^>]*\sopen=""/.test(cc), "4i : ouverte d'office pendant la collecte");
+  assert.ok(cc.includes(">Replier mes informations</summary>") && cc.includes('pc-btn pc-btn-or') && cc.includes('data-attendu="oui"') && cc.includes(TEXTES_INFOS.attendu) && /<details[^>]*\sopen=""/.test(cc), "4i : ouverte d'office pendant la collecte");
   assert.ok(bloc(col).includes('href="#pc-infos"') && bloc(col).includes("Nous avons besoin de vous"), "le haut de page renvoie à la rubrique");
   assert.ok(!col.includes('id="pc-taches"') && !texteVisible(col).includes("Rien à faire de votre côté"), "doublon retiré, jamais « rien à faire »");
   const err = carteInfos(html({ espace: ESPACE, infos: { etat: "erreur" }, pieces: PIECES }));
   assert.ok(/role="alert"[^>]*>Impossible d'afficher vos informations/.test(err) && !err.includes("<details"), "erreur visible sans rien déplier");
   assert.ok(carteInfos(html({ espace: ESPACE, infos: { etat: "chargement" }, pieces: PIECES })).includes(TEXTES_INFOS.chargement));
   const apercu = carteInfos(html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES, lectureSeule: true }));
-  assert.ok(apercu.includes(">Compléter mes informations</summary>") && !/Envoyer à mon conseiller|Enregistrer le brouillon/.test(apercu), "aperçu : même rubrique, sans écriture");
+  assert.ok(apercu.includes(">Replier mes informations</summary>") && !/Envoyer à mon conseiller|Enregistrer le brouillon/.test(apercu), "aperçu : même rubrique, sans écriture");
   const lien = lire("src/Portail/PortailEcran.jsx").match(/function LienRubrique[\s\S]*?\n}\n/)[0];
   assert.match(lien, /querySelector\("details\[data-depliable\]"\)[\s\S]*\.open = true/, "le lien « Compléter vos informations » déplie la rubrique");
   // Textes des rubriques vides à l'écran : même repère que le haut de page.
@@ -584,11 +584,11 @@ await test("30. 4i à l'écran : ouverte d'office pendant la collecte, aussi dan
   const collecte = { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) };
   const c = carteInfos(html({ espace: collecte, infos: INFOS_RIEN, pieces: PIECES_VIDES }));
   assert.ok(/<details class="pc-depliable" data-depliable="" open="">/.test(c) && c.includes(">Replier mes informations</summary>"), "ouverte, bouton « Replier »");
-  assert.ok(!c.includes("0 partie sur 5 envoyée"), "formulaire ouvert : la ligne de progression au-dessus est masquée, comme quand le client le déplie");
+  assert.ok(!c.includes('<div class="pc-meta">0 partie sur 5 envoyée</div>'), "formulaire ouvert : la ligne de progression au-dessus est masquée, comme quand le client le déplie");
   const ap = carteInfos(html({ espace: collecte, infos: INFOS_RIEN, pieces: PIECES_VIDES, lectureSeule: true }));
   assert.ok(/<details[^>]*\sopen=""/.test(ap) && !/Envoyer à mon conseiller|Enregistrer le brouillon/.test(ap), "aperçu : même ouverture, aucune écriture");
   const sig = carteInfos(html({ espace: { ...collecte, etapes: S(parcours(["en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES }));
-  assert.ok(!/<details[^>]*\sopen/.test(sig) && sig.includes(">Voir mes informations</summary>"), "hors collecte : repliée");
+  assert.ok(!/<details[^>]*\sopen/.test(sig) && sig.includes(">Voir mes informations</summary>") && sig.includes('<div class="pc-meta">0 partie sur 5 envoyée</div>'), "hors collecte : repliée, progression au-dessus");
   const err = carteInfos(html({ espace: collecte, infos: { etat: "erreur" }, pieces: PIECES }));
   assert.ok(/role="alert"/.test(err) && !err.includes("<details"), "erreur inchangée");
   const src = lire("src/Portail/PortailEcran.jsx");
