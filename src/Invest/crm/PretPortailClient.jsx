@@ -2,75 +2,50 @@
 // « N points manquants », qui déplie la liste de contrôle (projet lancement-portail-client, tâche 1).
 //
 // Vue COLLABORATEURS seulement : jamais montrée au client, aucune écriture, aucun e-mail. Les règles sont
-// dans pretPortail.mjs (module pur) ; ici, seulement les lectures qui manquent à la fiche :
-//   - biens proposés au client (invest_propositions : statut, case « Montrer au client », motif) ;
-//   - carte du conseiller du dossier (invest_conseiller_cartes : lisible par un administrateur seulement ;
-//     pour un autre rôle, le point est « vérifiable par un administrateur », jamais « carte vide ») ;
-//   - droit de lire l'étude patrimoniale (invest_peut_voir('structuration')) : sans ce droit, la fiche
-//     reçoit une liste vide, qu'on ne doit pas prendre pour « aucune pièce demandée ».
+// dans pretPortail.mjs (module pur) ; la lecture est celle du tableau « Préparation du lancement »
+// (pretPortailChargement.js, tâche 2) : la pastille et le tableau disent exactement la même chose.
+//   - carte du conseiller lisible par un administrateur seulement : pour un autre rôle, le point est
+//     « vérifiable par un administrateur », jamais « carte vide » ;
+//   - sans droit sur l'étude patrimoniale, la liste vide n'est pas prise pour « aucune pièce demandée ».
 // Une lecture en erreur rend le point « illisible », jamais « rempli » ni « manquant ».
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
-import { pretPourPortail } from "./pretPortail.js";
-import { peutLireCarteConseiller } from "../opportunites/supports/carteConseiller.js";
+import { pretPortailListe, LIBELLES_ETAT_POINT } from "./pretPortail.js";
+import { chargerPretPortail } from "./pretPortailChargement.js";
 import { Pastille, Discret, VERT, ORANGE, ROUGE, GRIS, BLEU } from "./ui";
 
-const COULEUR_CLIENT = { pret: VERT, pas_pret: ROUGE, a_verifier: ORANGE, hors_lancement: GRIS };
-const POINT = {
-  ok: { signe: "✓", couleur: VERT, texte: "Fait" },
-  sans_objet: { signe: "–", couleur: GRIS, texte: "Pas encore attendu" },
-  manque: { signe: "✗", couleur: ROUGE, texte: "Manque" },
-  a_confirmer: { signe: "?", couleur: ORANGE, texte: "À confirmer" },
-  illisible: { signe: "?", couleur: ORANGE, texte: "Non vérifiable" },
+export const COULEUR_CLIENT = { pret: VERT, pas_pret: ROUGE, a_verifier: ORANGE, hors_lancement: GRIS };
+export const POINT = {
+  ok: { signe: "✓", couleur: VERT, texte: LIBELLES_ETAT_POINT.ok },
+  sans_objet: { signe: "–", couleur: GRIS, texte: LIBELLES_ETAT_POINT.sans_objet },
+  manque: { signe: "✗", couleur: ROUGE, texte: LIBELLES_ETAT_POINT.manque },
+  a_confirmer: { signe: "?", couleur: ORANGE, texte: LIBELLES_ETAT_POINT.a_confirmer },
+  illisible: { signe: "?", couleur: ORANGE, texte: LIBELLES_ETAT_POINT.illisible },
 };
-const STATUTS_EN_COURS = ["ouvert", "actif", "suspendu"];
-
-/** Lecture Supabase → { data, error } même si la promesse échoue. */
-const lire = (requete) => Promise.resolve(requete).then((r) => r, (e) => ({ data: null, error: { message: e?.message || "lecture impossible" } }));
 
 /**
- * @param donnees  données déjà chargées par la fiche (client, dossiers, etapes, utilisateurs, structuration,
- *                 dossiersIllisibles, structurationIllisible)
+ * @param clientId    client de la fiche
  * @param aujourdhui  « AAAA-MM-JJ »
+ * @param rev         compteur de rechargement de la fiche
  */
-export default function PretPortailClient({ T, donnees, profil, aujourdhui, rev = 0 }) {
+export default function PretPortailClient({ T, clientId, profil, aujourdhui, rev = 0 }) {
   const [ouvert, setOuvert] = useState(false);
-  const [extra, setExtra] = useState(null); // null = chargement ; { propositions, carte, lectures }
-  const client = donnees?.client;
-  const dossier = (donnees?.dossiers || []).find((d) => STATUTS_EN_COURS.includes(d.statut)) || null;
-  const conseillerId = dossier?.conseiller_id || null;
-  const lireCarte = peutLireCarteConseiller(profil?.role);
+  const [lecture, setLecture] = useState(null); // null = chargement ; { erreur, resultat }
+  const role = profil?.role || null;
 
   useEffect(() => {
-    if (!client?.id) return undefined;
+    if (!clientId) return undefined;
     let actif = true;
-    setExtra(null);
-    Promise.all([
-      lire(supabase.from("invest_propositions").select("id,statut,montrer_client,motif_ecart").eq("client_id", client.id)),
-      lireCarte && conseillerId
-        ? lire(supabase.from("invest_conseiller_cartes").select("photo,telephone_pro,whatsapp,lien_rdv").eq("utilisateur_id", conseillerId).maybeSingle())
-        : Promise.resolve({ data: null, error: null }),
-      lire(supabase.rpc("invest_peut_voir", { page: "structuration" })),
-    ]).then(([p, k, s]) => {
+    setLecture(null);
+    chargerPretPortail({ supabase, clientId, role }).then(({ erreur, entrees }) => {
       if (!actif) return;
-      setExtra({
-        propositions: p.error ? null : (p.data || []),
-        carte: k.error ? null : k.data || null,
-        lectures: { propositions: !p.error, carte: lireCarte && !k.error, pieces: !s.error && s.data === true },
-      });
-    });
+      setLecture(erreur ? { erreur, resultat: null } : { erreur: null, resultat: pretPortailListe({ ...entrees, aujourdhui })[0] || null });
+    }, (e) => { if (actif) setLecture({ erreur: e?.message || "lecture impossible", resultat: null }); });
     return () => { actif = false; };
-  }, [client?.id, conseillerId, lireCarte, rev]);
+  }, [clientId, role, aujourdhui, rev]);
 
-  const resultat = useMemo(() => {
-    if (!donnees || !extra || donnees.dossiersIllisibles) return null;
-    return pretPourPortail({
-      client: donnees.client, dossiers: donnees.dossiers, etapes: donnees.etapes, utilisateurs: donnees.utilisateurs,
-      structuration: donnees.structuration, propositions: extra.propositions, carte: extra.carte,
-      lectures: { ...extra.lectures, pieces: extra.lectures.pieces && !donnees.structurationIllisible }, aujourdhui,
-    });
-  }, [donnees, extra, aujourdhui]);
-
+  const resultat = lecture?.resultat || null;
+  const client = clientId;
   if (!client) return null;
   const entete = (pastille, bouton = null) => (
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -83,8 +58,8 @@ export default function PretPortailClient({ T, donnees, profil, aujourdhui, rev 
     <div style={{ background: T.surface || T.card, borderRadius: 12, padding: "10px 14px", boxShadow: T.shadowSm, marginBottom: 14 }}>{contenu}</div>
   );
 
-  if (donnees.dossiersIllisibles) {
-    return cadre(entete(<Pastille couleur={ORANGE}>Non vérifiable</Pastille>, <Discret T={T}>Dossiers illisibles : impossible de dire si la fiche est prête pour le portail.</Discret>));
+  if (lecture?.erreur || (lecture && !resultat)) {
+    return cadre(entete(<Pastille couleur={ORANGE}>Non vérifiable</Pastille>, <Discret T={T}>Lecture impossible ({lecture.erreur || "client introuvable"}) : impossible de dire si la fiche est prête pour le portail.</Discret>));
   }
   if (!resultat) return cadre(entete(<Pastille couleur={GRIS}>Vérification…</Pastille>));
 
