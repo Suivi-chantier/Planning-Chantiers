@@ -84,7 +84,7 @@ GitHub sont verts. Aucune migration attendue.
 | 2 | Fiche client en 3 onglets (Suivi · Patrimoine & documents · Activité) + **bandeau clés façon Salesforce** : statut, conseiller, téléphone et e-mail cliquables, budget, étape en cours, prochaine action + échéance ; boutons rapides Appeler · E-mail · Note · Nouvelle mission. Anciens noms d'onglets redirigés (`ongletValide`) | en ligne | contrôles verts | filet `verif-*` : 3 onglets, anciens noms → nouvel onglet, coordonnées en `tel:` / `mailto:` | n° 721 — en ligne |
 | 3 | **Colonne de droite permanente « À faire & activité »** (saisie rapide de note / appel / RDV, prochaines actions, fil récent) + Compléter / Demander / tuiles ouverts en panneau sur place (`FicheEnsemble.jsx`) | en ligne | contrôles verts | plus aucun `onOnglet(...)` dans la vue Suivi | n° 723 — en ligne |
 | 4 | Mission 9 → 5 onglets regroupés + **chemin d'étapes** (pastilles horizontales, étape en cours en évidence, clic = panneau d'étape) en tête de mission (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | en ligne | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | n° 724 — en ligne |
-| 5 | Entrée `journalMaj.js` + synthèse de fin | en cours | contrôles verts | entrée en langage métier | — |
+| 5 | Entrée `journalMaj.js` + synthèse de fin | en ligne | contrôles verts | entrée en langage métier | n° 725 — en ligne |
 
 ## Journal des décisions
 
@@ -182,3 +182,44 @@ GitHub sont verts. Aucune migration attendue.
 - En-tête allégé : le nom du client n'est plus répété.
 - Aucune donnée, aucun droit, aucune migration, aucun calcul modifié.
 - Contrôles : 18/18 verts. Déploiement Vercel réussi, l'application répond.
+
+### Tâche 5 — Journal des mises à jour (en ligne, n° 725, 15/12/2026)
+
+- Entrée ajoutée dans `src/Renovation/journalMaj.js` : « CRM Clients
+  simplifié : tout le suivi d'un client à portée de main » (page CRM
+  Clients, 15/12/2026).
+- Contrôles : 17/17 verts (le contrôle du regroupement des vérifications ne
+  se lance que si les workflows changent). Déploiement réussi, l'application
+  répond.
+
+## Synthèse du projet (15/12/2026) — Projet terminé
+
+**Pour les commerciaux / conseillers Invest**
+- Une mission s'ouvre en un clic depuis le tableau CRM (avant : 4 niveaux —
+  tableau, fiche client, onglet Missions, mission).
+- Fiche client : 5 → 3 onglets, bandeau clés (coordonnées cliquables,
+  budget, étape, prochaine action), boutons Appeler · E-mail · Note ·
+  Nouvelle mission.
+- Colonne « À faire & activité » toujours visible : on note un appel ou un
+  rendez-vous sans changer d'écran.
+- Compléter / Demander s'ouvrent sur place, dans un panneau latéral.
+- Mission : 9 → 5 onglets (Offre 2 : 7 → 5), chemin d'étapes cliquable en
+  tête.
+
+**Pour les conducteurs et les ouvriers** : rien ne change (CRM Invest
+uniquement).
+
+**Pour la direction** : un CRM plus direct, pensé pour être ouvert tous les
+jours ; aucun chiffre ni calcul modifié, aucune donnée, aucun droit, aucune
+migration.
+
+**Points en suspens**
+- Pour les 2 missions Offre 3, le bandeau client suit l'avancement de l'étude
+  patrimoniale alors que le chemin de la mission suit ses 11 étapes : l'étape
+  affichée peut différer (comportement antérieur, conservé).
+- Les anciens liens ont été vérifiés par des contrôles automatiques sur le
+  code, pas encore par un parcours réel dans l'application.
+
+**Journal des mises à jour** : 1 entrée (« CRM Clients simplifié : tout le
+suivi d'un client à portée de main »).
+
