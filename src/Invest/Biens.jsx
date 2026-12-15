@@ -36,6 +36,7 @@ import { CLE_GOOGLE_MAPS_INVEST } from "./cleGoogleMaps.js";
 import { optionsConseillers } from "./conseillersBien.js";
 import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL } from "./visiteTerrainPhotos.js";
 import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
+import { champsArchivageBien } from "./decisionBien.js";
 import { COULEURS_AVIS, AVIS_PAR_DEFAUT, AVANCEMENTS_BIEN, avisDuBien, avancementBien, offreDepuisAncienStatut, statutOffreDuBien } from "./statutBien.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
@@ -1803,7 +1804,8 @@ async function basculerArchiveBien(b) {
   const archiver = !b?.archive_le;
   const libelle = b?.adresse || "ce bien";
   if (archiver && !window.confirm(`Archiver ${libelle} ?\n\nIl n'apparaîtra plus dans le Stock de biens. Rien n'est supprimé : vous le retrouverez dans « Biens archivés ».`)) return null;
-  const archive_le = archiver ? new Date().toISOString() : null;
+  // Même écriture que la décision « Archiver » du tableau de bord (decisionBien.mjs).
+  const { archive_le } = champsArchivageBien({ archiver, maintenant: new Date().toISOString() });
   const { error } = await supabase.from("invest_biens").update({ archive_le }).eq("id", b.id);
   if (error) { alert("Archivage impossible : " + error.message); return null; }
   return { archive_le };

@@ -29,6 +29,9 @@
 
 import { estUtilisateurCourant } from "./annuaire.mjs";
 import { actionPourBien } from "./actionBien.mjs";
+// Projet statuts-biens-avis : le statut d'un bien est l'avis du conseiller,
+// l'avancement est calculé à côté (statutBien.mjs, lu une seule fois).
+import { suiviOffreBien } from "./statutBien.mjs";
 import { retirerPersonnesDejaComptees } from "./prospectsUnifies.mjs";
 // Tranche 2b : l'avancement d'un client vient de son Dossier Invest.
 import { indexerPilotage, alertesPilotage, actionDuJour, resumePilotage, syntheseDossiers } from "./dossiers/pilotage.mjs";
@@ -56,6 +59,19 @@ export const daysBetween = (from, to = new Date()) => {
 };
 export const getClientName = (c) => `${c?.prenom || ""} ${c?.nom || ""}`.trim() || c?.nom || "Client";
 export const getBienLabel = (b) => [b?.reference_interne, b?.adresse, b?.ville].filter(Boolean).join(" · ") || "Bien sans adresse";
+// Bonus de priorité selon l'avis et l'avancement (projet statuts-biens-avis).
+// Mêmes ordres de grandeur qu'avant (+12 / +18) :
+//   - offre envoyée ou acceptée → +18 (avant : statuts « Offre envoyée » / « Offre acceptée ») ;
+//   - « À qualifier », « Intéressant », « À négocier » → +12 (avant : « À analyser »,
+//     « Visité », « Offre à faire » ; un bien sans avis demande toujours d'être traité) ;
+//   - « Pas intéressant », offre refusée ou abandonnée → 0 (avant : « Abandonné », « Offre refusée »).
+// Un bien non repris (ancien statut) passe par la traduction de statutBien.mjs.
+export function bonusAvisBien(b) {
+  const s = suiviOffreBien({ bien: b });
+  if (s.ecarte) return 0;
+  if (s.offreEnvoyee || s.offreAcceptee) return 18;
+  return 12;
+}
 export const getBienScore = (b) => {
   // Le chargement n'amène plus visite_data (19 Mo pour 91 biens) : il en extrait
   // les trois valeurs utiles sous visite_note / visite_rendement / visite_cashflow.
@@ -68,8 +84,7 @@ export const getBienScore = (b) => {
   if (note > 0) score += Math.min(10, note) * 10;
   if (rendement > 0) score += Math.min(15, rendement) * 3;
   if (cashflow > 0) score += Math.min(500, cashflow) / 20;
-  if (["Offre à faire", "Visité", "À analyser", "A analyser"].includes(b?.statut)) score += 12;
-  if (["Offre envoyée", "Offre acceptée"].includes(b?.statut)) score += 18;
+  score += bonusAvisBien(b);
   return Math.round(score);
 };
 
@@ -175,6 +190,9 @@ export function isClientRecord(c = {}, aUnDossierEnCours = false) {
 }
 export function isActiveBien(b = {}) {
   if (!b || !b.id || isDeletedLike(b)) return false;
+  // Archivé dans le Stock de biens (bouton « Archiver », ou décision
+  // « Archiver » du tableau de bord) : hors du tableau de bord.
+  if (b.archive_le != null && String(b.archive_le).trim() !== "") return false;
   const txt = normTxt(`${b.statut || ""} ${b.status || ""}`);
   return !V9_BIEN_INACTIVE.some(k => txt.includes(k));
 }
@@ -415,10 +433,15 @@ export function buildClientDossier(c, actions = [], pilote = "", pilotage = null
   };
 }
 
-export function buildBienDossier(b, actions = [], propositions = [], pilote = "") {
+export function buildBienDossier(b, actions = [], propositions = [], pilote = "", { jour = todayIso() } = {}) {
   const alerts = [];
-  const statut = b.statut || "Statut non renseigné";
-  const txt = normTxt(statut);
+  const propositionsBien = safeArr(propositions).filter(p => String(p.bien_id || "") === String(b.id));
+  // Statut = avis du conseiller ; avancement calculé (statutBien.mjs). Un bien
+  // sans avis en base reste signalé : « À qualifier » affiché seul ferait
+  // croire qu'un avis a été donné.
+  const suivi = suiviOffreBien({ bien: b, propositions: propositionsBien, jour });
+  const statut = suivi.sansAvis ? "À qualifier (avis non donné)" : suivi.avis;
+  const avancement = suivi.avancement.libelle;
   const score = getBienScore(b);
   const due = firstFilled(b, ["date_relance", "date_prochaine_action", "due_date"]);
   // Repli sur qui pilote, comme pour les prospects et les clients. C'était
@@ -427,23 +450,27 @@ export function buildBienDossier(b, actions = [], propositions = [], pilote = ""
   // sortait de la colonne « à décider » de celui qui devait s'en occuper.
   const owner = firstFilled(b, ["conseiller_profero", "responsable", "owner", "assigned_to"]) || pilote;
   const relatedActions = safeArr(actions).filter(a => (linkedEntityType(a) === "bien" && String(linkedEntityId(a)) === String(b.id)) || String(a.bien_id || "") === String(b.id));
-  if (!statut || txt.includes("non renseign")) alerts.push(makeAlert({ code: "no_status", label: "Statut bien non renseigné", level: "danger" }));
+  if (suivi.sansAvis) alerts.push(makeAlert({ code: "no_status", label: "Avis non donné : à qualifier", level: "danger" }));
   if (due && isDueTodayOrPast(due)) alerts.push(makeAlert({ code: "late_relaunch", label: `Relance dépassée (${safeDate(due)})`, level: "danger", due_date: due }));
   if (due && isFuture(due) && isWithinNextDays(due, 7)) alerts.push(makeAlert({ code: "future_relaunch", label: `Relance sous 7 jours (${safeDate(due)})`, level: "warning", due_date: due }));
-  if (!due && ["nouveau", "a trier", "à trier", "a analyser", "à analyser", "analyse", "offre", "matcher"].some(k => txt.includes(normTxt(k)))) alerts.push(makeAlert({ code: "no_due", label: "Action à prévoir sur le bien", level: "danger" }));
-  if (["offre envoyee", "offre envoyée", "offre acceptee", "offre acceptée", "offre a faire", "offre à faire"].some(k => txt.includes(normTxt(k)))) alerts.push(makeAlert({ code: "offer", label: `Offre en cours : ${statut}`, level: due && isFuture(due) ? "warning" : "danger", due_date: due }));
+  // Sans échéance : un bien à qualifier, ou dont l'offre est en jeu (préparation,
+  // envoyée, acceptée, refusée), demande une action datée. Un bien jugé « Pas
+  // intéressant » n'en demande pas.
+  const offreEnJeu = suivi.offreEnCours || suivi.offreAcceptee || suivi.offreArretee;
+  if (!due && suivi.avis !== "Pas intéressant" && (suivi.avis === "À qualifier" || offreEnJeu)) alerts.push(makeAlert({ code: "no_due", label: "Action à prévoir sur le bien", level: "danger" }));
+  if (suivi.offreEnCours && suivi.avis !== "Pas intéressant") alerts.push(makeAlert({ code: "offer", label: `Offre en cours : ${avancement}`, level: due && isFuture(due) ? "warning" : "danger", due_date: due }));
   if (score >= 70 && !due) alerts.push(makeAlert({ code: "high_score", label: "Opportunité forte sans échéance", level: "warning" }));
   if (!b.adresse && !b.ville) alerts.push(makeAlert({ code: "incomplete", label: "Fiche bien incomplète", level: "warning" }));
   relatedActions.filter(isBlockedAction).forEach(a => alerts.push(makeAlert({ code: `blocked_${a.id}`, label: `Action bloquée : ${actionTitle(a)}`, level: "danger", due_date: a.due_date })));
   relatedActions.filter(a => isOpenAction(a) && a.due_date && isDueTodayOrPast(a.due_date)).forEach(a => alerts.push(makeAlert({ code: `late_${a.id}`, label: `Tâche en retard : ${actionTitle(a)}`, level: "danger", due_date: a.due_date })));
   const level = worstLevel(alerts);
-  // Une action précise selon le statut du bien (actionBien.mjs), plus le texte unique d'avant.
-  const actionBien = actionPourBien({ statut: b.statut, echeance: due, jour: todayIso() });
+  // Une action précise selon l'avis et l'avancement du bien (actionBien.mjs).
+  const actionBien = actionPourBien({ statut: b.statut, avancement: suivi.avancement, echeance: due, jour });
   return {
-    key: entityKey("bien", b.id), type: "bien", id: b.id, sourceTable: "invest_biens", label: getBienLabel(b), subtitle: joinNonEmpty([statut, b.ville, fmtDashboardEur(b.prix_vente)]),
+    key: entityKey("bien", b.id), type: "bien", id: b.id, sourceTable: "invest_biens", label: getBienLabel(b), subtitle: joinNonEmpty([`${statut} · ${avancement}`, b.ville, fmtDashboardEur(b.prix_vente)]),
     level, alerts, primaryAlert: alerts[0]?.label || "Sous contrôle", responsable: owner,
     next_action: actionBien.texte, due_date: due || todayIso(), readOnly: level !== "danger" && due && isFuture(due), score, raw: b,
-    meta: { actionPertinente: actionBien.pertinente, statut, prix: b.prix_vente, travaux: b.prix_travaux, cout: b.cout_total, rendement: b.rendement_brut, cashflow: b.cashflow_estime, score, propositions: safeArr(propositions).filter(p => String(p.bien_id || "") === String(b.id)) },
+    meta: { actionPertinente: actionBien.pertinente, statut, avis: suivi.avis, avancement, prix: b.prix_vente, travaux: b.prix_travaux, cout: b.cout_total, rendement: b.rendement_brut, cashflow: b.cashflow_estime, score, propositions: propositionsBien },
   };
 }
 
@@ -477,7 +504,7 @@ export function consolidateData({ clients = [], crmProspects = [], biens = [], p
   const biensActifs = safeArr(biens).filter(isActiveBien);
   const prospectDossiers = prospects.map(c => buildProspectDossier(c, pilote));
   const clientDossiers = clientsMetier.map(c => buildClientDossier(c, actions, pilote, pilotages.get(c.id) || null, { avancementInconnu }));
-  const bienDossiers = biensActifs.map(b => buildBienDossier(b, actions, propositions, pilote));
+  const bienDossiers = biensActifs.map(b => buildBienDossier(b, actions, propositions, pilote, { jour }));
   const teamDossiers = buildTeamDossiers(actions, pilote);
   const allDossiers = [...prospectDossiers, ...clientDossiers, ...bienDossiers, ...teamDossiers];
   allDossiers.forEach(d => {
@@ -554,10 +581,15 @@ const COLONNES_BIENS_TABLEAU_BORD = [
   "id", "adresse", "ville", "code_postal", "commentaire", "date_visite", "interlocuteur", "telephone_interlocuteur", "agence",
   "lien_annonce", "prix_vente", "prix_travaux", "cout_total", "rendement_brut", "cashflow_estime", "lien_drive", "lien_rentabilite",
   "montant_offre", "statut", "date_relance", "statut_relance", "created_at", "updated_at", "latitude", "longitude",
-  "reference_interne", "conseiller_profero", "source_bien", "annonce_id",
+  "reference_interne", "conseiller_profero", "source_bien", "annonce_id", "archive_le",
   "visite_note:visite_data->conclusion->>note_globale",
   "visite_rendement:visite_data->finance->>rendement_brut",
   "visite_cashflow:visite_data->finance->>cashflow_mensuel_estime",
+  // Avancement du bien (statutBien.mjs) : statut de la carte « Offre d'achat »
+  // et date de la visite terrain, sous les mêmes noms aplatis que la tâche
+  // planifiée des abandons (offre_statut) et que avancementBien.
+  "offre_statut:visite_data->offre_achat->>statut",
+  "visite_terrain_date:visite_data->mode_visite_terrain->>date_visite",
 ].join(",");
 
 export const REQUETES_TABLEAU_BORD = [
@@ -566,7 +598,7 @@ export const REQUETES_TABLEAU_BORD = [
   { cle: "biens",         label: "biens",            requis: true,
     // Colonnes explicites : « * » ramenait visite_data, le compte rendu de visite complet
     // (19 Mo pour 91 biens, soit l'essentiel du temps de chargement). On n'en garde que
-    // trois valeurs. Une colonne ajoutée à invest_biens et lue ici doit être ajoutée à cette liste.
+    // valeurs utiles. Une colonne ajoutée à invest_biens et lue ici doit être ajoutée à cette liste.
     requete: (sb) => sb.from("invest_biens").select(COLONNES_BIENS_TABLEAU_BORD).order("created_at", { ascending: false }) },
   { cle: "propositions",  label: "propositions",
     requete: (sb) => sb.from("invest_propositions").select("*").limit(500) },

@@ -186,6 +186,11 @@ const supa2 = fauxSupabase({
       date_relance: "2026-08-18", conseiller_profero: "Camille" },
     { id: "b2", reference_interne: "BIEN-02", ville: "Nantes", statut: "Abandonné",
       date_relance: "2026-08-01", conseiller_profero: "Camille" },
+    // Projet statuts-biens-avis : avis « Pas intéressant », bien archivé.
+    { id: "b3", reference_interne: "BIEN-03", ville: "Nantes", statut: "Pas intéressant",
+      date_relance: "2026-08-01", conseiller_profero: "Camille" },
+    { id: "b4", reference_interne: "BIEN-04", ville: "Nantes", statut: "Intéressant", archive_le: "2026-08-02T09:00:00Z",
+      date_relance: "2026-08-01", conseiller_profero: "Camille" },
   ],
   invest_etats_des_lieux: [
     { id: "e1", titre: "Apt 16", statut: "brouillon", type: "ENTRÉE",
@@ -209,6 +214,10 @@ verifie("une action en retard remonte",
   JSON.stringify(boite2).includes("Demander la CNI"));
 verifie("un bien abandonné n'est pas relancé (BIEN-02 absent)",
   !JSON.stringify(boite2).includes("BIEN-02"));
+verifie("un bien « Pas intéressant » n'est pas relancé (BIEN-03 absent)",
+  !JSON.stringify(boite2).includes("BIEN-03"));
+verifie("un bien archivé n'est pas relancé (BIEN-04 absent)",
+  !JSON.stringify(boite2).includes("BIEN-04"));
 verifie("un bien actif à relancer remonte (BIEN-01 présent)",
   JSON.stringify(boite2).includes("BIEN-01"));
 verifie("un brouillon d'EDL dormant remonte",

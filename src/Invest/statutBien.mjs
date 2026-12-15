@@ -217,3 +217,71 @@ export function abandonBien(bien) {
   }
   return { abandonne: false, motif: null, libelle: "" };
 }
+
+// ─── 4. Suivi des offres (tableau de bord Invest, suivi financier) ──────────
+// Projet statuts-biens-avis, tâche 2 : le tableau de bord et le suivi
+// financier lisent l'avis et l'avancement ICI, une seule fois, au lieu de
+// chercher des mots dans le texte du statut.
+const ETAPES_OFFRE_EN_COURS = new Set(["offre_preparation", "offre_envoyee"]);
+const ETAPES_OFFRE_ARRETEE = new Set(["offre_refusee", "offre_abandonnee"]);
+
+/**
+ * Propositions rattachées à CE bien (bien_id renseigné et égal). Une
+ * proposition sans bien_id n'est rattachée à aucun bien : appliquée à une
+ * liste de TOUTES les propositions, elle ne doit pas marquer tous les biens
+ * « Proposé à un client ».
+ */
+export function propositionsRattachees(bien, propositions) {
+  const id = bien?.id == null ? "" : String(bien.id);
+  if (!id) return [];
+  return (Array.isArray(propositions) ? propositions : []).filter((p) => p && p.bien_id != null && String(p.bien_id) === id);
+}
+
+/**
+ * Lecture unique d'un bien pour les écrans de suivi :
+ *  - avis (un des 4) et `sansAvis` (statut vide en base : personne n'a donné
+ *    d'avis ; l'écran doit le signaler, pas l'afficher comme un avis) ;
+ *  - avancement { cle, libelle } ;
+ *  - offreEnCours (en préparation / envoyée), offreEnvoyee, offreAcceptee,
+ *    offreArretee (refusée / abandonnée) ;
+ *  - ecarte : avis « Pas intéressant » ou offre refusée / abandonnée ;
+ *  - offreActive : montant d'offre > 0 et bien non écarté.
+ * `propositions` : propositions du bien ou de tous les biens (filtrées ici).
+ */
+export function suiviOffreBien({ bien = null, propositions = [], jour = null } = {}) {
+  const avis = avisDuBien(bien?.statut);
+  const avancement = avancementBien({ bien, propositions: propositionsRattachees(bien, propositions), jour });
+  const offreArretee = ETAPES_OFFRE_ARRETEE.has(avancement.cle);
+  const ecarte = avis === "Pas intéressant" || offreArretee;
+  return {
+    avis,
+    sansAvis: norm(bien?.statut) === "",
+    avancement,
+    offreEnCours: ETAPES_OFFRE_EN_COURS.has(avancement.cle),
+    offreEnvoyee: avancement.cle === "offre_envoyee",
+    offreAcceptee: avancement.cle === "offre_acceptee",
+    offreArretee,
+    ecarte,
+    offreActive: Number(bien?.montant_offre) > 0 && !ecarte,
+  };
+}
+
+/**
+ * Comptes du suivi financier Invest : biens à l'offre envoyée, à l'offre
+ * acceptée, biens avec une offre active (montant > 0, non écartés) et biens
+ * écartés (« Pas intéressant » ou offre refusée / abandonnée).
+ * → { envoyees, acceptees, actives, ecartes } : listes de { bien, suivi }.
+ */
+export function compterOffresBiens(biens = [], { propositions = [], jour = null } = {}) {
+  const r = { envoyees: [], acceptees: [], actives: [], ecartes: [] };
+  for (const bien of Array.isArray(biens) ? biens : []) {
+    if (!bien) continue;
+    const suivi = suiviOffreBien({ bien, propositions, jour });
+    const ligne = { bien, suivi };
+    if (suivi.offreEnvoyee) r.envoyees.push(ligne);
+    if (suivi.offreAcceptee) r.acceptees.push(ligne);
+    if (suivi.offreActive) r.actives.push(ligne);
+    if (suivi.ecarte) r.ecartes.push(ligne);
+  }
+  return r;
+}
