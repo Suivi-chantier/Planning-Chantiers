@@ -63,7 +63,7 @@ ok("la page utilise le socle : bandeau, quatre tuiles, un seul bloc de barre d'o
   assert.match(jsx, /<BandeauAccueil[\s\S]{0,40}titre="CRM Prospection"/);
   assert.equal((jsx.match(/<TuileChiffre /g) || []).length, 4);
   assert.equal((jsx.match(/<BlocCarte T=\{T\} titre="Vues et filtres"/g) || []).length, 1);
-  for (const v of ["Pipeline", "Par conseiller", "Liste", "Planning", "Analyse"]) assert.ok(jsx.includes(`label="${v}"`), v);
+  for (const v of ["Ma journée", "Pipeline", "Par conseiller", "Liste", "Planning", "Analyse"]) assert.ok(jsx.includes(`label="${v}"`), v);
   for (const f of ["Tous", "À traiter", "En retard", "RDV", "Chauds"]) assert.ok(jsx.includes(`label="${f}"`), f);
   assert.ok(!/<Kpi\b/.test(jsx), "l'ancienne tuile ne sert plus");
 });

@@ -302,3 +302,267 @@ export function repartitionMotifsPerte(prospects) {
   if (sansMotif) res.push({ id: "sans_motif", label: "Sans motif (classés avant la règle)", value: sansMotif });
   return res.sort((a, b) => b.value - a.value);
 }
+
+// ── Conseiller responsable d'un prospect ──
+//
+// Le responsable est saisi à la main (« Tom Fourmond », « TOM FOURMOND »,
+// parfois un prénom seul « Tom »). Même règle que la vue « Par conseiller » :
+// clé sans accents ni majuscules ; deux clés désignent la même personne si
+// elles sont égales ou si l'une est le début de l'autre suivi d'un espace
+// (« tom » ↔ « tom fourmond »). Les variantes de Matthieu sont regroupées.
+
+/** Clé de comparaison d'un nom de conseiller ("" si vide). */
+export function cleConseiller(nom) {
+  const n = String(nom || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!n) return "";
+  if (n === "matthieu" || n === "matthieu fumoleau" || n.includes("mf.centralisation") || (n.includes("matthieu") && n.includes("fumoleau"))) {
+    return "matthieu-fumoleau";
+  }
+  return n;
+}
+
+/** Deux clés de conseiller désignent-elles la même personne ? (clé vide : jamais) */
+export function memeConseiller(cleA, cleB) {
+  if (!cleA || !cleB) return false;
+  return cleA === cleB || cleA.startsWith(cleB + " ") || cleB.startsWith(cleA + " ");
+}
+
+/** La personne `nom` est-elle le responsable saisi `responsable` ? */
+export function estResponsable(nom, responsable) {
+  return memeConseiller(cleConseiller(nom), cleConseiller(responsable));
+}
+
+// ── Écran « À mettre à jour » des commerciaux ──
+
+/** Seul ce rôle est conduit à l'écran « À mettre à jour ». */
+export const ROLE_MISE_A_JOUR = "commercial";
+
+/**
+ * File « à mettre à jour » d'un commercial : la file de la remise à plat
+ * (actifs en retard dès le 1er jour, ou sans suite ; fiches du CRM exclues)
+ * restreinte aux prospects dont il est responsable. Un prospect sans
+ * responsable ou d'un autre conseiller n'y est pas.
+ */
+export function fileMiseAJourCommercial(prospects, jour, nomCommercial) {
+  const cle = cleConseiller(nomCommercial);
+  if (!cle) return [];
+  return fileRemiseAPlat(prospects, jour).file.filter((p) => memeConseiller(cle, cleConseiller(p.responsable)));
+}
+
+/**
+ * État de l'écran « À mettre à jour » pour l'utilisateur.
+ *   chargement : "en_cours" | "erreur" | "ok" (liste des prospects)
+ * Renvoie { etat, ouvrir, file } avec etat :
+ *   "non_concerne"  — rôle autre que commercial : jamais d'écran ;
+ *   "en_attente"    — liste pas encore chargée : on ne conclut rien ;
+ *   "impossible"    — liste non chargée, ou commercial sans nom : on ne peut
+ *                     pas vérifier, et on le dit (jamais « rien à mettre à jour ») ;
+ *   "a_jour"        — rien en retard : pas d'écran ;
+ *   "a_mettre_a_jour" — au moins un prospect : l'écran s'ouvre.
+ */
+export function etatMiseAJour({ role, nom, prospects, jour, chargement } = {}) {
+  if (role !== ROLE_MISE_A_JOUR) return { etat: "non_concerne", ouvrir: false, file: [] };
+  if (chargement === "erreur") return { etat: "impossible", ouvrir: true, file: [], raison: "la liste des prospects n'a pas pu être chargée" };
+  if (chargement !== "ok") return { etat: "en_attente", ouvrir: false, file: [] };
+  if (!cleConseiller(nom)) return { etat: "impossible", ouvrir: true, file: [], raison: "ton nom n'est pas renseigné dans ton compte : impossible de retrouver tes prospects" };
+  const file = fileMiseAJourCommercial(prospects, jour, nom);
+  if (!file.length) return { etat: "a_jour", ouvrir: false, file };
+  return { etat: "a_mettre_a_jour", ouvrir: true, file };
+}
+
+/** Texte d'explication de l'écran (n prospects en retard ou sans suite). */
+export function texteMiseAJour(file, jour) {
+  const sansSuite = file.filter((p) => joursRetardSuite(p, jour) === null || !String(p.prochaine_action || "").trim()).length;
+  const enRetard = file.length - sansSuite;
+  const morceaux = [];
+  if (enRetard) morceaux.push(`${enRetard} prospect${enRetard > 1 ? "s" : ""} en retard`);
+  if (sansSuite) morceaux.push(`${sansSuite} sans prochaine action datée`);
+  return `Tu es responsable de ${morceaux.join(" et ")}. Mets-les à jour un par un : reporter, noter ce qui a été fait avec la prochaine étape, ou classer perdu.`;
+}
+
+/** Clé (stockage de session du navigateur) du jour où « Plus tard » a été choisi. */
+export const CLE_MISE_A_JOUR_PLUS_TARD = "profero.invest.miseAJour.plusTard";
+
+/** « Plus tard » : l'écran reste fermé pour la journée dans cette session. */
+export function miseAJourRepoussee(valeurStockee, jour) {
+  return Boolean(valeurStockee) && String(valeurStockee).slice(0, 10) === String(jour).slice(0, 10);
+}
+
+/**
+ * À l'ouverture de la partie Invest : conduire l'utilisateur sur la page
+ * Prospection (où l'écran « À mettre à jour » s'ouvre) ? Oui pour un commercial
+ * qui voit la Prospection et n'a pas choisi « Plus tard » aujourd'hui. Les
+ * autres rôles gardent leur page d'arrivée habituelle.
+ */
+export function conduireVersMiseAJour({ role, peutVoirProspection, valeurStockee, jour } = {}) {
+  return role === ROLE_MISE_A_JOUR && Boolean(peutVoirProspection) && !miseAJourRepoussee(valeurStockee, jour);
+}
+
+// ── « Ma journée » ──
+//
+// La liste du jour d'une personne : ses prospects actifs (même rapprochement
+// responsable ↔ personne que l'écran « À mettre à jour »), en trois blocs :
+//   « En retard »        — suite dépassée ou absente (normalement vide grâce
+//                          à l'écran « À mettre à jour ») ;
+//   « Aujourd'hui »      — prochaine action datée d'aujourd'hui, ou RDV du jour ;
+//   « À venir (7 jours) » — prochaine action ou RDV dans les 7 jours suivants.
+// Un prospect n'est que dans un bloc (le premier qui convient, dans cet ordre).
+// Les fiches du CRM Clients (_depuisCrm) ne s'y traitent pas : comptées à part.
+//
+// Tri dans chaque bloc (score = score de transformation de la page, sur 100,
+// passé en paramètre ; sans score, 0 pour tous) :
+//   En retard   : score décroissant, puis sans date d'abord, puis plus ancien retard ;
+//   Aujourd'hui : score décroissant ;
+//   À venir     : date la plus proche (action ou RDV), puis score décroissant.
+// À égalité : identifiant, pour un ordre stable.
+
+/** Nombre de jours couverts par le bloc « À venir ». */
+export const JOURS_A_VENIR = 7;
+
+/** Identifiant de la vue « Ma journée » dans la page Prospection. */
+export const VUE_JOURNEE = "journee";
+
+/** Vue d'arrivée sur la Prospection : « Ma journée » pour un commercial, le pipeline sinon. */
+export function vueParDefaut(role) {
+  return role === ROLE_MISE_A_JOUR ? VUE_JOURNEE : "pipeline";
+}
+
+/** Rôles qui peuvent afficher la journée d'un autre conseiller (lecture comme ailleurs dans la page). */
+export const ROLES_CHOIX_CONSEILLER_JOURNEE = ["admin", "direction"];
+
+export function peutChoisirConseillerJournee(role) {
+  return ROLES_CHOIX_CONSEILLER_JOURNEE.includes(role);
+}
+
+export const BLOCS_JOURNEE = [
+  { id: "retard", titre: "En retard" },
+  { id: "aujourdhui", titre: "Aujourd'hui" },
+  { id: "a_venir", titre: `À venir (${JOURS_A_VENIR} jours)` },
+];
+
+function jourDe(v) {
+  return v && dateValide(v) ? String(v).slice(0, 10) : "";
+}
+
+/**
+ * Bloc d'un prospect actif dans « Ma journée » : "retard" | "aujourdhui" |
+ * "a_venir" | null (rien de prévu dans les 7 jours).
+ */
+export function blocJournee(p, jour) {
+  if (!p || !estActif(p.statut)) return null;
+  if (!suiteAJour(p, jour)) return "retard";
+  const j = String(jour).slice(0, 10);
+  const action = jourDe(p.date_prochaine_action);
+  const rdv = jourDe(p.date_rdv);
+  if (action === j || rdv === j) return "aujourdhui";
+  const fin = ajouterJours(j, JOURS_A_VENIR);
+  const dansFenetre = (d) => d > j && d <= fin;
+  if (dansFenetre(action) || dansFenetre(rdv)) return "a_venir";
+  return null;
+}
+
+/** Première date du prospect dans la fenêtre « À venir » (action ou RDV). */
+function prochaineDate(p, jour) {
+  const j = String(jour).slice(0, 10);
+  const dates = [jourDe(p.date_prochaine_action), jourDe(p.date_rdv)].filter((d) => d && d > j).sort();
+  return dates[0] || "";
+}
+
+/**
+ * Ligne de « Ma journée » : { prospect, bloc, score, rdvDuJour, dateRdv, retard }.
+ * retard : jours de retard (null sans date) ; rdvDuJour : RDV daté d'aujourd'hui.
+ */
+function ligneJournee(p, bloc, jour, score) {
+  const rdv = jourDe(p.date_rdv);
+  return {
+    prospect: p,
+    bloc,
+    score: Number.isFinite(Number(score(p))) ? Number(score(p)) : 0,
+    rdvDuJour: rdv === String(jour).slice(0, 10),
+    dateRdv: rdv || null,
+    retard: joursRetardSuite(p, jour),
+  };
+}
+
+function trierBloc(id, lignes, jour) {
+  const parId = (a, b) => String(a.prospect.id).localeCompare(String(b.prospect.id));
+  const cleDate = (l) => jourDe(l.prospect.date_prochaine_action);
+  if (id === "retard") return lignes.sort((a, b) => b.score - a.score || cleDate(a).localeCompare(cleDate(b)) || parId(a, b));
+  if (id === "a_venir") return lignes.sort((a, b) => prochaineDate(a.prospect, jour).localeCompare(prochaineDate(b.prospect, jour)) || b.score - a.score || parId(a, b));
+  return lignes.sort((a, b) => b.score - a.score || parId(a, b));
+}
+
+/**
+ * Journée d'une personne.
+ *   chargement : "en_cours" | "erreur" | "ok" (liste des prospects)
+ *   score      : fonction (prospect) => nombre (score de transformation)
+ * Renvoie { etat, raison, blocs, actifsAMonNom, crmAMonNom } avec etat :
+ *   "en_attente"     — liste en cours de chargement : on ne conclut rien ;
+ *   "impossible"     — liste non chargée, ou nom absent : on le dit
+ *                      (jamais « aucun prospect ») ;
+ *   "aucun_prospect" — la personne n'est responsable d'aucun prospect actif ;
+ *   "rien_de_prevu"  — des prospects, mais rien en retard ni dans les 7 jours ;
+ *   "ok"             — au moins une ligne.
+ * blocs : [{ id, titre, lignes }] toujours dans l'ordre En retard, Aujourd'hui, À venir.
+ */
+export function journeeConseiller({ prospects, jour, nom, chargement, score } = {}) {
+  const vides = () => BLOCS_JOURNEE.map((b) => ({ ...b, lignes: [] }));
+  if (chargement === "erreur") return { etat: "impossible", raison: "la liste des prospects n'a pas pu être chargée", blocs: vides(), actifsAMonNom: null, crmAMonNom: 0 };
+  if (chargement !== "ok") return { etat: "en_attente", raison: null, blocs: vides(), actifsAMonNom: null, crmAMonNom: 0 };
+  const cle = cleConseiller(nom);
+  if (!cle) return { etat: "impossible", raison: "aucun nom de conseiller : impossible de retrouver les prospects à ce nom", blocs: vides(), actifsAMonNom: null, crmAMonNom: 0 };
+  const noter = typeof score === "function" ? score : () => 0;
+  const blocs = vides();
+  let actifsAMonNom = 0;
+  let crmAMonNom = 0;
+  for (const p of prospects || []) {
+    if (!p || !estActif(p.statut) || !memeConseiller(cle, cleConseiller(p.responsable))) continue;
+    const bloc = blocJournee(p, jour);
+    if (p._depuisCrm) { if (bloc) crmAMonNom += 1; continue; }
+    actifsAMonNom += 1;
+    if (bloc) blocs.find((b) => b.id === bloc).lignes.push(ligneJournee(p, bloc, jour, noter));
+  }
+  for (const b of blocs) trierBloc(b.id, b.lignes, jour);
+  const total = blocs.reduce((s, b) => s + b.lignes.length, 0);
+  const etat = !actifsAMonNom ? "aucun_prospect" : total ? "ok" : "rien_de_prevu";
+  return { etat, raison: null, blocs, actifsAMonNom, crmAMonNom };
+}
+
+// ── Saisie rapide d'un appel (« Appelé ») ──
+
+/**
+ * Après un appel, que proposer ?
+ *   passerEnRdv : « RDV pris » et le prospect est avant l'étape RDV
+ *                 (nouveau, contact, à relancer) ;
+ *   classerPerdu : « Pas intéressé ».
+ */
+export function propositionsApresAppel(resultat, statut) {
+  const s = String(statut || "nouveau");
+  const avantRdv = s === "nouveau" || s === "contact" || s.startsWith("relance");
+  return { passerEnRdv: resultat === "rdv" && avantRdv, classerPerdu: resultat === "pas_interesse" };
+}
+
+/**
+ * Contrôle de la saisie rapide d'un appel, avant enregistrement. Mêmes règles
+ * que « Fait, prochaine étape » : résultat obligatoire, répondeur = report
+ * (refusé au 3e sans échange, sauf changement d'étape), suite datée valide
+ * (31 jours maximum sauf long terme justifié). Renvoie { ok, erreur }.
+ */
+export function validerAppel({ resultat, suite, changementEtape = false } = {}, donnees, jour) {
+  const f = validerFait({ resultat, changementEtape }, donnees);
+  if (!f.ok) return { ok: false, erreur: f.erreur };
+  const v = validerSuiteEtLongTerme(suite || {}, jour);
+  if (!v.ok) return v;
+  return { ok: true, erreur: null };
+}
+
+/** Texte de l'historique pour un appel : « Appel · résultat : X · note : … ». */
+export function resumeAppel(resultatLibelle, note) {
+  const n = String(note || "").trim();
+  return `Appel · résultat : ${resultatLibelle}${n ? ` · note : ${n}` : ""}`;
+}

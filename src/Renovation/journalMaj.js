@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Prospection : « Ma journée » et saisie rapide d'un appel",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Pour que chaque commercial démarre sa journée sur sa propre liste : la Prospection s'ouvre sur « Ma journée », qui montre seulement les prospects dont il est le responsable, en trois blocs — en retard, aujourd'hui (actions prévues et rendez-vous du jour), et les 7 prochains jours. Un appel se note en quelques secondes, y compris depuis un téléphone. La vue est aussi disponible pour les autres profils ; l'administrateur et la direction peuvent afficher la journée d'un conseiller.",
+    comment: "Bouton « Ma journée » à côté de Pipeline. Dans chaque bloc, les prospects les plus prometteurs (score sur 100) passent en premier ; pour les 7 prochains jours, les plus proches d'abord. Chaque ligne donne l'étape, la prochaine action, le téléphone (un appui lance l'appel) et le bouton « Appelé » : on choisit le résultat (répondeur, échange, RDV pris, pas intéressé, autre), une note si besoin, puis la prochaine action. « RDV pris » propose de passer l'étape en RDV ; « Pas intéressé » propose de classer perdu. Un répondeur compte comme un report, avec la même limite que dans la remise à plat. L'appel est noté dans l'historique du prospect. Sans prospect à son nom, la vue l'écrit ; si la liste n'a pas pu être chargée, elle le dit au lieu d'afficher une journée vide.",
+  },
+  {
+    date: "2026-12-15",
+    type: "nouveaute",
+    titre: "Prospection : écran « À mettre à jour » pour les commerciaux",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Pour que le suivi des prospects soit tenu chaque jour : en ouvrant la partie Invest, un commercial qui a des prospects en retard ou sans prochaine action arrive sur la Prospection et voit l'écran « À mettre à jour », qui les lui présente un par un. Seuls les prospects dont il est le responsable comptent. Les autres profils (direction, conseillers, administrateurs) ne voient rien de nouveau.",
+    comment: "Un prospect compte dès le lendemain de la date prévue pour sa prochaine action, ou s'il n'a pas de prochaine action. Pour chacun : reporter, « Fait, prochaine étape » avec le résultat, ou classer perdu ; il n'y a pas de bouton « Passer ». Période d'essai : le bouton « Plus tard » referme l'écran jusqu'au lendemain (ou jusqu'à la prochaine ouverture de l'application) ; bientôt, l'écran devra être terminé avant d'accéder à la partie Invest. Si la liste des prospects n'a pas pu être chargée, l'écran le dit au lieu d'annoncer que tout est à jour.",
+  },
+  {
+    date: "2026-12-15",
     type: "amelioration",
     titre: "Espace client Invest : une page deux fois plus courte, ce qui compte d'abord, les rubriques vides regroupées",
     pages: [],

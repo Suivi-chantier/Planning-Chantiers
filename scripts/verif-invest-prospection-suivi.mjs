@@ -1,7 +1,9 @@
 // scripts/verif-invest-prospection-suivi.mjs — Prospection : motif de perte
 // obligatoire, prochaine action obligatoire, remise à plat des retards,
 // garde-fous (31 jours max sauf long terme, 3e report sans échange refusé,
-// résultat obligatoire pour « Fait »).
+// résultat obligatoire pour « Fait »), écran « À mettre à jour » des
+// commerciaux (seuls leurs prospects, aucun effet pour les autres rôles),
+// « Ma journée » et saisie rapide d'un appel.
 // Exemples issus des tests, données fictives ; aucun accès base.
 
 import assert from "node:assert/strict";
@@ -218,6 +220,253 @@ ok("page : garde-fous branchés (reports, 31 jours, long terme, résultat, donne
   // donnees relu en base avant chaque écriture du suivi.
   assert.match(jsx, /select\("donnees"\)\.eq\("id", prospectId\)\.single\(\)/);
   assert.ok((jsx.match(/await lireDonnees\(/g) || []).length >= 5);
+});
+
+// ── Écran « À mettre à jour » des commerciaux (exemples issus des tests, données fictives) ──
+
+const HIER = "2026-12-14";
+const PROSPECTS_EQUIPE = [
+  { id: "t1", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: HIER },     // 1 jour de retard
+  { id: "t2", statut: "rdv", responsable: "TOM FOURMOND", prochaine_action: "", date_prochaine_action: null },              // sans suite
+  { id: "t3", statut: "contact", responsable: "Tom", prochaine_action: "Relancer", date_prochaine_action: "2026-11-30" },    // prénom seul
+  { id: "t4", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: JOUR },    // à jour (aujourd'hui)
+  { id: "t5", statut: "perdu", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: "2026-01-01" },
+  { id: "t6", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: "2026-10-01", _depuisCrm: true },
+  { id: "b1", statut: "contact", responsable: "Benjamin Suaudeau", prochaine_action: "Appeler", date_prochaine_action: "2026-12-01" },
+  { id: "b2", statut: "contact", responsable: "BENJAMIN SUAUDEAU", prochaine_action: "Appeler", date_prochaine_action: "2027-01-05" },
+  { id: "m1", statut: "contact", responsable: "Matthieu", prochaine_action: "Appeler", date_prochaine_action: "2026-12-01" },
+  { id: "x1", statut: "contact", responsable: "", prochaine_action: "Appeler", date_prochaine_action: "2026-12-01" },
+  { id: "x2", statut: "contact", responsable: null, prochaine_action: "", date_prochaine_action: null },
+  { id: "x3", statut: "contact", responsable: "Tomas Durand", prochaine_action: "Appeler", date_prochaine_action: "2026-12-01" },
+];
+
+ok("conseiller responsable : rapprochement sans accents ni majuscules, prénom seul ; même règle que la vue « Par conseiller »", () => {
+  assert.equal(S.cleConseiller("  Éloïse   MARTIN "), "eloise martin");
+  assert.equal(S.cleConseiller("Matthieu"), "matthieu-fumoleau");
+  assert.equal(S.cleConseiller("Matthieu Fumoleau"), "matthieu-fumoleau");
+  assert.equal(S.cleConseiller(""), "");
+  assert.equal(S.estResponsable("Tom Fourmond", "TOM FOURMOND"), true);
+  assert.equal(S.estResponsable("Tom Fourmond", "Tom"), true, "prénom seul");
+  assert.equal(S.estResponsable("Tom Fourmond", "Tomas Durand"), false, "début de mot ne suffit pas");
+  assert.equal(S.estResponsable("Tom Fourmond", "Benjamin Suaudeau"), false);
+  assert.equal(S.estResponsable("Tom Fourmond", ""), false);
+  assert.equal(S.estResponsable("Tom Fourmond", null), false);
+  assert.equal(S.estResponsable("", "Tom"), false);
+  assert.equal(S.estResponsable("Matthieu Fumoleau", "Matthieu"), true);
+  // La page utilise ce module pour la clé et pour les colonnes « Par conseiller ».
+  assert.match(jsx, /function conseillerKey\(name\) \{\n  return cleConseiller\(name\);\n\}/);
+  assert.match(jsx, /const trouver = \(clef\) => colonnes\.find\(\(c\) => memeConseiller\(c\.key, clef\)\)/);
+});
+
+ok("file d'un commercial : ses prospects en retard dès le 1er jour ou sans suite ; ni ceux des autres, ni sans responsable, ni fiches du CRM", () => {
+  assert.deepEqual(S.fileMiseAJourCommercial(PROSPECTS_EQUIPE, JOUR, "Tom Fourmond").map((p) => p.id), ["t2", "t3", "t1"]);
+  assert.deepEqual(S.fileMiseAJourCommercial(PROSPECTS_EQUIPE, JOUR, "Benjamin Suaudeau").map((p) => p.id), ["b1"]);
+  assert.deepEqual(S.fileMiseAJourCommercial(PROSPECTS_EQUIPE, JOUR, ""), []);
+  assert.deepEqual(S.fileMiseAJourCommercial(null, JOUR, "Tom Fourmond"), []);
+  // Seuil : la veille compte, le jour même non.
+  assert.deepEqual(S.fileMiseAJourCommercial([{ id: "a", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: JOUR }], JOUR, "Tom Fourmond"), []);
+  assert.deepEqual(S.fileMiseAJourCommercial([{ id: "a", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: HIER }], JOUR, "Tom Fourmond").map((p) => p.id), ["a"]);
+});
+
+ok("l'écran s'ouvre pour un commercial avec une file non vide ; jamais pour admin, direction, conseiller", () => {
+  const base = { prospects: PROSPECTS_EQUIPE, jour: JOUR, chargement: "ok" };
+  const tom = S.etatMiseAJour({ ...base, role: "commercial", nom: "Tom Fourmond" });
+  assert.equal(tom.etat, "a_mettre_a_jour");
+  assert.equal(tom.ouvrir, true);
+  assert.equal(tom.file.length, 3);
+  for (const role of ["admin", "direction", "conseiller", undefined]) {
+    for (const chargement of ["ok", "erreur", "en_cours"]) {
+      const r = S.etatMiseAJour({ ...base, role, nom: "Tom Fourmond", chargement });
+      assert.equal(r.ouvrir, false, `${role} / ${chargement}`);
+      assert.equal(r.etat, "non_concerne", `${role} / ${chargement}`);
+    }
+    assert.equal(S.conduireVersMiseAJour({ role, peutVoirProspection: true, valeurStockee: null, jour: JOUR }), false, `${role} garde sa page d'arrivée`);
+  }
+  const aJour = S.etatMiseAJour({ ...base, role: "commercial", nom: "Camille Landais" });
+  assert.equal(aJour.etat, "a_jour");
+  assert.equal(aJour.ouvrir, false);
+});
+
+ok("impossibilité visible : liste non chargée ou nom absent = « vérification impossible », jamais « à jour » ; en cours = rien conclu", () => {
+  const err = S.etatMiseAJour({ role: "commercial", nom: "Tom Fourmond", prospects: [], jour: JOUR, chargement: "erreur" });
+  assert.equal(err.etat, "impossible");
+  assert.equal(err.ouvrir, true);
+  assert.match(err.raison, /n'a pas pu être chargée/);
+  const sansNom = S.etatMiseAJour({ role: "commercial", nom: "  ", prospects: PROSPECTS_EQUIPE, jour: JOUR, chargement: "ok" });
+  assert.equal(sansNom.etat, "impossible");
+  const attente = S.etatMiseAJour({ role: "commercial", nom: "Tom Fourmond", prospects: [], jour: JOUR, chargement: "en_cours" });
+  assert.equal(attente.etat, "en_attente");
+  assert.equal(attente.ouvrir, false);
+  // La page suit l'état du chargement et affiche l'impossibilité.
+  assert.match(jsx, /setChargementListe\("erreur"\)/);
+  assert.match(jsx, /setChargementListe\("ok"\)/);
+  assert.match(jsx, /chargement: chargementListe/);
+  assert.match(jsx, /miseAJourOuverte\?\.etat === "impossible"/);
+  assert.match(jsx, /Cela ne veut pas dire que tout est à jour\./);
+});
+
+ok("texte de l'écran : nombre de prospects en retard et sans prochaine action", () => {
+  const file = S.fileMiseAJourCommercial(PROSPECTS_EQUIPE, JOUR, "Tom Fourmond");
+  assert.equal(S.texteMiseAJour(file, JOUR).split(".")[0], "Tu es responsable de 2 prospects en retard et 1 sans prochaine action datée");
+  assert.match(S.texteMiseAJour(file.slice(2), JOUR), /^Tu es responsable de 1 prospect en retard\./);
+});
+
+ok("« Plus tard » : refermé pour la journée dans la session ; l'arrivée sur la Prospection ne se refait pas ce jour-là", () => {
+  assert.equal(S.miseAJourRepoussee(JOUR, JOUR), true);
+  assert.equal(S.miseAJourRepoussee(HIER, JOUR), false, "le lendemain, l'écran revient");
+  assert.equal(S.miseAJourRepoussee(null, JOUR), false);
+  assert.equal(S.conduireVersMiseAJour({ role: "commercial", peutVoirProspection: true, valeurStockee: null, jour: JOUR }), true);
+  assert.equal(S.conduireVersMiseAJour({ role: "commercial", peutVoirProspection: true, valeurStockee: JOUR, jour: JOUR }), false);
+  assert.equal(S.conduireVersMiseAJour({ role: "commercial", peutVoirProspection: false, valeurStockee: null, jour: JOUR }), false);
+});
+
+ok("page : écran en mode « À mettre à jour » sans « Passer », avec « Plus tard » et la mention de la période d'essai", () => {
+  assert.match(jsx, /obligatoire = false, explication = ""/);
+  assert.match(jsx, /\$\{obligatoire \? "À mettre à jour" : "Remise à plat"\}/);
+  assert.match(jsx, /Bientôt, cet écran devra être terminé avant d'accéder à la partie Invest\./);
+  // « Passer » n'existe que hors mode obligatoire ; « Plus tard » referme l'écran.
+  assert.match(jsx, /\{obligatoire \? \(\s*<button[^>]*onClick=\{onFermer\}[\s\S]*?Plus tard\s*<\/button>\s*\) : \(\s*<button className="inv-btn inv-btn-out" type="button" disabled=\{envoi\} onClick=\{\(\) => suivant\("passes"\)\}/);
+  assert.equal((jsx.match(/suivant\("passes"\)/g) || []).length, 1, "un seul bouton « Passer »");
+  assert.match(jsx, /<FenetreRemiseAPlat\s+obligatoire\s+explication=\{miseAJourOuverte\.explication\}/);
+  assert.match(jsx, /etatMiseAJour\(\{ role: profil\?\.role, nom: profil\?\.nom,/);
+  assert.match(jsx, /sessionStorage\.setItem\(CLE_MISE_A_JOUR_PLUS_TARD, jourSuivi\)/);
+  // Ouverture de la partie Invest : un commercial est conduit sur la Prospection ; aucune page fermée.
+  const page = lire("src/Invest/PageInvest.jsx");
+  assert.match(page, /import \{ conduireVersMiseAJour, CLE_MISE_A_JOUR_PLUS_TARD \} from "\.\/prospectionSuivi\.js"/);
+  assert.match(page, /conduireVersMiseAJour\(\{ role, peutVoirProspection: canSee\("prospection"\)/);
+  assert.match(page, /setPage\("prospection"\);/);
+});
+
+// ── Tâche 4 : « Ma journée » et saisie rapide d'un appel ──
+// Exemples issus des tests, données fictives.
+
+const DEMAIN = "2026-12-16";
+const PROSPECTS_JOURNEE = [
+  { id: "j1", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: JOUR, _score: 40 },
+  { id: "j2", statut: "rdv", responsable: "TOM FOURMOND", prochaine_action: "Préparer le RDV", date_prochaine_action: "2026-12-20", date_rdv: `${JOUR}T14:00:00`, _score: 80 }, // RDV du jour
+  { id: "j3", statut: "contact", responsable: "Tom", prochaine_action: "Appeler", date_prochaine_action: HIER, _score: 10 },           // en retard
+  { id: "j4", statut: "proposition", responsable: "Tom Fourmond", prochaine_action: "Relancer", date_prochaine_action: "2026-12-22", _score: 90 }, // J+7 : à venir
+  { id: "j5", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: "2026-12-23", _score: 99 },  // J+8 : hors fenêtre
+  { id: "j6", statut: "nouveau", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: DEMAIN, _score: 20 },
+  { id: "j7", statut: "relance", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: "2026-12-30", date_rdv: "2026-12-17", _score: 30 }, // RDV dans 2 jours
+  { id: "j8", statut: "perdu", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: JOUR, _score: 0 },
+  { id: "j9", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: JOUR, _depuisCrm: true },
+  { id: "j10", statut: "contact", responsable: "Benjamin Suaudeau", prochaine_action: "Appeler", date_prochaine_action: JOUR, _score: 50 },
+  { id: "j11", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "Appeler", date_prochaine_action: JOUR, _score: 40 },
+  { id: "j12", statut: "contact", responsable: "Tom Fourmond", prochaine_action: "", date_prochaine_action: null, _score: 60 },        // sans suite
+];
+const score = (p) => p._score;
+const ids = (j) => Object.fromEntries(j.blocs.map((b) => [b.id, b.lignes.map((l) => l.prospect.id)]));
+
+ok("Ma journée : seuls les prospects actifs du conseiller, en trois blocs (En retard, Aujourd'hui, À venir 7 jours)", () => {
+  const j = S.journeeConseiller({ prospects: PROSPECTS_JOURNEE, jour: JOUR, nom: "Tom Fourmond", chargement: "ok", score });
+  assert.equal(j.etat, "ok");
+  assert.deepEqual(j.blocs.map((b) => b.titre), ["En retard", "Aujourd'hui", "À venir (7 jours)"]);
+  const b = ids(j);
+  assert.deepEqual(b.retard, ["j12", "j3"], "score décroissant (sans suite 60 avant retard 10)");
+  assert.deepEqual(b.aujourdhui, ["j2", "j1", "j11"], "RDV du jour inclus ; score décroissant, égalité par identifiant");
+  assert.deepEqual(b.a_venir, ["j6", "j7", "j4"], "date la plus proche (action ou RDV) d'abord ; J+8 exclu");
+  assert.equal(j.actifsAMonNom, 9, "perdu, fiche CRM et prospects de Benjamin exclus ; J+8 compté (actif) mais hors blocs");
+  assert.equal(j.crmAMonNom, 1, "fiche du CRM Clients comptée à part");
+  const ligneRdv = j.blocs[1].lignes[0];
+  assert.equal(ligneRdv.rdvDuJour, true);
+  assert.equal(j.blocs[0].lignes[1].retard, 1);
+});
+
+ok("Ma journée : tri des retards à score égal — sans date d'abord, puis le plus ancien ; sans score, ordre par date/identifiant", () => {
+  const ps = [
+    { id: "a", statut: "contact", responsable: "Tom", prochaine_action: "Appeler", date_prochaine_action: HIER },
+    { id: "b", statut: "contact", responsable: "Tom", prochaine_action: "Appeler", date_prochaine_action: "2026-12-01" },
+    { id: "c", statut: "contact", responsable: "Tom", prochaine_action: "", date_prochaine_action: null },
+  ];
+  assert.deepEqual(ids(S.journeeConseiller({ prospects: ps, jour: JOUR, nom: "Tom Fourmond", chargement: "ok" })).retard, ["c", "b", "a"]);
+});
+
+ok("Ma journée : états distincts — chargement, liste non chargée, nom absent, aucun prospect, rien de prévu", () => {
+  assert.equal(S.journeeConseiller({ prospects: [], jour: JOUR, nom: "Tom", chargement: "en_cours" }).etat, "en_attente");
+  const err = S.journeeConseiller({ prospects: [], jour: JOUR, nom: "Tom", chargement: "erreur" });
+  assert.equal(err.etat, "impossible");
+  assert.equal(err.actifsAMonNom, null, "inconnu, pas 0");
+  assert.equal(S.journeeConseiller({ prospects: PROSPECTS_JOURNEE, jour: JOUR, nom: "  ", chargement: "ok" }).etat, "impossible");
+  const aucun = S.journeeConseiller({ prospects: PROSPECTS_JOURNEE, jour: JOUR, nom: "Camille Martin", chargement: "ok" });
+  assert.equal(aucun.etat, "aucun_prospect");
+  assert.equal(aucun.actifsAMonNom, 0);
+  const loin = [{ id: "z", statut: "contact", responsable: "Benjamin Suaudeau", prochaine_action: "Appeler", date_prochaine_action: "2027-01-05" }];
+  assert.equal(S.journeeConseiller({ prospects: loin, jour: JOUR, nom: "Benjamin Suaudeau", chargement: "ok" }).etat, "rien_de_prevu");
+  // Page : les quatre messages existent et sont distincts.
+  assert.match(jsx, /Chargement de la liste des prospects…/);
+  assert.match(jsx, /Impossible d'afficher la journée : \{journee\.raison\}\./);
+  assert.match(jsx, /Cela ne veut pas dire qu'il n'y a rien à faire\./);
+  assert.match(jsx, /Aucun prospect \{aQui\}\./);
+  assert.match(jsx, /const aQui = autrePersonne \? `au nom de \$\{nomAffiche\}` : "à ton nom";/);
+});
+
+ok("Ma journée : vue par défaut du commercial ; sélecteur de conseiller pour admin et direction seulement", () => {
+  assert.equal(S.vueParDefaut("commercial"), "journee");
+  for (const r of ["admin", "direction", "conseiller", undefined]) assert.equal(S.vueParDefaut(r), "pipeline", String(r));
+  assert.equal(S.peutChoisirConseillerJournee("admin"), true);
+  assert.equal(S.peutChoisirConseillerJournee("direction"), true);
+  assert.equal(S.peutChoisirConseillerJournee("commercial"), false);
+  assert.equal(S.peutChoisirConseillerJournee("conseiller"), false);
+  assert.match(jsx, /useState\(\(\) => vueParDefaut\(profil\?\.role\)\)/);
+  assert.match(jsx, /label="Ma journée"/);
+  assert.match(jsx, /journeeConseiller\(\{ prospects, jour: jourSuivi, nom: nomJournee, chargement: chargementListe, score: priorityScore \}\)/);
+  assert.match(jsx, /href=\{`tel:\$\{p\.telephone\}`\}/);
+});
+
+ok("Appelé : propositions après l'appel — RDV pris avant l'étape RDV propose le passage en RDV ; Pas intéressé propose Classer perdu", () => {
+  assert.deepEqual(S.propositionsApresAppel("rdv", "contact"), { passerEnRdv: true, classerPerdu: false });
+  assert.deepEqual(S.propositionsApresAppel("rdv", "relance_2"), { passerEnRdv: true, classerPerdu: false });
+  assert.deepEqual(S.propositionsApresAppel("rdv", "proposition"), { passerEnRdv: false, classerPerdu: false }, "pas de retour en arrière");
+  assert.deepEqual(S.propositionsApresAppel("pas_interesse", "contact"), { passerEnRdv: false, classerPerdu: true });
+  assert.deepEqual(S.propositionsApresAppel("echange", "contact"), { passerEnRdv: false, classerPerdu: false });
+});
+
+ok("Appelé : résultat obligatoire, suite datée (31 jours max sauf long terme), répondeur = report refusé au 3e", () => {
+  const suite = { prochaine_action: "Rappeler", date_prochaine_action: DEMAIN };
+  assert.equal(S.validerAppel({ resultat: "", suite }, {}, JOUR).ok, false);
+  assert.equal(S.validerAppel({ resultat: "echange", suite: { prochaine_action: "", date_prochaine_action: DEMAIN } }, {}, JOUR).ok, false);
+  assert.equal(S.validerAppel({ resultat: "echange", suite: { ...suite, date_prochaine_action: "2027-02-01" } }, {}, JOUR).erreur, S.MESSAGE_TROP_LOIN);
+  assert.equal(S.validerAppel({ resultat: "echange", suite }, {}, JOUR).ok, true);
+  const deuxReports = { suivi: { reports_sans_echange: 2 } };
+  assert.match(S.validerAppel({ resultat: "repondeur", suite }, deuxReports, JOUR).erreur, /^Répondeur : 2 reports sans échange/);
+  assert.equal(S.validerAppel({ resultat: "repondeur", suite, changementEtape: true }, deuxReports, JOUR).ok, true);
+  assert.equal(S.resumeAppel("Échange", "  intéressé par Lyon "), "Appel · résultat : Échange · note : intéressé par Lyon");
+  assert.equal(S.resumeAppel("Répondeur / pas de réponse", ""), "Appel · résultat : Répondeur / pas de réponse");
+});
+
+ok("Appelé : enregistrement par le chemin existant (faitSuite → compteur de reports, appliquerStatut pour l'étape), historique « appel », erreur affichée", () => {
+  assert.match(jsx, /const faitSuite = async \(prospect, suite, nouveauStatut, resultatId, options = \{\}\) => \{/);
+  assert.match(jsx, /const r = await faitSuite\(p, suite, nouveauStatut, resultat, \{ appel: \{ note \} \}\);/);
+  assert.match(jsx, /type_action: appel \? "appel" : "note"/);
+  assert.match(jsx, /typeHistorique: "appel"/);
+  assert.match(jsx, /type_action: options\.typeHistorique \|\| "changement statut"/);
+  assert.match(jsx, /nouveauStatut: changement \? "rdv" : null/);
+  assert.match(jsx, /setDemandePerte\(\{ prospect: p, apresAppel: \{ resultat, note \} \}\)/);
+  assert.match(jsx, /validerAppel\(\{ resultat, suite, changementEtape: changement \}, p\.donnees, jour\)/);
+  assert.match(jsx, /if \(r && r\.erreur\) setErreur\(r\.erreur\);\s*\};\s*const gros/);
+  // Une seule écriture du compteur pour « Fait » : pas de chemin parallèle.
+  assert.equal((jsx.match(/validerFait\(\{ resultat: resultatId/g) || []).length, 1);
+});
+
+ok("entrée dans le journal des mises à jour (Ma journée), en tête, en langage métier", () => {
+  const j = lire("src/Renovation/journalMaj.js");
+  const i = j.indexOf("Prospection : « Ma journée » et saisie rapide d'un appel");
+  assert.ok(i > 0);
+  assert.ok(i < j.indexOf("Prospection : écran « À mettre à jour » pour les commerciaux"), "en tête du journal");
+  const e = j.slice(i, j.indexOf("\n  },", i));
+  assert.match(e, /Appelé/);
+  assert.ok(!/\.mjs|supabase|policy|faitSuite|commercial"/i.test(e), "langage métier");
+});
+
+ok("entrée dans le journal des mises à jour (écran « À mettre à jour »), en tête, en langage métier", () => {
+  const j = lire("src/Renovation/journalMaj.js");
+  const i = j.indexOf("Prospection : écran « À mettre à jour » pour les commerciaux");
+  assert.ok(i > 0);
+  assert.ok(i < j.indexOf("Prospection : garde-fous contre les relances repoussées sans rien faire"), "en tête du journal");
+  const e = j.slice(i, j.indexOf("\n  },", i));
+  assert.match(e, /Plus tard/);
+  assert.ok(!/\.mjs|supabase|policy|sessionStorage|commercial"/i.test(e), "langage métier");
 });
 
 ok("entrée dans le journal des mises à jour (garde-fous), en langage métier", () => {

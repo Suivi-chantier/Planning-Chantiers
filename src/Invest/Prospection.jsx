@@ -19,6 +19,8 @@ import {
   RESULTATS_FAIT, MESSAGE_TROP_LOIN, dateMaxSuite, depasseHorizon, donneesAvecSuivi, estLongTerme,
   estUnReport, libelleReports, longTermeAEcrire, reportAutorise, reportsSansEchange, validerFait,
   validerLongTerme, validerSuiteEtLongTerme,
+  VUE_JOURNEE, vueParDefaut, peutChoisirConseillerJournee, journeeConseiller, propositionsApresAppel, validerAppel, resumeAppel,
+  cleConseiller, memeConseiller, etatMiseAJour, texteMiseAJour, miseAJourRepoussee, CLE_MISE_A_JOUR_PLUS_TARD,
 } from "./prospectionSuivi.mjs";
 import { sourcesPourFiche, validerCreation } from "./prospectionSources.mjs";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
@@ -183,22 +185,11 @@ function normalizeSearch(v) {
     .trim();
 }
 
+// Clé de rapprochement d'un conseiller (sans accents ni majuscules ; variantes
+// de Matthieu regroupées) : règle partagée avec l'écran « À mettre à jour »,
+// dans le module pur prospectionSuivi.mjs.
 function conseillerKey(name) {
-  const normalized = normalizeSearch(name);
-
-  if (!normalized) return "";
-
-  // Matthieu, Matthieu Fumoleau, mf.centralisation et variantes doivent être regroupés.
-  if (
-    normalized === "matthieu" ||
-    normalized === "matthieu fumoleau" ||
-    normalized.includes("mf.centralisation") ||
-    (normalized.includes("matthieu") && normalized.includes("fumoleau"))
-  ) {
-    return "matthieu-fumoleau";
-  }
-
-  return normalized;
+  return cleConseiller(name);
 }
 
 function conseillerDisplayName(name) {
@@ -2519,7 +2510,10 @@ function FenetrePerte({ prospect, onValider, onAnnuler }) {
 
 // Remise à plat : les prospects en retard un par un. La file est figée à
 // l'ouverture : un prospect traité ne revient pas dans la même séance.
-function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPerdu, onFermer }) {
+// Mode « obligatoire » (écran « À mettre à jour » des commerciaux) : titre et
+// explication propres, pas de bouton « Passer » ; pendant la période d'essai,
+// « Plus tard » (et la croix) referment l'écran via onFermer.
+function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPerdu, onFermer, obligatoire = false, explication = "" }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState("choix"); // choix | fait | perdu
   const [suite, setSuite] = useState(() => suiteDepart(file[0]));
@@ -2552,7 +2546,7 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
 
   if (!p) {
     return (
-      <FenetreSuivi titre="Remise à plat terminée" onFermer={onFermer}>
+      <FenetreSuivi titre={obligatoire ? "Mise à jour terminée" : "Remise à plat terminée"} onFermer={onFermer}>
         <div style={{ fontSize: 13, display: "grid", gap: 6 }}>
           {file.length === 0
             ? <div>Aucun prospect en retard : toutes les prochaines actions sont à jour.</div>
@@ -2565,7 +2559,7 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
           )}
         </div>
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
-          <button className="inv-btn inv-btn-gold" type="button" onClick={onFermer}>Fermer</button>
+          <button className="inv-btn inv-btn-gold" type="button" onClick={onFermer}>{obligatoire ? "Continuer" : "Fermer"}</button>
         </div>
       </FenetreSuivi>
     );
@@ -2577,7 +2571,13 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
   // « Répondeur » sans changement d'étape compte comme un report : refusé au 3e.
   const repondeurBloque = resultat === "repondeur" && !nouveauStatut && !report.ok;
   return (
-    <FenetreSuivi titre={`Remise à plat — ${index + 1} / ${file.length}`} onFermer={onFermer} largeur={560}>
+    <FenetreSuivi titre={`${obligatoire ? "À mettre à jour" : "Remise à plat"} — ${index + 1} / ${file.length}`} onFermer={onFermer} largeur={560}>
+      {obligatoire && (
+        <div style={{ display: "grid", gap: 4, marginBottom: 12, fontSize: 12.5 }}>
+          <div>{explication}</div>
+          <div style={{ color: "#9CA3AF" }}>Période d'essai : tu peux encore remettre à plus tard. Bientôt, cet écran devra être terminé avant d'accéder à la partie Invest.</div>
+        </div>
+      )}
       <div style={{ height: 4, background: "rgba(148,163,184,.2)", borderRadius: 4, marginBottom: 12 }}>
         <div style={{ height: 4, width: `${(index / file.length) * 100}%`, background: SU, borderRadius: 4 }} />
       </div>
@@ -2626,9 +2626,16 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
             <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => { setMode("perdu"); setErreur(""); }}>
               <Icon as={XCircle} size={13} /> Classer perdu
             </button>
-            <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => suivant("passes")} style={{ marginLeft: "auto" }}>
-              Passer
-            </button>
+            {obligatoire ? (
+              <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={onFermer} style={{ marginLeft: "auto" }}
+                title="Période d'essai : l'écran se rouvrira demain (ou à la prochaine ouverture de l'application)">
+                Plus tard
+              </button>
+            ) : (
+              <button className="inv-btn inv-btn-out" type="button" disabled={envoi} onClick={() => suivant("passes")} style={{ marginLeft: "auto" }}>
+                Passer
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -2700,6 +2707,192 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
       )}
 
       {erreur && <div style={{ color: DA, fontWeight: 800, fontSize: 12, marginTop: 10 }}>{erreur}</div>}
+    </FenetreSuivi>
+  );
+}
+
+// ── « Ma journée » : la liste du jour de la personne connectée ──
+// Contenu des blocs, tri et états vide / inconnu : journeeConseiller
+// (prospectionSuivi.mjs). Ce composant n'écrit rien : « Appelé » rend la main
+// au parent, qui ouvre la saisie rapide.
+function LigneJournee({ ligne, onOuvrir, onAppele, T }) {
+  const p = ligne.prospect;
+  const temp = temperature(p);
+  return (
+    <div data-ligne-journee style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: RADIUS.md, background: statusSoftBg(p.statut) }}>
+      <div style={{ flex: "1 1 220px", minWidth: 0, display: "grid", gap: 3 }}>
+        <button type="button" onClick={() => onOuvrir(p)} style={{ all: "unset", cursor: "pointer", fontWeight: 900, fontSize: 14, color: T.text }}>
+          {prospectName(p)}
+        </button>
+        <div style={{ fontSize: 12, color: T.textSub }}>
+          {libelleStatut(p.statut, statusOf(p.statut).label)} · {temp.label} · {temp.score}/100
+        </div>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: ligne.bloc === "retard" ? WA : T.text }}>
+          {p.prochaine_action ? `« ${p.prochaine_action} »` : "Aucune prochaine action"}
+          {ligne.retard === null ? " — sans date" : ligne.retard > 0 ? ` — prévue le ${fmtDate(p.date_prochaine_action)}, ${ligne.retard} jour(s) de retard` : ` — ${fmtDate(p.date_prochaine_action)}`}
+        </div>
+        {ligne.dateRdv && (ligne.rdvDuJour || ligne.bloc === "a_venir") && (
+          <div style={{ fontSize: 12, fontWeight: 800, color: "#8B5CF6" }}>
+            {ligne.rdvDuJour ? "RDV aujourd'hui" : `RDV le ${fmtDate(ligne.dateRdv)}`}
+          </div>
+        )}
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        {p.telephone
+          ? <a href={`tel:${p.telephone}`} className="inv-btn inv-btn-out" style={{ minHeight: 40, display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}><Icon as={Phone} size={14} /> {p.telephone}</a>
+          : <span style={{ fontSize: 12, color: T.textMuted }}>Pas de téléphone</span>}
+        <button type="button" className="inv-btn inv-btn-gold" style={{ minHeight: 40 }} onClick={() => onAppele(p)}>
+          <Icon as={CheckCircle2} size={14} /> Appelé
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function VueMaJournee({ journee, nomAffiche, autrePersonne, peutChoisir, conseillerChoisi, options, onChoisirConseiller, onOuvrir, onAppele, onRecharger, T }) {
+  const aQui = autrePersonne ? `au nom de ${nomAffiche}` : "à ton nom";
+  return (
+    <BlocCarte T={T} titre={autrePersonne ? `Journée de ${nomAffiche}` : "Ma journée"} icone={ListChecks} ton="bleu" padding="12px 14px">
+      <div style={{ display: "grid", gap: 12 }} data-vue-journee>
+        {peutChoisir && (
+          <label style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 800 }}>
+            Voir la journée de
+            <select className="inv-sel" value={conseillerChoisi} onChange={(e) => onChoisirConseiller(e.target.value)} style={{ height: 34, fontSize: 13 }}>
+              <option value="">Moi</option>
+              {options.map((o) => <option key={o.key} value={o.label}>{o.label}</option>)}
+            </select>
+          </label>
+        )}
+        {journee.etat === "en_attente" && (
+          <div style={{ fontSize: 13, color: T.textSub }}>Chargement de la liste des prospects…</div>
+        )}
+        {journee.etat === "impossible" && (
+          <div style={{ display: "grid", gap: 6, fontSize: 13 }}>
+            <div style={{ color: DA, fontWeight: 800 }}>Impossible d'afficher la journée : {journee.raison}.</div>
+            <div style={{ color: T.textSub }}>Cela ne veut pas dire qu'il n'y a rien à faire.</div>
+            <div><button type="button" className="inv-btn inv-btn-out" onClick={onRecharger}>Réessayer</button></div>
+          </div>
+        )}
+        {journee.etat === "aucun_prospect" && (
+          <div style={{ fontSize: 13, display: "grid", gap: 4 }}>
+            <div style={{ fontWeight: 800 }}>Aucun prospect {aQui}.</div>
+            <div style={{ color: T.textSub }}>
+              {peutChoisir && !autrePersonne
+                ? "Aucun prospect actif n'a ce nom comme responsable. Choisis un conseiller ci-dessus pour voir sa journée."
+                : "Aucun prospect actif n'a ce nom comme responsable."}
+            </div>
+          </div>
+        )}
+        {journee.etat === "rien_de_prevu" && (
+          <div style={{ fontSize: 13, fontWeight: 800, color: SU }}>
+            Rien en retard, rien aujourd'hui ni dans les 7 jours ({journee.actifsAMonNom} prospect(s) actif(s) {aQui}).
+          </div>
+        )}
+        {journee.etat === "ok" && journee.blocs.map((b) => (
+          <div key={b.id} data-bloc-journee={b.id} style={{ display: "grid", gap: 8 }}>
+            <div style={{ fontSize: 12, fontWeight: 900, textTransform: "uppercase", letterSpacing: ".04em", color: b.id === "retard" && b.lignes.length ? DA : T.textSub }}>
+              {b.titre} · {b.lignes.length}
+            </div>
+            {b.lignes.length === 0
+              ? <div style={{ fontSize: 12.5, color: T.textMuted }}>{b.id === "retard" ? "Aucun retard." : "Rien de prévu."}</div>
+              : b.lignes.map((l) => <LigneJournee key={l.prospect.id} ligne={l} onOuvrir={onOuvrir} onAppele={onAppele} T={T} />)}
+          </div>
+        ))}
+        {journee.crmAMonNom > 0 && (
+          <div style={{ fontSize: 12, color: T.textSub }}>
+            {journee.crmAMonNom} fiche(s) du CRM Clients {aQui} ont une action en retard ou prévue : leur suivi se fait dans le CRM.
+          </div>
+        )}
+      </div>
+    </BlocCarte>
+  );
+}
+
+// Saisie rapide « Appelé » : résultat obligatoire, note facultative, suite.
+// Pensée pour le téléphone : une colonne, gros boutons. N'écrit rien : rend la
+// main au parent (même chemin que « Fait, prochaine étape »).
+function FenetreAppel({ prospect, jour, onEnregistrer, onClasserPerdu, onAnnuler }) {
+  const p = prospect;
+  const [resultat, setResultat] = useState("");
+  const [note, setNote] = useState("");
+  const [suite, setSuite] = useState(() => suiteDepart(p));
+  const [passerEnRdv, setPasserEnRdv] = useState(true);
+  const [erreur, setErreur] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const propositions = propositionsApresAppel(resultat, p.statut);
+  const changement = propositions.passerEnRdv && passerEnRdv;
+  const report = reportAutorise(p.donnees);
+  const repondeurBloque = resultat === "repondeur" && !report.ok;
+  const libelleResultat = RESULTATS_FAIT.find((r) => r.id === resultat)?.label || "";
+
+  const enregistrer = async () => {
+    const v = validerAppel({ resultat, suite, changementEtape: changement }, p.donnees, jour);
+    if (!v.ok) { setErreur(v.erreur); return; }
+    setEnvoi(true);
+    setErreur("");
+    const r = await onEnregistrer({ resultat, note, suite, nouveauStatut: changement ? "rdv" : null });
+    setEnvoi(false);
+    if (r && r.erreur) setErreur(r.erreur);
+  };
+  const gros = { minHeight: 44, width: "100%", justifyContent: "flex-start", fontSize: 14 };
+
+  return (
+    <FenetreSuivi titre={`Appel — ${prospectName(p)}`} onFermer={onAnnuler}>
+      <div style={{ display: "grid", gap: 12 }} data-fenetre-appel>
+        <div style={{ fontSize: 12.5, color: "#9CA3AF" }}>
+          {libelleStatut(p.statut, statusOf(p.statut).label)}
+          {p.prochaine_action ? ` · « ${p.prochaine_action} »` : ""}
+          {p.telephone ? <> · <a href={`tel:${p.telephone}`} style={{ fontWeight: 800 }}>{p.telephone}</a></> : ""}
+        </div>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF", marginBottom: 6 }}>Résultat de l'appel (obligatoire)</div>
+          <div style={{ display: "grid", gap: 6 }}>
+            {RESULTATS_FAIT.map((r) => (
+              <button key={r.id} type="button" className={`inv-btn ${resultat === r.id ? "inv-btn-gold" : "inv-btn-out"}`} style={gros}
+                aria-pressed={resultat === r.id} disabled={envoi}
+                onClick={() => { setResultat(r.id); setErreur(""); }}>
+                {r.label}
+              </button>
+            ))}
+          </div>
+          {resultat === "repondeur" && (
+            <div style={{ fontSize: 12, color: repondeurBloque ? DA : "#9CA3AF", fontWeight: repondeurBloque ? 800 : 400, marginTop: 6 }}>
+              {repondeurBloque
+                ? `Un répondeur n'est pas un échange : ${report.raison}.`
+                : "Un répondeur n'est pas un échange : il compte comme un report."}
+            </div>
+          )}
+          {propositions.passerEnRdv && (
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 800, marginTop: 8, cursor: "pointer" }}>
+              <input type="checkbox" checked={passerEnRdv} onChange={(e) => setPasserEnRdv(e.target.checked)} />
+              Passer l'étape en « RDV »
+            </label>
+          )}
+          {propositions.classerPerdu && (
+            <div style={{ display: "grid", gap: 6, marginTop: 8, fontSize: 12.5 }}>
+              <span>Pas intéressé : le classer perdu ? (sinon, indique la suite ci-dessous)</span>
+              <button type="button" className="inv-btn inv-btn-out" style={gros} disabled={envoi}
+                onClick={() => onClasserPerdu({ resultat: libelleResultat, note })}>
+                <Icon as={XCircle} size={14} /> Classer perdu
+              </button>
+            </div>
+          )}
+        </div>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF", marginBottom: 6 }}>Note (facultatif)</div>
+          <textarea className="inv-inp" value={note} onChange={(e) => setNote(e.target.value)} rows={2}
+            placeholder="Ex : rappeler après sa visite bancaire" style={{ width: "100%", textAlign: "left", padding: 8, minHeight: 56 }} />
+        </div>
+        <ChampsSuite valeur={suite} onChange={(s) => { setSuite(s); setErreur(""); }} jour={jour} />
+        {erreur && <div style={{ color: DA, fontWeight: 800, fontSize: 12.5 }}>{erreur}</div>}
+        <div style={{ display: "grid", gap: 6 }}>
+          <button type="button" className="inv-btn inv-btn-gold" style={{ ...gros, justifyContent: "center" }}
+            disabled={envoi || repondeurBloque} title={repondeurBloque ? report.raison : undefined} onClick={enregistrer}>
+            {envoi ? "Enregistrement…" : "Enregistrer l'appel"}
+          </button>
+          <button type="button" className="inv-btn inv-btn-out" style={{ ...gros, justifyContent: "center" }} disabled={envoi} onClick={onAnnuler}>Annuler</button>
+        </div>
+      </div>
     </FenetreSuivi>
   );
 }
@@ -3511,7 +3704,10 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const [query, setQuery] = useState("");
   const [quickFilter, setQuickFilter] = useState("all");
   const [advisorFilter, setAdvisorFilter] = useState("all");
-  const [viewMode, setViewMode] = useState("pipeline");
+  // « Ma journée » est la vue d'arrivée d'un commercial ; le pipeline pour les autres rôles.
+  const [viewMode, setViewMode] = useState(() => vueParDefaut(profil?.role));
+  const [conseillerJournee, setConseillerJournee] = useState(""); // "" = la personne connectée
+  const [appelEnCours, setAppelEnCours] = useState(null); // prospect de la saisie rapide « Appelé »
   const [demandeSuite, setDemandeSuite] = useState(null); // { prospect, nouveauStatut } ou { prospect, echange }
   const [demandePerte, setDemandePerte] = useState(null); // { prospect }
   const [remiseAPlatOuverte, setRemiseAPlatOuverte] = useState(null); // file figée à l'ouverture
@@ -3530,6 +3726,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const telephone = useIsMobile();
   const [bulkImportText, setBulkImportText] = useState(() => loadDraft("invest-prospection-import") || "");
   const [loading, setLoading] = useState(true);
+  // État du chargement de la liste : "en_cours" | "erreur" | "ok". Sert à ne
+  // jamais conclure « rien à mettre à jour » quand la liste n'a pas pu être lue.
+  const [chargementListe, setChargementListe] = useState("en_cours");
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
   const importInputRef = useRef(null);
@@ -3574,6 +3773,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
   const loadProspects = useCallback(async () => {
     setLoading(true);
+    setChargementListe("en_cours");
     setError("");
 
     const { data, error: err } = await supabase
@@ -3585,6 +3785,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     if (err) {
       setError(err.message || "Erreur de chargement");
       setProspects([]);
+      setChargementListe("erreur");
     } else {
       // Les fiches « Prospect » du CRM Clients apparaissent aussi ici (en lecture,
       // sans copie) ; une personne déjà présente dans la table n'est pas doublée.
@@ -3597,6 +3798,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       } else {
         setProspects([...(data || []), ...fichesCrmEnProspects({ prospects: data || [], clients: clients || [] })]);
       }
+      // Les fiches du CRM ne sont jamais dans la file « À mettre à jour » :
+      // leur échec de chargement n'empêche pas la vérification.
+      setChargementListe("ok");
     }
 
     setLoading(false);
@@ -3940,8 +4144,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const conseillerColumns = useMemo(() => {
     const equipe = (annuaireProspection?.personnes || []).map((pe) => pe.nom).filter(Boolean);
     const colonnes = [];
-    const trouver = (clef) => colonnes.find((c) =>
-      c.key === clef || c.key.startsWith(clef + " ") || clef.startsWith(c.key + " "));
+    const trouver = (clef) => colonnes.find((c) => memeConseiller(c.key, clef));
     equipe.forEach((nom) => {
       const clef = conseillerKey(nom);
       if (clef && !trouver(clef)) colonnes.push({ key: clef, label: conseillerDisplayName(nom), prospects: [] });
@@ -4453,7 +4656,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   // Écrit le statut (et les champs liés : suite, motif de perte) puis l'historique.
   // Renvoie { erreur } en cas d'échec, pour que la fenêtre appelante l'affiche.
   // options.suivi : clés de donnees.suivi à écrire en plus (ex. long_terme) ;
-  // options.resultat : résultat à noter dans l'historique (remise à plat).
+  // options.resultat : résultat à noter dans l'historique (remise à plat) ;
+  // options.typeHistorique : type de l'entrée d'historique (« appel » depuis « Ma journée »).
   const appliquerStatut = async (prospectId, newStatus, extra = {}, resumeExtra = "", options = {}) => {
     const prospect = prospects.find((p) => p.id === prospectId);
     if (!prospect) return { erreur: "Prospect introuvable : actualise la page." };
@@ -4510,7 +4714,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
     await addHistoryEntry({
       prospectId,
-      type_action: "changement statut",
+      type_action: options.typeHistorique || "changement statut",
       resume: `Statut mis à jour : ${libelleStatut(prospect.statut, statusOf(prospect.statut).label)} → ${libelleStatut(newStatus, statusOf(newStatus).label)}${resumeExtra}`,
       resultat: options.resultat || "Statut modifié",
       prochaine_action: data.prochaine_action || "",
@@ -4547,6 +4751,39 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const jourSuivi = todayIso();
   const remiseAPlat = useMemo(() => fileRemiseAPlat(prospects, jourSuivi), [prospects, jourSuivi]);
 
+  // ── Écran « À mettre à jour » (rôle commercial seulement, période d'essai) ──
+  // S'ouvre une fois à l'arrivée sur la page si le commercial est responsable
+  // d'au moins un prospect en retard ou sans suite. « Plus tard » le referme
+  // pour la journée, dans cette session du navigateur. Aucun effet pour les
+  // autres rôles (etatMiseAJour renvoie « non_concerne »).
+  const etatMaj = useMemo(
+    () => etatMiseAJour({ role: profil?.role, nom: profil?.nom, prospects, jour: jourSuivi, chargement: chargementListe }),
+    [profil?.role, profil?.nom, prospects, jourSuivi, chargementListe],
+  );
+  // « Ma journée » : prospects dont la personne (ou le conseiller choisi par
+  // un admin / la direction) est responsable, en trois blocs triés.
+  const choixConseillerJournee = peutChoisirConseillerJournee(profil?.role);
+  const nomJournee = (choixConseillerJournee && conseillerJournee) || profil?.nom || "";
+  const journee = useMemo(
+    () => journeeConseiller({ prospects, jour: jourSuivi, nom: nomJournee, chargement: chargementListe, score: priorityScore }),
+    [prospects, jourSuivi, nomJournee, chargementListe],
+  );
+  const [miseAJourOuverte, setMiseAJourOuverte] = useState(null); // { etat, file, explication } figé à l'ouverture
+  const miseAJourVueRef = useRef(false);
+  useEffect(() => {
+    if (miseAJourVueRef.current || !etatMaj.ouvrir) return;
+    let repousse = false;
+    try { repousse = miseAJourRepoussee(sessionStorage.getItem(CLE_MISE_A_JOUR_PLUS_TARD), jourSuivi); } catch { /* stockage indisponible */ }
+    if (repousse) return;
+    miseAJourVueRef.current = true;
+    setMiseAJourOuverte({ ...etatMaj, explication: etatMaj.file.length ? texteMiseAJour(etatMaj.file, jourSuivi) : "" });
+  }, [etatMaj, jourSuivi]);
+  const fermerMiseAJour = (recharger = true) => {
+    try { sessionStorage.setItem(CLE_MISE_A_JOUR_PLUS_TARD, jourSuivi); } catch { /* stockage indisponible */ }
+    setMiseAJourOuverte(null);
+    if (recharger) loadProspects();
+  };
+
   const libelleSuite = (suite) => ` · prochaine action : ${suite.prochaine_action} le ${fmtDate(suite.date_prochaine_action)}`;
 
   // Valeur à jour de donnees (lue en base juste avant d'écrire) : on ne réécrit
@@ -4581,9 +4818,11 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const validerPerteFenetre = async (raison) => {
     const d = demandePerte;
     if (!d) return null;
+    // d.apresAppel = { resultat, note } : « Pas intéressé » choisi dans la saisie rapide d'un appel.
     const r = await appliquerStatut(d.prospect.id, "perdu",
       { raison_perte: raison, date_perte: jourSuivi, prochaine_action: null, date_prochaine_action: null },
-      ` · motif : ${libelleMotifPerte(raison)}`);
+      ` · motif : ${libelleMotifPerte(raison)}${d.apresAppel ? ` · ${resumeAppel(d.apresAppel.resultat, d.apresAppel.note)}` : ""}`,
+      d.apresAppel ? { resultat: d.apresAppel.resultat, typeHistorique: "appel" } : {});
     if (r?.erreur) return r;
     setDemandePerte(null);
     return null;
@@ -4621,7 +4860,10 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   // « Fait, prochaine étape » : résultat obligatoire (écrit dans l'historique).
   // Un échange, un RDV… remet le compteur de reports à 0 ; un répondeur compte
   // comme un report ; un changement d'étape remet toujours à 0.
-  const faitSuite = async (prospect, suite, nouveauStatut, resultatId) => {
+  // options.appel = { note } : même chemin pour la saisie rapide « Appelé » de
+  // « Ma journée » ; l'historique est alors une entrée de type « appel ».
+  const faitSuite = async (prospect, suite, nouveauStatut, resultatId, options = {}) => {
+    const appel = options.appel || null;
     const champs = { prochaine_action: suite.prochaine_action.trim(), date_prochaine_action: suite.date_prochaine_action };
     const changement = Boolean(nouveauStatut && statutCible(prospect.statut, nouveauStatut) !== prospect.statut);
     const lu = await lireDonnees(prospect.id);
@@ -4631,8 +4873,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     const v = validerSuiteEtLongTerme(suite, jourSuivi);
     if (!v.ok) return { erreur: v.erreur };
     if (changement) {
-      return appliquerStatut(prospect.id, nouveauStatut, champs, ` (remise à plat) · résultat : ${f.resultat}${libelleSuite(champs)}`,
-        { suivi: suiviLongTerme(lu.donnees, suite), resultat: f.resultat });
+      return appliquerStatut(prospect.id, nouveauStatut, champs,
+        appel ? ` · ${resumeAppel(f.resultat, appel.note)}${libelleSuite(champs)}` : ` (remise à plat) · résultat : ${f.resultat}${libelleSuite(champs)}`,
+        { suivi: suiviLongTerme(lu.donnees, suite), resultat: f.resultat, ...(appel ? { typeHistorique: "appel" } : {}) });
     }
     const donnees = donneesAvecSuivi(lu.donnees, { ...suiviLongTerme(lu.donnees, suite), reports_sans_echange: f.reports });
     const { data, error: err } = await supabase
@@ -4643,20 +4886,48 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       .single();
     if (err) return { erreur: `Non enregistré : ${err.message}` };
     setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, ...data } : p)));
-    await addHistoryEntry({
+    if (selected?.id === prospect.id) { setSelected(data); setForm(prospectToForm(data)); }
+    const historique = await addHistoryEntry({
       prospectId: prospect.id,
-      type_action: "note",
-      resume: `Remise à plat : « ${prospect.prochaine_action || "aucune action"} » faite · résultat : ${f.resultat}${libelleSuite(champs)}`,
+      type_action: appel ? "appel" : "note",
+      resume: appel
+        ? `${resumeAppel(f.resultat, appel.note)}${libelleSuite(champs)}`
+        : `Remise à plat : « ${prospect.prochaine_action || "aucune action"} » faite · résultat : ${f.resultat}${libelleSuite(champs)}`,
       resultat: f.resultat,
       ...champs,
-      donnees: { remise_a_plat: true, resultat_fait: resultatId, ancienne_action: prospect.prochaine_action || null, ancienne_date: prospect.date_prochaine_action || null, reports_sans_echange: f.reports },
+      donnees: {
+        ...(appel ? { saisie_rapide_appel: true, note: String(appel.note || "").trim() || null } : { remise_a_plat: true }),
+        resultat_fait: resultatId, ancienne_action: prospect.prochaine_action || null, ancienne_date: prospect.date_prochaine_action || null, reports_sans_echange: f.reports,
+      },
     });
+    if (selected?.id === prospect.id) await loadActions(prospect.id);
+    // Suite enregistrée mais historique refusé : on le dit (l'appel ne serait pas tracé).
+    if (appel && !historique) setError("Suite enregistrée, mais l'appel n'a pas pu être noté dans l'historique : note-le depuis la fiche du prospect.");
     return null;
   };
 
   const perduRemiseAPlat = (prospect, raison) => appliquerStatut(prospect.id, "perdu",
     { raison_perte: raison, date_perte: jourSuivi, prochaine_action: null, date_prochaine_action: null },
     ` (remise à plat) · motif : ${libelleMotifPerte(raison)}`);
+
+  // Saisie rapide « Appelé » (Ma journée) : même chemin que « Fait, prochaine
+  // étape » (résultat, compteur de reports, suite, changement d'étape via
+  // appliquerStatut), historique de type « appel ».
+  const enregistrerAppel = async ({ resultat, note, suite, nouveauStatut }) => {
+    const p = appelEnCours;
+    if (!p) return null;
+    const r = await faitSuite(p, suite, nouveauStatut, resultat, { appel: { note } });
+    if (r?.erreur) return r;
+    setAppelEnCours(null);
+    setMsg(`Appel noté pour ${prospectName(p)}.`);
+    setTimeout(() => setMsg(""), 2200);
+    return null;
+  };
+  const appelVersPerdu = ({ resultat, note }) => {
+    const p = appelEnCours;
+    setAppelEnCours(null);
+    if (p) setDemandePerte({ prospect: p, apresAppel: { resultat, note } });
+  };
 
   const handleDragStart = (e, prospect) => {
     setDraggingId(prospect.id);
@@ -5443,6 +5714,14 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           <div style={{ display: "grid", gap: 10 }}>
             <div className="inv-prosp-barre-vues" data-barre-outils="vues">
               <ViewButton
+            active={viewMode === VUE_JOURNEE}
+            icon={Clock}
+            label="Ma journée"
+            helper="Mes prospects : en retard, aujourd'hui, 7 prochains jours"
+            onClick={() => setViewMode(VUE_JOURNEE)}
+            T={T}
+          />
+              <ViewButton
             active={viewMode === "pipeline"}
             icon={Target}
             label="Pipeline"
@@ -5483,7 +5762,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
             T={T}
           />
             </div>
-            <div className="inv-prosp-barre-filtres" data-barre-outils="filtres">
+            {/* Filtres sans effet sur « Ma journée » (liste propre à la personne) : masqués dans cette vue. */}
+            <div className="inv-prosp-barre-filtres" data-barre-outils="filtres" style={viewMode === VUE_JOURNEE ? { display: "none" } : undefined}>
               <div style={{ position: "relative" }}>
                 <Icon as={Search} size={14} style={{ position: "absolute", left: 10, top: 10, color: T.textMuted }} />
                 <input
@@ -5560,7 +5840,21 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       </div>
 
       <div style={{ marginBottom: 14 }}>
-          {viewMode === "analyse" ? (
+          {viewMode === VUE_JOURNEE ? (
+            <VueMaJournee
+              journee={journee}
+              nomAffiche={conseillerDisplayName(nomJournee) || "toi"}
+              autrePersonne={Boolean(choixConseillerJournee && conseillerJournee)}
+              peutChoisir={choixConseillerJournee}
+              conseillerChoisi={conseillerJournee}
+              options={conseillerOptions}
+              onChoisirConseiller={setConseillerJournee}
+              onOuvrir={selectProspect}
+              onAppele={(p) => setAppelEnCours(p)}
+              onRecharger={loadProspects}
+              T={T}
+            />
+          ) : viewMode === "analyse" ? (
             <KpiAnalysisView
               prospects={filtered}
               stats={stats}
@@ -6140,8 +6434,36 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       {demandeSuite && (
         <FenetreEtEnsuite demande={demandeSuite} jour={jourSuivi} onValider={validerEtEnsuite} onAnnuler={() => setDemandeSuite(null)} />
       )}
+      {appelEnCours && (
+        <FenetreAppel prospect={appelEnCours} jour={jourSuivi} onEnregistrer={enregistrerAppel} onClasserPerdu={appelVersPerdu} onAnnuler={() => setAppelEnCours(null)} />
+      )}
       {demandePerte && (
         <FenetrePerte prospect={demandePerte.prospect} onValider={validerPerteFenetre} onAnnuler={() => setDemandePerte(null)} />
+      )}
+      {miseAJourOuverte?.etat === "a_mettre_a_jour" && (
+        <FenetreRemiseAPlat
+          obligatoire
+          explication={miseAJourOuverte.explication}
+          file={miseAJourOuverte.file}
+          crmEnRetard={0}
+          jour={jourSuivi}
+          onReporter={reporterSuite}
+          onFait={faitSuite}
+          onPerdu={perduRemiseAPlat}
+          onFermer={() => fermerMiseAJour()}
+        />
+      )}
+      {miseAJourOuverte?.etat === "impossible" && (
+        <FenetreSuivi titre="À mettre à jour — vérification impossible" onFermer={() => fermerMiseAJour(false)}>
+          <div style={{ fontSize: 13, display: "grid", gap: 6 }}>
+            <div style={{ color: DA, fontWeight: 800 }}>Impossible de vérifier tes prospects en retard : {miseAJourOuverte.raison}.</div>
+            <div style={{ color: "#9CA3AF" }}>Cela ne veut pas dire que tout est à jour.</div>
+          </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+            <button className="inv-btn inv-btn-out" type="button" onClick={() => fermerMiseAJour(false)}>Plus tard</button>
+            <button className="inv-btn inv-btn-gold" type="button" onClick={() => { miseAJourVueRef.current = false; setMiseAJourOuverte(null); loadProspects(); }}>Réessayer</button>
+          </div>
+        </FenetreSuivi>
       )}
       {remiseAPlatOuverte && (
         <FenetreRemiseAPlat
