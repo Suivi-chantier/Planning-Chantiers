@@ -239,7 +239,7 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
           {vue === "avancement" && <CrmAvancement T={T} lignes={visiblesAvancement} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
             onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} telephone={telephone} onNoter={noterEchange} />}
           {vue === "frise" && <CrmFriseCartes T={T} lignes={visiblesAvancement} clients={donnees.clients} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
-            onClient={ouvrirFicheMission} onFaireLePoint={ouvrirFicheMission} />}
+            onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} />}
           {vue === "planning" && <Planning T={T} donnees={donnees} erreur={erreurs.actions} aujourdhui={aujourdhui} filtres={filtresPlanning} onMission={ouvrirFicheMission} onClient={ouvrirClient} />}
         </>
       )}

@@ -135,7 +135,10 @@ test("6. un seul geste partout : plus de panneau latéral d'étape depuis la mis
   // Le panneau d'étape garde son enveloppe latérale (fiche Dossier historique) ; le tableau CRM l'affiche en ligne depuis la tâche 8.
   assert.match(CARTE, /role="dialog"/);
   assert.match(sansCommentaires(lire("src/Invest/crm/CrmEtapePanneau.jsx")), /<PanneauEtape T=\{T\} cle=\{cellule\.etape\}/);
-  assert.ok(!/gesteInitial/.test(sansCommentaires(lire("src/Invest/crm/CrmEtapePanneau.jsx"))), "CRM : comportement inchangé");
+  // Projet crm-frise-cartes, tâche 2 : CrmEtapePanneau relaie `gesteInitial` (absent par défaut) pour la carte « Faire le point ».
+  // L'Avancement et la fiche client ne le passent pas : comportement inchangé pour eux.
+  assert.match(sansCommentaires(lire("src/Invest/crm/CrmEtapePanneau.jsx")), /gesteInitial = null \}\) \{/, "CRM : relais facultatif, absent par défaut");
+  for (const f of ["CrmAvancement", "FicheMissions"]) assert.ok(!/gesteInitial/.test(sansCommentaires(lire(`src/Invest/crm/${f}.jsx`))), `${f} : comportement inchangé`);
 });
 
 test("7. ouvrir sur place : l'étape est dépliée, l'écran remonte jusqu'au chemin, le geste demandé est ouvert", () => {

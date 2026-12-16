@@ -127,8 +127,9 @@ export function Vide({ T, titre, texte, action, compact = false }) {
  * Panneau latéral (tiroir) qui s'ouvre sur place, à droite, au-dessus de la page : même présentation que le panneau
  * d'une étape (PanneauEtape, dossiers/DossierInvestCard.jsx) — fond voilé, volet blanc, bouton « Fermer » en tête.
  * Fermeture : bouton « Fermer », clic sur le fond voilé, touche Échap. Aucune donnée ici : le contenu arrive en enfant.
+ * `sousTitre` et `actions` (facultatifs, projet crm-frise-cartes tâche 2) : ligne sous le titre et boutons placés avant « Fermer ».
  */
-export function PanneauLateral({ T, titre, onFermer, children, largeur = 760 }) {
+export function PanneauLateral({ T, titre, onFermer, children, largeur = 760, sousTitre = null, actions = null }) {
   React.useEffect(() => {
     if (typeof window === "undefined") return undefined;
     const touche = (e) => { if (e.key === "Escape") onFermer(); };
@@ -140,8 +141,14 @@ export function PanneauLateral({ T, titre, onFermer, children, largeur = 760 }) 
       <div className="inv-fenetre" onClick={(e) => e.stopPropagation()} style={{ width: `min(${largeur}px,100%)`, height: "100%", overflowY: "auto", background: T.bg || T.surface || "#fff", color: T.text,
         borderLeft: `1px solid ${T.border}`, padding: 16, display: "flex", flexDirection: "column", gap: 10, boxShadow: "-12px 0 32px rgba(15,23,42,.15)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <div style={{ fontSize: 16, fontWeight: 900 }}>{titre}</div>
-          <button className="inv-btn inv-btn-sm" onClick={onFermer}>Fermer</button>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 16, fontWeight: 900, overflowWrap: "anywhere" }}>{titre}</div>
+            {sousTitre && <div style={{ fontSize: 12, color: T.textMuted, overflowWrap: "anywhere" }}>{sousTitre}</div>}
+          </div>
+          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+            {actions}
+            <button className="inv-btn inv-btn-sm" onClick={onFermer}>Fermer</button>
+          </div>
         </div>
         <div style={{ minWidth: 0 }}>{children}</div>
       </div>

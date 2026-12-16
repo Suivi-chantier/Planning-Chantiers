@@ -26,7 +26,9 @@
 import { ETAPES_PARCOURS } from "../dossiers/parcours.mjs";
 import { lignesAvancement } from "./avancementVue.mjs";
 import { ouEnEstOn } from "./crmPresentation.mjs";
-import { contactClient, TEXTE_SANS_NUMERO } from "./crmTelephone.mjs";
+import { TEXTE_SANS_NUMERO } from "./crmTelephone.mjs";
+// Tâche 2 : le lien « Appeler » vient de lienTelephone, le même service que le bandeau de la fiche client (« Fiche → »).
+import { lienTelephone } from "./ficheOffres.mjs";
 
 /** Les lignes attendues sont celles de lignesAvancement (même source que l'Avancement). */
 export { lignesAvancement };
@@ -129,12 +131,15 @@ export function friseCartes({ lignes = [], clients = [], aujourdhui } = {}) {
     const groupe = grandeEtapeDe(l.etapeActuelle?.cle) ?? GROUPE_NON_RENSEIGNE;
     const oe = ouEnEstOn(l, aujourdhui);
     const urgence = urgenceCarte(l, aujourdhui);
-    const contact = contactClient(clientParId.get(l.clientId));
+    const telephoneBrut = String(clientParId.get(l.clientId)?.telephone ?? "").trim() || null;
+    const appel = lienTelephone(telephoneBrut);
     const budget = l.besoin?.budget ?? null;
     return {
       dossierId: l.dossierId, clientId: l.clientId, client: l.client, reference: l.reference ?? null, conseiller: l.conseiller ?? null,
       budget, budgetLibelle: budget === null ? "budget non renseigné" : null,
       groupe: groupe.cle,
+      // Clé de l'étape en cours (= ligne.etapeActuelle, comme l'Avancement) ; null si aucune ou inconnue du parcours.
+      etapeCle: groupe !== GROUPE_NON_RENSEIGNE ? l.etapeActuelle.cle : null,
       etape: groupe !== GROUPE_NON_RENSEIGNE ? oe.etape : "Étape non renseignée",
       quiDoitAgir: l.etapeActuelle ? (oe.main || "non renseigné") : null,
       action: oe.action,
@@ -144,7 +149,7 @@ export function friseCartes({ lignes = [], clients = [], aujourdhui } = {}) {
       aTraiter: urgence.cle !== "dans_les_temps",
       blocages: l.blocages || [],
       miniFrise: miniFrise(l, groupe === GROUPE_NON_RENSEIGNE ? null : groupe),
-      appel: contact.appel, telephoneLibelle: contact.appel ? null : TEXTE_SANS_NUMERO,
+      appel, telephoneBrut, telephoneLibelle: appel ? null : TEXTE_SANS_NUMERO,
     };
   }).sort(comparerCartes);
 
@@ -165,6 +170,36 @@ export function friseCartes({ lignes = [], clients = [], aujourdhui } = {}) {
 /** Cartes d'une tuile de la frise (« tous » ou clé de groupe). */
 export function cartesDuGroupe(cartes = [], cle = "tous") {
   return !cle || cle === "tous" ? cartes : cartes.filter((c) => c.groupe === cle);
+}
+
+// ── « Faire le point » depuis la carte (tâche 2) ───────────────────────────
+/**
+ * Geste passé à PanneauEtape (`gesteInitial`) pour ouvrir « Faire le point » d'emblée. « Prochaine action » existe dans
+ * tous les statuts et ouvre le formulaire avec le statut ACTUEL de l'étape (aucun changement de statut présélectionné,
+ * cf. ouvertureDepuisGeste dans dossiers/transitions.mjs) ; seul le champ « prochaine action » est mis en avant.
+ */
+export const GESTE_FAIRE_LE_POINT = "prochaine_action";
+
+/**
+ * Ce que le panneau latéral ouvre pour une carte : le dossier, son étape en cours (jamais une étape inventée : null
+ * quand le dossier n'en a pas — le chemin dit alors « choisissez une étape ») et le geste qui ouvre « Faire le point ».
+ * `n` (compteur de l'appelant) rejoue l'ouverture à chaque clic. Une seule carte ouverte à la fois : c'est un objet,
+ * pas une liste.
+ */
+export function ouvrirFaireLePoint(carte, n = 1) {
+  if (!carte?.dossierId) return null;
+  const etape = carte.etapeCle ?? null;
+  return {
+    dossierId: carte.dossierId, clientId: carte.clientId ?? null, client: carte.client ?? null, reference: carte.reference ?? null,
+    enCours: true, // une carte = un dossier en cours (les dossiers clos ne sont jamais des cartes)
+    etape,
+    gesteInitial: etape ? { etape, geste: GESTE_FAIRE_LE_POINT, n } : null,
+  };
+}
+
+/** Infobulle de « Pas de numéro » : le texte brut quand il existe mais n'est pas composable, sinon « non renseigné ». */
+export function infobulleSansNumero(carte) {
+  return carte?.telephoneBrut ? `Numéro inutilisable : « ${carte.telephoneBrut} »` : "Téléphone non renseigné";
 }
 
 /** Toutes les clés du parcours, pour contrôle : chacune doit avoir exactement un groupe. */
