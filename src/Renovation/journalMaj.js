@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : un plan plus léger à lire, sur fond sombre en thème sombre, et des éléments posés en deux clics",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Le plan d'un niveau est plus simple à lire. Les dix cases de calques qui s'affichaient sous chaque plan sont rangées derrière un bouton « Calques » : par défaut, seuls l'enveloppe, les pièces, les murs, les ouvertures et les contours non reconnus sont dessinés. Sous le plan, une légende d'une ligne rappelle le sens des traits (plein : identifié ; tirets : proposé, à confirmer ; pointillés : inconnu) et dit combien d'éléments sont masqués, pour que rien ne disparaisse sans le dire. Les abréviations du plan des contraintes (EU, PI, COUL…) sont expliquées juste dessous. En thème sombre, le plan et les miniatures des scénarios passent sur fond sombre, sans aplat blanc éblouissant ; les couleurs gardent leur sens (un mur reste gris, une fenêtre bleue, une porte orange, chaque logement sa couleur). Rien ne change dans les calculs ni dans les données enregistrées.",
+    comment: "Pour placer un élément, onglet Plan › Contraintes : la ligne « Que voulez-vous placer ? » propose directement Chute EU/EV, Arrivée d'eau, Compteur d'eau, Entrée, Porte intérieure, Mur porteur, Fenêtre, Couloir, Zone interdite, et « Autre… » pour le reste de la liste. On clique ce qu'on veut placer, puis le plan : une chute EU/EV se pose en deux clics, sans choisir d'abord un outil « point, ligne ou zone » (il est choisi tout seul). Pour « Mur porteur », on clique le mur concerné (Ctrl+Z pour annuler). Le plan a une hauteur fixe adaptée à l'écran et la page défile normalement, sans zone qui défile dans la page. Quand on ouvre ou ferme l'assistant, le plan se recadre tout seul.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan : la découpe se lance plus simplement, un seul bouton par scénario",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Lancer une découpe ne demande plus de deviner le bon réglage. Pour une première recherche sur un niveau, Profero Plan propose « Exploration » : il cherche lui-même les meilleures découpes pour plusieurs nombres de logements, au lieu d'exiger « 3 logements exacts », qui ne donnait souvent aucun résultat sur un petit plan. Quand une recherche ne trouve rien, l'écran dit pourquoi (raisons du calcul, ou recherche arrêtée par sa limite de temps) et propose « Relancer en exploration ». Sur chaque proposition, une seule action ressort : « Retenir ce scénario » ; une fois retenue, elle porte la pastille « ✓ Retenu ». Les calculs ne changent pas : pour les mêmes réglages, mêmes propositions qu'avant.",

@@ -7,6 +7,8 @@
 // historique). Toute écriture du plan passe par executerActionPlan ; la
 // validation technique par validerTechniqueNiveau. Les analyses sont
 // recalculées sur l'état courant à chaque version (analyserContraintes).
+// Projet design, tâche 8 : « Que voulez-vous placer ? » (QuePlacer.jsx) choisit
+// l'outil de dessin ; plus de défilement imbriqué dans le panneau de droite.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -17,7 +19,9 @@ import { lireReglagesGammes, lireReglagesReglesPro } from "../../donnees/reglage
 import { BY_TYPE } from "../../regles/catalogue.js";
 import { GAMME_PAR_DEFAUT, LIBELLE_GAMME, analyserContraintes } from "../../contraintes/analyseContraintes.js";
 import { derniereValidation } from "../../contraintes/validationNiveau.js";
-import { LISTE_OUTILS, OUTILS, opAjout, opDeplacer, statutsMurs, typeActif, typesPourOutil } from "../../contraintes/outilsSaisie.js";
+import { OUTILS, opAjout, opDeplacer, opNatureMur, statutsMurs } from "../../contraintes/outilsSaisie.js";
+import { MUR_PORTEUR, aidePlacer, outilPourChoix } from "./placer.js";
+import QuePlacer from "./QuePlacer.jsx";
 import PlanSaisie from "./PlanSaisie.jsx";
 import InspecteurElement from "./InspecteurElement.jsx";
 import RevueGuidee from "./RevueGuidee.jsx";
@@ -44,7 +48,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   const [selection, setSelection] = useState(null);
   const [focus, setFocus] = useState(null);
   const [outil, setOutil] = useState("select");
-  const [type, setType] = useState("");
+  const [choix, setChoix] = useState(null); // ce qu'on place (type du référentiel ou MUR_PORTEUR)
   const [message, setMessage] = useState(null);
   const [enCours, setEnCours] = useState(false);
   const [histo, setHisto] = useState({ historique: [], erreur: null });
@@ -119,7 +123,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
     if (!n) { setConsultee(null); return; }
     const r = await lireVersion(supabase, niveau.id, n);
     if (r.erreur || !r.version?.etat) { setMessage({ genre: "refus", texte: r.erreur || `Version ${n} illisible.` }); return; }
-    setSelection(null); setOutil("select");
+    setSelection(null); choisir(null);
     setConsultee({ numero: n, etat: r.version.etat, ligne: r.version });
   };
   const comparer = async (n) => {
@@ -139,26 +143,23 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
     return () => window.removeEventListener("keydown", touche);
   });
 
-  const choisirOutil = (o) => { setOutil(o); setType((t) => typeActif(o, t)); };
+  // « Que voulez-vous placer ? » : le choix règle l'outil (point, ligne, zone, désigner un mur).
+  const choisir = (c) => { setChoix(c); setOutil(c ? outilPourChoix(c) || "select" : "select"); };
+  const choisirOutil = (o) => { setOutil(o); if (o === "select" || o === "measure") setChoix(null); };
+  const designerMur = (id) => {
+    if (etatAffiche.objects[id]?.element_type === "WALL") onOps([opNatureMur(id, "BEARING")]);
+    else setMessage({ genre: "refus", texte: "Aucun mur à cet endroit : cliquez sur un mur du plan pour le déclarer porteur." });
+  };
   const localiser = (id, repli = null) => {
     const cible = etatAffiche.objects[id] || etatAffiche.constraints[id]?.geometry ? id : repli || id;
     setSelection(id); setFocus({ id: cible, n: Date.now() });
   };
   const derniere = validations.derniere || derniereValidation(validations.liste, "TECHNICAL");
 
-  const barreOutils = (
-    <>
-      {LISTE_OUTILS.map((o) => (
-        <button key={o} type="button" title={OUTILS[o].aide} aria-pressed={outil === o} data-plan-v2-outil={o}
-          disabled={o !== "select" && o !== "measure" && ecritureBloquee} onClick={() => choisirOutil(o)} style={s.choix(outil === o, !(o !== "select" && o !== "measure" && ecritureBloquee))}>{OUTILS[o].libelle}</button>
-      ))}
-      {typesPourOutil(outil).length > 0 && (
-        <select aria-label="Type de contrainte" value={type} onChange={(e) => setType(e.target.value)} style={{ ...champStyle(T), width: 230 }}>
-          {typesPourOutil(outil).map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
-        </select>
-      )}
-    </>
-  );
+  const barreOutils = ["select", "measure"].map((o) => (
+    <button key={o} type="button" title={OUTILS[o].aide} aria-pressed={outil === o} data-plan-v2-outil={o} onClick={() => choisirOutil(o)} style={s.choix(outil === o, true)}>{OUTILS[o].libelle}</button>
+  ));
+  const aide = choix && outil !== "select" && outil !== "measure" ? aidePlacer(choix, outil) : OUTILS[outil].aide;
 
   return (
     <div data-plan-v2-ecran-contraintes={niveau.id}>
@@ -168,7 +169,8 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
       {histo.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Historique illisible ({histo.erreur}).</div>}
       {reglages.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Réglages de l'étude illisibles ({reglages.erreur}) : valeurs par défaut.</div>}
       <Message T={T} s={s} m={message} onFermer={() => setMessage(null)} onRecharger={recharger}/>
-      <div style={{ fontSize: 12, color: T.textSub, marginBottom: 6 }}>{OUTILS[outil].aide}
+      {!lectureSeule && !consultee && <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)} desactive={enCours}/>}
+      <div data-plan-v2-aide-outil={outil} style={{ fontSize: 12, color: T.textSub, marginBottom: 6 }}>{aide}
         <label style={{ marginLeft: 12 }}>Gamme des règles :{" "}
           <select aria-label="Gamme" value={gamme} onChange={(e) => setGamme(e.target.value)} style={{ ...champStyle(T), width: "auto", padding: "2px 6px" }}>
             {Object.entries(LIBELLE_GAMME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -177,11 +179,11 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
         <div style={{ flex: "1 1 560px", minWidth: 0 }}>
           <PlanSaisie T={T} objets={objets} contraintes={contraintes} selection={selection} onSelection={setSelection} outil={outil}
-            onGeometrie={(g) => type && onOps([opAjout(type, g)])}
+            onGeometrie={(g) => choix && choix !== MUR_PORTEUR && onOps([opAjout(choix, g)])} onDesigner={designerMur}
             onDeplacer={ecritureBloquee ? null : (id, p) => onOps([opDeplacer(id, p[0], p[1])])}
             statuts={statuts} cleCadrage={`${niveau.id}`} focus={focus} barreOutils={barreOutils}/>
         </div>
-        <div style={{ flex: "0 1 400px", minWidth: 300, maxHeight: 760, overflow: "auto" }}>
+        <div data-plan-v2-panneau-droite="" style={{ flex: "0 1 400px", minWidth: 300 }}>
           {selection ? (
             <InspecteurElement T={T} s={s} etat={etatAffiche} id={selection} lectureSeule={ecritureBloquee} onOps={onOps}
               onSelection={localiser} onRetour={() => setSelection(null)} configGammes={reglages.gammes} gamme={gamme} niveau={niveau}/>

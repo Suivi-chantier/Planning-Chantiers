@@ -10,7 +10,7 @@
 // Module pur : aucun accès à la base, aucune horloge. Façade : vocabulaire.js.
 // ─────────────────────────────────────────────────────────────────────────────
 import { RULES } from "../regles/proReferentiel.mjs";
-import { BY_TYPE } from "../regles/catalogue.mjs";
+import { BY_TYPE, TYPES } from "../regles/catalogue.mjs";
 
 /** Titre du bloc repliable qui garde les codes et numéros de version. */
 export const DETAILS_TECHNIQUES = "Détails techniques";
@@ -129,6 +129,36 @@ export function traduireTexte(texte) {
     .replace(/\b3A\b/g, "découpe").replace(/\b3B\b/g, "redécoupage")
     .replace(/\bUSAGES\b/g, "usages des pièces")
     .replace(/\b[A-Z][A-Z_]{2,}\b/g, (m) => MOTS[m] ?? m);
+}
+
+/**
+ * « Que voulez-vous placer ? » (tâche 8) : choix directs de l'écran Contraintes, en mots de chantier.
+ * `cle` : type de contrainte du référentiel (regles/catalogue.mjs) ; MUR_PORTEUR : nature d'un mur
+ * existant (contrainte « Nature structurelle du mur », sans dessin). Les autres types restent dans « Autre… ».
+ */
+export const CHOIX_PLACER = Object.freeze([
+  Object.freeze({ cle: "SOIL_STACK", libelle: "Chute EU/EV" }),
+  Object.freeze({ cle: "WATER_SUPPLY", libelle: "Arrivée d'eau" }),
+  Object.freeze({ cle: "WATER_METER", libelle: "Compteur d'eau" }),
+  Object.freeze({ cle: "ENTRANCE", libelle: "Entrée" }),
+  Object.freeze({ cle: "INTERIOR_DOOR", libelle: "Porte intérieure" }),
+  Object.freeze({ cle: "MUR_PORTEUR", libelle: "Mur porteur" }),
+  Object.freeze({ cle: "WINDOW", libelle: "Fenêtre" }),
+  Object.freeze({ cle: "CORRIDOR", libelle: "Couloir" }),
+  Object.freeze({ cle: "FORBIDDEN_ZONE", libelle: "Zone interdite" }),
+]);
+
+/**
+ * Légende des abréviations dessinées sur le plan des contraintes (« EU », « PI », « COUL »…, constat B5) :
+ * [{ symbole, libelle, nombre }] pour les seuls types présents, dans l'ordre du référentiel.
+ * Un type inconnu du référentiel garde son code (jamais masqué).
+ */
+export function legendeSymboles(contraintes) {
+  const n = new Map();
+  for (const c of contraintes || []) if (c?.geometry) n.set(c.type, (n.get(c.type) || 0) + 1);
+  const rang = (t) => { const i = TYPES.findIndex((x) => x.type === t); return i < 0 ? TYPES.length : i; };
+  return [...n.keys()].sort((a, b) => rang(a) - rang(b) || String(a).localeCompare(String(b)))
+    .map((t) => ({ type: t, symbole: BY_TYPE[t]?.symbol ?? String(t), libelle: BY_TYPE[t]?.label ?? String(t), nombre: n.get(t) }));
 }
 
 /** Codes que l'écran ne doit plus montrer hors « Détails techniques » (scripts/verif-plan-design-vocabulaire.mjs). */

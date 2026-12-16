@@ -18,9 +18,15 @@
 //     pastille, sur les cartes et sur le fond de page (contrôlé par
 //     scripts/verif-plan-design-couleurs.mjs) ;
 //   - DESSIN : les couleurs de dessin du plan (types d'éléments, lots,
-//     sélection, grille, étiquettes). Le plan est dessiné sur fond blanc dans
-//     les deux thèmes : ces couleurs ne dépendent pas du thème et gardent le
-//     sens qu'elles avaient avant la tâche 2 (mêmes valeurs).
+//     sélection, grille, étiquettes). Ces couleurs ne dépendent pas du thème
+//     et gardent le sens qu'elles avaient avant la tâche 2 (mêmes valeurs) ;
+//   - PLAN_THEME (tâche 8) : en thème sombre, le cadre du plan et les
+//     miniatures passent sur fond sombre par un filtre d'affichage (inversion
+//     des clartés, teinte conservée) : un trait foncé devient clair, un bleu
+//     reste bleu, un orange reste orange. Les valeurs de DESSIN ne changent
+//     pas ; couleurAffichee() donne la couleur réellement vue, et le
+//     contraste traits / textes sur le fond sombre est contrôlé par
+//     scripts/verif-plan-design-plan.mjs.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── Thème : déduit du fond de page (THEMES.dark.bg / THEMES.light.bg) ───────
@@ -118,9 +124,15 @@ export function variablesCss(T) {
   for (const ton of TONS) for (const k of ["texte", "fond", "bord"]) out[nomVar(ton, k)] = e[ton][k];
   const a = accentPlan(T);
   for (const k of Object.keys(a)) out[nomVar("accent", k)] = a[k];
+  const p = fondPlan(T);
+  out[nomVar("plan", "fond")] = p.fond;
+  out[nomVar("plan", "apercu")] = p.apercu;
+  out[nomVar("plan", "filtre")] = p.filtre;
   return out;
 }
 export const VAR = Object.freeze({
+  // Fond des miniatures du plan (tâche 8) ; hors de la page (variables absentes) : rendu du thème clair (DESSIN.fond, DESSIN.fondApercu).
+  plan: Object.freeze({ fond: "var(--pp-plan-fond, #ffffff)", apercu: "var(--pp-plan-apercu, #f8fafc)", filtre: "var(--pp-plan-filtre, none)" }),
   etat: Object.freeze(Object.fromEntries(TONS.map((ton) => [ton,
     Object.freeze(Object.fromEntries(["texte", "fond", "bord"].map((k) => [k, `var(${nomVar(ton, k)})`])))]))),
   accent: Object.freeze(Object.fromEntries(Object.keys(ACCENT_PLAN.clair).map((k) => [k, `var(${nomVar("accent", k)})`]))),
@@ -187,3 +199,38 @@ export const DESSIN = Object.freeze({
   usageChoisi: "#dc2626",
   usageChoisiFond: "rgba(220,38,38,0.06)",
 });
+
+// ── Fond du plan selon le thème (tâche 8, constat D4 de l'audit) ────────────
+// Thème clair : feuille blanche, couleurs de DESSIN telles quelles.
+// Thème sombre : filtre d'affichage FILTRE_PLAN_SOMBRE posé sur le cadre du plan
+// (et sur les miniatures) ; fond, grille et axes sont donnés AVANT filtre (gris
+// clairs qui deviennent des gris foncés). Rien n'est recalculé : seul l'affichage
+// du cadre change, les données et les couleurs de DESSIN restent les mêmes.
+export const FILTRE_PLAN_SOMBRE = "invert(1) hue-rotate(180deg)";
+export const PLAN_THEME = Object.freeze({
+  clair: Object.freeze({ fond: DESSIN.fond, apercu: DESSIN.fondApercu, grille: DESSIN.grille, axe: DESSIN.axe, filtre: "none" }),
+  sombre: Object.freeze({ fond: "#e5e5e5", apercu: "#e1e1e1", grille: "#d2d2d2", axe: "#b2b2b2", filtre: FILTRE_PLAN_SOMBRE }),
+});
+/** Fond, grille, axes et filtre du cadre du plan pour le thème courant. */
+export const fondPlan = (T) => PLAN_THEME[themePlan(T)];
+
+// Matrice de « hue-rotate(180deg) » (Filter Effects, W3C) appliquée après « invert(1) ».
+const ROTATION_180 = [[-0.574, 1.43, 0.144], [0.426, 0.43, 0.144], [0.426, 1.43, -0.856]];
+const hex2 = (v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0");
+/**
+ * Couleur réellement vue à l'écran pour une couleur de dessin (opaque) :
+ * telle quelle en clair, après FILTRE_PLAN_SOMBRE en sombre. null si illisible.
+ */
+export function couleurAffichee(couleur, theme = "clair") {
+  const c = canaux(couleur);
+  if (!c) return null;
+  if (theme !== "sombre") return `#${c.map(hex2).join("")}`;
+  const inv = c.map((v) => (255 - v) / 255);
+  return `#${ROTATION_180.map((l) => hex2(255 * Math.min(1, Math.max(0, l[0] * inv[0] + l[1] * inv[1] + l[2] * inv[2])))).join("")}`;
+}
+/** Rapport de contraste (WCAG) entre deux couleurs ; null si l'une est illisible. */
+export function contraste(a, b) {
+  const la = luminance(a), lb = luminance(b);
+  if (la === null || lb === null) return null;
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}

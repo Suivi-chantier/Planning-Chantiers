@@ -5,6 +5,9 @@
 // « Ajuster à l'écran », grille et barre d'échelle, calques affichables,
 // sélection d'un élément (fiche en dessous du plan), outil « Mesure »
 // (deux clics, accrochage aux sommets : useMesure.js, tâche 7).
+// Projet design, tâche 8 : calques derrière le bouton « Calques » et légende
+// courte (Calques.jsx) ; hauteur adaptée à la fenêtre et recadrage automatique
+// quand la largeur change (useVuePlan.js) ; fond sombre en thème sombre (fondPlan).
 //
 // Affichage seulement : aucune donnée n'est modifiée ; les surfaces affichées
 // sont celles du moteur (area_m2), jamais recalculées.
@@ -14,17 +17,19 @@ import { Group, Layer, Line, Rect, Stage, Text } from "react-konva";
 import { ZoomIn, ZoomOut, Maximize, Grid3x3, MousePointer2, Ruler } from "lucide-react";
 import { Icon } from "../../../ui";
 import {
-  CALQUES, CATEGORIES_CALQUES, STYLE_CLASSIFICATION, visibiliteParDefaut, calqueDe, versEcran, versMonde,
-  transformationGroupe, zoomerEn, deplacer, cadrer, pincer, emprise, pasRond, lignesGrille, barreEchelle,
+  visibiliteParDefaut, calquesMasques, calqueDe, versEcran, versMonde,
+  transformationGroupe, zoomerEn, deplacer, pincer, pasRond, lignesGrille, barreEchelle,
   placerEtiquettes, objetSous, nomPiece, texteSurface,
 } from "./affichagePlan.js";
+import { useHauteurPlan, useVuePlan } from "./useVuePlan.js";
+import { BoutonCalques, LegendeCourte } from "./Calques.jsx";
 import { CoucheObjets, ordreDessin } from "./CouchesPlan.jsx";
 import { CoucheLots, EtiquettesLots } from "../decoupes/CoucheSuperposition.jsx";
 import { etiquettesSuperposition } from "../decoupes/decoupes.js";
 import CoucheMesure from "./CoucheMesure.jsx";
 import { useMesure } from "./useMesure.js";
 import { texteMesure } from "../../niveaux/niveaux.js";
-import { DESSIN, VAR } from "../couleursPlan.js";
+import { DESSIN, VAR, fondPlan } from "../couleursPlan.js";
 import { NATURES_MUR, TYPES_PLAN } from "../vocabulaire.js";
 
 const SEUIL_GLISSER_PX = 3;
@@ -78,12 +83,10 @@ function FicheElement({ o, T }) {
  * Priorité des clics : l'outil « Mesure » actif les garde tous (dépôts ignorés) ; sinon la saisie du relevé
  * si `onClicMonde` est fourni ; sinon la sélection (« Localiser » ne passe pas par les clics).
  */
-export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, onMesure = null, superposition = null, bandeau = null, focus = null,
+export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteurImposee = null, onMesure = null, superposition = null, bandeau = null, focus = null,
   onClicMonde = null, onDepotMonde = null, dessinSaisie = null }) {
   const boite = useRef(null);
-  const [taille, setTaille] = useState({ w: 640, h: hauteur });
-  const [mesure, setMesure] = useState(false);
-  const [vue, setVue] = useState({ echelle: 40, decalX: 40, decalY: hauteur - 40 });
+  const hauteur = useHauteurPlan(hauteurImposee);
   const [visibles, setVisibles] = useState(visibiliteParDefaut);
   const [grille, setGrille] = useState(true);
   const [selection, setSelection] = useState(null);
@@ -96,33 +99,13 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
     return m;
   }, [objets]);
   const affiches = useMemo(() => ordreDessin(objets.filter((o) => visibles.has(calqueDe(o)))), [objets, visibles]);
-  const cible = useMemo(() => emprise(objets), [objets]);
+  const { taille, vue, setVue, ajuster, localiser } = useVuePlan({ boite, hauteur, objets, cleCadrage, onNouveauCadrage: () => setSelection(null) });
+  const fond = fondPlan(T);
   const mesureOutil = useMesure({ actif: outil === "mesure", objets: affiches, vue, onMesure });
 
   useEffect(() => {
-    const el = boite.current;
-    if (!el || typeof ResizeObserver === "undefined") { setMesure(true); return undefined; }
-    const ro = new ResizeObserver(([e]) => { setTaille({ w: Math.max(200, e.contentRect.width), h: hauteur }); setMesure(true); });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [hauteur]);
-  const ajuster = () => { if (cible) setVue(cadrer(cible, taille.w, taille.h)); };
-  const cadre = useRef(null);
-  useEffect(() => {
-    if (!cible || !mesure || cadre.current === cleCadrage) return;
-    cadre.current = cleCadrage;
-    setVue(cadrer(cible, taille.w, taille.h));
-    setSelection(null);
-  }, [cleCadrage, cible, mesure, taille.w, taille.h]);
-
-  useEffect(() => {
     const o = focus && objets.find((x) => x.id === focus.id);
-    const b = o ? emprise([{ geometry: o.geometry, properties: {} }]) : null;
-    if (!b) return;
-    const v = cadrer({ minX: b.minX - 1.5, minY: b.minY - 1.5, maxX: b.maxX + 1.5, maxY: b.maxY + 1.5 }, taille.w, taille.h);
-    const e = Math.min(v.echelle, 160), cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
-    setVue({ echelle: e, decalX: taille.w / 2 - cx * e, decalY: taille.h / 2 + cy * e });
-    setSelection(focus.id);
+    if (o && localiser(o.geometry)) setSelection(focus.id);
   }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const position = (e) => {
@@ -197,6 +180,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
   const textes = affiches.filter((o) => o.kind === "TEXT" && o.geometry?.type === "Point");
   const choisi = selection ? objets.find((o) => o.id === selection) : null;
   const basculer = (cle) => setVisibles((v) => new Set(v.has(cle) ? [...v].filter((k) => k !== cle) : [...v, cle]));
+  const masques = calquesMasques(visibles, parCalque);
 
   return (
     <div data-plan-v2-plan="">
@@ -206,6 +190,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
         <Bouton T={T} titre="Dézoomer" onClick={() => setVue((v) => zoomerEn(v, [taille.w / 2, taille.h / 2], 1 / 1.2))}><Icon as={ZoomOut} size={15}/></Bouton>
         <Bouton T={T} titre="Zoomer" onClick={() => setVue((v) => zoomerEn(v, [taille.w / 2, taille.h / 2], 1.2))}><Icon as={ZoomIn} size={15}/></Bouton>
         <Bouton T={T} titre="Ajuster à l'écran" onClick={ajuster}><Icon as={Maximize} size={15}/>&nbsp;Ajuster à l'écran</Bouton>
+        <BoutonCalques T={T} visibles={visibles} parCalque={parCalque} basculer={basculer} parDefaut={() => setVisibles(visibiliteParDefaut())}/>
         <Bouton T={T} titre={grille ? `Masquer la grille (pas ${pas >= 1 ? `${pas} m` : `${Math.round(pas * 1000)} mm`})` : "Afficher la grille"} actif={grille} onClick={() => setGrille(!grille)}><Icon as={Grid3x3} size={15}/></Bouton>
         {mesureOutil.mesure && <span data-plan-v2-mesure={mesureOutil.mesure.distance_m} style={{ fontSize: 12.5 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
         <span style={{ fontSize: 11.5, color: T.textMuted, marginLeft: "auto" }}>{outil === "mesure"
@@ -217,12 +202,12 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
       <div ref={boite} data-plan-v2-canvas="" data-objets={affiches.length} data-etiquettes={etiquettes.length} data-superposition={superposition?.length ?? 0}
         onDragOver={onDepotMonde && outil !== "mesure" ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } : undefined}
         onDrop={onDepotMonde && outil !== "mesure" ? (e) => { e.preventDefault(); const r = boite.current.getBoundingClientRect(); onDepotMonde(versMonde(vue, [e.clientX - r.left, e.clientY - r.top]), e.dataTransfer); } : undefined}
-        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: DESSIN.fond, touchAction: "none", cursor: outil === "mesure" || onClicMonde ? "crosshair" : "grab" }}>
+        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: fond.fond, filter: fond.filtre, touchAction: "none", cursor: outil === "mesure" || onClicMonde ? "crosshair" : "grab" }}>
         <Stage width={taille.w} height={taille.h} onWheel={surMolette} onMouseDown={surAppui} onMouseMove={surMouvement} onMouseUp={surRelache}
           onMouseLeave={() => { geste.current = null; }} onTouchStart={surToucher} onTouchMove={surGlisserDoigt} onTouchEnd={surLeverDoigt}>
           <Layer listening={false}>
-            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={x === 0 ? DESSIN.axe : DESSIN.grille} strokeWidth={1}/>; })}
-            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={y === 0 ? DESSIN.axe : DESSIN.grille} strokeWidth={1}/>; })}
+            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={x === 0 ? fond.axe : fond.grille} strokeWidth={1}/>; })}
+            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={y === 0 ? fond.axe : fond.grille} strokeWidth={1}/>; })}
           </Layer>
           <Layer listening={false}>
             <Group {...t} opacity={superposition ? 0.35 : 1}><CoucheObjets objets={affiches} selection={selection} echelle={vue.echelle}/></Group>
@@ -249,28 +234,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
           </Layer>
         </Stage>
       </div>
-      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 8, fontSize: 12 }}>
-        {CATEGORIES_CALQUES.map((cat) => (
-          <div key={cat}>
-            <div style={{ fontWeight: 700, color: T.textMuted, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 2 }}>{cat}</div>
-            {CALQUES.filter((c) => c.categorie === cat).map((c) => (
-              <label key={c.cle} style={{ display: "flex", gap: 6, alignItems: "center", cursor: "pointer", color: parCalque[c.cle] ? T.text : T.textMuted }}>
-                <input type="checkbox" checked={visibles.has(c.cle)} onChange={() => basculer(c.cle)} data-plan-v2-calque={c.cle}/>
-                {c.libelle} <span style={{ color: T.textMuted }}>({parCalque[c.cle] || 0})</span>
-              </label>
-            ))}
-          </div>
-        ))}
-        <div>
-          <div style={{ fontWeight: 700, color: T.textMuted, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 2 }}>Légende</div>
-          {Object.entries(STYLE_CLASSIFICATION).map(([k, v]) => (
-            <div key={k} style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke={T.text} strokeWidth="2" strokeDasharray={v.tirets ? v.tirets.join(" ") : undefined}/></svg>
-              {v.libelle}
-            </div>
-          ))}
-        </div>
-      </div>
+      <LegendeCourte T={T} masques={masques}/>
       <FicheElement o={choisi} T={T}/>
     </div>
   );
