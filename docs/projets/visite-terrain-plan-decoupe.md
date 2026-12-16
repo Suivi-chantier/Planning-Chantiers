@@ -85,8 +85,8 @@ Règle par défaut de `CLAUDE.md`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Relevé technique A–F dans la visite (réutilise `src/Division/releve/catalogue.mjs`), stocké dans `visite_data.mode_visite_terrain.releve_technique` ; points existants reliés | en cours | défaut (aucune migration) | test : mêmes champs que Profero Plan, état inconnu par défaut, anciennes visites relues sans perte | — |
-| 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | à faire | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | — |
+| 1 | Relevé technique A–F dans la visite (réutilise `src/Division/releve/catalogue.mjs`), stocké dans `visite_data.mode_visite_terrain.releve_technique` ; points existants reliés | en ligne | défaut (aucune migration) | test : mêmes champs que Profero Plan, état inconnu par défaut, anciennes visites relues sans perte | #739 |
+| 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | en cours | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | — |
 | 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | à faire | défaut | test : nouveaux points, anciennes photos inchangées | — |
 | 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | à faire | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | — |
 | 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | à faire | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
@@ -115,7 +115,31 @@ Règle par défaut de `CLAUDE.md`.
   découpe pourra être rattachée directement à un bien, avant l'achat. Cette
   étape touche la structure de Profero Plan et ses droits d'accès : arrêt
   obligatoire avant sa migration (CLAUDE.md), avec le SQL et les comptes.
+- 16/12/2026 — Demande de Matthieu pendant la tâche 1 : « Mets des libellés
+  plus lisibles, change Renseigné en Connu ». Fait à la source commune
+  (`src/Division/ecrans/releve/ecranReleve.mjs`, table `LIBELLES_OPTIONS`) :
+  Profero Plan et la visite terrain affichent les mêmes mots.
 
 ## Comptes rendus
 
-(aucun pour l'instant)
+### Tâche 1 — Relevé technique dans la visite (en ligne le 16/12/2026, #739)
+
+- Nouvelle carte « Relevé technique du bâtiment » dans l'onglet Visite
+  terrain : rubriques A à F importées de `src/Division/releve/catalogue.mjs`,
+  état Connu / À confirmer / Inconnu, inconnu par défaut.
+- Stockage : `visite_data.mode_visite_terrain.releve_technique` =
+  `{ version, catalogue, batiment:{code:{value,status}}, niveaux:{ tous:{…} } }`,
+  même forme que les fiches Profero Plan (`preparerEnregistrement` /
+  `lireFiche` les acceptent telles quelles) ; seuls les champs répondus
+  sont stockés.
+- Rappels de la checklist (chauffage, VMC, compteurs, copropriété,
+  urbanisme, lots possibles) à côté des questions ; « lots possibles »
+  repris seulement sur action, en « À confirmer ».
+- Fonction `fichesProferoPlan` prête pour la tâche 5.
+- Libellés lisibles et « Connu » (demande de Matthieu), partagés avec
+  Profero Plan.
+- Aucune migration, aucun droit d'accès touché, aucune donnée réécrite ;
+  pas de chiffre financier concerné.
+- Limite connue : comme les autres champs de visite, deux appareils
+  modifiant la même visite en même temps peuvent s'écraser (seules les
+  photos sont fusionnées).
