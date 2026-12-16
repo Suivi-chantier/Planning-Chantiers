@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "correctif",
+    titre: "Cycle de vie : une étape à document peut se valider avec un fichier déjà joint",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Quand le devis signé (ou un autre document : devis envoyé, plans, planning, PV) avait été ajouté avec le bouton « Joindre » au lieu de « Importer le document », le fichier était bien rangé mais l'étape restait non cochée, et il fallait le réimporter pour la valider.",
+    comment: "Fiche chantier → Cycle de vie → étape à document non validée : dès qu'un fichier y est joint, un bouton « Valider avec le document joint » apparaît à côté de « Importer le document ». Pour le devis signé, la date de signature doit être saisie avant (le bouton reste grisé sinon). La validation a les mêmes effets qu'un import : passage en « Planifié » d'un chantier à l'étude et arrêt des relances devis.",
+  },
+  {
+    date: "2026-12-16",
     type: "amelioration",
     titre: "Profero Invest sur téléphone : les fenêtres s'ouvrent en plein écran, Prospection dans le menu du bas",
     pages: [],
