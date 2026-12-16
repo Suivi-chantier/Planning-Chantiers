@@ -210,6 +210,19 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
   derrière « Actions » sur téléphone, à laisser ainsi ?
 - **16/12/2026** — Réponse de Matthieu : « Remise à plat » rangé derrière
   « Actions » sur téléphone, « Oui ça me convient, continue ». Question close.
+- **16/12/2026** — Décision de Matthieu : « Raccourcis le travail sur
+  sous-agent, je n'aurai pas assez de limite de travail sinon ». Dérogation,
+  pour ce projet, à la règle « la session principale pilote et ne code pas » :
+  - les tâches restantes sont regroupées en lots plus gros (moins de cycles) ;
+  - consignes courtes, pas de rendu fictif systématique : seulement quand une
+    page est repensée et qu'une capture est utile à Matthieu ;
+  - rapports courts ; les petites tâches sont faites directement par la
+    session principale ;
+  - la tâche 5a en cours est terminée au plus court (sans composants
+    réutilisables si ce n'est pas déjà fait).
+  Contrepartie assumée : moins de vérification à l'écran avant mise en ligne ;
+  les contrôles GitHub restent la règle, et le retour de Matthieu sur un vrai
+  téléphone compte davantage.
 
 ## Comptes rendus
 
