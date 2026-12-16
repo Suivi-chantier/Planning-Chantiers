@@ -4153,7 +4153,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
              d'intervention. Aucun chiffre de la fiche ne le lit encore. ── */}
         {selectedChantier && (
           <BlocExecutionChantier key={selectedChantier.id} chantier={selectedChantier} T={T} acc={acc}
-            carte={carteFiche} titre={sectionTitle}
+            auteur={profil?.nom || null} carte={carteFiche} titre={sectionTitle}
             onEnregistrer={setChantiers && saveConfig ? (champs) => enregistrerExecutionChantier(selectedChantier.id, champs) : null}/>
         )}
 
