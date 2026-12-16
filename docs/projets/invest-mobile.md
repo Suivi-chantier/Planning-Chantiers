@@ -106,10 +106,10 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
 | 4b | Clients : appel depuis la liste, puis note | en ligne | automatique | Idem 4a | #766 |
 | 4c | Relance datée directement sur la fiche client | en ligne en partie ; reste en attente de Matthieu (client sans mission, « + » pour les clients) | automatique ; migration additive seulement si aucun rangement existant ne convient | Relance visible dans « ma journée » et dans les actions du CRM | #766 |
 | 8 | CRM Clients : finitions | en ligne | automatique | Défauts du relevé levés | #766 |
-| 9a | Biens : liste en cartes, statut modifiable depuis la liste | en cours (lot 3) | automatique | Bloquant n° 3 levé | |
-| 9b | Biens : fiche et Visite terrain | en cours (lot 3) | automatique | Bloquant n° 2 levé | |
-| 5c | Bouton « + » : bien repéré | en cours (lot 3) | automatique | Bien retrouvé dans la page Biens | |
-| 6a | Photo dans une fiche bien (rangement existant) | en cours (lot 3) | automatique | Photo retrouvée dans la fiche | |
+| 9a | Biens : liste en cartes, statut modifiable depuis la liste | en ligne | automatique | Bloquant n° 3 levé | #767 |
+| 9b | Biens : fiche et Visite terrain | en ligne | automatique | Bloquant n° 2 levé | #767 |
+| 5c | Bouton « + » : bien repéré | en ligne | automatique | Bien retrouvé dans la page Biens | #767 |
+| 6a | Photo dans une fiche bien (rangement existant) | en ligne | automatique | Photo retrouvée dans la fiche | #767 |
 | 6c | Photo dans une fiche prospect et client : nouveau rangement de photos | en attente de Matthieu (arrêt après le lot 3) | migration additive + `profero_collaborateurs_seulement` vérifiée ; ARRÊT si une autre règle d'accès est nécessaire | Photo retrouvée dans la fiche |  |
 | 9c | Dossier investisseur | en attente de Matthieu (arrêt après le lot 3) | automatique | Page tenant dans l'écran | |
 | 9d | Sourcing et Opportunités | en attente de Matthieu (arrêt après le lot 3) | automatique | Défauts du relevé levés | |
@@ -118,7 +118,7 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
 | 6b | Dictée vocale (repli : dictée du clavier si non fiable sur iPhone) | en attente de Matthieu (arrêt après le lot 3) | automatique | Note dictée enregistrée dans la fiche | |
 | 11a | Tableau de bord, Actualités, Simulateur, Admin | en attente de Matthieu (arrêt après le lot 3) | automatique (Admin : lisibilité seulement, aucun droit modifié) | Plus aucun bloquant | |
 | 11b | Finance et Suivi financier | en attente de Matthieu (arrêt après le lot 3) | automatique | Idem | |
-| 12 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
+| 12 | Synthèse de fin de projet | en attente de Matthieu (projet arrêté après le lot 3, état des lieux écrit en fin de fichier) | — | Synthèse écrite ici et dans la conversation | — |
 
 ## Journal des décisions
 
@@ -247,6 +247,17 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
   prospects les plus récents et 700 actions lus par le Tableau de bord (non
   mesuré sur la base) ; ordre des prospects de l'accueil sans le score de
   priorité de Prospection ; `crm/CrmCartes.jsx` n'est plus utilisé.
+- **16/12/2026** — Correction après le lot 3, faite par la session
+  principale : le statut changé depuis une carte de bien réécrivait toute la
+  fiche (adresse regéocodée, prix, notes) à partir de la carte affichée, au
+  risque d'écraser une modification récente d'un collègue. C'était la
+  consigne donnée (« même enregistrement que la fiche »), et elle était
+  mauvaise. Désormais `changerStatutBien` n'écrit que le statut (et garde
+  l'étape d'offre d'un ancien statut, comme le formulaire). Le contrôle
+  `verif-mobile-invest-biens` a été adapté et lancé une fois en local pour
+  cette correction.
+- **16/12/2026** — ARRÊT du projet après le lot 3, comme décidé par Matthieu.
+  Rien n'est repris sans nouvelle demande. État des lieux en fin de fichier.
 
 ## Comptes rendus
 
@@ -394,3 +405,73 @@ aucun bouton sous 40 px, aucun débordement. Non vérifié : enregistrement rée
 d'une relance ou d'une note, vrai téléphone, vraies données, rôle commercial.
 Captures : `captures/invest-mobile/accueil-ma-journee-fictif.png`,
 `crm-clients-appel-fictif.png`.
+
+### Lot 3 — Biens (9a + 9b + 6a + 5c) (16/12/2026) — en ligne, demande de fusion #767, puis correction du statut
+
+Sur téléphone seulement. Liste des biens en cartes (recherche, « Filtres (n) »,
+carte Google Maps repliée derrière « Carte »), statut modifiable sur la carte ;
+fiche : « Photo », « Modifier », « ••• » (« Supprimer » à part, toujours
+confirmé) ; Visite terrain et simulations sur une colonne ; « Photo » ouvre
+l'appareil photo et range la photo par l'envoi existant des photos de visite ;
+« Bien repéré » dans le « + » (création comme « Nouveau bien », statut « À
+qualifier »), visible pour qui a déjà la page Biens. Enregistrement d'un bien
+sorti à l'identique dans `bienEnregistrement.js`. Aucune migration, aucun droit.
+
+Étapes : enregistrer un bien repéré 9 à 10 → 5 à 6 ; changer le statut 6 → 3 ;
+ajouter une photo de visite 6 à 7 → 4.
+
+Vérifié pour de vrai : 18 contrôles verts, fusion, déploiement terminé. Rendu
+fictif 390 × 844 (exemple issu des tests, données fictives) : 5 cartes, rien
+hors écran, aucun bouton sous 40 px. Non vérifié : aucun enregistrement réel
+(statut, bien repéré, photo), appareil photo d'un vrai téléphone, rôle
+commercial, carte Google Maps ouverte. Non fait : tableau de lots de l'onglet
+Simulateur de la fiche (défile dans son cadre). Défaut existant laissé : sur
+ordinateur, une liste de biens illisible s'affiche « Aucun bien trouvé ».
+Captures : `captures/invest-mobile/biens-*-fictif.png`.
+
+### État des lieux à l'arrêt du projet (16/12/2026)
+
+Le projet est arrêté après le lot 3 à la demande de Matthieu ; ce n'est pas
+une fin de projet.
+
+**En ligne (téléphone seulement, sauf mention)** — demandes de fusion #734,
+#737, #744, #750, #756, #762, #766, #767 :
+- coque : boutons et champs à la taille du doigt, Profero AI en barre du haut,
+  fenêtres en plein écran, plus de page qui déborde ;
+- menu du bas : Accueil, Prospection, CRM Clients, Biens, Plus ;
+- accueil « ma journée » ;
+- Prospection : appel, SMS, « Appelé » sur chaque prospect, listes en cartes,
+  fiche repensée ;
+- bouton « + » : nouveau prospect, noter un appel, planifier une relance,
+  bien repéré ;
+- CRM Clients : appel en une touche, note, relance datée (mission en cours) ;
+- Biens : liste en cartes, statut sur la carte, fiche, Visite terrain, photo
+  en un geste.
+
+**Gestes (comptés dans le code et en rendu fictif, non chronométrés)** :
+appeler un prospect 2 → 1 ; appeler un client 2 → 1 ; créer un prospect 7 à 8
+→ 6 ; noter un appel depuis la fiche 6 + défilement → 5 ; enregistrer un bien
+repéré 9 à 10 → 5 à 6 ; changer le statut d'un bien 6 → 3 ; photo de visite
+6 à 7 → 4 ; SMS impossible → 1.
+
+**Jamais vérifié** : aucun enregistrement réel depuis les nouveaux raccourcis,
+aucun vrai téléphone, aucun autre rôle qu'admin, aucune vraie donnée. La
+session n'a pas d'identifiants ; tout l'affichage constaté l'a été sur données
+fictives.
+
+**En attente de Matthieu** : relance pour un client sans mission en cours ;
+« + » étendu aux clients ; photos sur fiches prospects et clients (6c) ;
+dictée vocale (6b) ; Dossier investisseur (9c) ; Sourcing et Opportunités
+(9d) ; État des lieux (10a) ; Urbanisme (10b) ; Tableau de bord, Actualités,
+Simulateur, Admin (11a) ; Finance et Suivi financier (11b).
+
+**Défauts connus non traités** : le « + » recouvre le coin d'une carte ou un
+bouton Appeler pendant le défilement ; liste Synthèse du CRM qui commence
+loin ; accueil limité aux 1 000 prospects et 700 actions lus par le Tableau
+de bord ; ordre des prospects de l'accueil sans le score de priorité ; case
+vide dans les boutons de tête de fiche prospect ; compteur d'historique qui
+affiche 5 au lieu du total ; ligne d'aide « tableau large » affichée même
+quand le tableau tient ; `crm/CrmCartes.jsx` inutilisé.
+
+**Entrées du Journal des MAJ** : une par mise en ligne visible (#734, #737,
+#744, #750, #762, #766, #767).
