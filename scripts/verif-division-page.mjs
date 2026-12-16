@@ -116,8 +116,14 @@ ok(carte.length > 0 && /src=\{LOGO_PLAN_H\} alt="Profero Plan"/.test(carte) && /
   && ["Relevé iMapper", "Contraintes", "Découpes", "Usages", "Exports"].every((t) => carte.includes(`"${t}"`))
   && /Accéder <span/.test(carte) && /Accès non autorisé/.test(carte) && /#5F6670/.test(carte) && !/#059669|#6ED3AA|110,211,170/.test(APP),
   "portail : 3e carte « Profero Plan » (logo, étiquettes Relevé iMapper / Contraintes / Découpes / Usages / Exports, « Accéder → » ou « Accès non autorisé », barre grise, plus aucun vert)");
-ok((portail.match(/className=\{`portal-card/g) || []).length === 3 && /maxWidth:1080/.test(portail) && /minmax\(min\(280px,100%\),1fr\)/.test(portail),
-  "portail : trois cartes, grille élargie (1080 px) qui passe en une colonne sur téléphone");
+ok((portail.match(/className=\{`portal-card/g) || []).length === 3 && /maxWidth:920/.test(portail) && /minmax\(min\(400px,100%\),1fr\)/.test(portail),
+  "portail : trois cartes d'espace, grille 2 × 2 (920 px) qui passe en une colonne sur téléphone");
+const carteEnergie = portail.slice(portail.indexOf('data-portail-carte="energie"'));
+ok(portail.includes('data-portail-carte="energie"') && /className="portal-card portal-card-energie disabled"/.test(carteEnergie)
+  && /src=\{LOGO_ENERGIE_H\} alt="Profero Énergie"/.test(carteEnergie) && /Bientôt disponible/.test(carteEnergie)
+  && !/onClick/.test(carteEnergie.slice(0, carteEnergie.indexOf("</div>\n        </div>")))
+  && existsSync(join(racine, "public/logos/profero-energie-h.png")),
+  "portail : 4e carte « Profero Énergie » (logo orange, « Bientôt disponible », ne s'ouvre pas tant qu'aucun espace n'existe)");
 ok(/const peutChangerBranche=branchesEffectives\(profil\)\.length>1;/.test(APP), "Rénovation : bouton « Portail » dès qu'il y a plusieurs espaces (branchesEffectives)");
 const CONST = lire("src/constants.js");
 ok(/export const LOGO_PLAN_H\s*=\s*"\/logos\/profero-plan-h\.png";/.test(CONST) && /export const LOGO_PLAN_V\s*=\s*"\/logos\/profero-plan-v\.png";/.test(CONST)
