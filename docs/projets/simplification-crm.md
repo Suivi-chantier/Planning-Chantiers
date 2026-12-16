@@ -87,6 +87,7 @@ GitHub sont verts. Aucune migration attendue.
 | 5 | Entrée `journalMaj.js` + synthèse de fin | en ligne | contrôles verts | entrée en langage métier | n° 725 — en ligne |
 | 6 | Écran mission : un clic sur une étape du chemin ouvre une **sous-section dépliée sous le chemin** (statut, balle, prochaine action, informations clés de l'étape, boutons pour agir) au lieu de changer d'onglet ou de page ; second clic = refermer | en ligne | contrôles verts | plus aucun clic du chemin ne change d'onglet ; chaque étape a son contenu déplié | n° 733 — en ligne |
 | 7 | Vue d'ensemble de la mission allégée : suppression de la grille « Avancement » (doublon du chemin), regroupement des blocs Projet / Recherche / État du dossier qui répètent le chemin ; garder « À faire maintenant » et les alertes | en ligne | contrôles verts | un seul affichage de l'avancement ; aucune information perdue | n° 735 — en ligne |
+| 8 | Vue « Avancement » du tableau CRM simplifiée : une ligne lisible par dossier (client, mission, barre de progression compacte avec l'étape en cours nommée, qui a la main, prochaine action + échéance, alerte) au lieu des 11 colonnes ; un clic sur la ligne déplie sous elle le chemin de la mission et l'étape choisie s'ouvre sur place (plus de panneau latéral) ; « Ouvrir la mission » pour la pleine page | en cours | contrôles verts | plus de grille à 11 colonnes ; plus de panneau latéral depuis l'Avancement ; mêmes données (même service) | — |
 
 ## Journal des décisions
 
@@ -135,6 +136,9 @@ GitHub sont verts. Aucune migration attendue.
   Fait hors tâches : « Ouvrir » Projet et Situation patrimoniale de la vue
   d'ensemble Offre 3 déplient l'étape Collecte sur place. Le point en suspens
   de la tâche 7 est levé.
+- 16/12/2026 — Matthieu : « simplifie aussi la vue Avancement du tableau
+  CRM ». Tâche 8 ajoutée, même objectif et même geste que l'écran mission
+  (une étape s'ouvre sur place, sous la ligne).
 
 ## Comptes rendus
 
