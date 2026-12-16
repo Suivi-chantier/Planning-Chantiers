@@ -75,7 +75,7 @@ Repères C1, B3, A6… : constats de l'audit.
 | 1 | Correctifs immédiats : barres de complétude pleines à 0 % (C1), texte « Renseigner :e » (B3), bouton « Confirmer les 0 usage(s) » masqué et copies de travail distinguées (A6), « inconnu » en double dans les fiches A–F, sélecteur de fichier en français (B7) | en ligne | défaut | vérification : barre à 0 % = largeur nulle, libellés corrects ; réponses de référence inchangées | #781 |
 | 2 | Boutons et couleurs : style « principal plein » / « secondaire », onglet actif marqué, bleu vif et couleurs codées en dur remplacés, couleurs d'état centralisées et lisibles en sombre (D1–D3) | en ligne | défaut | vérification : plus de couleur codée en dur dans `src/Division/ecrans` ; contraste ≥ 4,5:1 sur les pastilles | #784 |
 | 3 | Une étude en onglets en haut de page (Niveaux, Plan, Relevé technique, Découpe, Usages, Export), assistant en panneau latéral (A3) | en ligne | défaut + captures dans le compte rendu | hauteur de page d'une étude divisée par ~3 ; chaque onglet en 1 geste | #785 |
-| 4 | Avancement de l'étude et bouton « Étape suivante », message d'accueil sur étude vide (A1) | en cours | défaut | parcours de test : étude vide → « Importer le plan » ; une étape bloquée s'affiche « bloqué : raison », jamais « fait » | — |
+| 4 | Avancement de l'étude et bouton « Étape suivante », message d'accueil sur étude vide (A1) | en ligne | défaut | parcours de test : étude vide → « Importer le plan » ; une étape bloquée s'affiche « bloqué : raison », jamais « fait » | #786 |
 | 5 | Niveaux en cartes avec gros bouton « Importer le relevé / Ouvrir le plan » (A2, F2) | à faire | défaut | capture 390 px : toutes les actions visibles sans défilement horizontal | — |
 | 6 | Vocabulaire : codes 3A/3B/PRO/BEDROOM/UNKNOWN remplacés ou repliés dans « Détails techniques », une seule commande par question dans les fiches A–F (B1–B6) | à faire | défaut + liste avant / après dans le compte rendu | vérification : codes listés absents hors « Détails techniques » | — |
 | 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | à faire | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | — |
@@ -243,3 +243,50 @@ en sombre 1 440 px, Niveaux et Découpes en clair, Niveaux / Plan / Découpes en
 390 px, assistant ouvert en 1 440 et 390 px, étude vide, niveau sans plan).
 Point en suspens : la remise en état automatique du banc local a été refusée
 par le mode automatique ; sa sauvegarde est dans `design-t3/sauvegarde-banc/src`.
+
+### Tâche 4 — Avancement de l'étude et « Étape suivante » (demande de fusion #786)
+
+Ce qui change à l'écran (Profero Plan) :
+- sous l'en-tête d'une étude, une barre d'avancement en 6 étapes : 1. Plan
+  (niveaux et plan importé), 2. Géométrie, 3. Contraintes (et relevé
+  technique), 4. Découpe (scénario retenu), 5. Usages des pièces, 6. Export ;
+- chaque étape porte un état : fait (coche verte), en cours (horloge ambre),
+  à faire (cercle gris), bloqué (rouge, raison écrite en toutes lettres sous la
+  barre), non lu (donnée pas encore lue ou illisible, jamais « fait ») ;
+- bouton plein « Étape suivante : … » (« Importer le relevé (R+1) », « Valider
+  la géométrie », « Compléter et valider les contraintes », « Lever le
+  blocage », « Retenir un scénario », « Affecter les usages des pièces »,
+  « Exporter l'étude ») qui ouvre l'onglet, le sous-onglet du plan et le niveau
+  où agir ; cliquer une étape ouvre aussi son onglet ; « Détail » déplie l'état
+  de chaque niveau ;
+- plusieurs niveaux : « 1/2 » sur l'étape, l'étape suivante vise le premier
+  niveau en retard ;
+- étude sans niveau : « Pour commencer : 1. Ajoutez le bâtiment et ses niveaux,
+  puis importez le relevé iMapper de chaque niveau. » + « Étape suivante :
+  Ajouter le bâtiment et ses niveaux » ;
+- au mieux « Étude : au mieux préfaisable à confirmer » ; l'export n'est
+  jamais « fait » ;
+- une ligne sur ordinateur ; en 390 px les étapes défilent de côté, « Détail »
+  et le bouton passent dessous (aucun débordement de la page).
+
+Exemple issu des tests, données fictives (banc local) : étude démo à 2
+niveaux → « 1. Plan 1/2 · 2. Géométrie 1/2 · 3. Contraintes en cours »,
+« Étape suivante : Importer le relevé (R+1) » ; RDC seul géométrie validée →
+« Compléter et valider les contraintes » (onglet Plan › Contraintes) ; scénario
+retenu → « Affecter les usages des pièces » ; entrée retirée du plan →
+« 3. Contraintes — bloqué : Aucune entrée confirmée : aucun lot ne peut être
+déclaré accessible, aucune découpe ne peut aboutir ».
+
+Aucune migration, aucun droit d'accès, aucun chiffre financier, aucun calcul
+modifié : déduction dans le module pur `etude/avancementEtude.mjs` à partir des
+statuts existants. Vérification `scripts/verif-plan-design-avancement.mjs`
+(lot rapides-2, 44 contrôles). Un contrôle rouge au premier passage
+(`EcranEtude.jsx` à 200 lignes, limite « composant court » de la tâche 3) :
+corrigé en retirant deux lignes vides. Entrée au journal des mises à jour.
+Captures (exemple issu des tests, données fictives) :
+`/tmp/claude-0/s/035559896740/scratchpad/design-t4/` (étude vide, mi-parcours
+2 niveaux et 1 niveau, scénario retenu, bloqué, en sombre 1 440 px, avec
+« Détail » ouvert et après clic sur « Étape suivante » ; mi-parcours en clair ;
+scénario retenu en 390 px). Graines du banc ajoutées dans `audit-plan/etats/`
+(t4-*.json, données fictives) ; fichiers de la branche recopiés dans le banc.
+
