@@ -140,7 +140,7 @@ référence de Profero Plan inchangées (bilan non modifié). Vérification
 journal des mises à jour. Captures avant / après (exemple issu des tests,
 données fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-t1/`.
 
-### Tâche 2 — Boutons et couleurs (demande de fusion #NUMERO)
+### Tâche 2 — Boutons et couleurs (demande de fusion #784)
 
 Ce qui change à l'écran (Profero Plan) :
 - l'action attendue de chaque zone est un bouton plein : gris foncé et texte
