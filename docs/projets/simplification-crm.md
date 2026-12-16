@@ -86,7 +86,7 @@ GitHub sont verts. Aucune migration attendue.
 | 4 | Mission 9 → 5 onglets regroupés + **chemin d'étapes** (pastilles horizontales, étape en cours en évidence, clic = panneau d'étape) en tête de mission (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | en ligne | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | n° 724 — en ligne |
 | 5 | Entrée `journalMaj.js` + synthèse de fin | en ligne | contrôles verts | entrée en langage métier | n° 725 — en ligne |
 | 6 | Écran mission : un clic sur une étape du chemin ouvre une **sous-section dépliée sous le chemin** (statut, balle, prochaine action, informations clés de l'étape, boutons pour agir) au lieu de changer d'onglet ou de page ; second clic = refermer | en ligne | contrôles verts | plus aucun clic du chemin ne change d'onglet ; chaque étape a son contenu déplié | n° 733 — en ligne |
-| 7 | Vue d'ensemble de la mission allégée : suppression de la grille « Avancement » (doublon du chemin), regroupement des blocs Projet / Recherche / État du dossier qui répètent le chemin ; garder « À faire maintenant » et les alertes | en cours | contrôles verts | un seul affichage de l'avancement ; aucune information perdue | — |
+| 7 | Vue d'ensemble de la mission allégée : suppression de la grille « Avancement » (doublon du chemin), regroupement des blocs Projet / Recherche / État du dossier qui répètent le chemin ; garder « À faire maintenant » et les alertes | en ligne | contrôles verts | un seul affichage de l'avancement ; aucune information perdue | n° 735 — en ligne |
 
 ## Journal des décisions
 
@@ -251,4 +251,33 @@ suivi d'un client à portée de main »).
   s'affichent au lieu de changer d'onglet. Étape absente : « Étape absente ».
 - Aucune donnée, aucun droit, aucune migration, aucun calcul modifié.
 - Contrôles : 18/18 verts. Déploiement réussi, l'application répond.
+
+### Tâche 7 — Vue d'ensemble de la mission allégée (en ligne, n° 735, 16/12/2026)
+
+- Grille « Avancement » supprimée : le chemin d'étapes est le seul affichage
+  de l'avancement (résumé de chaque jalon dans l'étape ouverte).
+- Vue d'ensemble : À faire maintenant · Points d'attention (Patrimoine,
+  Documents, Financement, Acquisition + alertes) · En bref (objectif, budget,
+  zone, bien retenu et prix) · Activité récente.
+- Tous les boutons menant à une étape l'ouvrent sur place sous le chemin
+  (« À faire maintenant », « Définir la prochaine action » avec le formulaire
+  déjà ouvert, tuiles, « Voir » des alertes, analyse, opportunités, phases de
+  l'offre). Plus de panneau latéral dans la mission ; « Voir le patrimoine » et
+  « Voir les documents » ouvrent la fiche du client.
+- Conflit avec une autre entrée du journal publiée entre-temps : les deux
+  entrées conservées.
+- Contrôles : 18/18 verts. Déploiement réussi, l'application répond.
+- Reste : sur les 2 missions Offre 3, les « Ouvrir » des cartes Projet et
+  Situation patrimoniale mènent au bloc complet (édition) sur la même page.
+
+## Synthèse complémentaire (16/12/2026) — Projet terminé
+
+- Écran mission : un clic sur une étape ouvre son détail sur place ; aucun
+  bouton de la mission ne change plus d'onglet ni n'ouvre de panneau latéral.
+- Avancement affiché une seule fois (chemin d'étapes), vue d'ensemble en 4
+  blocs.
+- Bandeau client aligné sur le chemin pour l'Offre 3.
+- Aucune donnée, aucun droit, aucune migration, aucun calcul modifié.
+- Journal des mises à jour : 2 nouvelles entrées (bandeau Offre 3 ; mission
+  plus simple, chaque étape s'ouvre sur place).
 
