@@ -1,27 +1,20 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// Page « Plan v2 » — écran « Découpes », mode A (regroupement de pièces),
-// repris de l'espace Découpes de Profero Plan (spaces/CutsSpace.tsx) :
-// plan Konva avec le scénario affiché par-dessus, et à côté les onglets
-// « Paramètres » (rapport de préparation, paramètres, lancement) et
-// « Résultats » (cartes, comparateur, sélection).
-//
-// Calcul : le générateur (src/Division/generateur/) tourne dans un Web Worker
-// (lancerGenerateur.js) : la page n'est jamais figée. Enregistrement de la
-// génération, des scénarios et des lots (refus compris, comme l'original) par
-// la couche donnees/scenariosDonnees.js. Le plan source n'est jamais modifié.
-//
-// Mode B (tâche 15, dossier ../modeB/) : « Modifier la distribution » sur une
-// carte de scénario et « Lancer le redécoupage » créent des variantes ; une
-// variante ouverte remplace l'écran par son éditeur (EditeurVariante).
-// ─────────────────────────────────────────────────────────────────────────────
+// Page « Plan v2 » — écran « Découpe », regroupement de pièces (repris de
+// spaces/CutsSpace.tsx de Profero Plan) : plan Konva avec le scénario affiché
+// par-dessus, onglets « Paramètres » (préparation, paramètres, lancement) et
+// « Résultats » (cartes, comparateur, sélection). Le générateur tourne dans un
+// Web Worker (lancerGenerateur.js) ; enregistrement par donnees/scenariosDonnees.js
+// (refus compris) ; le plan source n'est jamais modifié. Formulaire : réglages de
+// la dernière recherche du niveau, sinon « Exploration » (projet design, tâche 7).
+// Redécoupage (../modeB/) : « Modifier la distribution » et « Lancer le
+// redécoupage » créent des variantes, ouvertes dans EditeurVariante.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../supabase";
 import { listerValidations } from "../../donnees/planDonnees.js";
 import { lireReglagesGammes } from "../../donnees/reglagesDonnees.js";
 import { enregistrerGeneration, listerGenerations, lireScenarios, lireSelection, selectionnerScenario } from "../../donnees/scenariosDonnees.js";
 import {
-  SAISIE_PAR_DEFAUT, argumentsGenerateur, depuisEnregistrement, generationAffichable, messageRefus, parametresDepuisSaisie,
-  superpositionScenario, versEnregistrement,
+  SAISIE_NOUVELLE_RECHERCHE, argumentsGenerateur, depuisEnregistrement, generationAffichable, messageRefus, parametresDepuisSaisie,
+  saisieDepuisParametres, saisieInitiale, superpositionScenario, versEnregistrement,
 } from "./decoupes.js";
 import { lancerGenerateur } from "./lancerGenerateur.js";
 import PlanKonva from "../plan/PlanKonva.jsx";
@@ -52,7 +45,7 @@ function Onglets({ s, onglet, onChange, nb }) {
 export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureSeule = false }) {
   const [ctx, setCtx] = useState({ charge: false, validations: [], configGammes: null, erreur: null });
   const [preparation, setPreparation] = useState({ enCours: false, rapport: null, erreur: null });
-  const [saisie, setSaisie] = useState(SAISIE_PAR_DEFAUT);
+  const [saisie, setSaisie] = useState(SAISIE_NOUVELLE_RECHERCHE); // relue de la dernière recherche du niveau s'il y en a une
   const [onglet, setOnglet] = useState("params");
   const [run, setRun] = useState(null);
   const [enCours, setEnCours] = useState(false);
@@ -77,6 +70,7 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
     const c = { charge: true, validations: v.validations, configGammes: g.ligne?.config || null, erreur };
     setCtx(c);
     setSelection(sel.selection);
+    if (gen.generations.length) setSaisie(saisieInitiale(gen.generations));
     if (gen.erreur || sel.erreur) setMessage({ genre: "bloquant", texte: `Recherches précédentes illisibles : ${gen.erreur || sel.erreur}.` });
     const derniere = generationAffichable(gen.generations);
     if (derniere) {
@@ -92,10 +86,10 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
   }, [etude.id, niveau, version, etat]);
   useEffect(() => { charger(); }, [charger]);
 
-  const lancer = async () => {
+  const lancer = async (saisieLancee = saisie) => {
     setMessage(null);
     setEnCours(true);
-    const params = parametresDepuisSaisie(saisie);
+    const params = parametresDepuisSaisie(saisieLancee);
     const r = await lancerGenerateur("generer", argumentsGenerateur("generer", { etat, niveau, version, validations: ctx.validations, configGammes: ctx.configGammes, params }));
     if (!actif.current) return;
     if (!r.ok) { setEnCours(false); setMessage({ genre: "bloquant", texte: `Paramètres refusés : ${r.erreur}` }); return; }
@@ -120,6 +114,13 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
     setAffiche(affichee.scenarios[0]?.rank ?? null);
     setComparaison([]);
     setOnglet("results");
+  };
+
+  // « Relancer en exploration » (recherche sans scénario) : mêmes réglages que la recherche affichée, en exploration.
+  const relancerExploration = () => {
+    const s2 = { ...(saisieDepuisParametres(run?.params) || saisie), mode: "auto" };
+    setSaisie(s2);
+    lancer(s2);
   };
 
   const retenir = async (sc) => {
@@ -184,6 +185,7 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
           <ResultatsGeneration T={T} s={s} run={run} objets={etat.objects} versionPlan={version.version} affiche={affiche} onAfficher={setAffiche}
             comparaison={comparaison} onComparaison={setComparaison} onComparer={() => setComparateur(true)}
             selection={selection} onRetenir={retenir} lectureSeule={lectureSeule}
+            onRelancerExploration={peutLancer && !lectureSeule ? relancerExploration : null} relanceEnCours={enCours}
             onModifier={contexteB.charge && !contexteB.erreur ? modifier : null} modifierOccupe={b.enCours}
             avant={<>
               <ResultatsLot key={b.lot?.lotId ?? "lot"} T={T} s={s} lot={b.lot} onOuvrir={setVarianteOuverte}/>

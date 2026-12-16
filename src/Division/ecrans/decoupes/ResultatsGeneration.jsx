@@ -1,32 +1,40 @@
 // Écran « Découpes » (mode A) — onglet « Résultats » (CutsInspector) :
 // ligne de résumé (nombre de scénarios, « recherche non exhaustive » si la
 // limite a coupé la recherche ; versions et durée dans « Détails techniques »), raisons d'une absence de
-// solution, bouton « Comparer (n/3) », cartes des scénarios.
+// solution (recherche allée au bout ou coupée par sa limite, raisons du générateur)
+// avec « Relancer en exploration » si la recherche visait un nombre exact,
+// bouton « Comparer (n/3) », cartes des scénarios.
 import React from "react";
-import { basculerComparaison, detailsGeneration, resumeGeneration } from "./decoupes.js";
+import { aucunScenario, basculerComparaison, detailsGeneration, resumeGeneration } from "./decoupes.js";
 import DetailsTechniques from "../DetailsTechniques.jsx";
 import { traduireTexte } from "../vocabulaire.js";
 import { Alerte } from "./elements.jsx";
 import CarteScenario from "./CarteScenario.jsx";
 
 export default function ResultatsGeneration({ T, s, run, objets, versionPlan, affiche, onAfficher, comparaison, onComparaison, onComparer,
-  selection, onRetenir, onModifier, modifierOccupe, lectureSeule, avant = null }) {
+  selection, onRetenir, onModifier, modifierOccupe, lectureSeule, avant = null, onRelancerExploration = null, relanceEnCours = false }) {
   if (!run) return <>{avant}<div style={s.vide}>Aucune recherche lancée sur ce niveau.</div></>;
   const nbCompare = comparaison.length;
+  const aucun = aucunScenario(run);
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-run={run.status} data-plan-v2-exhaustive={String(run.exhaustive)}>
       {avant}
       <div style={{ fontSize: 11.5, color: T.textMuted }} data-plan-v2-resume-run="">{resumeGeneration(run)}
         <DetailsTechniques T={T}>{detailsGeneration(run).map((x) => <div key={x}>{x}</div>)}</DetailsTechniques></div>
-      {!run.exhaustive && (
+      {!run.exhaustive && !aucun && (
         <Alerte genre="conditionnel">Recherche non exhaustive : la limite de temps a coupé l'exploration. D'autres découpes, éventuellement meilleures, peuvent exister.</Alerte>
       )}
       {versionPlan != null && run.plan_version !== versionPlan && (
         <Alerte genre="conditionnel">Recherche faite sur la version {run.plan_version} du plan ; le plan est maintenant en version {versionPlan} : relancez pour en tenir compte.</Alerte>
       )}
-      {run.status === "NO_SOLUTION" && (
-        <Alerte genre="conditionnel" titre="Aucune découpe ne respecte les paramètres et les données" data-plan-v2-aucune-solution="">
-          <ul style={{ margin: 0, paddingLeft: 16 }}>{(run.diagnostics?.reasons || []).map((r, i) => <li key={i}>{traduireTexte(r)}</li>)}</ul>
+      {aucun && (
+        <Alerte genre="conditionnel" titre={aucun.titre} data-plan-v2-aucune-solution="" data-plan-v2-coupee={String(aucun.coupee)}>
+          <ul style={{ margin: 0, paddingLeft: 16 }}>{aucun.raisons.map((r, i) => <li key={i}>{traduireTexte(r)}</li>)}</ul>
+          {aucun.relancerExploration && onRelancerExploration && (<>
+            <div style={{ marginTop: 6 }}>Le plus simple : laisser le générateur proposer plusieurs nombres de logements.</div>
+            <button type="button" disabled={relanceEnCours} onClick={onRelancerExploration} data-plan-v2-relancer-exploration=""
+              style={{ ...s.boutonPrincipal(!relanceEnCours), marginTop: 6 }}>{relanceEnCours ? "Recherche en cours…" : "Relancer en exploration"}</button>
+          </>)}
         </Alerte>
       )}
       {run.scenarios.length > 1 && (
