@@ -10,6 +10,7 @@ import { ETAPES_PARCOURS } from "../dossiers/parcours";
 import { attentionRequise } from "./avancementVue";
 import { echeanceCourte } from "./crmV2Vue";
 import { colonnesSynthese } from "./crmPresentation.mjs";
+import { LIBELLE_SANS_MISSION } from "./avancementClient";
 import { Vide, dateFr, eur, ROUGE, ORANGE, GRIS, VERT, BLEU } from "./ui";
 
 const VIOLET = "#7c3aed";
@@ -55,7 +56,8 @@ export default function CrmSynthese({ T, lignes, erreur, aujourdhui, colonnes, o
     ),
     etape: (l) => (
       <div className="crm-cel" style={{ color: T.textSub }}>
-        {l.etapeActuelle ? <><b style={{ color: l.etapeActuelle.statut === "bloquee" ? ROUGE : T.text }}>{l.etapeActuelle.libelle}</b> <span style={{ color: T.textMuted }}>{l.etapeActuelle.numero}/{ETAPES_PARCOURS.length}</span></> : tiret(T)}
+        {l.etapeActuelle ? <><b style={{ color: l.etapeActuelle.statut === "bloquee" ? ROUGE : T.text }}>{l.etapeActuelle.libelle}</b> <span style={{ color: T.textMuted }}>{l.etapeActuelle.numero}/{ETAPES_PARCOURS.length}</span></>
+          : l.nbProjetsEnCours === 0 ? <span data-sans-mission="oui" style={{ color: T.textMuted }}>{l.nbProjetsTermines ? "Aucune mission en cours" : LIBELLE_SANS_MISSION}</span> : tiret(T)}
         {l.nbProjetsEnCours > 1 && <div style={{ fontSize: 11, color: T.textMuted }}>+ {l.nbProjetsEnCours - 1} autre{l.nbProjetsEnCours > 2 ? "s" : ""} projet{l.nbProjetsEnCours > 2 ? "s" : ""}</div>}
       </div>
     ),

@@ -104,7 +104,8 @@ test("6. navigation interne : tout passe par cibleOnglet ; « Nouvelle mission �
 // ── Bandeau clés (données fictives) ──────────────────────────────────────────────────────────────
 const ENTETE_OK = { nom: "Client Fictif", statutRelation: "Actif", conseiller: "Conseiller Test", telephone: "06 00 00 00 01", email: "fictif@example.test" };
 const CLIENT = { budget: 150000, strategie_data: { budget_max: 280000 } };
-const MISSIONS = [{ cle: "d1", dossierId: "d1", intitule: "Projet locatif", etape: "Analyse", offreLibelle: "Offre 2" }, { cle: "d2", dossierId: "d2", intitule: "Autre", etape: "Recherche" }];
+const MISSIONS = [{ cle: "d1", dossierId: "d1", reference: "INV-T-1", intitule: "Projet locatif", etape: "Analyse", offreLibelle: "Offre 2", balle: "Conseiller Test",
+  prochaineAction: "Rappeler le client", echeance: "2026-12-10", retardJours: 5, blocages: [] }, { cle: "d2", dossierId: "d2", intitule: "Autre", etape: "Recherche" }];
 const ACTIONS = { tout: [{ id: "a1", titre: "Rappeler le client", echeance: "2026-12-10", retardJours: 5 }, { id: "a2", titre: "Autre", echeance: null, retardJours: 0 }], visibles: [], total: 2 };
 
 test("7. bandeau : téléphone en tel:, e-mail en mailto:, coordonnées absentes ou inutilisables expliquées", () => {
@@ -125,14 +126,21 @@ test("8. bandeau : budget, étape, prochaine action relus des calculs existants 
   assert.equal(b.budget.valeur, besoinClient(CLIENT).budget, "même fonction que la liste CRM");
   assert.equal(b.budget.valeur, F.champsOffre2({ dossier: {}, client: CLIENT }).find((c) => c.cle === "budget").valeur, "même budget que la carte de mission");
   assert.equal(b.budget.source, F.SOURCE_BUDGET, "même explication que la carte de mission");
-  assert.deepEqual(b.etape, { etat: "ok", libelle: "Analyse", mission: "Projet locatif" }, "étape de la mission principale (1re du Suivi)");
-  assert.deepEqual(b.prochaineAction, { etat: "ok", libelle: "Rappeler le client", echeance: "2026-12-10", retardJours: 5, enRetard: true }, "même « Prochaine action » que le Suivi");
+  assert.deepEqual(b.etape, { etat: "ok", libelle: "Analyse", mission: "Projet locatif", qui: "Conseiller Test", autres: 1, autresLibelle: "+ 1 autre mission" },
+    "étape et qui doit agir de la mission principale (1re du Suivi), autres missions comptées");
+  assert.deepEqual(b.prochaineAction, { etat: "ok", libelle: "Rappeler le client", echeance: "2026-12-10", retardJours: 5, enRetard: true }, "prochaine action de l'étape de la mission");
+  // Tâche 4 (completion-avancement) : même valeur que la ligne « mission » du Suivi (même service).
+  const suivi = F.actionsAFaire({ missions: MISSIONS.slice(0, 1), aujourdhui: "2026-12-15" }).tout.find((a) => a.source === "mission");
+  assert.deepEqual([suivi.titre, suivi.echeance, suivi.retardJours], [b.prochaineAction.libelle, b.prochaineAction.echeance, b.prochaineAction.retardJours], "même « Prochaine action » que le Suivi");
   const vide = F.bandeauClient({ entete: {}, client: { budget: null }, missions: [], actions: { tout: [] } });
   assert.equal(vide.budget.valeur, null, "budget absent : null, jamais 0");
   assert.equal(vide.statut, "Non renseigné");
-  assert.equal(vide.etape.etat, "aucune"); assert.equal(vide.prochaineAction.etat, "aucune");
+  assert.equal(vide.etape.etat, "aucune"); assert.equal(vide.etape.libelle, "Pas encore de mission"); assert.equal(vide.prochaineAction.etat, "aucune");
+  const sansMissionAvecTache = F.bandeauClient({ missions: [], actions: { tout: [{ titre: "T", echeance: null }] } });
+  assert.equal(sansMissionAvecTache.prochaineAction.libelle, "T"); assert.equal(sansMissionAvecTache.prochaineAction.enRetard, false);
   const sansEtape = F.bandeauClient({ missions: [{ intitule: "P", etape: null }], actions: { tout: [{ titre: "T", echeance: null }] } });
-  assert.equal(sansEtape.etape.etat, "inconnue"); assert.equal(sansEtape.prochaineAction.enRetard, false);
+  assert.equal(sansEtape.etape.etat, "inconnue");
+  assert.deepEqual(sansEtape.prochaineAction, { etat: "aucune", libelle: "Aucune prochaine action sur l'étape" }, "mission sans prochaine action : dit, jamais remplacé par une autre tâche");
   const illisible = F.bandeauClient({ entete: ENTETE_OK, missions: MISSIONS, actions: ACTIONS, illisible: true });
   assert.equal(illisible.etape.etat, "illisible"); assert.equal(illisible.prochaineAction.etat, "illisible", "lecture impossible ≠ « aucune action »");
 });

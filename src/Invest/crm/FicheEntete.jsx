@@ -1,6 +1,8 @@
 // src/Invest/crm/FicheEntete.jsx — en-tête de la fiche client : NOM Prénom, statut, conseiller, puis le bandeau clés
 // (équivalent des « highlights » Salesforce, projet simplification-crm, tâche 2) : téléphone et e-mail cliquables,
-// budget, étape en cours de la mission principale, prochaine action et échéance (en rouge si en retard).
+// budget, étape en cours de la mission principale (qui doit agir, « + N autre(s) mission(s) »), prochaine action et échéance
+// (en rouge si en retard). Sans mission : « Pas encore de mission » — jamais l'ancienne étape de la fiche (tâche 4 du projet
+// completion-avancement : une seule source pour « où en est le client », les étapes de mission).
 // Gestes rapides : [＋ Nouvelle mission] [＋ Note] [Appeler] [E-mail] [•••]. Aucune donnée n'est écrite ni calculée ici :
 // `bandeau` vient de bandeauClient (ficheOffres.mjs), qui relit l'en-tête, les missions et les actions déjà calculées.
 import React, { useEffect, useRef, useState } from "react";
@@ -93,6 +95,10 @@ export default function FicheEntete({ T, entete, bandeau, onNouvelleMission, onN
           {b.etape.etat === "ok" ? b.etape.libelle
             : <span style={{ color: b.etape.etat === "illisible" ? ROUGE : b.etape.etat === "inconnue" ? ORANGE : T.textMuted, fontWeight: 700 }}>{b.etape.libelle}</span>}
           {b.etape.mission && <span style={{ display: "block", fontSize: 11.5, fontWeight: 600, color: T.textMuted }}>{b.etape.mission}</span>}
+          {b.etape.etat !== "aucune" && b.etape.etat !== "illisible" && (
+            <span data-qui-agit="oui" style={{ display: "block", fontSize: 11.5, fontWeight: 600, color: b.etape.qui ? T.textMuted : ORANGE }}>Qui doit agir : {b.etape.qui || "non renseigné"}</span>
+          )}
+          {b.etape.autresLibelle && <span data-autres-missions="oui" style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: T.textMuted }}>{b.etape.autresLibelle}</span>}
         </Cle>
         <Cle T={T} libelle="Prochaine action">
           {pa.etat === "ok" ? pa.libelle : <span style={{ color: pa.etat === "illisible" ? ROUGE : T.textMuted, fontWeight: 700 }}>{pa.libelle}</span>}

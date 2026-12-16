@@ -31,6 +31,7 @@ import {
 } from "./_shared";
 import { creerNotificationInvest } from "./notifications";
 import { decrireRelance, analyserRelance } from "./relances.mjs";
+import { saisieAvancementClient, champsClientAEcrire, ancienneNote, LIBELLE_RELANCE, LIBELLE_SANS_MISSION, LIBELLE_FAIRE_LE_POINT } from "./crm/avancementClient";
 import { estResponsableClient, construireEmailActionClient } from "./emailsMissionClient";
 import Simulateur from "./Simulateur";
 
@@ -469,7 +470,7 @@ function CRM(props) {
       onOuvrirProspect={onNavigate ? (id) => onNavigate("prospection", NAV.ficheProspect(id)) : null}
       renderNouveauClient={({ onFerme, onCree, onOuvrirClient }) => <FormulaireClient profil={profil} T={T} onSave={onCree} onClose={onFerme}
         onOuvrirExistant={(d) => { if (d.type === "client") onOuvrirClient?.(d.id); else if (onNavigate) onNavigate("prospection", NAV.ficheProspect(d.id)); }} />}
-      renderModifierClient={({ client, onFerme, onSauve }) => <FormulaireClient client={client} profil={profil} T={T} onSave={onSauve} onClose={onFerme} />} />
+      renderModifierClient={({ client, missionsEnCours, onFaireLePoint, onFerme, onSauve }) => <FormulaireClient client={client} missionsEnCours={missionsEnCours} onFaireLePoint={onFaireLePoint} profil={profil} T={T} onSave={onSauve} onClose={onFerme} />} />
   );
 }
 
@@ -1614,8 +1615,12 @@ function CRMAncien({ profil, T=THEMES_INV.dark, onOpenStructuration, onOpenBien,
   );
 }
 
-function FormulaireClient({ client, profil, onSave, onClose, onOuvrirExistant = null, T=THEMES_INV.dark }) {
+function FormulaireClient({ client, profil, onSave, onClose, onOuvrirExistant = null, missionsEnCours = [], onFaireLePoint = null, T=THEMES_INV.dark }) {
   const isEdit = !!client;
+  // Projet completion-avancement, tâche 4 : client avec mission → l'ancienne prochaine action ne se saisit plus ici,
+  // « Faire le point » de l'étape la remplace ; sans mission → elle reste, libellée « Relance commerciale ».
+  const saisieAv = saisieAvancementClient({ missions: missionsEnCours });
+  const noteAncienne = isEdit ? ancienneNote(client) : null;
   const draftKey = "invest-client-" + (client?.id || "new");
   // Valeurs telles que chargées : le brouillon localStorage n'est sauvegardé
   // que si la saisie s'en écarte, et restauré au retour (reload, fermeture…).
@@ -1666,7 +1671,7 @@ function FormulaireClient({ client, profil, onSave, onClose, onOuvrirExistant = 
       }
     }
     // Seuls les champs existants dans la table sont envoyés
-    const payload = {
+    const payloadSaisi = {
       nom:                   form.nom.trim(),
       prenom:                form.prenom.trim() || null,
       email:                 form.email.trim() || null,
@@ -1681,6 +1686,8 @@ function FormulaireClient({ client, profil, onSave, onClose, onOuvrirExistant = 
       date_prochaine_action: form.date_prochaine_action || null,
       notes_rapides:         form.notes_rapides.trim() || null,
     };
+    // Client avec mission (ou missions illisibles) : les anciens champs d'avancement ne sont ni écrits ni vidés.
+    const payload = champsClientAEcrire(payloadSaisi, saisieAv);
     Object.keys(payload).forEach(k => { if (payload[k] === "") payload[k] = null; });
     const write = async (p) => isEdit
       ? await supabase.from("invest_clients").update(p).eq("id", client.id)
@@ -1718,13 +1725,28 @@ function FormulaireClient({ client, profil, onSave, onClose, onOuvrirExistant = 
             </select>
           </div>
           <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Budget (€)</label><input className="inv-inp" type="number" value={form.budget} style={{ width:"100%" }} onChange={e=>setForm({...form,budget:e.target.value})}/></div>
-          {isEdit && <div style={{ marginBottom:14, gridColumn:"1 / 3" }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Ancienne étape (historique, lecture seule)</label>
-            <div style={{ fontSize:13, color:client?.etape ? T.text : T.textMuted }}>{client?.etape || "non renseignée"} — l'avancement se pilote dans la carte Dossier Invest de la fiche.</div>
-          </div>}
           <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Date avant contact</label><input className="inv-inp" type="date" value={form.date_premier_contact} style={{ width:"100%" }} onChange={e=>setForm({...form,date_premier_contact:e.target.value})}/></div>
-          <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Date prochaine action</label><input className="inv-inp" type="date" value={form.date_prochaine_action} style={{ width:"100%" }} onChange={e=>setForm({...form,date_prochaine_action:e.target.value})}/></div>
         </div>
-        <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Prochaine action</label><input className="inv-inp" value={form.prochaine_action} style={{ width:"100%", textAlign:"left" }} onChange={e=>setForm({...form,prochaine_action:e.target.value})}/></div>
+        {saisieAv.mode === "relance_commerciale" ? (
+          <div data-relance-commerciale="oui" style={{ display:"grid", gridTemplateColumns:"2fr 1fr", gap:"0 16px" }}>
+            <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>{LIBELLE_RELANCE} — action</label><input className="inv-inp" value={form.prochaine_action} placeholder="Ex. : rappeler pour fixer le premier rendez-vous" style={{ width:"100%", textAlign:"left" }} onChange={e=>setForm({...form,prochaine_action:e.target.value})}/></div>
+            <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>{LIBELLE_RELANCE} — date</label><input className="inv-inp" type="date" value={form.date_prochaine_action} style={{ width:"100%" }} onChange={e=>setForm({...form,date_prochaine_action:e.target.value})}/></div>
+            <div style={{ gridColumn:"1 / 3", fontSize:11.5, color:T.textMuted, marginTop:-8, marginBottom:14 }}>{LIBELLE_SANS_MISSION} : suivi commercial du contact. Dès qu'une mission est ouverte, l'avancement se suit dans ses étapes (« {LIBELLE_FAIRE_LE_POINT} »).</div>
+          </div>
+        ) : saisieAv.mode === "faire_le_point" ? (
+          <div data-faire-le-point="oui" style={{ marginBottom:14, padding:"10px 12px", border:`1px solid ${T.border}`, borderRadius:10 }}>
+            <div style={{ fontSize:13, fontWeight:700, color:T.text }}>L'avancement de ce client se suit dans sa mission{saisieAv.mission ? ` (${saisieAv.mission})` : ""}{saisieAv.autresLibelle ? ` ${saisieAv.autresLibelle}` : ""}.</div>
+            <div style={{ fontSize:12, color:T.textMuted, margin:"4px 0 8px" }}>Étape, qui doit agir, prochaine action et échéance : « {LIBELLE_FAIRE_LE_POINT} » sur l'étape en cours.</div>
+            {onFaireLePoint && <button type="button" className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => onFaireLePoint(saisieAv.dossierId)}>{LIBELLE_FAIRE_LE_POINT} dans la mission</button>}
+          </div>
+        ) : (
+          <div style={{ marginBottom:14, fontSize:12.5, color:"#B45309" }}>Missions illisibles : impossible de savoir si ce client a une mission. La relance commerciale ne peut pas être modifiée ici pour le moment.</div>
+        )}
+        {noteAncienne && (
+          <div data-ancienne-note="oui" style={{ marginBottom:14, fontSize:11.5, color:T.textMuted }}>
+            <span style={{ fontWeight:700 }}>{noteAncienne.libelle}</span> : {noteAncienne.texte}
+          </div>
+        )}
         <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Commentaire général</label><textarea className="inv-textarea" rows={3} value={form.notes_rapides} onChange={e=>setForm({...form,notes_rapides:e.target.value})}/></div>
         <div style={{ display:"flex", gap:10, justifyContent:"flex-end", marginTop:8 }}>
           <button className="inv-btn inv-btn-out" onClick={onClose}>Annuler</button>

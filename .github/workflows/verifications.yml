@@ -968,6 +968,9 @@ jobs:
       - name: 'CRM Clients — « Terminée » propose de démarrer l''étape suivante (case décochée par défaut : rien n''avance sans choix ; suivante = prochaine étape « à venir » du même dossier dans l''ordre du parcours, lignes d''opération ignorées, rien de proposé après la dernière étape ou sans étape à venir et c''est dit ; démarrage = exactement le geste « Démarrer » + prochaine action + échéance ; trois écritures distinctes dans l''ordre étape, tâches, étape suivante, sans fonction serveur ; échec du démarrage dit clairement ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-terminer-suivante.mjs
+      - name: 'CRM Clients — une seule source pour « où en est le client » : les étapes de mission (bandeau et Synthèse lisent étape, qui doit agir, prochaine action et échéance de la mission mise en avant, « + N autre(s) mission(s) » ; sans mission « Pas encore de mission » ; « Modifier le client » renvoie vers « Faire le point » et n''écrit plus les anciens champs pour un client avec mission, « Relance commerciale » sinon ; ancien texte libellé « Ancienne note d''avancement » ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-avancement-source-unique.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
