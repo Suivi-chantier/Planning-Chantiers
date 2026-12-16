@@ -63,10 +63,12 @@ export function EtatVide({ T, titre, texte, action }) {
  * Chemin d'étapes (« path » façon Salesforce, projet simplification-crm tâche 4) : pastilles en chevrons, en tête de mission.
  * Faites en vert, étape en cours en couleur de la marque, bloquées en rouge, à venir en gris, non applicables barrées.
  * Composant d'affichage seul : les pastilles arrivent toutes faites (fiche.chemin ou frise de la mission Offre 2) ;
- * `onClic(pastille)` ouvre le panneau d'étape existant. Sur petit écran, le chemin défile horizontalement.
+ * `onClic(pastille)` déplie l'étape juste sous le chemin (tâche 6 : plus de changement d'onglet ni de panneau latéral) ;
+ * `ouverte` = clé de l'étape dépliée : sa pastille est soulignée d'un trait doré et annoncée « dépliée ».
+ * Sur petit écran, le chemin défile horizontalement.
  * pastille : { cle, libelle, sous?, etat: fait|cours|avenir|bloque|na, courante, cliquable, titre }
  */
-export function CheminEtapes({ T, pastilles = [], onClic, libelle = "Chemin des étapes de la mission" }) {
+export function CheminEtapes({ T, pastilles = [], onClic, ouverte = null, libelle = "Chemin des étapes de la mission" }) {
   if (!pastilles.length) return <div style={{ fontSize: 12, color: T.textMuted }}>Aucune étape de parcours pour cette mission.</div>;
   return (
     <div data-chemin-etapes="oui" style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", paddingBottom: 2 }}>
@@ -77,10 +79,13 @@ export function CheminEtapes({ T, pastilles = [], onClic, libelle = "Chemin des 
           const premier = i === 0, dernier = i === pastilles.length - 1;
           const forme = `polygon(0 0, calc(100% - ${dernier ? 0 : 10}px) 0, 100% 50%, calc(100% - ${dernier ? 0 : 10}px) 100%, 0 100%, ${premier ? 0 : 10}px 50%)`;
           const statut = p.etat === "fait" ? "fait" : p.etat === "bloque" ? "bloquée" : p.courante ? "en cours" : p.etat === "cours" ? "entamée" : p.etat === "na" ? "non applicable" : "à venir";
+          const estOuverte = !!ouverte && p.cle === ouverte;
           return (
-            <li key={p.cle} aria-current={p.courante ? "step" : undefined} style={{ flex: p.courante ? "1.6 0 auto" : "1 0 auto", minWidth: p.courante ? 128 : 84, marginLeft: premier ? 0 : -6 }}>
+            <li key={p.cle} aria-current={p.courante ? "step" : undefined} data-etape-ouverte={estOuverte ? "oui" : undefined}
+              style={{ flex: p.courante ? "1.6 0 auto" : "1 0 auto", minWidth: p.courante ? 128 : 84, marginLeft: premier ? 0 : -6 }}>
               <button type="button" onClick={() => p.cliquable && onClic?.(p)} disabled={!p.cliquable} title={p.titre || `${p.libelle} — ${statut}`}
-                aria-label={`${p.libelle} : ${statut}${p.cliquable ? " — ouvrir l'étape" : ""}`}
+                aria-expanded={p.cliquable ? estOuverte : undefined} aria-controls={p.cliquable ? "etape-depliee" : undefined}
+                aria-label={`${p.libelle} : ${statut}${p.cliquable ? (estOuverte ? " — refermer l'étape" : " — déplier l'étape") : ""}`}
                 style={{ all: "unset", boxSizing: "border-box", display: "block", width: "100%", cursor: p.cliquable ? "pointer" : "default", clipPath: forme,
                   background: fond, color: texte, padding: `6px ${dernier ? 10 : 16}px 6px ${premier ? 10 : 16}px`, textAlign: "center", minHeight: 34,
                   opacity: p.etat === "na" ? 0.6 : 1 }}>
@@ -91,11 +96,42 @@ export function CheminEtapes({ T, pastilles = [], onClic, libelle = "Chemin des 
                   <div style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: 0.3, whiteSpace: "nowrap", opacity: 0.9 }}>{p.sous || (p.etat === "bloque" ? "Bloquée" : "En cours")}</div>
                 )}
               </button>
+              <div aria-hidden="true" style={{ height: 3, margin: "2px 12px 0", borderRadius: 2, background: estOuverte ? MARQUE.or500 : "transparent" }} />
             </li>
           );
         })}
       </ol>
     </div>
+  );
+}
+
+/**
+ * Étape dépliée (projet simplification-crm, tâche 6) : la sous-section qui s'ouvre JUSTE SOUS le chemin quand on clique
+ * une étape — pleine largeur, sans changer d'onglet ni de page. En-tête : nom de l'étape, son statut, « Tout le détail »
+ * (facultatif : ouvre le bloc complet sur la même page) et « Fermer ». Une seule à la fois (l'écran garde une seule clé).
+ * À l'ouverture, l'écran défile juste ce qu'il faut pour la montrer (clic depuis la grille « Avancement », plus bas).
+ */
+export function EtapeDepliee({ T, cle, titre, statut, onFermer, onDetail, children }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    if (ref.current?.scrollIntoView) ref.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [cle]);
+  return (
+    <section ref={ref} id="etape-depliee" data-etape-depliee={cle} role="region" aria-label={`Étape dépliée : ${titre}`}
+      style={{ width: "100%", boxSizing: "border-box", marginTop: 6, padding: "10px 12px", borderRadius: 10, border: `1px solid ${T.border}`,
+        borderTop: `3px solid ${MARQUE.or500}`, background: T.bg || T.surface || T.card, display: "flex", flexDirection: "column", gap: 10, minWidth: 0, scrollMarginTop: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ minWidth: 0 }}>
+          <span style={{ fontSize: 14, fontWeight: 900, color: T.text }}>▾ {titre}</span>
+          {statut && <span style={{ fontSize: 12, fontWeight: 700, color: T.textSub }}> · {statut}</span>}
+        </div>
+        <div style={{ display: "flex", gap: 6 }}>
+          {onDetail && <button type="button" className="inv-btn inv-btn-sm" onClick={onDetail} title="Ouvre le bloc complet plus bas, sur cette page">Tout le détail ↓</button>}
+          <button type="button" className="inv-btn inv-btn-sm" onClick={onFermer}>Fermer</button>
+        </div>
+      </div>
+      {children}
+    </section>
   );
 }
 

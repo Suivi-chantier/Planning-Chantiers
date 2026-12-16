@@ -350,7 +350,10 @@ export function DemarrerMission({ T, client, utilisateurs = [], monId = "", onCr
 
 // Panneau latéral d'une étape (gestes, tâches, journal) : partagé avec la fiche Dossier.
 // `extra` (facultatif) : bloc ajouté sous les faits de l'étape par l'appelant (le CRM y met l'édition des dates).
-export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateurs, monId, journal: lignes, aujourdhui, onFermer, onEnregistre, extra = null }) {
+// `enLigne` (projet simplification-crm, tâche 6) : le même contenu — mêmes gestes, mêmes écritures, mêmes droits —
+// affiché dans l'étape dépliée sous le chemin de la mission, sans l'enveloppe du panneau latéral (ni voile, ni titre :
+// la sous-section porte déjà le nom de l'étape et son bouton « Fermer »).
+export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateurs, monId, journal: lignes, aujourdhui, onFermer, onEnregistre, extra = null, enLigne = false }) {
   const ref = ETAPES_PARCOURS.find((e) => e.cle === cle);
   const [geste, setGeste] = useState(null);
   const [saisie, setSaisie] = useState({});
@@ -401,14 +404,9 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
   const libelleMotif = geste?.cle === "bloquer" ? "Motif du blocage *" : geste?.cle === "non_applicable" ? "Pourquoi l'étape ne s'applique pas *"
     : geste?.cle === "rouvrir" ? "Motif de la réouverture *" : "Commentaire (facultatif)";
 
-  return (
-    <div role="dialog" aria-label={`Étape ${ref.libelle}`} style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "flex-end", background: "rgba(15,23,42,.25)" }} onClick={onFermer}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: "min(520px,100%)", height: "100%", overflowY: "auto", background: T.surface || "#fff", color: T.text,
-        borderLeft: `1px solid ${T.border}`, padding: 16, display: "flex", flexDirection: "column", gap: 10, boxShadow: "-12px 0 32px rgba(15,23,42,.15)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <div style={{ fontSize: 16, fontWeight: 900 }}>#{ref.numero} {ref.libelle}</div>
-          <button className="inv-btn inv-btn-sm" onClick={onFermer}>Fermer</button>
-        </div>
+  const echeance = libelleEcheance(etape.echeance, aujourdhui);
+  const contenu = (
+      <>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <Pastille couleur={COULEURS_STATUT[etape.statut]}>{STATUTS_ETAPE[etape.statut]}</Pastille>
           {etape.reprise_a_confirmer && <Pastille couleur="#d97706" titre="Statut et balle viennent de la reprise des anciennes données">Reprise à confirmer</Pastille>}
@@ -418,7 +416,7 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
         <Encadre T={T}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontSize: 12.5 }}>
             <div><span style={{ color: T.textMuted }}>Balle : </span><b>{libelleBalle(etape, utilisateurs) || "personne"}</b></div>
-            <div><span style={{ color: T.textMuted }}>Échéance : </span>{libelleEcheance(etape.echeance, aujourdhui).texte}</div>
+            <div><span style={{ color: T.textMuted }}>Échéance : </span><span style={echeance.depassee ? { color: "#b91c1c", fontWeight: 800 } : undefined}>{echeance.texte}{echeance.depassee ? " · en retard" : ""}</span></div>
             <div style={{ gridColumn: "1 / -1" }}><span style={{ color: T.textMuted }}>Prochaine action : </span>{etape.prochaine_action || "non renseignée"}</div>
             <div><span style={{ color: T.textMuted }}>Début : </span>{dateFr(etape.date_debut) || "non renseigné"}</div>
             <div><span style={{ color: T.textMuted }}>Fin : </span>{dateFr(etape.date_fin) || "—"}</div>
@@ -511,7 +509,19 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
           ))}
         </Encadre>
 
-        <Journal T={T} lignes={lignes} titre="Journal de l'étape" max={20} />
+        <Journal T={T} lignes={lignes} titre="Journal de l'étape" max={enLigne ? 5 : 20} />
+      </>
+  );
+  if (enLigne) return <div data-etape-en-ligne={cle} style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>{contenu}</div>;
+  return (
+    <div role="dialog" aria-label={`Étape ${ref.libelle}`} style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "flex-end", background: "rgba(15,23,42,.25)" }} onClick={onFermer}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: "min(520px,100%)", height: "100%", overflowY: "auto", background: T.surface || "#fff", color: T.text,
+        borderLeft: `1px solid ${T.border}`, padding: 16, display: "flex", flexDirection: "column", gap: 10, boxShadow: "-12px 0 32px rgba(15,23,42,.15)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <div style={{ fontSize: 16, fontWeight: 900 }}>#{ref.numero} {ref.libelle}</div>
+          <button className="inv-btn inv-btn-sm" onClick={onFermer}>Fermer</button>
+        </div>
+        {contenu}
       </div>
     </div>
   );

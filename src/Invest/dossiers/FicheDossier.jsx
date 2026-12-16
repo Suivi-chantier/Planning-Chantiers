@@ -14,13 +14,16 @@
 // d'avant empilés avec un titre et une ancre ; anciennes clés d'onglet → nouvel onglet + défilement jusqu'au bloc
 // (cibleOngletFiche). En tête, chemin d'étapes (fiche.chemin) : un clic ouvre le panneau de l'étape. Le nom du client
 // n'est plus répété dans l'en-tête : le fil d'Ariane le porte.
+// Tâche 6 : un clic sur une étape du chemin la DÉPLIE juste sous le chemin (EtapeDepliee) : statut, balle, prochaine
+// action, gestes de l'étape (PanneauEtape en ligne : mêmes écritures, mêmes droits) et informations clés déjà calculées
+// (DETAIL_ETAPE_FICHE). Second clic ou « Fermer » = refermer. Plus de panneau latéral ni de changement d'onglet depuis le chemin.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
 import { ETAPES_PARCOURS, STATUTS_LETTRE_MISSION } from "./parcours";
 import { patchOffre, patchRestitution, patchCadrage, patchForfait, patchLettre, offreDe, STATUTS_CADRAGE } from "./offres";
 import { tachesParEtape, journal as journalVue, champsNouvelleTache } from "./dossierVue";
-import { construireFiche, ONGLETS_FICHE, cibleOngletFiche } from "./ficheDossierVue";
-import { CheminEtapes, SectionEmpilee, useDefilerVersBloc } from "./MissionUi";
+import { construireFiche, ONGLETS_FICHE, cibleOngletFiche, basculerDepliee, DETAIL_ETAPE_FICHE } from "./ficheDossierVue";
+import { CheminEtapes, EtapeDepliee, SectionEmpilee, useDefilerVersBloc } from "./MissionUi";
 import { PanneauEtape, DemarrerMission } from "./DossierInvestCard";
 import SituationPatrimonialeCard from "./SituationPatrimonialeCard";
 import ProjetSituationCard from "./ProjetSituationCard";
@@ -76,6 +79,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
   const setOnglet = (cle) => { const c = cibleOngletFiche(cle); setOngletBrut(c.onglet); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
   const [phasesOuvertes, setPhasesOuvertes] = useState(false);
   const [panneau, setPanneau] = useState(null);
+  const [depliee, setDepliee] = useState(null); // étape dépliée sous le chemin (une seule à la fois)
   const [geste, setGeste] = useState(null); // offre | restitution | cadrage | forfait | lettre
   const [demarrage, setDemarrage] = useState(false);
   const [message, setMessage] = useState("");
@@ -107,7 +111,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
     setEtat({ chargement: false, erreur: erreurs.join(" · ") });
   }, [client?.id, idChoisi, version, rev]);
   useEffect(() => { charger(); }, [charger]);
-  useEffect(() => { setIdChoisi(dossierIdInitial); setOnglet("ensemble"); setPanneau(null); setGeste(null); setMessage(""); }, [client?.id, dossierIdInitial]);
+  useEffect(() => { setIdChoisi(dossierIdInitial); setOnglet("ensemble"); setPanneau(null); setDepliee(null); setGeste(null); setMessage(""); }, [client?.id, dossierIdInitial]);
 
   const fiche = useMemo(() => donnees ? construireFiche({ client, idChoisi, aujourdhui, ...donnees }) : null, [donnees, client, idChoisi, aujourdhui]);
   useDefilerVersBloc(ancre, onglet, !!fiche);
@@ -142,6 +146,15 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
   const { entete: e, pilotage: p, aFaire } = fiche;
   const etapePanneau = panneau ? donnees.etapes.find((x) => x.etape === panneau) : null;
   const tachesEtape = tachesParEtape(donnees.taches, fiche.dossier.id);
+  // Gestes d'une étape affichés EN LIGNE dans l'étape dépliée : le contenu du panneau d'étape, sans son enveloppe.
+  // null = aucune ligne pour cette étape (l'écran affiche alors « Étape absente »).
+  const etapeEnLigne = (cle) => {
+    const ligne = donnees.etapes.find((x) => x.etape === cle);
+    if (!ligne) return null;
+    return <PanneauEtape key={`${cle}-${ligne.id}`} enLigne T={T} cle={cle} dossier={fiche.dossier} clos={e.clos} etape={ligne} taches={tachesEtape[cle]}
+      utilisateurs={donnees.utilisateurs} monId={monId} journal={journalVue(donnees.evenements, ligne.id)} aujourdhui={aujourdhui}
+      onFermer={() => setDepliee(null)} onEnregistre={(txt) => { setMessage(txt); rafraichir(); }} />;
+  };
 
   // Portail client : montrer / masquer le dossier. Rien n'est visible tant que ce n'est pas fait.
   const basculerPortail = async (voulu) => {
@@ -160,7 +173,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
         {etat.erreur && <div style={{ fontSize: 12, color: "#be123c" }}>Lecture incomplète : {etat.erreur}</div>}
         {geste && <GesteMission T={T} geste={geste} fiche={fiche} aujourdhui={aujourdhui} onFermer={() => setGeste(null)} onEnregistre={(txt) => { setGeste(null); setMessage(txt); rafraichir(); }} />}
         <MissionOffre2 T={T} client={client} profil={profil} fiche={fiche} donnees={donnees} onRafraichir={rafraichir} onMessage={setMessage}
-          onOuvrirEtape={setPanneau} onGeste={setGeste} onClientOnglet={onClientOnglet} onOpenBien={onOpenBien}
+          onOuvrirEtape={setPanneau} etapeEnLigne={etapeEnLigne} onGeste={setGeste} onClientOnglet={onClientOnglet} onOpenBien={onOpenBien}
           parcoursDetail={fiche.offre ? <ParcoursOffre T={T} offre={fiche.offre} parcours={fiche.parcours} modifiable={fiche.modifiable} onOuvrir={setPanneau} onGeste={setGeste} /> : <Parcours T={T} parcours={fiche.parcours} onOuvrir={setPanneau} />}
           honorairesCard={<MissionHonoraires T={T} fiche={fiche} onGeste={setGeste} onPortail={basculerPortail} />} />
         {panneau && etapePanneau && (
@@ -176,9 +189,25 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
     <div id="fiche-dossier" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* ── En-tête ── */}
       <section style={{ background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: 18, padding: "14px 18px", boxShadow: T.shadowMd }}>
-        <div style={{ marginBottom: 12 }}><CheminEtapes T={T} pastilles={fiche.chemin.map((x) => ({ ...x, courante: x.courante && !e.clos,
-          titre: `${x.numero}. ${x.libelle} — ${x.statutLibelle}${x.balle ? ` · balle ${x.balle}` : ""}${x.aConfirmer ? " · issue de la reprise, à confirmer" : ""}` }))}
-          onClic={(x) => setPanneau(x.cle)} /></div>
+        <div style={{ marginBottom: 12 }}>
+          <CheminEtapes T={T} pastilles={fiche.chemin.map((x) => ({ ...x, courante: x.courante && !e.clos,
+            // Une étape sans ligne se déplie aussi, pour dire explicitement qu'elle est absente (jamais montrée comme faite).
+            cliquable: true, sous: x.cliquable ? undefined : "Absente",
+            titre: `${x.numero}. ${x.libelle} — ${x.statutLibelle}${x.balle ? ` · balle ${x.balle}` : ""}${x.aConfirmer ? " · issue de la reprise, à confirmer" : ""} · déplier ici` }))}
+            onClic={(x) => setDepliee((c) => basculerDepliee(c, x.cle))} ouverte={depliee} />
+          {depliee && (() => {
+            const ch = fiche.chemin.find((x) => x.cle === depliee);
+            const detail = DETAIL_ETAPE_FICHE[depliee];
+            if (!ch) return null;
+            return (
+              <EtapeDepliee T={T} cle={depliee} titre={`${ch.numero}. ${ch.libelle}`} statut={ch.statutLibelle} onFermer={() => setDepliee(null)}
+                onDetail={detail?.bloc ? () => setOnglet(detail.bloc) : null}>
+                {etapeEnLigne(depliee) ?? <EtatVideEtape T={T} />}
+                <InfosEtape T={T} cle={depliee} fiche={fiche} propositions={donnees.propositions} />
+              </EtapeDepliee>
+            );
+          })()}
+        </div>
         {/* Le nom du client n'est pas répété : le fil d'Ariane le porte déjà. */}
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}>
           <div style={{ minWidth: 0 }}>
@@ -323,31 +352,96 @@ function VueEnsemble({ T, fiche, onGeste, onOnglet, onOuvrirEtape, utilisateurs,
       <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
         <MissionHonoraires T={T} fiche={fiche} onGeste={onGeste} onPortail={basculerPortail} />
         <Carte T={T} titre="Projet" action={<button className="inv-btn inv-btn-sm" onClick={() => onOnglet("projet")}>Ouvrir</button>}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 10 }}>
-            <Donnee T={T} libelle="Objectif" valeur={pj.objectif || "Non renseigné"} />
-            <Donnee T={T} libelle="Horizon" valeur={pj.horizon || "Non renseigné"} />
-            <Donnee T={T} libelle="Budget" valeur={eur(pj.budget)} fort />
-            <Donnee T={T} libelle="Apport souhaité" valeur={eur(pj.apport)} fort />
-            <div style={{ gridColumn: "1 / -1" }}><Donnee T={T} libelle="Zones recherchées" valeur={pj.zones || "Non renseignées"} /></div>
-          </div>
-          <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 8 }}>Questionnaire {pj.statutLibelle?.toLowerCase()} · {pj.pourcentage} % des questions affichées renseignées{pj.aCorriger ? ` · ${pj.aCorriger} à corriger` : ""}</div>
+          <SyntheseProjet T={T} pj={pj} />
         </Carte>
         <Carte T={T} titre="Situation patrimoniale" action={<button className="inv-btn inv-btn-sm" onClick={() => onOnglet("situation")}>Ouvrir</button>}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 10 }}>
-            <Donnee T={T} libelle="Revenus" valeur={`${eur(s.revenusMensuels)} /mois`} />
-            <Donnee T={T} libelle="Charges" valeur={`${eur(s.chargesMensuelles)} /mois`} />
-            <Donnee T={T} libelle="Mensualités de crédits" valeur={`${eur(s.mensualitesCredits)} /mois`} />
-            <Donnee T={T} libelle="Épargne disponible" valeur={eur(s.epargneDisponible)} />
-            <Donnee T={T} libelle="Actifs financiers" valeur={eur(s.actifsFinanciers)} />
-            <Donnee T={T} libelle="Patrimoine immobilier brut" valeur={eur(s.valeurImmobiliereBrute)} />
-            <Donnee T={T} libelle="Dette immobilière" valeur={eur(s.detteImmobiliereRestante)} />
-            <Donnee T={T} libelle="Patrimoine net simplifié (biens à 100 %)" valeur={eur(s.patrimoineNetSimplifie)} fort />
-          </div>
-          {Object.values(s.incomplets).some(Boolean) && <div style={{ fontSize: 11.5, color: "#b45309", marginTop: 8 }}>Totaux incomplets : certaines valeurs manquent (voir l'onglet).</div>}
-          {Object.values(s.lignes).every((n) => n === 0) && <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 8 }}>Aucune donnée patrimoniale saisie.</div>}
+          <SyntheseSituation T={T} s={s} />
         </Carte>
       </div>
       <style>{`@media (max-width: 1100px){ .fiche-dossier-grille{ grid-template-columns: 1fr !important; } .fiche-dossier-bandeau{ grid-template-columns: 1fr 1fr !important; } }`}</style>
+    </div>
+  );
+}
+
+/** Synthèse Projet (questionnaire) : Vue d'ensemble et étape dépliée lisent la même synthèse (fiche.projet). */
+function SyntheseProjet({ T, pj }) {
+  return (
+    <>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(120px,1fr))", gap: 10 }}>
+        <Donnee T={T} libelle="Objectif" valeur={pj.objectif || "Non renseigné"} />
+        <Donnee T={T} libelle="Horizon" valeur={pj.horizon || "Non renseigné"} />
+        <Donnee T={T} libelle="Budget" valeur={eur(pj.budget)} fort />
+        <Donnee T={T} libelle="Apport souhaité" valeur={eur(pj.apport)} fort />
+        <div style={{ gridColumn: "1 / -1" }}><Donnee T={T} libelle="Zones recherchées" valeur={pj.zones || "Non renseignées"} /></div>
+      </div>
+      <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 8 }}>Questionnaire {pj.statutLibelle?.toLowerCase()} · {pj.pourcentage} % des questions affichées renseignées{pj.aCorriger ? ` · ${pj.aCorriger} à corriger` : ""}</div>
+    </>
+  );
+}
+
+/** Synthèse Situation patrimoniale (calculs 2c déjà faits : fiche.situation) : même source à chaque affichage. */
+function SyntheseSituation({ T, s }) {
+  return (
+    <>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(120px,1fr))", gap: 10 }}>
+        <Donnee T={T} libelle="Revenus" valeur={`${eur(s.revenusMensuels)} /mois`} />
+        <Donnee T={T} libelle="Charges" valeur={`${eur(s.chargesMensuelles)} /mois`} />
+        <Donnee T={T} libelle="Mensualités de crédits" valeur={`${eur(s.mensualitesCredits)} /mois`} />
+        <Donnee T={T} libelle="Épargne disponible" valeur={eur(s.epargneDisponible)} />
+        <Donnee T={T} libelle="Actifs financiers" valeur={eur(s.actifsFinanciers)} />
+        <Donnee T={T} libelle="Patrimoine immobilier brut" valeur={eur(s.valeurImmobiliereBrute)} />
+        <Donnee T={T} libelle="Dette immobilière" valeur={eur(s.detteImmobiliereRestante)} />
+        <Donnee T={T} libelle="Patrimoine net simplifié (biens à 100 %)" valeur={eur(s.patrimoineNetSimplifie)} fort />
+      </div>
+      {Object.values(s.incomplets).some(Boolean) && <div style={{ fontSize: 11.5, color: "#b45309", marginTop: 8 }}>Totaux incomplets : certaines valeurs manquent (voir l'onglet).</div>}
+      {Object.values(s.lignes).every((n) => n === 0) && <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 8 }}>Aucune donnée patrimoniale saisie.</div>}
+    </>
+  );
+}
+
+/** Étape dépliée d'une étape sans ligne : l'impossibilité reste visible (jamais présentée comme faite ou vide). */
+function EtatVideEtape({ T }) {
+  return (
+    <div role="status" style={{ padding: "8px 10px", borderRadius: 8, border: "1px dashed #d9770680", background: "#d9770610", fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>
+      Étape absente : cette étape n'a pas été créée dans le parcours de la mission. Aucun statut, aucune balle, aucune action à afficher.
+    </div>
+  );
+}
+
+const TitreInfos = ({ T, children }) => <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: 0.8, textTransform: "uppercase", color: T.textMuted, margin: "2px 0 4px" }}>{children}</div>;
+
+/**
+ * Informations clés d'une étape dépliée (DETAIL_ETAPE_FICHE) : reprises des synthèses déjà calculées par la fiche
+ * (aucun recalcul). Le bloc complet, pour éditer, reste dans son onglet (« Tout le détail »).
+ */
+function InfosEtape({ T, cle, fiche, propositions = [] }) {
+  const infos = DETAIL_ETAPE_FICHE[cle]?.infos ?? null;
+  const e = fiche.entete, h = fiche.honoraires;
+  const libelleBloc = ONGLETS_FICHE.flatMap((o) => o.blocs || []).find((b) => b.cle === DETAIL_ETAPE_FICHE[cle]?.bloc)?.libelle;
+  return (
+    <div data-infos-etape={cle} style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
+      {infos === "mission" && <>
+        <TitreInfos T={T}>L'essentiel · la mission</TitreInfos>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 10 }}>
+          <Donnee T={T} libelle="Offre" valeur={e.offre.court ? `${e.offre.court} — ${e.offre.libelle}` : e.offre.libelle} />
+          <Donnee T={T} libelle="Lettre de mission" valeur={e.lettre || "Non renseignée"} />
+          <Donnee T={T} libelle="Forfait de mission" valeur={h?.forfait?.renseigne ? eur(h.forfait.montant) : "Non renseigné"} />
+          <Donnee T={T} libelle="Ouverte le" valeur={dateFr(e.dateOuverture)} />
+        </div>
+      </>}
+      {(infos === "projet" || infos === "projet_situation") && <><TitreInfos T={T}>L'essentiel · projet</TitreInfos><SyntheseProjet T={T} pj={fiche.projet} /></>}
+      {infos === "projet_situation" && <><TitreInfos T={T}>L'essentiel · situation patrimoniale</TitreInfos><SyntheseSituation T={T} s={fiche.situation} /></>}
+      {infos === "biens" && <>
+        <TitreInfos T={T}>L'essentiel · biens proposés ({propositions.length})</TitreInfos>
+        {propositions.length === 0 ? <div style={{ fontSize: 12.5, color: T.textMuted }}>Aucun bien proposé à ce client.</div> : propositions.slice(0, 5).map((pr) => (
+          <div key={pr.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, fontSize: 12.5 }}>
+            <span style={{ color: T.text, fontWeight: 700 }}>{[pr.bien?.adresse, pr.bien?.ville].filter(Boolean).join(", ") || "Bien sans adresse"}</span>
+            <span style={{ color: T.textMuted, fontSize: 11.5 }}>{pr.statut || "—"} · {dateFr(pr.date_proposition || pr.created_at)}</span>
+          </div>
+        ))}
+        {propositions.length > 5 && <div style={{ fontSize: 11.5, color: T.textMuted }}>… et {propositions.length - 5} autre{propositions.length - 5 > 1 ? "s" : ""} (« Tout le détail »).</div>}
+      </>}
+      {infos === null && libelleBloc && <div style={{ fontSize: 12, color: T.textMuted }}>Le détail de cette étape est dans le bloc « {libelleBloc} » (« Tout le détail »).</div>}
     </div>
   );
 }
