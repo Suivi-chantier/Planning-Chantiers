@@ -42,6 +42,20 @@ const safeName = (name) => String(name || "fichier")
   .replace(/[^a-zA-Z0-9._-]+/g, "_")
   .slice(-80);
 
+// Dossier de dépôt → chemin accepté par le stockage. Supabase refuse toute clé
+// contenant un caractère hors de sa liste (accents, tiret long « — »…) avec une
+// erreur 400 « Invalid key » : c'est ce qui bloquait l'import du devis signé
+// sur les chantiers dont l'identifiant porte le nom (« giquello-—-rénovation-
+// modifié-… »). On retire les accents et on remplace le reste par « - ».
+// Un dossier déjà en ASCII simple ressort inchangé (chemins existants intacts).
+export const dossierStockage = (prefix) => String(prefix || "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^\w/!.*'() &$@=;:+,?-]/g, "-");
+
+// Clé refusée par le stockage (caractère interdit) : ce n'est PAS une session
+// expirée, inutile de rafraîchir le jeton ni de l'annoncer comme tel.
+const cleInvalide = (error) => /invalid ?key/i.test(String(error?.error || error?.message || ""));
+
 // Jeton d'accès de la session courante (null si déconnecté). forcer=true passe
 // par un rafraîchissement explicite — utilisé pour la 2ᵉ tentative.
 async function jetonSession(forcer = false) {
@@ -60,6 +74,7 @@ async function jetonSession(forcer = false) {
 // Erreur qui peut venir d'un jeton absent/périmé → une 2ᵉ tentative après
 // rafraîchissement a des chances d'aboutir (le rejet RLS remonte en 400).
 const erreurDeJeton = (error) => {
+  if (cleInvalide(error)) return false;
   const code = Number(error?.statusCode ?? error?.status ?? 0);
   const msg = String(error?.message || "").toLowerCase();
   return code === 400 || code === 401 || code === 403
@@ -76,7 +91,7 @@ export async function uploadDocumentChantier(file, pathPrefix) {
     alert(derniereErreur);
     return null;
   }
-  const path = `${pathPrefix}/${Date.now()}_${safeName(file.name)}`;
+  const path = `${dossierStockage(pathPrefix)}/${Date.now()}_${safeName(file.name)}`;
   const envoyer = (token) => supabase.storage.from(BUCKET_CHANTIER_DOCS)
     .upload(path, file, {
       upsert: false,
@@ -222,7 +237,7 @@ export async function deposerDocumentConfidentiel(file, pathPrefix) {
   derniereErreur = "";
   if (!file || !pathPrefix) { derniereErreur = "Aucun fichier sélectionné."; return null; }
   if (file.size > MAX_OCTETS) { derniereErreur = "Fichier trop volumineux (maximum 50 Mo)."; return null; }
-  const path = `${pathPrefix}/${Date.now()}_${safeName(file.name)}`;
+  const path = `${dossierStockage(pathPrefix)}/${Date.now()}_${safeName(file.name)}`;
   const envoyer = (token) => supabase.storage.from(BUCKET_CONFIDENTIEL_SECURITE)
     .upload(path, file, {
       upsert: false,
