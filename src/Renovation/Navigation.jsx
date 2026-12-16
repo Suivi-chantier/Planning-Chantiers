@@ -8,7 +8,14 @@ import {
   Pencil, Check, RotateCcw, GripVertical, Clock, ChartBar, Newspaper, Wrench, Building2, Lightbulb, Bell, NotebookPen,
   MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus,
 } from "lucide-react";
-import { LOGO_RENO_H, LOGO_RENO_V, getBranchAccent, RADIUS, FONT } from "../constants";
+import { LOGO_RENO_H, LOGO_RENO_V, LOGO_ENERGIE_H, LOGO_ENERGIE_V, getBranchAccent, RADIUS, FONT } from "../constants";
+
+// Logo du menu selon l'espace : Rénovation, ou Profero Énergie (même coquille,
+// projet profero-energie, tâche 2). Toute autre valeur → Rénovation.
+const LOGOS_MENU = {
+  renovation: { h: LOGO_RENO_H, v: LOGO_RENO_V, alt: "Profero Rénovation" },
+  energie:    { h: LOGO_ENERGIE_H, v: LOGO_ENERGIE_V, alt: "Profero Énergie" },
+};
 import { Icon } from "../ui";
 import BoutonAide from "./PageAide";
 import { supabase } from "../supabase";
@@ -460,6 +467,7 @@ function Sidebar({
 }) {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("sidebar_collapsed") === "1");
   const acc = getBranchAccent(branch);
+  const logo = LOGOS_MENU[branch] || LOGOS_MENU.renovation;
 
 
   const allowed = (rolePages && rolePages[role]) || ROLE_PAGES[role] || ROLE_PAGES.admin;
@@ -544,11 +552,11 @@ function Sidebar({
         gap:8, flexShrink:0, borderBottom:`1px solid ${T.sidebarBorder}`,
       }}>
         {!collapsed && (
-          <img src={LOGO_RENO_H} alt="Profero Rénovation" style={{ height:44, objectFit:"contain", objectPosition:"left" }}/>
+          <img src={logo.h} alt={logo.alt} style={{ height:44, maxWidth:"100%", objectFit:"contain", objectPosition:"left" }}/>
         )}
         {collapsed && (
           <div style={{ width:44, height:44, borderRadius:RADIUS.md, overflow:"hidden", display:"flex", alignItems:"center", justifyContent:"center" }}>
-            <img src={LOGO_RENO_V} alt="P" style={{ width:44, height:44, objectFit:"contain" }}/>
+            <img src={logo.v} alt="P" style={{ width:44, height:44, objectFit:"contain" }}/>
           </div>
         )}
         <button onClick={toggle} title={collapsed ? "Agrandir le menu" : "Réduire le menu"} style={{

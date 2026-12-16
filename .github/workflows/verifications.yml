@@ -1056,6 +1056,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-chantier-clim.mjs
 
+      - name: 'Profero Énergie — espace ouvert au seul administrateur : carte du portail cliquable pour l''admin, « Bientôt disponible » non cliquable pour les autres rôles, accès vérifié au routage, bandeau « en construction », aucun droit de page ni de base modifié ; profils fictifs'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-acces.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
