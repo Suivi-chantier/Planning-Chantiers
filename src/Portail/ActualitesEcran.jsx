@@ -10,7 +10,7 @@
 // Le texte complet, l'éclairage investisseur et les sources sont dans « Lire l'article » (élément details :
 // aucune écriture, aucun bouton, identique dans l'aperçu).
 import React from "react";
-import { C } from "./portailCharte";
+import { C, POLICE_TITRES } from "./portailCharte";
 import { TEXTES_ACTUALITES as T, apercuActualites } from "./actualitesVue";
 // Lancement 4h : pastille « Nouveau » sur un article publié depuis la visite précédente (classe pc-nouveau).
 import { TEXTE_NOUVEAU } from "./nouveautesVue";
@@ -23,7 +23,7 @@ export const CSS_ACTUALITES = `
   .pc-actu-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
   .pc-actu{border:1px solid ${C.bord};border-radius:14px;padding:12px 14px;min-width:0}
   .pc-actu-meta{margin:0 0 4px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.orFonce}}
-  .pc-actu-titre{margin:0;font-family:'Barlow Condensed','Barlow',system-ui,sans-serif;font-weight:700;font-size:21px;line-height:1.15;color:${C.marine};overflow-wrap:anywhere}
+  .pc-actu-titre{margin:0;font-family:${POLICE_TITRES};font-weight:700;font-size:21px;line-height:1.15;color:${C.marine};overflow-wrap:anywhere}
   .pc-actu-chapo{margin:6px 0 0;font-weight:600;color:${C.texte};overflow-wrap:anywhere}
   .pc-actu details summary{cursor:pointer;color:${C.orFonce};font-weight:600;font-size:15px;padding:10px 0;min-height:44px}
   .pc-actu-texte{margin:0 0 10px;overflow-wrap:anywhere}

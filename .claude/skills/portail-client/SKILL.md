@@ -76,27 +76,41 @@ tables du dossier ni sur le stockage.
   **lecture seule**, mêmes composants que l'écran du client. Aucun bouton
   d'écriture, aucune saisie, aucun dépôt depuis l'aperçu.
 
-## Image : bleu nuit et or, téléphone d'abord
+## Image : habillage « Clarté Profero », téléphone d'abord
 
-Palette exacte des supports Opportunités (`CHARTE_FICHE`, définie dans
-`src/Invest/ficheClientInvestisseur.mjs` et réexportée par
-`src/Invest/opportunites/supports/commun.mjs`). L'importer plutôt que recopier
-les codes :
+**16/12/2026 — choix de Matthieu : D Clarté Profero** (sur maquettes, parmi cinq
+directions). Fond ivoire très pâle, cartes blanches arrondies à ombre douce,
+bandeau bleu nuit à filet or, or pour l'étape en cours. Couleurs et polices :
+`src/Portail/portailCharte.mjs` (seule source, l'importer plutôt que recopier
+les codes) ; habillage : `src/Portail/habillage.mjs`, ajouté après les styles
+de mise en page (`CSS_ESPACE`). Le bleu nuit et l'or viennent toujours de
+`CHARTE_FICHE` (`src/Invest/charteFiche.mjs`).
 
-| Rôle | Nom | Code |
-|------|-----|------|
-| Bleu nuit (fond principal) | `marine900` | `#071426` |
-| Bleu soutenu | `bleu700` | `#133477` |
-| Or (accent) | `or500` | `#d6a84c` |
-| Or foncé | `or600` | `#b8872c` |
-| Crème (fond clair secondaire) | `creme` | `#f7f1e5` |
-| Texte | `encre` | `#111827` |
-| Texte discret | `discret` | `#667085` |
+| Rôle | Clé (`C`) | Code |
+|------|-----------|------|
+| Fond de page (ivoire) | `fond` | `#faf7f1` |
+| Cartes | `carte` | `#ffffff` |
+| Encadrés sable | `creme` | `#f5efe3` |
+| Texte | `texte` | `#161b26` |
+| Texte discret | `doux` | `#5b6170` |
+| Bleu nuit (bandeau, titres, bouton principal) | `marine` | `#071426` |
+| Or : en aplat ou en trait SEULEMENT | `or` | `#d6a84c` |
+| Or foncé : tout petit texte or | `orTexte` | `#7f5b1d` |
+| Pastille or | `orPale` | `#f4e9d2` |
+| Bouton secondaire | `secondaire` | `#f1ebdf` |
 
-Polices des supports : Barlow Condensed (titres) et Inter (texte).
-Le fond crème n'est plus le fond principal du portail. On conçoit d'abord pour
-un téléphone (une colonne, boutons larges, textes lisibles sans zoom), puis on
-vérifie le confort sur ordinateur.
+- Lisibilité WCAG AA (4,5:1) pour tout texte : jamais l'or clair en texte sur
+  fond clair. Contrôle : `scripts/verif-portail-habillage.mjs`.
+- Police : **Manrope** (titres et texte), servie par l'application (paquet
+  `@fontsource/manrope`, `src/Portail/polices.js`) : jamais Google Fonts.
+- Styles limités aux classes `pc-*` : le bureau ne change pas d'apparence.
+  L'aperçu « Voir comme le client » a le même habillage (même `CSS_ESPACE`).
+- L'espace sous-traitant garde l'ancienne palette bleu nuit (`CHARTE_NUIT`).
+- **Les e-mails aux clients gardent leur modèle** (modèle unique bleu nuit et
+  or, voir plus bas) : l'habillage ne concerne que l'espace client.
+
+On conçoit d'abord pour un téléphone (une colonne, boutons larges, textes
+lisibles sans zoom), puis on vérifie le confort sur ordinateur.
 
 ## Ton et vocabulaire client
 

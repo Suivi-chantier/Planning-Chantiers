@@ -6,7 +6,7 @@
 // prix), les gestes remontent par `actions`. Pensé pour le téléphone : une
 // colonne, boutons larges, textes lisibles sans zoom.
 import React, { useEffect, useState } from "react";
-import { C } from "../Portail/portailCharte.mjs";
+import { CHARTE_NUIT as C } from "../Portail/portailCharte.mjs";
 import { normaliserPourcentage } from "./espaceSousTraitantVue.mjs";
 
 export const CSS_ESPACE_SOUS_TRAITANT = `

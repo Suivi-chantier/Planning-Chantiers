@@ -9,7 +9,7 @@
 // branché dans EspaceSousTraitant.jsx). Règles et messages : envoisSousTraitantVue.mjs.
 // Tant que la base ou la fonction serveur ne sont pas en place : « bientôt disponible ».
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { C } from "../Portail/portailCharte.mjs";
+import { CHARTE_NUIT as C } from "../Portail/portailCharte.mjs";
 import {
   NATURE_PHOTO, NATURE_FACTURE, NATURE_DOCUMENT, TYPES_DOCUMENT, PHOTOS_MAX, TEXTE_MAX,
   MESSAGE_BIENTOT, verifierFichier, verifierCompteRendu, messageDepotReussi, decalerDate, JOURS_PASSES_MAX,

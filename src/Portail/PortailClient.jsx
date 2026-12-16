@@ -11,6 +11,8 @@
 // les tables, lien signé de 60 s pour les documents) ; cet écran ne fait que l'afficher.
 //
 // Une erreur de chargement n'est JAMAIS présentée comme « rien à afficher ».
+// Police de l'habillage « Clarté Profero » (Manrope), servie par l'application : aucune requête vers Google Fonts.
+import "./polices";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabase";
 import { useMonDossier } from "./MonDossier";

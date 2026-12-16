@@ -114,6 +114,7 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 5b | Page de première connexion (création du mot de passe depuis le lien d'invitation) : relue et finalisée, cas lien expiré / déjà utilisé | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t5b/`) ; application ouverte après déploiement | #722 |
 | 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | en ligne (15/12/2026) — fonction d'invitation redéployée le 16/12 (v4) | auto (aucune migration nécessaire) | 18 contrôles verts ; captures (`captures/lancement-t5c/`) ; application ouverte après déploiement | #726 |
 | — | **Démonstration étape 4** | faite (16/12/2026) — essai réel non retenu par Matthieu ; fonction d'invitation redéployée (v4) avec son accord | arrêt | essai complet d'invitation sur une fiche d'essai, e-mail reçu par Matthieu seulement | |
+| 4j | Habillage « D — Clarté Profero » de l'espace client (choix de Matthieu et François sur maquettes) : fond ivoire pâle, cartes blanches arrondies, bandeau bleu nuit à filet or, or pour l'étape en cours, police Manrope installée avec l'application ; textes et règles d'affichage inchangés | en cours | auto | contrôles verts ; captures avant / après sur FRANÇOIS TEST (`captures/lancement-t4j/`) ; application et `/espace-client` ouvertes après déploiement | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
 | 7 | Vague pilote (2 à 5 clients choisis par Matthieu) | à faire | arrêt (envoi réel) | connexions des pilotes constatées | |
 | 8 | Lancement général par vagues | à faire | arrêt par vague | tableau d'adoption | |
@@ -289,6 +290,24 @@ Premier découpage, à revoir après la validation de Matthieu.
   invitation, aucun e-mail. Une invitation partirait désormais avec le nouvel
   e-mail (conseiller, « 24 heures ») et le mot d'accueil. Étape 4 close ;
   prochaine tâche : 6 (suivi d'adoption), à lancer sur accord de Matthieu.
+- **16/12/2026** — Décision de Matthieu : « Ne lance aucune invitation. Je
+  veux que tout soit parfait avant. Notamment que les avancements soient à
+  jour et que toutes les données clients soient complétées. » Constat présenté
+  (base, lecture seule, 19 vrais clients) : 14 dossiers sans mise à jour
+  d'étape depuis début octobre, 13 avec une échéance dépassée, 17 avec des
+  étapes « reprise à confirmer », Louison Pelletreau sans étape en cours,
+  2 sans e-mail (CGP49 Marius and co, Loris Bessonneau), aucun dossier montré.
+  Réponse : « Ok, nous allons compléter les informations » — complétion faite
+  par l'équipe. Les tâches 6 à 8 restent à faire ; aucune invitation sans
+  accord explicite. Propositions en attente de réponse : compléments au
+  portail (mise à jour datée, dates clés, financement, documents de la
+  mission) et affichage des honoraires.
+- **16/12/2026** — Matthieu : « En attendant, peux-tu travailler sur le design
+  de l'application. Je veux quelque chose qui reflète la qualité du groupe. »
+  Périmètre choisi : l'espace client, maquettes d'abord. Directions
+  présentées sur les vrais écrans (FRANÇOIS TEST) : A Signature, B Clarté,
+  C Banque privée (écartée), puis D Clarté Profero et E Clarté Signature.
+  Choix de Matthieu : « D Clarté Profero ». Tâche 4j ajoutée.
 
 ## Comptes rendus
 

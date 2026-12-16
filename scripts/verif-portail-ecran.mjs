@@ -104,8 +104,8 @@ await test("7. le téléchargement passe uniquement par la fonction portail-docu
 });
 await test("8. aucun module du bureau n'est importé par le portail (seule exception : la charte de couleurs, module sans aucun import)", () => {
   const imports = [...(JSX + lire("src/Portail/portailVue.mjs") + lire("src/Portail/MonDossier.jsx") + lire("src/Portail/MesPieces.jsx") + lire("src/Portail/portailChamps.mjs")
-    + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + lire("src/Portail/conseillerVue.mjs") + lire("src/Portail/rechercheVue.mjs") + lire("src/Portail/biensVue.mjs") + lire("src/Portail/propositionsVue.mjs") + lire("src/Portail/memorandumVue.mjs") + lire("src/Portail/lecturePortail.js") + lire("src/Portail/messagesVue.mjs") + lire("src/Portail/MesMessages.jsx") + lire("src/Portail/actualitesVue.mjs") + lire("src/Portail/lectureActualites.js") + lire("src/Portail/rubriquesVue.mjs") + lire("src/Portail/friseVue.mjs") + lire("src/Portail/connexionVue.mjs") + lire("src/Portail/accueilVue.mjs") + lire("src/Portail/nouveautesVue.mjs") + lire("src/Portail/memoireVisite.js") + lire("src/Portail/premiereConnexionVue.mjs") + lire("src/Portail/memoireLien.js") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../../supabase/functions/_partage/dureeLienPortail.mjs", "../Invest/charteFiche.mjs", "../SousTraitant/espaceSousTraitantVue.mjs", "../SousTraitant/routageSousTraitant", "../supabase", "./AccueilEcran", "./ActualitesEcran", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./accueilVue", "./actualitesVue", "./biensVue", "./biensVue.mjs", "./connexionVue", "./connexionVue.mjs", "./conseillerVue", "./conseillerVue.mjs", "./friseVue", "./lectureActualites", "./lecturePortail", "./memoireLien", "./memoireVisite", "./memorandumVue", "./messagesVue", "./messagesVue.mjs", "./nouveautesVue", "./ouEnEst", "./ouEnEst.mjs", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailVue", "./portailVue.mjs", "./premiereConnexionVue", "./propositionsVue", "./propositionsVue.mjs", "./raccourciEspaceClient.mjs", "./rechercheVue", "./rechercheVue.mjs", "./reponsePropositionVue", "./rubriquesVue"]); // lancement 4b : rubriquesVue.mjs ; 4c : friseVue.mjs ; 4e : connexionVue.mjs ; 4f : accueil ; 4h : pastille « Nouveau » ; 5b : première connexion (modules du portail seulement) ; 5c : durée du lien, constante partagée avec l'e-mail d'invitation (module sans aucun import)
+    + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + lire("src/Portail/conseillerVue.mjs") + lire("src/Portail/rechercheVue.mjs") + lire("src/Portail/biensVue.mjs") + lire("src/Portail/propositionsVue.mjs") + lire("src/Portail/memorandumVue.mjs") + lire("src/Portail/lecturePortail.js") + lire("src/Portail/messagesVue.mjs") + lire("src/Portail/MesMessages.jsx") + lire("src/Portail/actualitesVue.mjs") + lire("src/Portail/lectureActualites.js") + lire("src/Portail/rubriquesVue.mjs") + lire("src/Portail/friseVue.mjs") + lire("src/Portail/connexionVue.mjs") + lire("src/Portail/accueilVue.mjs") + lire("src/Portail/nouveautesVue.mjs") + lire("src/Portail/memoireVisite.js") + lire("src/Portail/premiereConnexionVue.mjs") + lire("src/Portail/memoireLien.js") + lire("src/Portail/habillage.mjs") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../../supabase/functions/_partage/dureeLienPortail.mjs", "../Invest/charteFiche.mjs", "../SousTraitant/espaceSousTraitantVue.mjs", "../SousTraitant/routageSousTraitant", "../supabase", "./AccueilEcran", "./ActualitesEcran", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./accueilVue", "./actualitesVue", "./biensVue", "./biensVue.mjs", "./connexionVue", "./connexionVue.mjs", "./conseillerVue", "./conseillerVue.mjs", "./friseVue", "./habillage", "./lectureActualites", "./lecturePortail", "./memoireLien", "./memoireVisite", "./memorandumVue", "./messagesVue", "./messagesVue.mjs", "./nouveautesVue", "./ouEnEst", "./ouEnEst.mjs", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailCharte.mjs", "./portailVue", "./portailVue.mjs", "./premiereConnexionVue", "./propositionsVue", "./propositionsVue.mjs", "./raccourciEspaceClient.mjs", "./rechercheVue", "./rechercheVue.mjs", "./reponsePropositionVue", "./rubriquesVue"]); // lancement 4b : rubriquesVue.mjs ; 4c : friseVue.mjs ; 4e : connexionVue.mjs ; 4f : accueil ; 4h : pastille « Nouveau » ; 5b : première connexion (modules du portail seulement) ; 5c : durée du lien, constante partagée avec l'e-mail d'invitation (module sans aucun import) ; 4j : habillage « Clarté Profero » (feuille de style pure, couleurs et polices de portailCharte)
   assert.ok(!/\bimport\b|require\(/.test(lire("supabase/functions/_partage/dureeLienPortail.mjs").replace(/\/\/.*$/gm, "")), "dureeLienPortail.mjs ne charge rien d'autre");
   assert.ok(!/Invest|Renovation|App\.jsx|constants/.test(imports.filter((i) => i !== "../Invest/charteFiche.mjs").join(" ")));
   assert.ok(!/\bimport\b|require\(/.test(lire("src/Invest/charteFiche.mjs").replace(/\/\/.*$/gm, "")), "charteFiche.mjs ne charge rien d'autre");
@@ -135,7 +135,7 @@ await test("11. la partie AFFICHAGE ne touche jamais la base : ni supabase, ni f
     assert.ok(!/supabase/i.test(code), `${f} : aucune mention de supabase`);
     assert.ok(!/\.(from|rpc|select|insert|update|upsert|delete|invoke|uploadToSignedUrl)\(|\bstorage\b|\bauth\.|fetch\(|window\.open|XMLHttpRequest/.test(code), `${f} : aucun appel de chargement ni d'écriture`);
     const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./ouEnEst", "./conseillerVue", "./rechercheVue", "./biensVue", "./propositionsVue", "./memorandumVue", "./MonDossierEcran", "./MesPiecesEcran", "./CarteConseillerEcran", "./reponsePropositionVue", "./ReponsePropositionEcran", "./messagesVue", "./MessagesEcran", "./actualitesVue", "./ActualitesEcran", "./rubriquesVue", "./friseVue", "./AccueilEcran", "./accueilVue", "./nouveautesVue"].includes(i), `${f} : import interdit ${i}`);
+    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./ouEnEst", "./conseillerVue", "./rechercheVue", "./biensVue", "./propositionsVue", "./memorandumVue", "./MonDossierEcran", "./MesPiecesEcran", "./CarteConseillerEcran", "./reponsePropositionVue", "./ReponsePropositionEcran", "./messagesVue", "./MessagesEcran", "./actualitesVue", "./ActualitesEcran", "./rubriquesVue", "./friseVue", "./AccueilEcran", "./accueilVue", "./nouveautesVue", "./habillage"].includes(i), `${f} : import interdit ${i}`);
   }
 });
 await test("12. la partie CHARGEMENT alimente l'affichage : PortailClient rend EcranPortail ; MonDossier et MesPieces ne rendent plus rien", () => {
@@ -172,7 +172,8 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
     "Portail/MessagesEcran.jsx", "Portail/messagesVue.js", "Portail/messagesVue.mjs", // tâche 12 : fil de messages
     "Portail/ActualitesEcran.jsx", "Portail/actualitesVue.js", "Portail/actualitesVue.mjs", // tâche 17 : actualités
     "Portail/AccueilEcran.jsx", "Portail/accueilVue.js", "Portail/accueilVue.mjs", "Portail/raccourciEspaceClient.mjs", // lancement 4f : première connexion guidée
-    "Portail/nouveautesVue.js", "Portail/nouveautesVue.mjs"].sort()); // lancement 4h : pastille « Nouveau »
+    "Portail/nouveautesVue.js", "Portail/nouveautesVue.mjs", // lancement 4h : pastille « Nouveau »
+    "Portail/habillage.js", "Portail/habillage.mjs"].sort()); // lancement 4j : habillage « Clarté Profero »
   const M = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
@@ -251,21 +252,36 @@ await test("17. téléphone : un nouveau numéro « en cours de vérification »
 
 // ── Charte bleu nuit et or, téléphone d'abord, ton chaleureux (tâche 4 du projet portail v2) ─────
 const sansCommentaires = (code) => code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
-await test("18. charte bleu nuit et or : couleurs prises dans CHARTE_FICHE (aucun code recopié), fond bleu nuit, plus de fond crème", () => {
-  for (const [cle, val] of [["fond", "marine900"], ["marine", "marine900"], ["or", "or500"], ["orFonce", "or600"], ["creme", "creme"], ["texte", "encre"], ["doux", "discret"], ["bleu", "bleu700"]])
+// Habillage « Clarté Profero » (choix de Matthieu, 16/12/2026, lancement 4j) : fond ivoire, cartes blanches, bandeau
+// bleu nuit à filet or. Le détail (contrastes AA, police locale, styles limités au portail) : verif-portail-habillage.
+await test("18. charte « Clarté Profero » : bleu nuit et or pris dans CHARTE_FICHE, teintes claires dans portailCharte seulement (aucun code recopié), fond ivoire, bandeau bleu nuit, bouton principal bleu nuit", () => {
+  for (const [cle, val] of [["marine", "marine900"], ["or", "or500"], ["orFonce", "or600"], ["bleu", "bleu700"], ["bleu700", "bleu700"]])
     assert.equal(CHARTE_PORTAIL[cle], CHARTE_FICHE[val], `couleur ${cle} = CHARTE_FICHE.${val}`);
   assert.equal(CHARTE_FICHE.marine900, "#071426");
   assert.equal(CHARTE_FICHE.or500, "#d6a84c");
+  for (const [cle, val] of [["fond", "#faf7f1"], ["carte", "#ffffff"], ["creme", "#f5efe3"], ["texte", "#161b26"], ["doux", "#5b6170"], ["orTexte", "#7f5b1d"], ["orPale", "#f4e9d2"], ["secondaire", "#f1ebdf"]])
+    assert.equal(CHARTE_PORTAIL[cle], val, `couleur ${cle} = ${val} (choix de Matthieu)`);
   for (const f of AFFICHAGE) {
     const code = sansCommentaires(lire(f));
     assert.ok(!/#[0-9a-fA-F]{6}\b/.test(code), `${f} : aucun code couleur recopié (tout vient de portailCharte)`);
     assert.match(code, /import \{[^}]*\bC\b[^}]*\} from "\.\/portailCharte"/, `${f} : couleurs importées de portailCharte`);
   }
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(sansCommentaires(lire("src/Portail/habillage.mjs"))), "habillage.mjs : aucun code couleur recopié");
   const { CSS_ESPACE } = rendu?.module || {};
   assert.ok(CSS_ESPACE, "CSS de l'espace disponible (contrôle 13)");
-  assert.match(CSS_ESPACE, new RegExp(`\\.pc-racine\\{[^}]*background-color:${CHARTE_FICHE.marine900}`), "fond principal bleu nuit");
-  assert.ok(!new RegExp(`\\.pc-racine\\{[^}]*background(-color)?:${CHARTE_FICHE.creme}`).test(CSS_ESPACE), "le crème n'est plus le fond principal");
-  assert.match(CSS_ESPACE, new RegExp(`\\.pc-btn-or\\{[^}]*background:${CHARTE_FICHE.or500}`), "bouton principal or");
+  // Dernière valeur d'une propriété pour un sélecteur (l'habillage est ajouté après les styles de mise en page).
+  const derniere = (sel, prop) => {
+    const vals = [...CSS_ESPACE.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(",").map((x) => x.trim()).includes(sel))
+      .flatMap((m) => [...m[2].matchAll(new RegExp(`(?:^|;)\\s*${prop}:([^;]+)`, "g"))].map((d) => d[1].trim()));
+    return vals.at(-1);
+  };
+  assert.equal(derniere(".pc-racine", "background-color"), "#faf7f1", "fond principal ivoire très pâle");
+  assert.equal(derniere(".pc-racine", "color"), CHARTE_PORTAIL.texte, "texte courant foncé sur le fond clair");
+  assert.equal(derniere(".pc-entete", "background"), CHARTE_FICHE.marine900, "bandeau bleu nuit");
+  assert.match(derniere(".pc-entete", "border-bottom"), new RegExp(`solid ${CHARTE_FICHE.or500}$`), "filet or sous le bandeau");
+  assert.equal(derniere(".pc-carte", "background"), "#ffffff", "cartes blanches");
+  assert.equal(derniere(".pc-btn-or", "background"), CHARTE_FICHE.marine900, "bouton principal bleu nuit");
+  assert.match(derniere(".pc-btn-or", "box-shadow"), new RegExp(`inset 0 -3px 0 ${CHARTE_FICHE.or500}`), "souligné d'or");
 });
 await test("19. téléphone d'abord : zones tactiles de 44 px au moins, texte de 16 px, champs à 16 px (pas de zoom forcé), grilles sans débordement", () => {
   const { CSS_ESPACE } = rendu?.module || {};

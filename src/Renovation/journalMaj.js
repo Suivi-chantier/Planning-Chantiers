@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Espace client Invest : nouvel habillage « Clarté Profero », plus lumineux et plus lisible",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "L'espace client prend l'habillage choisi par Matthieu sur maquettes : fond ivoire très clair, cartes blanches aux coins arrondis, bandeau bleu nuit souligné d'un filet or, or pour l'étape en cours, et une nouvelle police plus moderne. Le client lit plus facilement sur son téléphone, y compris en plein jour : toutes les couleurs de texte respectent les règles de lisibilité. Les textes, les rubriques et ce qui est montré au client ne changent pas.",
+    comment: "Rien à faire : le client voit le nouvel habillage à sa prochaine visite, sur l'écran de connexion, la création du mot de passe, son espace et la présentation de la première connexion. Au bureau, l'aperçu « Voir comme le client » de la fiche client montre le même habillage. La police est fournie par l'application elle-même (elle s'affiche même sans accès à Google). Le reste de l'application, l'espace sous-traitant et les e-mails envoyés aux clients ne changent pas.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Prospection sur téléphone : appeler, envoyer un SMS et noter l'appel depuis chaque prospect",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Sur téléphone, un commercial ouvre Prospection et voit tout de suite ses prospects : le haut de page tient en quelques lignes et le premier prospect est visible sans faire défiler. Chaque prospect porte ses boutons : Appeler, SMS, E-mail et « Appelé » pour noter le résultat de l'appel en quelques secondes. Jusqu'ici, « Appelé » n'existait que dans « Ma journée » et aucun SMS n'était possible. Rien ne change sur ordinateur.",

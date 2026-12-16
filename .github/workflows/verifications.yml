@@ -1235,6 +1235,9 @@ jobs:
       - name: 'Raccourci « écran d''accueil » de l''espace client (icône « Profero Invest » qui ouvre /espace-client, jamais la connexion du bureau ; manifeste et page d''entrée propres, icônes présentes aux bonnes dimensions, réécriture Vercel avant la règle générale, service worker du bureau jamais sur /espace-client ; manifeste, icône et page du bureau inchangés ; fichiers réellement construits)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-raccourci.mjs
+      - name: 'Habillage « Clarté Profero » de l''espace client (palette choisie par Matthieu, contraste AA de chaque couleur de texte sur chaque surface, couleur finale de chaque élément jamais en or clair sur fond clair, police Manrope servie par l''application et présente dans la construction, jamais Google Fonts, styles limités au portail, espace sous-traitant et e-mails clients inchangés)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-habillage.mjs
 
       # --- verify-ajustements-ligne.yml
       - name: 'Fixtures ajustements de ligne (heures, matériaux, texte, actualisation)'

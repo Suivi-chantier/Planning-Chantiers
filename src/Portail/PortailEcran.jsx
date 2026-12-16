@@ -15,7 +15,9 @@ import MonDossierEcran from "./MonDossierEcran";
 import MesPiecesEcran from "./MesPiecesEcran";
 import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
 import { bonjour, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
-import { C, TON } from "./portailCharte";
+import { C, TON, POLICE_TEXTE, POLICE_TITRES } from "./portailCharte";
+// Habillage « Clarté Profero » (16/12/2026) : apparence seule, ajoutée après les styles ci-dessous.
+import { CSS_HABILLAGE } from "./habillage";
 import { ouEnEstLeProjet, repereParcours, texteRienAFaire, presentationInfos, infosOuvertes, TEXTES_INFOS } from "./ouEnEst";
 import { rubriquesEspace, colonnesEspace, deuxColonnes, TEXTES_RUBRIQUES } from "./rubriquesVue";
 import { friseEspace, TEXTES_FRISE } from "./friseVue";
@@ -38,27 +40,29 @@ import { sectionMemorandums, etatMemorandum, etatPhotos, donneesMemorandumClient
 const SYMBOLE = "/logos/groupe-profero-symbole.png";
 export { C };
 
-// Charte bleu nuit et or du groupe (portailCharte.mjs ← CHARTE_FICHE), pensée téléphone d'abord :
+// Charte de l'espace (portailCharte.mjs : couleurs et polices), pensée téléphone d'abord :
 // une colonne, texte de 16 px, zones tactiles d'au moins 44 px, aucun débordement horizontal.
 // Styles de l'espace (classes pc-*, sans règle globale) : partagés avec l'aperçu du bureau
 // (ApercuClient.jsx), qui les injecte sans toucher à html/body ni occuper toute la hauteur.
-const TITRES = "'Barlow Condensed','Barlow',system-ui,sans-serif";
+// Ces règles posent la mise en page ; l'apparence finale (habillage « Clarté Profero ») vient de
+// CSS_HABILLAGE (habillage.mjs), ajouté en dernier.
+const TITRES = POLICE_TITRES;
 export const CSS_ESPACE = `
-  .pc-racine{min-height:100vh;background-color:${C.fond};background-image:radial-gradient(130% 420px at 50% -120px,${C.fondHaut} 0%,${C.fond} 72%);background-repeat:no-repeat;color:${C.surFond};font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+  .pc-racine{min-height:100vh;background-color:${C.fond};background-image:radial-gradient(120% 340px at 50% -150px,${C.fondHaut} 0%,${C.fond} 70%);background-repeat:no-repeat;color:${C.texte};font-family:${POLICE_TEXTE};font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
   .pc-racine *{box-sizing:border-box}
-  .pc-entete{border-bottom:1px solid ${C.bordSurFond}}
+  .pc-entete{background:${C.marine};border-bottom:2px solid ${C.or}}
   .pc-entete-in{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
   .pc-logo{display:flex;align-items:center;gap:10px;min-width:0}
   .pc-logo img{height:36px;width:auto;flex:none}
-  .pc-logo-nom{font-family:${TITRES};font-weight:700;font-size:22px;letter-spacing:.08em;line-height:1;color:#fff}
+  .pc-logo-nom{font-family:${TITRES};font-weight:700;font-size:22px;letter-spacing:.08em;line-height:1;color:${C.surMarine}}
   .pc-logo-sous{font-size:11px;font-weight:600;letter-spacing:.3em;line-height:1;margin-top:5px;color:${C.or}}
   .pc-entete-droite{display:flex;align-items:center;gap:12px}
   .pc-etiquette{color:${C.or};font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
   .pc-main{max-width:760px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:16px}
   .pc-hero{padding:4px 2px 8px}
   .pc-surtitre{margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:${C.or}}
-  .pc-titre{margin:0;font-family:${TITRES};font-weight:700;font-size:clamp(32px,8.5vw,44px);line-height:1.05;color:#fff;overflow-wrap:anywhere}
-  .pc-intro{margin:10px 0 0;color:${C.surFondDoux};font-size:16px;max-width:560px}
+  .pc-titre{margin:0;font-family:${TITRES};font-weight:700;font-size:clamp(32px,8.5vw,44px);line-height:1.05;color:${C.marine};overflow-wrap:anywhere}
+  .pc-intro{margin:10px 0 0;color:${C.doux};font-size:16px;max-width:560px}
   .pc-filet{width:56px;height:3px;border-radius:2px;background:${C.or};margin-top:16px}
   .pc-carte{background:${C.carte};color:${C.texte};border-radius:18px;border-top:3px solid ${C.or};padding:18px 16px;box-shadow:0 12px 32px rgba(0,0,0,.28);min-width:0}
   .pc-h2{margin:0 0 12px;font-family:${TITRES};font-size:23px;font-weight:700;line-height:1.15;color:${C.marine};overflow-wrap:anywhere}
@@ -67,8 +71,8 @@ export const CSS_ESPACE = `
   .pc-btn:disabled{opacity:.6;cursor:default}
   .pc-btn-or{background:${C.or};border-color:${C.or};color:${C.marine}}
   .pc-btn-or:hover{background:${C.orFonce};border-color:${C.orFonce}}
-  .pc-btn-clair{background:transparent;border-color:${C.bordSurFond};color:#fff}
-  .pc-btn-clair:hover{border-color:${C.or}}
+  .pc-btn-clair{background:${C.secondaire};border-color:transparent;color:${C.marine}}
+  .pc-btn-clair:hover{background:${C.secondaireSurvol};border-color:transparent}
   .pc-btn:focus-visible,.pc-input:focus-visible,.pc-racine summary:focus-visible,.pc-racine [role="tab"]:focus-visible{outline:3px solid ${C.or};outline-offset:2px}
   .pc-input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:11px 14px;border:1px solid rgba(7,20,38,.28);border-radius:12px;background:#fff;color:${C.texte}}
   .pc-input:disabled{background:${C.creme};color:${C.texte};opacity:1}
@@ -95,9 +99,9 @@ export const CSS_ESPACE = `
   .pc-actions-lien{display:flex;flex-direction:column;gap:10px;margin-top:4px}
   .pc-actions-lien .pc-btn{width:100%;min-height:50px}
   .pc-detail{margin:6px 0 0;font-size:14px;color:${C.doux}}
-  .pc-pied{border-top:1px solid ${C.bordSurFond}}
+  .pc-pied{border-top:1px solid ${C.bord};background:${C.carte}}
   .pc-pied-in{max-width:760px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-  .pc-pied-marque{color:${C.surFondDoux};font-size:14px}
+  .pc-pied-marque{color:${C.doux};font-size:14px}
   .pc-pied .pc-btn-clair{font-size:15px;padding:8px 16px}
   .pc-libelle{display:block;font-size:15px;font-weight:600;margin:0 0 6px;color:${C.texte}}
   .pc-ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid ${C.bord}}
@@ -136,7 +140,7 @@ export const CSS_ESPACE = `
   .pc-frise-legende li[data-marque="en_cours"]::before{background:${C.marine}}
   .pc-frise-legende li[data-marque="attente"]::before{background:repeating-linear-gradient(135deg,${C.marine} 0 2px,rgba(7,20,38,.35) 2px 4px)}
   .pc-frise-legende li[data-marque="sans_objet"]::before,.pc-frise-legende li[data-marque="inconnu"]::before{background:transparent;border:1px dashed rgba(7,20,38,.4)}
-  .pc-nouveau{display:inline-block;vertical-align:middle;margin-left:8px;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1.35;text-transform:none;color:${C.marine};background:${C.or};border:1px solid ${C.orFonce};border-radius:999px;padding:1px 9px;white-space:nowrap}
+  .pc-nouveau{display:inline-block;vertical-align:middle;margin-left:8px;font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1.35;text-transform:none;color:${C.marine};background:${C.or};border:1px solid ${C.orFonce};border-radius:999px;padding:1px 9px;white-space:nowrap}
   .pc-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .pc-carte[id]{scroll-margin-top:16px}
   .pc-oe-bloc+.pc-oe-bloc{border-top:1px solid ${C.bord};margin-top:18px;padding-top:18px}
@@ -216,7 +220,7 @@ ${CSS_ACCUEIL}
   .pc-colonnes{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,32%,380px);gap:20px;align-items:start}
   .pc-col{display:flex;flex-direction:column;gap:16px;min-width:0}
   @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:stretch;gap:8px}.pc-ligne .pc-btn{width:100%}.pc-etiquette{display:none}}
-`;
+${CSS_HABILLAGE}`;
 // Écran plein du client : même styles + marge et fond du document (pas de bande claire en fin de page).
 const CSS = `
   html,body{margin:0;background:${C.fond}}
