@@ -11,7 +11,8 @@
 // Un clic sur la ligne la DÉPLIE sur place (une seule à la fois, second clic = refermer) : le chemin d'étapes de la
 // mission (mêmes fonctions que l'écran mission : ruban + cheminEtapes) et, dessous, l'étape choisie — par défaut
 // l'étape en cours — ouverte sur place avec le même contenu que dans la mission (CrmEtapePanneau = PanneauEtape en
-// ligne : mêmes écritures, mêmes droits). Plus de panneau latéral. « Ouvrir la mission » est la seule navigation.
+// ligne : mêmes écritures, mêmes droits), via MissionSurPlace (partagé avec la fiche client). Plus de panneau latéral.
+// Tâche 9 : « Ouvrir la fiche client » est la seule navigation — la fiche s'ouvre, cette mission dépliée d'office.
 // Offre 2 : la barre suit les étapes du parcours (les 8 jalons de la mission demandent des données que le tableau ne
 // lit pas — propositions, offre, financement — ; les recalculer ici serait un calcul parallèle).
 //
@@ -20,13 +21,11 @@ import React, { useMemo, useState } from "react";
 import { ListChecks } from "lucide-react";
 import { BlocCarte } from "../styleRenovation.jsx";
 import { couleurDuTon } from "../styleRenovation.mjs";
-import { ruban } from "../dossiers/dossierVue";
-import { cheminEtapes, basculerDepliee } from "../dossiers/ficheDossierVue";
+import { basculerDepliee } from "../dossiers/ficheDossierVue";
 import { offreDe } from "../dossiers/offres";
-import { CheminEtapes, EtapeDepliee } from "../dossiers/MissionUi";
 import { attentionRequise } from "./avancementVue";
 import { urgenceLigne, ouEnEstOn } from "./crmPresentation.mjs";
-import CrmEtapePanneau from "./CrmEtapePanneau";
+import MissionSurPlace from "./MissionSurPlace";
 import { Vide, dateFr, eur, ROUGE, ORANGE, GRIS, VERT, BLEU } from "./ui";
 
 const VIOLET = "#7c3aed";
@@ -74,13 +73,8 @@ const Motif = ({ m }) => (
   <span style={{ fontSize: 11, fontWeight: 800, color: COULEUR[m.ton], background: `${COULEUR[m.ton]}14`, borderRadius: 6, padding: "1px 7px", whiteSpace: "nowrap" }}>{m.libelle}</span>
 );
 
-/** Ligne dépliée : chemin d'étapes de la mission + étape choisie ouverte sur place + « Ouvrir la mission ». */
-function Depliee({ T, ligne, offre, donnees, profil, etape, onEtape, onOuvrirMission, onReplier, onChange }) {
-  // Même chemin que l'écran mission : ruban (lignes d'étapes du dossier) + cheminEtapes (étape en cours = etapeCourante).
-  const chemin = useMemo(() => cheminEtapes(ruban((donnees?.etapes || []).filter((e) => e.dossier_id === ligne.dossierId), donnees?.utilisateurs || []), ligne.etapeActuelle?.cle ?? null),
-    [donnees, ligne.dossierId, ligne.etapeActuelle?.cle]);
-  const ch = etape ? chemin.find((x) => x.cle === etape) : null;
-  const cellule = etape ? ligne.cellules.find((c) => c.etape === etape) : null;
+/** Ligne dépliée : chemin d'étapes de la mission + étape choisie ouverte sur place (MissionSurPlace) + « Ouvrir la fiche client ». */
+function Depliee({ T, ligne, offre, donnees, profil, etape, onEtape, onOuvrirFiche, onReplier, onChange }) {
   return (
     <div className="crm-av-detail" data-ligne-depliee={ligne.dossierId} onClick={(e) => e.stopPropagation()}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
@@ -91,29 +85,12 @@ function Depliee({ T, ligne, offre, donnees, profil, etape, onEtape, onOuvrirMis
           {` · ${ligne.statutProjet.libelle}`}
         </div>
         <div style={{ display: "flex", gap: 6 }}>
-          <button type="button" className="inv-btn inv-btn-blue inv-btn-sm" data-ouvrir-mission="oui" onClick={onOuvrirMission} title="Ouvre la mission en pleine page">Ouvrir la mission →</button>
+          <button type="button" className="inv-btn inv-btn-blue inv-btn-sm" data-ouvrir-fiche-client="oui" onClick={onOuvrirFiche} title="Ouvre la fiche du client, cette mission ouverte d'office">Ouvrir la fiche client →</button>
           <button type="button" className="inv-btn inv-btn-sm" onClick={onReplier}>Replier</button>
         </div>
       </div>
-      <div data-zone-chemin="oui">
-        <CheminEtapes T={T} pastilles={chemin.map((x) => ({ ...x, courante: x.courante && ligne.enCours,
-          // Une étape sans ligne se déplie aussi, pour dire explicitement qu'elle est absente (jamais montrée comme faite).
-          cliquable: true, sous: x.cliquable ? undefined : "Absente",
-          titre: `${x.numero}. ${x.libelle} — ${x.statutLibelle}${x.balle ? ` · balle ${x.balle}` : ""}${x.aConfirmer ? " · issue de la reprise, à confirmer" : ""} · ouvrir ici` }))}
-          onClic={(x) => onEtape(x.cle)} ouverte={etape} />
-        {ch ? (
-          <EtapeDepliee T={T} cle={ch.cle} titre={`${ch.numero}. ${ch.libelle}`} statut={ch.statutLibelle} onFermer={() => onEtape(ch.cle)}>
-            {cellule?.id
-              ? <CrmEtapePanneau key={cellule.id} T={T} ligne={ligne} cellule={cellule} utilisateurs={donnees?.utilisateurs || []} taches={donnees?.taches || []} profil={profil}
-                  onFermer={() => onEtape(ch.cle)} onChange={onChange} />
-              : <div data-etape-absente="oui" style={{ fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>Étape absente : elle n'est pas enregistrée pour ce dossier (dossier historique).</div>}
-          </EtapeDepliee>
-        ) : (
-          <div style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }}>
-            {ligne.etapeActuelle ? "Choisissez une étape dans le chemin pour l'ouvrir ici." : "Aucune étape en cours sur ce dossier : choisissez une étape dans le chemin pour l'ouvrir ici."}
-          </div>
-        )}
-      </div>
+      <MissionSurPlace T={T} dossier={{ id: ligne.dossierId, reference: ligne.reference, enCours: ligne.enCours }} etapes={donnees?.etapes || []}
+        utilisateurs={donnees?.utilisateurs || []} taches={donnees?.taches || []} profil={profil} etape={etape} onEtape={onEtape} onChange={onChange} />
     </div>
   );
 }
@@ -188,7 +165,7 @@ export default function CrmAvancement({ T, lignes, aujourdhui, erreur, onClient,
                 {estOuverte && (
                   <Depliee T={T} ligne={l} offre={offre} donnees={donnees} profil={profil} etape={etapeOuverte}
                     onEtape={(cle) => setEtapeOuverte((c) => basculerDepliee(c, cle))}
-                    onOuvrirMission={() => onClient(l.clientId, l.dossierId)} onReplier={() => basculer(l)} onChange={onChange} />
+                    onOuvrirFiche={() => onClient(l.clientId, l.dossierId)} onReplier={() => basculer(l)} onChange={onChange} />
                 )}
               </div>
             );

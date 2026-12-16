@@ -179,7 +179,10 @@ test("15. câblage : Synthèse par défaut, les trois vues partagent les mêmes 
   assert.match(V2, /useState\(VUE_PAR_DEFAUT\)/);
   assert.match(V2, /lignesAvancement\(/); assert.match(V2, /syntheseClients\(/); assert.match(V2, /<CrmSynthese /); assert.match(V2, /<CrmAvancement /);
   // Tâche 8 simplification-crm : l'étape s'ouvre en ligne sous le dossier déplié (CrmAvancement), plus en panneau latéral.
-  assert.match(AV, /<CrmEtapePanneau /); assert.ok(!/<CrmEtapePanneau /.test(V2), "plus de panneau latéral ouvert par CrmV2");
+  // Tâche 9 : ce chemin + étape en ligne est le composant partagé MissionSurPlace (aussi utilisé par la fiche client).
+  const SP = lire("src/Invest/crm/MissionSurPlace.jsx");
+  assert.match(AV, /<MissionSurPlace /); assert.match(SP, /<CrmEtapePanneau /); assert.ok(!/<CrmEtapePanneau /.test(V2), "plus de panneau latéral ouvert par CrmV2");
+  assert.ok(!/\.(update|insert|delete|upsert)\(/.test(SP), "MissionSurPlace n'écrit rien lui-même");
   assert.match(V2, /onChange=\{\(texte\) => \{ setMessage\(texte\); charger\(\); \}\}/, "toute modification recharge les données partagées");
   assert.ok(!/\.(update|insert|delete|upsert)\(/.test(V2 + SY + AV), "tableaux en lecture seule");
   assert.match(PA, /PanneauEtape/, "même panneau que la fiche Dossier");

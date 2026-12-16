@@ -15,9 +15,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ecransAccueil, TEXTES_ACCUEIL as T } from "./accueilVue";
 import { TEXTES_CONSEILLER } from "./conseillerVue";
 import { Portrait } from "./CarteConseillerEcran";
-import { C } from "./portailCharte";
-
-const TITRES = "'Barlow Condensed','Barlow',system-ui,sans-serif";
+import { C, POLICE_TITRES as TITRES } from "./portailCharte";
 
 /** Styles de l'accueil (ajoutés à CSS_ESPACE dans PortailEcran.jsx). Téléphone d'abord. */
 export const CSS_ACCUEIL = `
@@ -52,8 +50,8 @@ export const CSS_ACCUEIL = `
   .pc-acc-bas .pc-btn{flex:1 1 0;min-height:50px}
   .pc-acc-passer:focus-visible{outline:3px solid ${C.or};outline-offset:2px}
   .pc-pied-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-  .pc-pied-revoir{font:inherit;font-size:15px;min-height:44px;padding:0 6px;border:0;background:transparent;color:${C.surFondDoux};text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-  .pc-pied-revoir:hover{color:${C.or}}
+  .pc-pied-revoir{font:inherit;font-size:15px;min-height:44px;padding:0 6px;border:0;background:transparent;color:${C.doux};text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .pc-pied-revoir:hover{color:${C.marine}}
   .pc-pied-revoir:focus-visible{outline:3px solid ${C.or};outline-offset:2px;border-radius:4px}
   @media (min-width:600px){.pc-acc-voile{padding:24px}.pc-acc-corps{padding:8px 28px 10px}.pc-acc-haut{padding:12px 16px 0 28px}.pc-acc-bas{padding:14px 28px 22px}.pc-acc-titre{font-size:34px}}
 `;

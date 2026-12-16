@@ -87,8 +87,8 @@ Règle par défaut de `CLAUDE.md`.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Relevé technique A–F dans la visite (réutilise `src/Division/releve/catalogue.mjs`), stocké dans `visite_data.mode_visite_terrain.releve_technique` ; points existants reliés | en ligne | défaut (aucune migration) | test : mêmes champs que Profero Plan, état inconnu par défaut, anciennes visites relues sans perte | #739 |
 | 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | en ligne | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | #745 |
-| 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | en cours | défaut | test : nouveaux points, anciennes photos inchangées | — |
-| 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | à faire | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | — |
+| 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | en ligne | défaut | test : nouveaux points, anciennes photos inchangées | #748 |
+| 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en cours | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | — |
 | 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | à faire | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
 
 ## Journal des décisions
@@ -165,3 +165,22 @@ Règle par défaut de `CLAUDE.md`.
   devant → vérifie désormais « entrée présente ».
 - Aucune migration, aucun droit d'accès, aucun chiffre financier.
 - Pas encore essayé avec un vrai fichier iMapper : demandé à Matthieu.
+
+### Tâche 3 — Photos des éléments techniques (en ligne le 16/12/2026, #748)
+
+- Bloc « Photos des éléments techniques » après le relevé laser : 12 points
+  (`POINTS_PHOTO_TECHNIQUES`, clés `tech_*`) avec bouton « Photo », vignettes
+  et compteur « n/12 ».
+- Correspondance avec les types de contrainte de Profero Plan
+  (`contrainte_plan`) : entrée ENTRANCE, chutes SOIL_STACK, arrivée d'eau
+  WATER_SUPPLY, compteur d'eau WATER_METER, compteur et tableau électriques
+  ELECTRICAL, ventilation VENTILATION, escalier STAIR, murs porteurs
+  WALL_STRUCTURE, plancher FLOOR, façades/fenêtres WINDOW ; compteur gaz :
+  aucun type dans Profero Plan.
+- 12 points au lieu de 11 prévus : arrivée d'eau et compteur d'eau séparés,
+  car Profero Plan les distingue.
+- Même chemin d'envoi que les photos existantes ; checklist et pourcentage
+  de complétion inchangés ; plafond de 60 photos par visite inchangé.
+- Premier lancement de la tâche interrompu par une erreur du service (rien
+  modifié), relancé.
+- Aucune migration, aucun droit d'accès, aucun chiffre financier.

@@ -114,6 +114,7 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 5b | Page de première connexion (création du mot de passe depuis le lien d'invitation) : relue et finalisée, cas lien expiré / déjà utilisé | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t5b/`) ; application ouverte après déploiement | #722 |
 | 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | en ligne (15/12/2026) — fonction d'invitation redéployée le 16/12 (v4) | auto (aucune migration nécessaire) | 18 contrôles verts ; captures (`captures/lancement-t5c/`) ; application ouverte après déploiement | #726 |
 | — | **Démonstration étape 4** | faite (16/12/2026) — essai réel non retenu par Matthieu ; fonction d'invitation redéployée (v4) avec son accord | arrêt | essai complet d'invitation sur une fiche d'essai, e-mail reçu par Matthieu seulement | |
+| 4j | Habillage « D — Clarté Profero » de l'espace client (choix de Matthieu et François sur maquettes) : fond ivoire pâle, cartes blanches arrondies, bandeau bleu nuit à filet or, or pour l'étape en cours, police Manrope installée avec l'application ; textes et règles d'affichage inchangés | en ligne (16/12/2026) | auto | 18 contrôles verts ; captures avant / après sur FRANÇOIS TEST (`captures/lancement-t4j/`) ; en production : police Manrope et fond ivoire constatés sur `/espace-client` ; application ouverte, 0 erreur | #749 |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
 | 7 | Vague pilote (2 à 5 clients choisis par Matthieu) | à faire | arrêt (envoi réel) | connexions des pilotes constatées | |
 | 8 | Lancement général par vagues | à faire | arrêt par vague | tableau d'adoption | |
@@ -289,8 +290,53 @@ Premier découpage, à revoir après la validation de Matthieu.
   invitation, aucun e-mail. Une invitation partirait désormais avec le nouvel
   e-mail (conseiller, « 24 heures ») et le mot d'accueil. Étape 4 close ;
   prochaine tâche : 6 (suivi d'adoption), à lancer sur accord de Matthieu.
+- **16/12/2026** — Décision de Matthieu : « Ne lance aucune invitation. Je
+  veux que tout soit parfait avant. Notamment que les avancements soient à
+  jour et que toutes les données clients soient complétées. » Constat présenté
+  (base, lecture seule, 19 vrais clients) : 14 dossiers sans mise à jour
+  d'étape depuis début octobre, 13 avec une échéance dépassée, 17 avec des
+  étapes « reprise à confirmer », Louison Pelletreau sans étape en cours,
+  2 sans e-mail (CGP49 Marius and co, Loris Bessonneau), aucun dossier montré.
+  Réponse : « Ok, nous allons compléter les informations » — complétion faite
+  par l'équipe. Les tâches 6 à 8 restent à faire ; aucune invitation sans
+  accord explicite. Propositions en attente de réponse : compléments au
+  portail (mise à jour datée, dates clés, financement, documents de la
+  mission) et affichage des honoraires.
+- **16/12/2026** — Matthieu : « En attendant, peux-tu travailler sur le design
+  de l'application. Je veux quelque chose qui reflète la qualité du groupe. »
+  Périmètre choisi : l'espace client, maquettes d'abord. Directions
+  présentées sur les vrais écrans (FRANÇOIS TEST) : A Signature, B Clarté,
+  C Banque privée (écartée), puis D Clarté Profero et E Clarté Signature.
+  Choix de Matthieu : « D Clarté Profero ». Tâche 4j ajoutée.
+- **16/12/2026** — Tâche 4j en ligne (#749). Le sous-agent a été interrompu
+  une fois par une erreur d'accès à l'API, puis relancé sur son travail
+  conservé. Relu par le pilote : rien dans `supabase/`, `src/access.js` ni les
+  droits. `App.jsx` ne gagne qu'une ligne (déclaration de la police, pour
+  l'aperçu « Voir comme le client »). L'espace sous-traitant garde
+  l'ancienne palette (`CHARTE_NUIT`). Les e-mails clients sont inchangés.
+  Reste : `index.html` charge encore Barlow et Inter depuis Google pour
+  toute l'application (bureau compris), sans usage par le portail.
 
 ## Comptes rendus
+
+### Tâche 4j — habillage « Clarté Profero » (16/12/2026, en ligne)
+
+- **Ce qui change pour le client :** fond ivoire très pâle, cartes blanches
+  arrondies, bandeau bleu nuit fermé par un filet or, or pour l'étape en
+  cours et les petits titres, police Manrope servie par l'application.
+- **Ce qui ne change pas :** aucun texte, aucune rubrique, aucune règle
+  d'affichage.
+- **Lisibilité :** chaque couleur de texte atteint le contraste AA. Le vert des
+  messages de réussite est foncé (`#166534`), car l'ancien n'atteignait que
+  4,38 sur sable. Sur fond sable, les boutons secondaires sont blancs.
+- **Aperçu « Voir comme le client » :** même habillage. Le bureau et
+  l'espace sous-traitant ne changent pas d'apparence.
+- **Contrôles :** contrôle 18 de `verif-portail-ecran` réécrit pour la nouvelle
+  charte ; nouveau contrôle `verif-portail-habillage` (lot `construction`).
+  Skill portail-client mis à jour.
+- **Captures :** `captures/lancement-t4j/` (avant / après et écrans annexes).
+  La capture de réponse à une proposition utilise une proposition d'exemple,
+  données fictives : FRANÇOIS TEST n'en a reçu aucune.
 
 ### État des lieux du 15/12/2026 (requêtes sur la base, lecture seule)
 

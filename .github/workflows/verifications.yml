@@ -274,6 +274,9 @@ jobs:
       - name: 'Visite terrain : relevé laser iMapper joint à la visite, par niveau (cas fictifs)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-releve-laser-visite.mjs
+      - name: 'Visite terrain : indicateur « Prêt pour Plan et Découpe », mêmes critères que Profero Plan (cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-pret-plan-decoupe.mjs
 
       # --- verify-invest-crm-fiche-coherence.yml
       - name: 'Fiche client Invest (frise à 11 étapes, budget une source, capacité bancaire, statut de pièce unique)'
@@ -905,7 +908,7 @@ jobs:
         run: node scripts/verif-portail-nouveautes.mjs
 
       # --- CRM : mission en accès direct (projet simplification-crm, tâche 1)
-      - name: 'CRM Clients — mission en accès direct (un clic sur un dossier ouvre la mission en pleine page, fil d''Ariane CRM › Client › Mission, plus de mission rangée dans l''onglet Missions de la fiche client, anciens liens et onglet « structuration » toujours valides, client illisible affiché)'
+      - name: 'CRM Clients — mission en pleine page depuis la fiche client (le tableau ouvre la fiche client, la mission en pleine page reste accessible depuis la fiche, fil d''Ariane CRM › Client › Mission, plus de mission rangée dans l''onglet Missions de la fiche client, anciens liens et onglet « structuration » toujours valides, client illisible affiché)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-mission-directe.mjs
 
@@ -934,9 +937,14 @@ jobs:
         run: node scripts/verif-crm-mission-ensemble-allegee.mjs
 
       # --- CRM : vue Avancement du tableau simplifiée (projet simplification-crm, tâche 8)
-      - name: 'CRM Clients — vue Avancement simplifiée (une ligne lisible par dossier : client, référence, offre, conseiller, barre de progression compacte avec l''étape en cours nommée et le nombre d''étapes faites, qui a la main, prochaine action et échéance en rouge si en retard, motif d''alerte ; plus de grille à 11 colonnes ni de titres verticaux ; un clic déplie la ligne sur place avec le chemin de la mission et l''étape en cours ouverte en dessous, mêmes gestes que dans la mission, plus de panneau latéral ; une seule ligne dépliée ; « Ouvrir la mission » seule navigation ; étape absente dite ; mêmes calculs qu''avant ; données fictives)'
+      - name: 'CRM Clients — vue Avancement simplifiée (une ligne lisible par dossier : client, référence, offre, conseiller, barre de progression compacte avec l''étape en cours nommée et le nombre d''étapes faites, qui a la main, prochaine action et échéance en rouge si en retard, motif d''alerte ; plus de grille à 11 colonnes ni de titres verticaux ; un clic déplie la ligne sur place avec le chemin de la mission et l''étape en cours ouverte en dessous, mêmes gestes que dans la mission, plus de panneau latéral ; une seule ligne dépliée ; « Ouvrir la fiche client » seule navigation ; étape absente dite ; mêmes calculs qu''avant ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-avancement-simplifie.mjs
+
+      # --- CRM : la fiche client d'abord (projet simplification-crm, tâche 9)
+      - name: 'CRM Clients — la fiche client d''abord (un clic sur un dossier ou une action du tableau, Avancement, Synthèse ou Actions & planning, ouvre la fiche client et jamais directement la mission ; la mission cliquée est dépliée d''office et l''écran se place dessus, celle d''une notification d''action aussi ; mission introuvable dite ; dans la fiche, chaque mission se lit sur place, une seule à la fois : chemin d''étapes et étape en cours ouverte avec les mêmes boutons que dans la mission ; « Voir la mission complète » en pleine page, retour à la fiche avec la mission dépliée ; « Ouvrir l''étude » gardé ; entrée du journal des mises à jour ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-fiche-client-dabord.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
@@ -1240,6 +1248,9 @@ jobs:
       - name: 'Raccourci « écran d''accueil » de l''espace client (icône « Profero Invest » qui ouvre /espace-client, jamais la connexion du bureau ; manifeste et page d''entrée propres, icônes présentes aux bonnes dimensions, réécriture Vercel avant la règle générale, service worker du bureau jamais sur /espace-client ; manifeste, icône et page du bureau inchangés ; fichiers réellement construits)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-raccourci.mjs
+      - name: 'Habillage « Clarté Profero » de l''espace client (palette choisie par Matthieu, contraste AA de chaque couleur de texte sur chaque surface, couleur finale de chaque élément jamais en or clair sur fond clair, police Manrope servie par l''application et présente dans la construction, jamais Google Fonts, styles limités au portail, espace sous-traitant et e-mails clients inchangés)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-habillage.mjs
 
       # --- verify-ajustements-ligne.yml
       - name: 'Fixtures ajustements de ligne (heures, matériaux, texte, actualisation)'

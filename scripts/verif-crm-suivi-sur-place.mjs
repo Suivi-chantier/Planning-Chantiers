@@ -120,14 +120,17 @@ test("10. missions en cours affichées une seule fois ; terminées et préconisa
   assert.equal((tout.match(/<CarteMission /g) || []).length, 1, "une seule présentation des missions en cours");
   assert.equal((FICHE.match(/cartes=\{modele\.missions\.enCours\}/g) || []).length, 1, "les missions en cours ne sont passées qu'à un seul bloc");
   assert.ok(!/LigneMission/.test(MISSIONS), "plus de seconde liste des missions en cours");
-  assert.match(MISSIONS, /const \[terminesOuvert, setTerminesOuvert\] = useState\(false\);/);
+  // Tâche 9 (fiche client d'abord) : repliées par défaut, ouvertes d'office seulement si la mission mise en avant y figure.
+  assert.match(MISSIONS, /const enAvantTerminee = !!missionEnAvant && terminees\.some\(\(m\) => m\.dossierId === missionEnAvant\);/);
+  assert.match(MISSIONS, /const \[terminesOuvert, setTerminesOuvert\] = useState\(enAvantTerminee\);/);
+  assert.match(MISSIONS, /missionEnAvant = null \}\) \{/, "sans mise en avant, la liste des terminées est repliée");
   assert.match(MISSIONS, /const \[ouvert, setOuvert\] = useState\(false\);/, "préconisations repliées par défaut");
   assert.match(MISSIONS, /aria-expanded=\{ouvert\}/);
 });
 
 test("11. aucun bouton perdu : chaque geste d'aujourd'hui existe encore (ou son équivalent sur place)", () => {
   const tout = ["FicheClientV2", "FicheEntete", "FicheEnsemble", "FicheColonneActivite", "FicheMissions", "FichePatrimoine", "FicheDocuments", "FicheActivite"].map(src).join("\n");
-  for (const l of ["C'est fait", "Terminer", "Reporter", "Demander", "Compléter", "Définir", "Ouvrir la mission", "Ouvrir l'étude", "＋ Nouvelle mission", "Consulter",
+  for (const l of ["C'est fait", "Terminer", "Reporter", "Demander", "Compléter", "Définir", "Lire la mission", "Voir la mission complète", "Ouvrir l'étude", "＋ Nouvelle mission", "Consulter",
     "Voir toutes les actions", "Tout voir", "Historique complet et filtres", "＋ Note", "Enregistrer"]) assert.ok(tout.includes(l), l);
   // Chaque bouton qu'actionsAFaire peut demander est traité par LigneAction.
   const codes = new Set([...OFFRES.matchAll(/boutons: \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1])));

@@ -12,6 +12,10 @@ import { Icon } from "./ui";
 // (projet « Chantiers sous-traités », tâche 12). Voir src/SousTraitant/routageSousTraitant.js.
 import { destinationExterne } from "./SousTraitant/routageSousTraitant";
 import { DESTINATION_INDETERMINEE } from "./SousTraitant/espaceSousTraitantVue.mjs";
+// Police de l'espace client (Manrope, servie par l'application) : déclarée ici pour l'aperçu « Voir comme le
+// client » et les cartes du portail montrées au bureau. Déclaration seule : aucun écran du bureau ne l'utilise,
+// le navigateur ne la télécharge que si un écran du portail est affiché.
+import "./Portail/polices";
 
 // ─── COMPOSANT "ACCÈS REFUSÉ" ────────────────────────────────────────────────
 function AccesRefuse({ T, page }) {

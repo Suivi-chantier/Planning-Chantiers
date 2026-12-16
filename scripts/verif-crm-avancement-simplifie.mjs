@@ -11,7 +11,7 @@
 //   - un clic sur la ligne la déplie sur place (une seule à la fois, second clic = replier) ;
 //   - la ligne dépliée montre le chemin de la mission (mêmes fonctions que l'écran mission) et l'étape choisie
 //     (par défaut l'étape en cours) ouverte EN LIGNE : plus de panneau latéral ;
-//   - « Ouvrir la mission » est la seule navigation ;
+//   - « Ouvrir la fiche client » est la seule navigation (tâche 9 : la fiche client d'abord, mission mise en avant) ;
 //   - mêmes fonctions de calcul qu'avant (aucun recalcul) ; carte sur téléphone, barre sur une rangée ;
 //   - entrée du journal des mises à jour.
 import assert from "node:assert/strict";
@@ -31,6 +31,8 @@ const sansCommentaires = (s) => s.replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\
 const AV = sansCommentaires(lire("src/Invest/crm/CrmAvancement.jsx"));
 const V2 = sansCommentaires(lire("src/Invest/crm/CrmV2.jsx"));
 const PA = sansCommentaires(lire("src/Invest/crm/CrmEtapePanneau.jsx"));
+// Tâche 9 : le chemin + l'étape en ligne sont extraits dans MissionSurPlace, partagé avec la carte de mission de la fiche client.
+const SP = sansCommentaires(lire("src/Invest/crm/MissionSurPlace.jsx"));
 const WF = lire(".github/workflows/verifications.yml");
 
 let echecs = 0;
@@ -113,12 +115,20 @@ test("4. clic sur la ligne : elle se déplie sur place, une seule à la fois, se
 
 test("5. ligne dépliée : chemin de la mission (mêmes fonctions) et étape ouverte en ligne, plus de panneau latéral", () => {
   const dep = depuis(AV, "function Depliee(");
-  assert.match(dep, /cheminEtapes\(ruban\(\(donnees\?\.etapes \|\| \[\]\)\.filter\(\(e\) => e\.dossier_id === ligne\.dossierId\), donnees\?\.utilisateurs \|\| \[\]\), ligne\.etapeActuelle\?\.cle \?\? null\)/);
-  assert.match(dep, /<CheminEtapes T=\{T\} pastilles=/);
-  assert.match(dep, /onClic=\{\(x\) => onEtape\(x\.cle\)\} ouverte=\{etape\}/);
-  assert.match(dep, /<EtapeDepliee T=\{T\} cle=\{ch\.cle\}/);
-  assert.match(dep, /<CrmEtapePanneau key=\{cellule\.id\}/);
-  assert.match(dep, /Étape absente : elle n'est pas enregistrée pour ce dossier/);
+  // La ligne dépliée délègue à MissionSurPlace (même composant que la carte de mission de la fiche client).
+  assert.match(dep, /<MissionSurPlace T=\{T\} dossier=\{\{ id: ligne\.dossierId, reference: ligne\.reference, enCours: ligne\.enCours \}\} etapes=\{donnees\?\.etapes \|\| \[\]\}/);
+  assert.match(dep, /etape=\{etape\} onEtape=\{onEtape\} onChange=\{onChange\}/);
+  // Même chemin que l'écran mission : ruban des lignes du dossier + cheminEtapes, étape en cours = etapeCourante (= ligne.etapeActuelle).
+  assert.match(SP, /etapes\.filter\(\(e\) => e\.dossier_id === dossier\.id && !e\.operation_id\)/);
+  assert.match(SP, /etapeCourante\(siennes\)\?\.etape \?\? null/);
+  assert.match(SP, /ruban\(siennes, utilisateurs\)/);
+  assert.match(SP, /cheminEtapes\(parcours, courante\)/);
+  assert.match(SP, /<CheminEtapes T=\{T\} pastilles=/);
+  assert.match(SP, /onClic=\{\(x\) => onEtape\(x\.cle\)\} ouverte=\{etape\}/);
+  assert.match(SP, /<EtapeDepliee T=\{T\} cle=\{ch\.cle\}/);
+  assert.match(SP, /<CrmEtapePanneau key=\{ligneEtape\.id\} T=\{T\} ligne=\{ligne\} cellule=\{\{ id: ligneEtape\.id, etape: ch\.cle \}\}/);
+  assert.match(SP, /Étape absente : elle n'est pas enregistrée pour ce dossier/);
+  assert.ok(!/supabase|\.(update|insert|delete|upsert)\(/.test(SP), "MissionSurPlace ne lit ni n'écrit rien lui-même");
   assert.match(AV, /onEtape=\{\(cle\) => setEtapeOuverte\(\(c\) => basculerDepliee\(c, cle\)\)\}/);
   // Le contenu de l'étape : PanneauEtape en ligne (comme l'étape dépliée de la mission), sans enveloppe latérale.
   assert.match(PA, /<PanneauEtape T=\{T\} cle=\{cellule\.etape\} enLigne /);
@@ -146,12 +156,13 @@ test("5. ligne dépliée : chemin de la mission (mêmes fonctions) et étape ouv
   assert.equal(L("d1").cellules.find((c) => c.etape === "suivi").etat.cle, "absente");
 });
 
-test("6. « Ouvrir la mission » : seule navigation, explicite", () => {
-  assert.match(AV, /data-ouvrir-mission="oui" onClick=\{onOuvrirMission\}/);
-  assert.match(AV, />Ouvrir la mission →</);
-  assert.match(AV, /onOuvrirMission=\{\(\) => onClient\(l\.clientId, l\.dossierId\)\}/);
+test("6. « Ouvrir la fiche client » : seule navigation, explicite (tâche 9 : la fiche client d'abord)", () => {
+  assert.match(AV, /data-ouvrir-fiche-client="oui" onClick=\{onOuvrirFiche\}/);
+  assert.match(AV, />Ouvrir la fiche client →</);
+  assert.ok(!/Ouvrir la mission/.test(AV), "plus d'accès direct à la mission depuis le tableau");
+  assert.match(AV, /onOuvrirFiche=\{\(\) => onClient\(l\.clientId, l\.dossierId\)\}/);
   assert.equal((AV.match(/onClient\(/g) || []).length, 1, "aucun autre clic ne quitte le tableau");
-  assert.match(V2, /<CrmAvancement [\s\S]*?onClient=\{ouvrirMission\}/);
+  assert.match(V2, /<CrmAvancement [\s\S]*?onClient=\{ouvrirFicheMission\}/);
 });
 
 test("7. mêmes fonctions de calcul qu'avant, aucun recalcul ni écriture dans le tableau", () => {
