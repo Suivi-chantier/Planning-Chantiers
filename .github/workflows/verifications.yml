@@ -871,6 +871,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-mobile-invest-saisie-rapide.mjs
 
+      # --- Profero Invest sur téléphone (projet invest-mobile, lot 2 : tâches 3, 4b, 4c et 8)
+      - name: 'Accueil « ma journée » et CRM Clients sur téléphone (rendez-vous, relances et actions du jour ou en retard lus par les modules existants, rien à faire ≠ non chargé, appel en une touche, « Pas de numéro » visible, note par la saisie existante, relance datée rangée dans les actions de la mission, ordinateur inchangé — données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-invest-accueil-crm.mjs
+
       # --- Profero Invest sur téléphone (projet invest-mobile, tâche 5a)
       - name: 'Enregistrements de Prospection regroupés (création, appel, relance : mêmes écritures, même historique, même mail qu''avant ; jamais deux fois la même personne ; la page passe par le module commun — données fictives)'
         if: ${{ !cancelled() }}

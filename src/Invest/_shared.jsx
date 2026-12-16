@@ -497,6 +497,10 @@ input:checked+.inv-toggle-sl:before{transform:translateX(18px);background:white;
      bas (200) : sur téléphone ils passent au-dessus d'elle, tout en restant
      sous les fenêtres qu'ils ouvrent (300 et plus). */
   .inv-fenetre-fond.inv-fenetre-sur-barre{z-index:250!important}
+  /* CRM Clients (invest-mobile, tâche 8) : marges intérieures des fenêtres
+     réduites, formulaire « Nouveau contact » sur une seule colonne. */
+  .inv-fenetre.crm-fenetre-serree{padding:16px 14px!important}
+  .crm-contact-grille{grid-template-columns:minmax(0,1fr)!important}
   /* Filet : une fenêtre ouverte n'a jamais la barre du bas par-dessus ses
      boutons, même si un parent l'enferme dans un autre plan d'empilement. */
   .inv:has(.inv-fenetre-fond) .inv-bottom-nav{display:none!important}

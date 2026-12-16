@@ -36,6 +36,7 @@ import CrmAvancement from "./CrmAvancement";
 import CrmProspectsProspection from "./CrmProspectsProspection";
 import PreparationLancement from "./PreparationLancement";
 import { estUtilisateurCourant } from "../annuaire.mjs";
+import { useIsMobile } from "../../hooks";
 import { Discret, Vide, dateFr, aujourdhuiIso, ROUGE, ORANGE, GRIS } from "./ui";
 
 const VIOLET = "#7c3aed";
@@ -61,6 +62,15 @@ const CSS = `
   @media (max-width:1100px){.crm-av-bloc{margin:8px 0;border:1px solid var(--crm-bord);border-radius:12px;overflow:hidden}.crm-av-lig{grid-template-columns:1fr;gap:8px;padding:12px 12px 12px 10px}}
   @media (max-width:1100px){.crm-ent{display:none}.crm-lig{grid-template-columns:1fr !important;gap:2px;padding:10px 12px}.crm-cel{white-space:normal}.crm-v2{padding:12px 12px 40px}.crm-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @media (max-width:700px){.crm-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+  /* Téléphone (invest-mobile, tâche 8) : tuiles sur 3 colonnes sans icône, pour que la liste arrive plus tôt ; boutons de vue à 40 px. */
+  @media (max-width:767px){
+    .crm-v2{padding:10px 10px 40px}
+    .crm-tuiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+    .crm-tuiles > div{padding:8px 8px!important;gap:6px!important;min-width:0}
+    .crm-tuiles > div > div:first-child:not(:last-child){display:none!important}
+    .crm-barre-vues button{min-height:40px}
+    .crm-mini{min-height:40px}
+  }
   ${CSS_BARRE}
 `;
 const Alerte = ({ ton, children, titre }) => (
@@ -81,6 +91,8 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
   const [ecran, setEcran] = useState({ type: "crm" });
   const [nouveauClient, setNouveauClient] = useState(false);
   const aujourdhui = aujourdhuiIso();
+  // Téléphone (767 px, même seuil que la feuille d'Invest) : boutons d'appel sur les listes, relance datée sur la fiche.
+  const telephone = useIsMobile();
 
   const charger = useCallback(async () => {
     setChargement(true);
@@ -152,6 +164,8 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
 
   const retourCrm = () => { setEcran({ type: "crm" }); charger(); };
   const ouvrirClient = (clientId, onglet) => setEcran({ type: "client", clientId, onglet });
+  // Téléphone, après un appel / SMS / e-mail lancé depuis une liste : la fiche s'ouvre sur la saisie de note existante.
+  const noterEchange = (clientId, typeNote) => setEcran({ type: "client", clientId, noteAOuvrir: typeNote || "commentaire" });
   // Tableau → fiche client, la mission du dossier cliqué mise en avant (dépliée d'office dans le Suivi). Jamais la mission directement.
   const ouvrirFicheMission = (clientId, dossierId) => setEcran({ type: "client", clientId, missionEnAvant: dossierId || null });
   // Depuis la fiche seulement : la mission (id de dossier, ou ETUDE pour l'étude patrimoniale) en pleine page.
@@ -176,7 +190,7 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
   }
   if (ecran.type === "client") {
     return cadre(<FicheClientV2 key={[ecran.clientId, ecran.onglet, ecran.missionEnAvant, ecran.actionEnAvant].join("|")} clientId={ecran.clientId} ongletInitial={ecran.onglet} profil={profil} T={T}
-      missionEnAvant={ecran.missionEnAvant || null} actionEnAvant={ecran.actionEnAvant || null}
+      missionEnAvant={ecran.missionEnAvant || null} actionEnAvant={ecran.actionEnAvant || null} telephone={telephone} noteAOuvrir={ecran.noteAOuvrir || null}
       onRetour={ecran.depuis === "lancement" ? () => setEcran({ type: "lancement" }) : retourCrm} renderModifierClient={renderModifierClient} peutOpportunites={peutOpportunites}
       onOuvrirMission={(dossierId) => ouvrirMissionPleinePage(ecran.clientId, dossierId, ecran.depuis)} />);
   }
@@ -216,9 +230,9 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
       {!donnees ? <Discret T={T}>Chargement du portefeuille…</Discret> : (
         <>
           {vue === "synthese" && <CrmProspectsProspection T={T} clients={donnees.clients} onOuvrir={onOuvrirProspect} />}
-          {vue === "synthese" && <CrmSynthese T={T} lignes={visiblesSynthese} erreur={erreurs.clients} aujourdhui={aujourdhui} colonnes={colonnes} onClient={ouvrirClient} />}
+          {vue === "synthese" && <CrmSynthese T={T} lignes={visiblesSynthese} erreur={erreurs.clients} aujourdhui={aujourdhui} colonnes={colonnes} onClient={ouvrirClient} telephone={telephone} onNoter={noterEchange} />}
           {vue === "avancement" && <CrmAvancement T={T} lignes={visiblesAvancement} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
-            onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} />}
+            onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} telephone={telephone} onNoter={noterEchange} />}
           {vue === "planning" && <Planning T={T} donnees={donnees} erreur={erreurs.actions} aujourdhui={aujourdhui} filtres={filtresPlanning} onMission={ouvrirFicheMission} onClient={ouvrirClient} />}
         </>
       )}

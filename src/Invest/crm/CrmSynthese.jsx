@@ -10,6 +10,7 @@ import { ETAPES_PARCOURS } from "../dossiers/parcours";
 import { attentionRequise } from "./avancementVue";
 import { echeanceCourte } from "./crmV2Vue";
 import { colonnesSynthese } from "./crmPresentation.mjs";
+import CrmContactRapide from "./CrmContactRapide";
 import { Vide, dateFr, eur, ROUGE, ORANGE, GRIS, VERT, BLEU } from "./ui";
 
 const VIOLET = "#7c3aed";
@@ -29,7 +30,7 @@ function Echeance({ T, iso, aujourdhui }) {
 
 const tiret = (T) => <span style={{ color: T.textMuted }}>—</span>;
 
-export default function CrmSynthese({ T, lignes, erreur, aujourdhui, colonnes, onClient }) {
+export default function CrmSynthese({ T, lignes, erreur, aujourdhui, colonnes, onClient, telephone = false, onNoter = null }) {
   if (erreur) return <Vide T={T} titre="Clients illisibles" texte={erreur} />;
   const { cles, titres, grille } = colonnesSynthese(colonnes);
   const cellule = {
@@ -91,6 +92,8 @@ export default function CrmSynthese({ T, lignes, erreur, aujourdhui, colonnes, o
             style={{ gridTemplateColumns: grille, borderLeft: `4px solid ${couleur}`, alignItems: "start" }}
             onClick={() => onClient(l.id)} onKeyDown={(e) => { if (e.key === "Enter") onClient(l.id); }}>
             {cles.map((cle) => <React.Fragment key={cle}>{cellule[cle](l, motifs)}</React.Fragment>)}
+            {/* Téléphone : Appeler / SMS / E-mail en une touche, sans ouvrir la fiche (invest-mobile, 4b). */}
+            {telephone && <CrmContactRapide T={T} client={l} onNoter={onNoter} />}
           </div>
         );
       })}

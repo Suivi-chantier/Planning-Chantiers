@@ -40,6 +40,8 @@ import SansReponseClient from "./SansReponseClient";
 import MessagesClient from "./MessagesClient";
 import RecapHebdoClient from "./RecapHebdoClient";
 import PretPortailClient from "./PretPortailClient";
+import RelanceClient from "./RelanceClient";
+import { pilotageDossier } from "../dossiers/pilotage";
 import { FilAriane, Onglets, SectionBloc, Carte, Discret, Vide, PanneauLateral, aujourdhuiIso, ROUGE } from "./ui";
 // Passerelles Invest ↔ Rénovation (lot 1) : bloc « Rénovation », monté seulement si l'interrupteur des Réglages est actif.
 import { usePasserellesActives } from "../../Passerelles/passerellesDonnees.js";
@@ -55,7 +57,7 @@ const CSS_FICHE = `
 
 const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engagements", "invest_actifs_patrimoniaux", "invest_structures"];
 
-export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRetour, onOuvrirMission: ouvrirMissionCrm, renderModifierClient, peutOpportunites = false, missionEnAvant = null, actionEnAvant = null }) {
+export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRetour, onOuvrirMission: ouvrirMissionCrm, renderModifierClient, peutOpportunites = false, missionEnAvant = null, actionEnAvant = null, telephone = false, noteAOuvrir = null }) {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState("");
   // Onglet affiché + bloc où se placer (ancienne clé « documents » → onglet Patrimoine & documents, bloc Documents).
@@ -131,6 +133,9 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
     if (el?.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [ancre, onglet, pret]);
   const rafraichir = () => setRev((x) => x + 1);
+  // Arrivée depuis « Noter l'échange » d'une liste (téléphone) : une fois la fiche affichée, le curseur se place dans la
+  // saisie de note existante, comme après « ＋ Note ».
+  useEffect(() => { if (pret && noteAOuvrir) setSignalNote((n) => n + 1); }, [pret, noteAOuvrir]);
 
   const telephoneAVerifier = demandesTel === null ? null : demandesTel.length;
   const vue = useMemo(() => donnees ? construireClient({ ...donnees, aujourdhui }) : null, [donnees, aujourdhui]);
@@ -156,6 +161,8 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const entete = { ...e, nom: [String(client.nom || "").toUpperCase(), client.prenom].filter(Boolean).join(" ") || e.nom };
   const dossierEnCours = donnees.dossiers.find((d) => ["ouvert", "actif", "suspendu"].includes(d.statut)) || null;
   const illisible = donnees.dossiersIllisibles;
+  // Étape où ranger une relance datée : l'étape en cours de la mission (même repli que « ＋ Action » de la mission).
+  const etapeRelance = (dossierEnCours && pilotageDossier({ dossier: dossierEnCours, etapes: donnees.etapes, taches: donnees.taches, utilisateurs: donnees.utilisateurs, aujourdhui })?.principale?.etape) || "signature";
   // Mission mise en avant : celle du dossier cliqué dans le tableau, sinon celle de l'action d'une notification (lue dans les tâches déjà chargées).
   const enAvant = missionEnAvant || (actionEnAvant ? donnees.taches.find((t) => t.id === actionEnAvant)?.dossier_id ?? null : null);
   const etude = donnees.structuration ? modele.piecesEtude : null;
@@ -172,6 +179,8 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
     <>
       <FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: entete.nom }]} />
       <FicheEntete T={T} entete={entete} bandeau={modele.bandeau} onNouvelleMission={onNouvelleMission} onNote={() => setSignalNote((n) => n + 1)} actionsMenu={menu} />
+      {/* Téléphone : relance datée (une action + une date), rangée dans les actions de la mission en cours (invest-mobile, 4c). */}
+      {telephone && <RelanceClient T={T} client={client} profil={profil} dossier={dossierEnCours} etape={etapeRelance} illisible={illisible} aujourdhui={aujourdhui} onCree={rafraichir} />}
       {/* Liste de contrôle « Prêt pour le portail » (projet lancement-portail-client, tâche 1) : bureau seulement, lecture seule. */}
       <PretPortailClient T={T} clientId={clientId} profil={profil} aujourdhui={aujourdhui} rev={rev} />
       {modifie && renderModifierClient && renderModifierClient({ client, onFerme: () => setModifie(false), onSauve: () => { setModifie(false); rafraichir(); } })}
@@ -234,7 +243,7 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       {/* Colonne de droite « À faire & activité » : sur Suivi et Patrimoine & documents (l'onglet Activité est sa version complète). */}
       {onglet !== "activite" && (
         <aside className="fiche-colonne" aria-label="À faire et activité">
-          <FicheColonneActivite T={T} client={client} profil={profil} actions={modele.actions} illisible={illisible} activite={modele.activite} signalNote={signalNote}
+          <FicheColonneActivite T={T} client={client} profil={profil} actions={modele.actions} illisible={illisible} activite={modele.activite} signalNote={signalNote} typeNote={noteAOuvrir}
             onAjoute={rafraichir} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onPanneau={ouvrirPanneau} onChange={rafraichir} onHistorique={() => allerA("activite")} />
         </aside>
       )}
