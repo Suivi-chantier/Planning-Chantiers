@@ -1394,16 +1394,33 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   // Chantier sous-traité : % saisi sur un ouvrage. Le module pur l'écrit dans
   // les tâches (tâche gérée « Réalisé par le sous-traitant », ou tâches déjà
   // présentes) ; la sauvegarde habituelle et le journal d'avancement font le
-  // reste, datés d'aujourd'hui.
+  // reste, à la date choisie sur la ligne de l'ouvrage (aujourd'hui par
+  // défaut, modifiable comme dans le phasage classique).
   const saisirAvancementSousTraite = (ouvrageId, valeur) => {
     const r = appliquerAvancementSaisiDansListe(ouvrages, ouvrageId, valeur);
     if (!r.modifie) return;
-    const auj = new Date().toISOString().slice(0, 10);
+    const jour = dateOuvrageSousTraite(ouvrageId);
     const dates = { ...datesAvancementRef.current };
-    r.tachesModifiees.forEach(id => { dates[String(id)] = auj; });
+    r.tachesModifiees.forEach(id => { dates[String(id)] = jour; });
     datesAvancementRef.current = dates;
     setDatesAvancement(dates);
     updateOuvrages(r.ouvrages);
+  };
+
+  // Date de réalisation choisie pour un ouvrage d'un chantier sous-traité.
+  // Changer la date après avoir bougé le % (avant l'enregistrement) la
+  // reporte sur les tâches de l'ouvrage déjà datées par cette saisie.
+  const [datesOuvragesSousTraite, setDatesOuvragesSousTraite] = useState({});
+  const dateOuvrageSousTraite = (ouvrageId) =>
+    datesOuvragesSousTraite[String(ouvrageId)] || new Date().toISOString().slice(0, 10);
+  const choisirDateOuvrageSousTraite = (ouvrageId, date) => {
+    if (!date) return;
+    setDatesOuvragesSousTraite(d => ({ ...d, [String(ouvrageId)]: date }));
+    const o = ouvrages.find(x => x.id === ouvrageId);
+    const dates = { ...datesAvancementRef.current };
+    let change = false;
+    (o?.taches || []).forEach(t => { if (dates[String(t.id)]) { dates[String(t.id)] = date; change = true; } });
+    if (change) { datesAvancementRef.current = dates; setDatesAvancement(dates); }
   };
 
   const updateTache = (ouvrageId, tacheId, patch) => {
@@ -3685,6 +3702,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                           <SaisieAvancementSousTraite T={T} accent={acc.accent}
                             valeur={avancementAfficheOuvrage(o)}
                             tachesManuelles={aDesTachesManuelles(o)}
+                            date={dateOuvrageSousTraite(o.id)}
+                            onDate={d => choisirDateOuvrageSousTraite(o.id, d)}
                             onSaisir={v => saisirAvancementSousTraite(o.id, v)}/>
                         )}
                         {!sousTraite && nbTaches > 0 && (
@@ -7142,7 +7161,8 @@ function GanttV2({ ouvrages, lots, jalons, groupes, acc, T, avancementOuvrage, t
 // champ chiffré. Le curseur enregistre en continu (la sauvegarde du phasage
 // regroupe les mouvements) ; le champ chiffré à la sortie ou sur Entrée.
 // La valeur affichée est l'avancement actuel de l'ouvrage (module de calcul).
-function SaisieAvancementSousTraite({ T, accent, valeur, tachesManuelles, onSaisir }) {
+function SaisieAvancementSousTraite({ T, accent, valeur, tachesManuelles, date, onDate, onSaisir }) {
+  const auj = new Date().toISOString().slice(0, 10);
   const [texte, setTexte] = useState(String(valeur));
   useEffect(() => { setTexte(String(valeur)); }, [valeur]);
   const valider = () => {
@@ -7156,6 +7176,12 @@ function SaisieAvancementSousTraite({ T, accent, valeur, tachesManuelles, onSais
         ? "Cet ouvrage a des tâches créées à la main : le % saisi leur est appliqué à toutes (rien n'est supprimé)."
         : "Avancement réalisé par le sous-traitant sur cet ouvrage"}
       style={{ display: "flex", alignItems: "center", gap: 8, flexBasis: "100%", order: 10, minWidth: 0 }}>
+      <input type="date" value={date || auj} max={auj}
+        aria-label="Date de l'avancement"
+        title="Date à laquelle cet avancement a été réalisé (journal d'avancement). Choisissez-la avant de bouger le %."
+        onChange={e => { if (e.target.value) onDate?.(e.target.value); }}
+        style={{ padding: "3px 6px", borderRadius: RADIUS.sm, border: `1px solid ${T.border}`,
+          background: T.fieldBg || T.card, color: T.textSub, fontSize: FONT.xs.size, fontFamily: "inherit", outline: "none" }}/>
       <input type="range" min={0} max={100} step={5} value={Math.max(0, Math.min(100, valeur || 0))}
         aria-label="Avancement de l'ouvrage (%)"
         onChange={e => onSaisir(Number(e.target.value))}

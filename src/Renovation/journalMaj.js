@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Chantier sous-traité : on peut dater l'avancement saisi sur un ouvrage",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Comme dans le phasage classique, l'avancement d'un ouvrage d'un chantier sous-traité peut être daté du jour où le travail a été fait, et plus seulement d'aujourd'hui. La production, le Bilan et les relevés le comptent à cette date.",
+    comment: "Dans le Phasage d'un chantier sous-traité, chaque ouvrage a maintenant une case date avant son curseur (aujourd'hui par défaut, pas de date future). Choisissez la date, puis bougez le curseur ou tapez le %. Si vous changez la date juste après avoir bougé le %, avant l'enregistrement, elle est reportée sur cette saisie.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Invest sur téléphone : les fenêtres s'ouvrent en plein écran, Prospection dans le menu du bas",
     pages: [],
     quoi: "Deuxième étape du travail sur Profero Invest au téléphone. Les fenêtres (nouveau prospect, fiche prospect, compte rendu d'appel, nouveau contact, nouveau bien, création d'opportunité, panneaux de la fiche client…) occupent maintenant tout l'écran au lieu d'un cadre étroit avec des marges : le titre est en haut, le contenu défile, et les boutons Enregistrer, Annuler ou Fermer ne sont plus cachés par le menu du bas. Prospection est accessible directement depuis le menu du bas, sans passer par « Plus ».",
