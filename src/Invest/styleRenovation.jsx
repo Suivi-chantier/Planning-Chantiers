@@ -22,6 +22,7 @@ export function TuileChiffre({ T, libelle, valeur, ton = "bleu", icone, sous, ex
   const indisponible = estNonDisponible(valeur);
   return (
     <div
+      className="inv-tuile"
       data-tuile-chiffre={ton}
       data-non-disponible={indisponible ? "oui" : undefined}
       onClick={onClick}
@@ -33,7 +34,7 @@ export function TuileChiffre({ T, libelle, valeur, ton = "bleu", icone, sous, ex
       }}
     >
       {icone && (
-        <div style={{
+        <div className="inv-tuile-icone" style={{
           width: 46, height: 46, borderRadius: 13, flexShrink: 0,
           background: `linear-gradient(135deg, ${c}, ${c}c0)`, color: "#fff",
           display: "flex", alignItems: "center", justifyContent: "center",
@@ -43,21 +44,21 @@ export function TuileChiffre({ T, libelle, valeur, ton = "bleu", icone, sous, ex
         </div>
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: FONT.xs.size, color: T.textMuted, textTransform: "uppercase", letterSpacing: 1, fontWeight: 700, marginBottom: 3 }}>
+        <div className="inv-tuile-libelle" style={{ fontSize: FONT.xs.size, color: T.textMuted, textTransform: "uppercase", letterSpacing: 1, fontWeight: 700, marginBottom: 3 }}>
           {libelle}
         </div>
         {indisponible ? (
-          <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textMuted, fontStyle: "italic", lineHeight: 1.2 }}>
+          <div className="inv-tuile-indisponible" style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textMuted, fontStyle: "italic", lineHeight: 1.2 }}>
             {texteIndisponible || TEXTE_NON_DISPONIBLE}
           </div>
         ) : (
-          <div style={{ fontSize: 24, fontWeight: 800, color: T.text, lineHeight: 1.1, letterSpacing: -0.4 }}>
+          <div className="inv-tuile-valeur" style={{ fontSize: 24, fontWeight: 800, color: T.text, lineHeight: 1.1, letterSpacing: -0.4 }}>
             {valeur}
             {sous && <span style={{ fontSize: 13, color: T.textMuted, fontWeight: 600, marginLeft: 5 }}>{sous}</span>}
           </div>
         )}
         {explication && (
-          <div data-tuile-explication="oui" style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 5, lineHeight: 1.35, fontWeight: 500 }}>
+          <div className="inv-tuile-explication" data-tuile-explication="oui" style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 5, lineHeight: 1.35, fontWeight: 500 }}>
             {explication}
           </div>
         )}

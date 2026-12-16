@@ -360,7 +360,8 @@ input:checked+.inv-toggle-sl:before{transform:translateX(18px);background:white;
     border-right:none!important; flex:1 1 auto!important; align-self:stretch;
     display:flex!important; align-items:center!important;
   }
-  .inv-sidebar-head img{height:26px!important; width:auto!important}
+  .inv-sidebar-head{min-width:0; overflow:hidden}
+  .inv-sidebar-head img{height:26px!important; width:auto!important; max-width:100%}
   .inv-sidebar-head button{display:none!important}
 
   /* La navigation est passée en bas (.inv-bottom-nav) : le bandeau de tête ne
@@ -374,9 +375,11 @@ input:checked+.inv-toggle-sl:before{transform:translateX(18px);background:white;
     background:${T.sidebar}; border-top:2px solid ${T.accent};
     align-items:stretch; padding-bottom:env(safe-area-inset-bottom);
   }
-  /* Le contenu doit pouvoir défiler jusqu'au bout sans passer sous la barre.
-     58 px de barre + la zone sûre de l'indicateur d'accueil iPhone. */
-  .inv-content{padding-bottom:calc(62px + env(safe-area-inset-bottom))!important}
+  /* Le contenu doit pouvoir défiler jusqu'au bout sans passer sous la barre :
+     63 px de barre (libellés sur deux lignes) + un peu d'air, plus la zone
+     sûre de l'indicateur d'accueil iPhone. Le dernier élément d'une page
+     reste entièrement visible au-dessus de la barre (invest-mobile, 2a). */
+  .inv-content{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
 
   /* Barre d'actions : retour au portail, thème, déconnexion, notifications.
      Elle était purement masquée, ce qui privait l'utilisateur mobile de la
@@ -387,6 +390,14 @@ input:checked+.inv-toggle-sl:before{transform:translateX(18px);background:white;
     padding:4px 6px!important; gap:2px!important; flex-shrink:0;
     align-self:stretch; align-items:center!important; justify-content:flex-end!important;
   }
+  /* Barre du haut : chaque icône offre 40 px au doigt — dont l'icône
+     Profero AI, qui est sur téléphone le seul accès à Profero AI (le bouton
+     rond flottant n'y est plus affiché). Les boutons de
+     PageInvest le font eux-mêmes ; la cloche (notifications.jsx) est le
+     bouton direct de son conteneur — on ne touche pas aux boutons de son
+     panneau, plus profonds. */
+  .inv-sidebar-actions > button{min-width:40px; min-height:40px}
+  .inv-sidebar-actions > div > button{width:40px!important; height:40px!important}
   /* Indicateur de synchronisation et bloc profil : inutiles sur un écran
      étroit, et ils mangeaient la largeur de la nav. */
   .inv-sync-indicator, .inv-user-info{display:none!important}
@@ -415,6 +426,39 @@ input:checked+.inv-toggle-sl:before{transform:translateX(18px);background:white;
   .inv-grid-2{grid-template-columns:1fr!important;}
   .inv-kpi-bar{grid-template-columns:1fr 1fr!important;}
   .inv-fisca-grid{grid-template-columns:1fr!important;}
+
+  /* ── Base commune téléphone (projet invest-mobile, tâche 2a) ──────────── */
+  /* Boutons de la base commune : 40 px de haut au moins, pour le doigt. Le
+     « petit bouton » (.inv-btn-sm, 27 px sur ordinateur) est le plus utilisé. */
+  .inv-btn,.inv-btn-sm,.inv-tab-btn,.inv-scen-btn,.inv-add-lot{min-height:40px}
+  .inv-rm{min-width:40px;min-height:40px}
+  /* Champs de la base commune : 40 px de haut au moins. */
+  .inv-inp,.inv-sel{min-height:40px}
+  /* Champs de saisie à 16 px : en dessous, l'iPhone agrandit tout l'écran dès
+     qu'on touche un champ. Vaut pour tous les champs d'Invest (cases à cocher,
+     curseurs et boutons exclus : la taille de police n'y change rien).
+     max-width:100% : un champ plus gros ne doit pas élargir sa colonne et
+     pousser son voisin hors de la fenêtre. */
+  .inv input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="color"]),
+  .inv select,.inv textarea{font-size:16px!important;max-width:100%}
+  /* Un champ date à 16 px a une largeur minimale (≈ 170 px) : dans un
+     formulaire à deux colonnes il élargissait sa colonne et poussait la
+     voisine hors de la fenêtre. Sa case peut maintenant rétrécir. */
+  .inv :has(> input[type="date"]),.inv :has(> input[type="datetime-local"]),.inv :has(> input[type="month"]),.inv :has(> input[type="time"]){min-width:0}
+  /* Tableaux de lots et de budget : colonnes étroites, on rend la place prise
+     par la police plus grande. */
+  .inv-lot-grid input,.inv-lot-grid select,.inv-brow input{padding-left:4px!important;padding-right:4px!important}
+
+  /* Tuiles d'en-tête (TuileChiffre, styleRenovation.jsx) : compactes sur
+     téléphone. Sur deux colonnes, l'icône de 46 px ne laissait qu'une
+     soixantaine de pixels au texte, qui se cassait un mot par ligne. */
+  .inv-tuile{padding:10px 12px!important;gap:10px!important;border-radius:12px!important}
+  .inv-tuile-icone{width:30px!important;height:30px!important;border-radius:9px!important;box-shadow:none!important}
+  .inv-tuile-icone svg{width:16px;height:16px}
+  .inv-tuile:has(.inv-tuile-explication) .inv-tuile-icone{display:none!important}
+  .inv-tuile-valeur{font-size:20px!important}
+  .inv-tuile-indisponible{font-size:13px!important}
+  .inv-tuile-libelle{letter-spacing:.4px!important;overflow-wrap:anywhere}
 }
 /* Blocs strictement internes : ne doivent jamais sortir sur une impression écran. */
 @media print{

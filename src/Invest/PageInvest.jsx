@@ -259,18 +259,20 @@ function BarreBasInvest({ nav, page, setPage, T }) {
       aria-current={actif ? "page" : undefined}
       style={{
         flex:1, minWidth:0, display:"flex", flexDirection:"column",
-        alignItems:"center", justifyContent:"center", gap:3,
-        padding:"7px 2px 5px", border:"none", cursor:"pointer",
+        alignItems:"center", justifyContent:"flex-start", gap:3,
+        minHeight:60, padding:"7px 2px 5px", border:"none", cursor:"pointer",
         background: actif ? T.accentBg : "transparent",
         borderTop: `2px solid ${actif ? T.accent : "transparent"}`,
         marginTop:-2, fontFamily:"inherit", transition:"background .12s",
       }}>
       {contenu}
-      <span style={{
-        fontSize:9, lineHeight:1.15, fontWeight: actif ? 800 : 600,
-        color: actif ? T.accent : T.textMuted, letterSpacing:.2,
-        textTransform:"uppercase", maxWidth:"100%", overflow:"hidden",
-        textOverflow:"ellipsis", whiteSpace:"nowrap",
+      {/* Libellé lisible et jamais coupé (projet invest-mobile, tâche 2a) :
+          11 px, sans majuscules forcées, sur deux lignes si besoin
+          (« Tableau de bord », « État des lieux ») au lieu de « TABLEAU DE … ». */}
+      <span className="inv-bottom-nav-libelle" style={{
+        fontSize:11, lineHeight:1.15, fontWeight: actif ? 800 : 600,
+        color: actif ? T.accent : T.textMuted,
+        maxWidth:"100%", textAlign:"center", whiteSpace:"normal", overflowWrap:"anywhere",
       }}>{libelle}</span>
     </button>
   );
@@ -355,10 +357,14 @@ function SidebarInvest({ page, setPage, theme, setTheme, profil, onRetourPortail
 
   const W = collapsed ? 64 : 220;
 
-  // Bouton footer icône-only 32×32 (même pattern que Profero Rénovation)
+  // Bouton footer icône-only 32×32 (même pattern que Profero Rénovation).
+  // Sur téléphone ces icônes forment la barre du haut : 40×40 pour le doigt
+  // (projet invest-mobile, tâche 2a). La cloche suit par la feuille de style
+  // (.inv-sidebar-actions, _shared.jsx).
+  const tailleBtn = etroit ? 40 : 32;
   const sidebarBtnStyle = (color) => ({
     display:"flex", alignItems:"center", justifyContent:"center",
-    width:32, height:32, borderRadius:RADIUS.md,
+    width:tailleBtn, height:tailleBtn, borderRadius:RADIUS.md,
     background:"transparent", border:"none", cursor:"pointer",
     color, transition:"background .15s", flexShrink:0,
   });
@@ -510,8 +516,10 @@ function SidebarInvest({ page, setPage, theme, setTheme, profil, onRetourPortail
           onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
           <Icon as={theme==="dark" ? Sun : Moon} size={16}/>
         </button>
-        <button onClick={onLogout} title="Se déconnecter"
-          style={sidebarBtnStyle("#e15a5a")}
+        {/* Téléphone : la déconnexion est écartée des autres icônes, pour ne
+            pas la toucher en visant le thème. */}
+        <button onClick={onLogout} title="Se déconnecter" aria-label="Se déconnecter"
+          style={{ ...sidebarBtnStyle("#e15a5a"), ...(etroit ? { marginLeft:8 } : null) }}
           onMouseEnter={e => e.currentTarget.style.background = "rgba(225,90,90,0.10)"}
           onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
           <Icon as={LogOut} size={16}/>
@@ -888,8 +896,12 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
       )}
       {/* Profero AI. Rendu en dernier : le volet passe au-dessus du contenu et
           de la barre du bas, et la page reste montée derrière — on ne perd ni
-          saisie ni filtre en posant une question. */}
-      {!aiOuvert && <BoutonAIFlottant onOuvrir={() => setAiOuvert(true)} T={T} estMobile={estMobile} />}
+          saisie ni filtre en posant une question.
+          Le bouton rond flottant n'existe que sur ordinateur. Sur téléphone
+          (projet invest-mobile, tâche 2a) il recouvrait les fenêtres et leurs
+          boutons d'enregistrement : Profero AI s'y ouvre par l'icône de la
+          barre du haut (40 px), et le coin en bas à droite reste libre. */}
+      {!estMobile && !aiOuvert && <BoutonAIFlottant onOuvrir={() => setAiOuvert(true)} T={T} estMobile={false} />}
       {notifOuvert && (
         <PanneauNotificationsInvest role={profil?.role} T={T} onClose={() => setNotifOuvert(false)}/>
       )}
