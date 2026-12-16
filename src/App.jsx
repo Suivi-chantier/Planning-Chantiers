@@ -5,7 +5,7 @@ import { lienAuthInitial, modeMotDePasse, consommerLienAuth } from "./authLien.m
 import { markDirty, markClean } from "./pwa";
 import { chargerChantiers, sauverChantiers, sauverOperations, abonnerChantiersOperations } from "./Renovation/chantiersDonnees";
 import { filtrerChantiersActifs } from "./Renovation/chantierActif";
-import { THEMES, DEFAULT_OUVRIERS, getWeekId, getCurrentWeek, LOGO_GROUPE_H, LOGO_RENO_H, LOGO_INVEST_H, LOGO_PLAN_H, getBranchAccent, loginEmailFromIdentifiant, normalizeBranches, branchesEffectives, aAccesProferoPlan, BRANCHE_PLAN } from "./constants";
+import { THEMES, DEFAULT_OUVRIERS, getWeekId, getCurrentWeek, LOGO_GROUPE_H, LOGO_RENO_H, LOGO_INVEST_H, LOGO_PLAN_H, LOGO_ENERGIE_H, getBranchAccent, loginEmailFromIdentifiant, normalizeBranches, branchesEffectives, aAccesProferoPlan, BRANCHE_PLAN } from "./constants";
 import { EVT_OUVRIR_PLAN_BIEN } from "./espacesPortail.mjs";
 import { LayoutGrid, Sun, Moon, LogOut, Lock, Smartphone } from "lucide-react";
 import { Icon } from "./ui";
@@ -527,7 +527,7 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
             Bonjour {profil?.nom?.split(" ")[0] || "vous"} — sélectionnez l'espace auquel accéder
           </div>
         </div>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(280px,100%),1fr))", gap:24, width:"100%", maxWidth:1080 }}>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(400px,100%),1fr))", gap:24, width:"100%", maxWidth:920 }}>
           <div className={`portal-card${!hasReno?" disabled":""}`} onClick={()=>hasReno&&onSelectBranche("renovation")}>
             <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#FFC200,#ff9500)", borderRadius:"20px 20px 0 0" }}/>
             <div style={{ display:"flex", alignItems:"center", minHeight:56 }}>
@@ -577,6 +577,21 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
               ? <div style={{ display:"flex", alignItems:"center", gap:8, color:"#C4C9D0", fontWeight:700, fontSize:14 }}>Accéder <span style={{fontSize:18}}>→</span></div>
               : <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>
             }
+          </div>
+          {/* Profero Énergie : nouvelle branche annoncée sur le portail. Aucun espace
+              derrière pour l'instant : la carte ne s'ouvre pas et l'affiche clairement. */}
+          <div data-portail-carte="energie" className="portal-card portal-card-energie disabled" title="Espace Profero Énergie bientôt disponible">
+            <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#FDBA74,#EA6C14)", borderRadius:"20px 20px 0 0" }}/>
+            <div style={{ display:"flex", alignItems:"center", minHeight:56 }}>
+              <img src={LOGO_ENERGIE_H} alt="Profero Énergie" style={{ height:56, maxWidth:"100%", objectFit:"contain", objectPosition:"left" }}/>
+            </div>
+            <div style={{ fontSize:14, color:"rgba(255,255,255,0.4)", lineHeight:1.6 }}>
+              La nouvelle branche énergie du groupe Profero.
+            </div>
+            <div style={{ display:"inline-flex", alignItems:"center", gap:6, background:"rgba(234,108,20,0.10)", border:"1px solid rgba(234,108,20,0.35)", borderRadius:8, padding:"8px 14px", alignSelf:"flex-start" }}>
+              <span style={{ width:7, height:7, borderRadius:"50%", background:"#EA6C14", display:"inline-block" }}/>
+              <span style={{ fontSize:12, color:"#FDBA74", fontWeight:700, letterSpacing:1, textTransform:"uppercase" }}>Bientôt disponible</span>
+            </div>
           </div>
         </div>
         <div style={{ marginTop:48, fontSize:12, color:"rgba(255,255,255,0.45)", letterSpacing:1, textShadow:"0 1px 6px rgba(0,0,0,0.8)" }}>GROUPE PROFERO · ESPACE INTERNE</div>
