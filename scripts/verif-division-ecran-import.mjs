@@ -13,7 +13,7 @@
 //   3. écritures : aucun écran (src/Division/ecrans/**) ne parle à la base ;
 //      les modules de données utilisés n'adressent que des tables division_* ;
 //      simulation complète de l'enregistrement (client fictif en mémoire) :
-//      fichier source sous division/<chantier>/<étude>/, même fichier → ligne
+//      fichier source sous division/etudes/<étude>/, même fichier → ligne
 //      existante, import réussi / en échec, version n°1 origine IMPORT ;
 //   4. taille : chaque fichier d'écran < 600 lignes ;
 //   5. étape « Import du relevé » plus « à venir », les autres le restent ;
@@ -100,7 +100,7 @@ for (const m of [...modules, "planDonnees.js"]) {
     && !/\.rpc\((?!"division_)/.test(src),
     `${m} : tables adressées toutes division_* (${[...new Set(tables)].join(", ") || "aucune : délègue à un autre module de données"})`);
 }
-ok(/`division\/\$\{chantierId\}\/\$\{etudeId\}`/.test(lire("src/Division/donnees/planDonnees.js")), "planDonnees.js : dépôt du DXF sous division/<chantier>/<étude>/");
+ok(/export const dossierEtude = \(etudeId\) => `division\/etudes\/\$\{etudeId\}`;/.test(lire("src/Division/donnees/planDonnees.js")), "planDonnees.js : dépôt du DXF dans un dossier par étude, division/etudes/<étude>/");
 
 // Client Supabase fictif en mémoire (select / eq / order / limit / maybeSingle / single / insert).
 // Colonnes rangées comme Postgres jsonb (clés par longueur puis par octets : l'ordre d'écriture est
@@ -166,9 +166,9 @@ const cli = clientFictif();
 const depots = [];
 const deposer = async (f, prefixe) => { depots.push(prefixe); return { path: `${prefixe}/1_${f.name}` }; };
 const fichierDxf = { name: "releve.dxf", size: octetsReel.byteLength, arrayBuffer: async () => octetsReel.buffer.slice(0) };
-const ctx = { etudeId: "etude-1", chantierId: "42", niveauId: "niveau-1" };
+const ctx = { etudeId: "etude-1", niveauId: "niveau-1" };
 const f1 = await PD.enregistrerFichierSource(cli, { ...ctx, fichier: fichierDxf, deposer });
-ok(!f1.erreur && !f1.deja && /^[0-9a-f]{64}$/.test(f1.fichier.sha256) && depots[0] === "division/42/etude-1", "fichier source : déposé sous division/42/etude-1, empreinte sha256");
+ok(!f1.erreur && !f1.deja && /^[0-9a-f]{64}$/.test(f1.fichier.sha256) && depots[0] === "division/etudes/etude-1", "fichier source : déposé sous division/etudes/etude-1, empreinte sha256");
 const f2 = await PD.enregistrerFichierSource(cli, { ...ctx, fichier: fichierDxf, deposer });
 ok(f2.deja && f2.fichier.id === f1.fichier.id && depots.length === 1, "même fichier redéposé : ligne existante renvoyée, rien de redéposé");
 const tNon = await ID.enregistrerTentativeImport(cli, { etudeId: ctx.etudeId, fichierSourceId: f1.fichier.id, cleOptions: IP.cleOptions({}), resultat: brut });
