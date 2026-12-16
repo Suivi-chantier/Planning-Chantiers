@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Profero Invest sur téléphone : les biens en cartes, la visite d'un bien sur une colonne, une photo en un geste et « Bien repéré » dans le bouton « + »",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Sur téléphone, la page Biens devient utilisable en visite : on lit la liste d'un coup d'œil, on change le statut d'un bien sans ouvrir sa fiche, on prend une photo dès l'ouverture de la fiche, et la Visite terrain ne sort plus de l'écran. Un bien vu en passant s'enregistre en quelques secondes depuis n'importe quelle page. Rien ne change sur ordinateur, et qui voit quelle page ne change pas.",
+    comment: "Liste : une carte par bien (adresse, ville, prix affiché, avancement, client final et conseiller quand ils existent), avec la liste « Statut » sur la carte — c'est le même enregistrement que « Modifier le bien ». La recherche reste visible ; « Filtres (n) » et « Carte » ouvrent les filtres et la carte Google Maps. « Comparer » et « Archiver » restent sur chaque carte. Fiche d'un bien : trois gros boutons — « Photo », « Modifier » et « ••• » (dossier investisseur, archiver, géolocalisation ; « Supprimer » est à part, sous un trait, et demande toujours confirmation). « Photo » ouvre l'appareil photo et range la photo dans les photos de la Visite terrain du bien. Visite terrain : tout est sur une colonne, la saisie d'abord, avec « Ajouter des photos » et « Enregistrer la visite » en haut. Bouton « + » : le choix « Bien repéré » (adresse, ville, prix si connu, note) crée le bien comme « Nouveau bien », au statut « À qualifier » ; il n'apparaît que pour une personne qui a déjà la page Biens. Si la liste des biens ne peut pas être lue, l'écran le dit au lieu d'afficher « aucun bien ».",
+  },
+  {
+    date: "2026-12-16",
     type: "amelioration",
     titre: "Nouvelle adresse : app.groupe-profero.com",
     pages: [],

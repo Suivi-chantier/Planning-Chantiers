@@ -592,6 +592,8 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
   // Bouton « + » de saisie rapide (téléphone, invest-mobile 5b) : après une
   // saisie, les pages Prospection ouvertes relisent leur liste.
   const [rechargementProspection, setRechargementProspection] = useState(0);
+  // Idem pour la page Biens après un « Bien repéré » créé par le « + ».
+  const [rechargementBiens, setRechargementBiens] = useState(0);
 
   // Config d'accès Invest (chargée depuis planning_config, fallback hardcodé)
   const role = profil?.role || "admin";
@@ -838,6 +840,11 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
     );
   }
 
+  // Gestes proposés par le bouton « + » (téléphone) : uniquement pour des pages
+  // déjà dans la liste de la personne. Aucun droit n'est ajouté.
+  const saisieProspection = navItems.some(n => n.id === "prospection") && canSee("prospection");
+  const saisieBiens = navItems.some(n => n.id === "biens") && canSee("biens");
+
   // Blocage réel (à partir de la date de bascule) : seul l'écran « À mettre à
   // jour » est affiché — ni menu, ni onglets, ni Copilote. Retour au portail
   // (partie Rénovation, jamais bloquée) et déconnexion restent possibles.
@@ -882,7 +889,7 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
         {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} rechargement={rechargementProspection} initialFilter={actif ? prospectionInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} {...propsBlocage} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
         {p === "crm"        && (canSee("crm")        ? <CRM profil={profil} T={T} onNavigate={naviguer} initialFilter={actif ? crmInitialFilter : null} onOpenStructuration={ouvrirStructurationDepuisClient} onOpenBien={ouvrirBienDepuisClient} peutOpportunites={canSee("opportunites")} />        : <AccesRefuseInvest T={T} page="crm"/>)}
         {p === "sourcing"   && (canSee("sourcing")   ? <Sourcing profil={profil} T={T} /> : <AccesRefuseInvest T={T} page="sourcing"/>)}
-        {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} initialFilter={actif ? biensInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
+        {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} rechargement={rechargementBiens} initialFilter={actif ? biensInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
         {p === "opportunites" && (canSee("opportunites") ? <Opportunites T={T} profil={profil} onNavigate={canSee("biens") ? naviguer : null} /> : <AccesRefuseInvest T={T} page="opportunites"/>)}
         {p === "etat_des_lieux" && (canSee("etat_des_lieux") ? <EtatDesLieux profil={profil} T={T} initialFilter={actif ? edlInitialFilter : null} /> : <AccesRefuseInvest T={T} page="etat_des_lieux"/>)}
         {p === "urbanisme" && (canSee("urbanisme") ? <Urbanisme profil={profil} T={T} initialFilter={actif ? urbanismeInitialFilter : null} /> : <AccesRefuseInvest T={T} page="urbanisme"/>)}
@@ -907,13 +914,17 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
       {estMobile && navItems.length > 0 && (
         <BarreBasInvest nav={navItems} page={page} setPage={changerPage} T={T}/>
       )}
-      {/* Bouton « + » de saisie rapide, téléphone uniquement. Réservé à qui a
-          déjà la page Prospection dans sa liste (celle de la barre du bas, déjà
-          filtrée par les droits) : aucun droit n'est ajouté. Jamais affiché sur
-          l'écran de blocage des commerciaux (rendu plus haut, sans ce bouton). */}
-      {estMobile && navItems.some(n => n.id === "prospection") && canSee("prospection") && (
+      {/* Bouton « + » de saisie rapide, téléphone uniquement. Les gestes de
+          prospection sont réservés à qui a déjà la page Prospection dans sa
+          liste, « Bien repéré » à qui a déjà la page Biens (liste de la barre
+          du bas, déjà filtrée par les droits) : aucun droit n'est ajouté.
+          Jamais affiché sur l'écran de blocage des commerciaux (rendu plus
+          haut, sans ce bouton). */}
+      {estMobile && (saisieProspection || saisieBiens) && (
         <SaisieRapide profil={profil} T={T} surBarreVues={page === "prospection"}
-          onEnregistre={() => setRechargementProspection(n => n + 1)} />
+          peutProspection={saisieProspection} peutBiens={saisieBiens}
+          onEnregistre={() => setRechargementProspection(n => n + 1)}
+          onBienCree={() => setRechargementBiens(n => n + 1)} />
       )}
       {/* Profero AI. Rendu en dernier : le volet passe au-dessus du contenu et
           de la barre du bas, et la page reste montée derrière — on ne perd ni

@@ -522,6 +522,20 @@ input:checked+.inv-toggle-sl:before{transform:translateX(18px);background:white;
   .inv-tab-nav{flex-wrap:wrap; overflow-x:auto!important; overflow-y:hidden!important}
   /* Grille à plusieurs colonnes : une seule colonne. */
   .inv-tel-1col{grid-template-columns:minmax(0,1fr)!important}
+  /* ── Biens sur téléphone (projet invest-mobile, lot 3) ──────────────────
+     Liste : la recherche prend toute la largeur, « Filtres (n) » et « Carte »
+     se partagent la ligne suivante, les filtres ouverts s'empilent. */
+  .inv-biens-filtres > *{flex:1 1 100%!important; width:auto!important; min-width:0}
+  .inv-biens-filtres > button,.inv-biens-filtres > select{flex:1 1 44%!important}
+  /* Visite terrain : une seule colonne, la saisie d'abord, le résumé
+     (complétion, « À compléter ») ensuite et plus collé en haut. */
+  /* Liste et fiche d'un bien : les marges d'ordinateur (24 à 28 px) mangeaient
+     56 px de largeur sur un écran de 390. */
+  .inv-biens-page{padding:10px 0!important}
+  /* Boutons de saisie rapide de la visite (38 px sur ordinateur) : 40 px au doigt. */
+  .inv-visite-saisie button{min-height:40px!important}
+  .inv-visite-saisie{order:1; min-width:0}
+  .inv-visite-resume{order:2; position:static!important; min-width:0}
   /* Rangée (titre + boutons, filtres) : ses éléments passent à la ligne. */
   .inv-tel-retour{flex-wrap:wrap!important}
   .inv-tel-retour > *{min-width:0; max-width:100%}
