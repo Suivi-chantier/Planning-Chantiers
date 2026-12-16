@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "CRM Clients : faire le point d'un dossier en un seul geste, et une seule réponse à « où en est ce client »",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Après un appel, le conseiller met à jour l'étape d'une mission en une seule fois au lieu de cliquer sur un bouton par information. Les tâches de l'étape se cochent sur place, terminer une étape propose de démarrer la suivante, et l'avancement d'un client se lit à un seul endroit : les étapes de sa mission. Les anciennes cases « étape » et « prochaine action » de la fiche client ne sont plus présentées comme l'avancement.",
+    comment: "Sur une étape en cours (tableau Avancement, fiche client, mission), cliquer « Faire le point » : où en est l'étape (En cours, On attend quelqu'un, Bloquée, Terminée), qui doit agir, la prochaine action et pour quand, ce qui a été fait (tâches à cocher) et une note, puis un seul « Enregistrer ». Les gestes rares (Non applicable, Rouvrir, Confirmer la reprise) sont dans « Autres actions ». En choisissant « Terminée », une case « Démarrer l'étape suivante » permet d'enchaîner (rien ne démarre sans la cocher) ; si le démarrage échoue, c'est écrit en rouge. En tête de fiche client, « Étape en cours » montre l'étape de la mission, qui doit agir et, s'il y en a, « + 1 autre mission » ; un client sans mission affiche « Pas encore de mission ». Dans « Modifier le client », pour un client qui a une mission, un bouton « Faire le point dans la mission » remplace l'ancienne saisie ; pour un prospect sans mission, la saisie reste et s'appelle « Relance commerciale ». Les anciennes notes restent visibles en gris (« Ancienne note d'avancement (avant les missions) ») : rien n'a été effacé.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Nouvelle adresse : app.groupe-profero.com",
     pages: [],
     quoi: "L'application est désormais accessible à l'adresse app.groupe-profero.com, sur le domaine du Groupe. Les liens des e-mails automatiques (rappels de compte rendu, récap commandes, encours fournisseurs, tableau de bord et échéances Invest, confirmations des demandes sur une opportunité) et des invitations d'agenda pointent vers cette adresse. L'ancienne adresse planning-chantiers.vercel.app reste active : les liens déjà envoyés continuent de fonctionner.",

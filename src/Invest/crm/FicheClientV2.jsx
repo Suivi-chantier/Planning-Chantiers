@@ -183,7 +183,9 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       {telephone && <RelanceClient T={T} client={client} profil={profil} dossier={dossierEnCours} etape={etapeRelance} illisible={illisible} aujourdhui={aujourdhui} onCree={rafraichir} />}
       {/* Liste de contrôle « Prêt pour le portail » (projet lancement-portail-client, tâche 1) : bureau seulement, lecture seule. */}
       <PretPortailClient T={T} clientId={clientId} profil={profil} aujourdhui={aujourdhui} rev={rev} />
-      {modifie && renderModifierClient && renderModifierClient({ client, onFerme: () => setModifie(false), onSauve: () => { setModifie(false); rafraichir(); } })}
+      {/* Tâche 4 (completion-avancement) : client avec mission → pas de saisie de l'ancienne prochaine action, renvoi vers « Faire le point ». */}
+      {modifie && renderModifierClient && renderModifierClient({ client, missionsEnCours: illisible ? null : modele.missions.enCours, onFerme: () => setModifie(false), onSauve: () => { setModifie(false); rafraichir(); },
+        onFaireLePoint: (dossierId) => { setModifie(false); onOuvrirMission(dossierId); } })}
       {portailOuvert && gestionnaire && (
         <Carte T={T} style={{ marginBottom: 14 }}>
           <AccesPortail T={T} client={client} profil={profil} />
