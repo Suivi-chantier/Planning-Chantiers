@@ -59,6 +59,8 @@ const regle = (selecteur) => {
     "_shared.jsx : un tiroir rangé sous la barre du bas doit passer au-dessus d'elle sur téléphone, en restant sous les fenêtres (300)");
   exiger(/\.inv:has\(\.inv-fenetre-fond\) \.inv-bottom-nav\{display:none!important\}/.test(mobile),
     "_shared.jsx : la barre du bas ne doit pas rester affichée par-dessus une fenêtre ouverte");
+  exiger(/\.inv:has\(\.inv-fenetre-fond\) \.inv-saisie-rapide\{display:none!important\}/.test(mobile),
+    "_shared.jsx : le bouton « + » de saisie rapide ne doit pas rester affiché par-dessus une fenêtre ouverte");
 }
 // Aucun effet sur ordinateur : les classes ne sont citées nulle part hors du bloc téléphone.
 exiger(!/inv-fenetre/.test(horsMobile), "_shared.jsx : les classes inv-fenetre* ne doivent apparaître que dans le bloc téléphone (l'ordinateur ne change pas)");
@@ -81,6 +83,7 @@ const FENETRES = [
   ["src/Invest/Simulateur.jsx", 2, 2, "lier à un bien, remise à zéro"],
   ["src/Invest/Admin.jsx", 1, 0, "réinitialisation du mot de passe"],
   ["src/Invest/NotificationsInvest.jsx", 1, 0, "notifications sur ce téléphone"],
+  ["src/Invest/SaisieRapide.jsx", 1, 0, "fenêtre de la saisie rapide du bouton « + » (nouveau prospect, choix du prospect, relance, confirmation)"],
 ];
 // Éléments en position fixe qui ne sont PAS des fenêtres à convertir (nombre
 // attendu par fichier, avec la raison).
@@ -90,6 +93,7 @@ const EXCEPTIONS = {
   "src/Invest/AI/PanneauAI.jsx": [1, "volet Profero AI, déjà plein écran sur téléphone"],
   "src/Invest/AI/BoutonAIFlottant.jsx": [1, "bouton rond Profero AI, réservé à l'ordinateur"],
   "src/Invest/opportunites/supports/EditeurSupports.jsx": [1, "éditeur de supports, déjà plein écran"],
+  "src/Invest/SaisieRapide.jsx": [1, "bouton rond « + » de saisie rapide et le voile de son menu (téléphone seulement, caché dès qu'une fenêtre est ouverte)"],
 };
 const compter = (src, re) => (src.match(re) || []).length;
 const parFichier = new Map(FENETRES.map(([f, n, bas, libelle]) => [f, { n, bas, libelle }]));
