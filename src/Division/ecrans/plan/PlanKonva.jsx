@@ -24,6 +24,7 @@ import { etiquettesSuperposition } from "../decoupes/decoupes.js";
 import CoucheMesure from "./CoucheMesure.jsx";
 import { useMesure } from "./useMesure.js";
 import { texteMesure } from "../../niveaux/niveaux.js";
+import { DESSIN, VAR } from "../couleursPlan.js";
 
 const SEUIL_GLISSER_PX = 3;
 const TOLERANCE_PX = 6;
@@ -34,7 +35,7 @@ function Bouton({ T, titre, onClick, actif, children }) {
   return (
     <button type="button" title={titre} aria-label={titre} onClick={onClick} aria-pressed={actif}
       style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 34, height: 32, padding: "0 8px",
-        borderRadius: 8, border: `1px solid ${T.border}`, background: actif ? T.surface : "transparent", color: T.text, cursor: "pointer", fontFamily: "inherit", fontSize: 12 }}>
+        borderRadius: 8, border: `1px solid ${actif ? VAR.accent.texte : T.border}`, background: actif ? VAR.accent.fond20 : "transparent", color: T.text, cursor: "pointer", fontFamily: "inherit", fontSize: 12 }}>
       {children}
     </button>
   );
@@ -58,7 +59,7 @@ function FicheElement({ o, T }) {
       {o.element_type === "WALL" && ligne("Nature du mur", p.structural_status && p.structural_status !== "UNKNOWN" ? p.structural_status : inconnu)}
       {p.plan_group && ligne("Plan", p.plan_group)}
       {p.text && ligne("Texte", p.text)}
-      {p.geometry_error && ligne("Contour", <span style={{ color: "#e15a5a", fontWeight: 700 }}>invalide — {p.geometry_error.message || p.geometry_error.code}</span>)}
+      {p.geometry_error && ligne("Contour", <span style={{ color: VAR.etat.bloquant.texte, fontWeight: 700 }}>invalide — {p.geometry_error.message || p.geometry_error.code}</span>)}
     </div>
   );
 }
@@ -215,12 +216,12 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
       <div ref={boite} data-plan-v2-canvas="" data-objets={affiches.length} data-etiquettes={etiquettes.length} data-superposition={superposition?.length ?? 0}
         onDragOver={onDepotMonde && outil !== "mesure" ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } : undefined}
         onDrop={onDepotMonde && outil !== "mesure" ? (e) => { e.preventDefault(); const r = boite.current.getBoundingClientRect(); onDepotMonde(versMonde(vue, [e.clientX - r.left, e.clientY - r.top]), e.dataTransfer); } : undefined}
-        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: "#ffffff", touchAction: "none", cursor: outil === "mesure" || onClicMonde ? "crosshair" : "grab" }}>
+        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: DESSIN.fond, touchAction: "none", cursor: outil === "mesure" || onClicMonde ? "crosshair" : "grab" }}>
         <Stage width={taille.w} height={taille.h} onWheel={surMolette} onMouseDown={surAppui} onMouseMove={surMouvement} onMouseUp={surRelache}
           onMouseLeave={() => { geste.current = null; }} onTouchStart={surToucher} onTouchMove={surGlisserDoigt} onTouchEnd={surLeverDoigt}>
           <Layer listening={false}>
-            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={x === 0 ? "#c7cdd8" : "#eef0f4"} strokeWidth={1}/>; })}
-            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={y === 0 ? "#c7cdd8" : "#eef0f4"} strokeWidth={1}/>; })}
+            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={x === 0 ? DESSIN.axe : DESSIN.grille} strokeWidth={1}/>; })}
+            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={y === 0 ? DESSIN.axe : DESSIN.grille} strokeWidth={1}/>; })}
           </Layer>
           <Layer listening={false}>
             <Group {...t} opacity={superposition ? 0.35 : 1}><CoucheObjets objets={affiches} selection={selection} echelle={vue.echelle}/></Group>
@@ -232,18 +233,18 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
             {textes.map((o) => {
               const [sx, sy] = versEcran(vue, o.geometry.coordinates);
               if (sx < -200 || sy < -20 || sx > taille.w + 20 || sy > taille.h + 20) return null;
-              return <Text key={`t${o.id}`} x={sx} y={sy - 12} fontSize={11} fill="#556074" text={String(o.properties?.text ?? "")}/>;
+              return <Text key={`t${o.id}`} x={sx} y={sy - 12} fontSize={11} fill={DESSIN.etiquetteSecondaire} text={String(o.properties?.text ?? "")}/>;
             })}
             {etiquettes.map((l) => (
               <Group key={`l-${l.cle}`} x={l.x} y={l.y}>
                 {l.lignes.map((ligne, i) => (
-                  <Text key={i} y={i * 14 + 1} width={l.largeur} align="center" fontSize={i === 0 ? 12 : 10.5} fontStyle={i === 0 ? "bold" : "normal"} fill={i === 0 ? "#172033" : "#556074"} text={ligne}/>
+                  <Text key={i} y={i * 14 + 1} width={l.largeur} align="center" fontSize={i === 0 ? 12 : 10.5} fontStyle={i === 0 ? "bold" : "normal"} fill={i === 0 ? DESSIN.etiquette : DESSIN.etiquetteSecondaire} text={ligne}/>
                 ))}
               </Group>
             ))}
             <EtiquettesLots etiquettes={etiquettesLots}/>
-            <Rect x={16} y={taille.h - 30} width={barre.px} height={5} fill="#10213f"/>
-            <Text x={16} y={taille.h - 22} fontSize={11} fill="#10213f" text={barre.libelle}/>
+            <Rect x={16} y={taille.h - 30} width={barre.px} height={5} fill={DESSIN.echelle}/>
+            <Text x={16} y={taille.h - 22} fontSize={11} fill={DESSIN.echelle} text={barre.libelle}/>
           </Layer>
         </Stage>
       </div>

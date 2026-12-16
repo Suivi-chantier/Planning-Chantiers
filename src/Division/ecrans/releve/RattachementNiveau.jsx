@@ -37,18 +37,18 @@ export default function RattachementNiveau({ T, s, fiche, niveau, niveaux, onEnr
               onChange={(e) => { const n = lireNombre(e.target.value); setTexte({ ...texte, [k]: e.target.value }); setD({ ...d, [k]: Number.isFinite(n) ? n : 0 }); }}/>
           </label>))}
         </div>
-        <div><Pastille couleur={al.confirmed ? "#15803d" : "#64748b"}>{al.confirmed ? "Alignement confirmé" : "Alignement non confirmé"}</Pastille></div>
+        <div><Pastille ton={al.confirmed ? "succes" : "inconnu"}>{al.confirmed ? "Alignement confirmé" : "Alignement non confirmé"}</Pastille></div>
         <div style={{ fontSize: 11.5, color: T.textMuted }}>Aucun alignement n'est supposé : sans confirmation explicite, PRO-008 reste non évaluable.
           Toute modification du rattachement annule la confirmation.</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" disabled={!modifie || desactive} onClick={() => envoyer(d)} style={s.bouton(modifie && !desactive)}>Enregistrer le rattachement</button>
+          <button type="button" disabled={!modifie || desactive} onClick={() => envoyer(d)} style={s.boutonPrincipal(modifie && !desactive)}>Enregistrer le rattachement</button>
           <button type="button" disabled={(al.confirmed && !modifie) || desactive} style={s.bouton(!(al.confirmed && !modifie) && !desactive)}
             onClick={() => { if (window.confirm("Confirmer que ce niveau est aligné sur le niveau de référence avec ces valeurs ?")) envoyer({ ...d, confirmed: true }); }}>
             Confirmer l'alignement</button>
         </div>
       </>)}
       {!v.reference_level_id && modifie && (
-        <div><button type="button" disabled={desactive} onClick={() => envoyer(d)} style={s.bouton(!desactive)}>Enregistrer le rattachement</button></div>)}
+        <div><button type="button" disabled={desactive} onClick={() => envoyer(d)} style={s.boutonPrincipal(!desactive)}>Enregistrer le rattachement</button></div>)}
     </div>
   );
 }

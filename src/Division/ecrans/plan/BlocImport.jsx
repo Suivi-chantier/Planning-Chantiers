@@ -130,12 +130,12 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <input ref={entree} type="file" accept=".dxf" disabled={occupe} style={{ display: "none" }}
           onChange={(e) => choisirFichier(e.target.files?.[0])} data-plan-v2-fichier=""/>
-        <button onClick={() => entree.current?.click()} disabled={occupe} style={s.bouton(!occupe)}>
+        <button onClick={() => entree.current?.click()} disabled={occupe} style={versionCourante || (fichier && etat.etape === "repos") ? s.bouton(!occupe) : s.boutonPrincipal(!occupe)}>
           <Icon as={Upload} size={14}/> {versionCourante ? "Réimporter un relevé iMapper (DXF)" : "Importer le relevé iMapper (DXF)"}
         </button>
         {fichier && fichier === fichierPropose && <span style={{ fontSize: 12.5, fontWeight: 700 }} data-plan-v2-fichier-visite="">Plan de la visite terrain :</span>}
         {fichier && <span style={{ fontSize: 13 }}>Fichier : <b>{fichier.name}</b> ({Math.round(fichier.size / 1024).toLocaleString("fr-FR")} Ko)</span>}
-        {fichier && etat.etape === "repos" && <button onClick={() => lancer({ correspondance })} style={s.bouton()} data-plan-v2-lancer="">Lancer l'import</button>}
+        {fichier && etat.etape === "repos" && <button onClick={() => lancer({ correspondance })} style={s.boutonPrincipal()} data-plan-v2-lancer="">Lancer l'import</button>}
         {calques.length > 0 && !occupe && (
           <button onClick={() => setVoirCalques(!voirCalques)} style={s.boutonDiscret} data-plan-v2-voir-correspondance="">
             {voirCalques ? "Masquer" : "Correspondance des calques"}{correspondance ? ` (${Object.keys(correspondance).length} déclaré${Object.keys(correspondance).length > 1 ? "s" : ""})` : ""}
@@ -169,7 +169,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
                 <input type="radio" name={`unite-${niveau.id}`} value={u.valeur} checked={unite === u.valeur} onChange={() => setUnite(u.valeur)}/>{u.libelle}
               </label>
             ))}
-            <button disabled={!unite} onClick={() => lancer({ ...options, unites: unite })} style={s.bouton(!!unite)}>Relancer l'import</button>
+            <button disabled={!unite} onClick={() => lancer({ ...options, unites: unite })} style={s.boutonPrincipal(!!unite)}>Relancer l'import</button>
           </div>
         </div>
       )}
@@ -195,7 +195,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
           {fichier && <button onClick={() => lancer(options)} style={{ ...s.boutonDiscret, marginLeft: 8 }}>Réessayer</button>}
         </div>
       )}
-      {etat.etape === "fini" && <div style={{ fontSize: 13, color: "#15803d", fontWeight: 700, marginTop: 8 }}>{etat.message}</div>}
+      {etat.etape === "fini" && <div style={{ ...s.succes, marginTop: 8 }}>{etat.message}</div>}
     </div>
   );
 }

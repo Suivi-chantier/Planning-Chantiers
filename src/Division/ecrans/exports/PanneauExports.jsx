@@ -16,6 +16,7 @@ import { cartesExports, scenarioParDefaut } from "../../exports/exports.js";
 import { sortieParametrique } from "../../import/importDxf.js";
 import { niveauMoteur } from "../plan/importPlan.js";
 import { chargerScenariosExport } from "./chargementExports.js";
+import { VAR } from "../couleursPlan.js";
 
 function telecharger({ nom, contenu }) {
   const url = URL.createObjectURL(new Blob([contenu], { type: "application/json" }));
@@ -27,7 +28,7 @@ function telecharger({ nom, contenu }) {
 }
 
 function Carte({ T, s, carte }) {
-  const pastille = carte.disponible ? { texte: "Disponible", couleur: "#22c55e" } : { texte: "Non disponible", couleur: T.textMuted };
+  const pastille = carte.disponible ? { texte: "Disponible", couleur: VAR.etat.succes.texte } : { texte: "Non disponible", couleur: T.textMuted };
   return (
     <article data-plan-v2-export={carte.cle} data-disponible={carte.disponible ? "oui" : "non"}
       style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>

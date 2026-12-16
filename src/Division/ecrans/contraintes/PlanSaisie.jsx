@@ -23,6 +23,7 @@ import { texteMesure } from "../../niveaux/niveaux.js";
 import { useMesure } from "../plan/useMesure.js";
 import CoucheMesure from "../plan/CoucheMesure.jsx";
 import { CoucheContraintes, CoucheMurs, CoucheSaisie, EtiquettesContraintes } from "./CoucheContraintes.jsx";
+import { DESSIN, LIEN } from "../couleursPlan.js";
 
 const TOL_DESIGNATION_PX = 6, SEUIL_GLISSER_PX = 3, ZOOM_FOCUS_MAX = 160;
 const MASQUES = ["releve", "stations", "faces"];
@@ -178,7 +179,7 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
         <span style={{ marginLeft: "auto", display: "inline-flex", gap: 4, alignItems: "center" }}>
           {brouillon.length > 0 && outil !== "measure" && (
             <span style={{ fontSize: 12, color: T.textSub }}>{brouillon.length} point(s) ·{" "}
-              <button type="button" onClick={() => terminer(brouillon)} style={{ border: 0, background: "none", color: "#d6246e", cursor: "pointer", fontWeight: 700 }}>Terminer</button>·
+              <button type="button" onClick={() => terminer(brouillon)} style={LIEN}>Terminer</button>·
               <button type="button" onClick={() => setBrouillon([])} style={{ border: 0, background: "none", color: T.textMuted, cursor: "pointer" }}>Annuler</button></span>
           )}
           {mesureOutil.mesure && <span data-plan-v2-mesure={mesureOutil.mesure.distance_m} style={{ fontSize: 12 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
@@ -189,12 +190,12 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
       </div>
       <div ref={boite} data-plan-v2-canvas-saisie="" data-outil={outil} data-contraintes={dessinees.length}
         style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`,
-          background: "#ffffff", touchAction: "none", cursor: saisie ? "crosshair" : "default" }}>
+          background: DESSIN.fond, touchAction: "none", cursor: saisie ? "crosshair" : "default" }}>
         <Stage width={taille.w} height={taille.h} onWheel={surMolette} onMouseDown={surAppui} onMouseMove={surMouvement} onMouseUp={surRelache}
           onMouseLeave={() => { geste.current = null; setCurseur(null); }} onTouchStart={surToucher} onTouchMove={surGlisserDoigt} onTouchEnd={surLeverDoigt}>
           <Layer listening={false}>
-            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke="#eef0f4" strokeWidth={1}/>; })}
-            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke="#eef0f4" strokeWidth={1}/>; })}
+            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={DESSIN.grille} strokeWidth={1}/>; })}
+            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={DESSIN.grille} strokeWidth={1}/>; })}
           </Layer>
           <Layer listening={false}>
             <Group {...t}>
@@ -209,12 +210,12 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
             {etiquettes.map((l) => (
               <Group key={`l-${l.cle}`} x={l.x} y={l.y}>
                 {l.lignes.map((ligne, i) => <Text key={i} y={i * 14 + 1} width={l.largeur} align="center" fontSize={i === 0 ? 12 : 10.5}
-                  fontStyle={i === 0 ? "bold" : "normal"} fill={i === 0 ? "#172033" : "#556074"} text={ligne}/>)}
+                  fontStyle={i === 0 ? "bold" : "normal"} fill={i === 0 ? DESSIN.etiquette : DESSIN.etiquetteSecondaire} text={ligne}/>)}
               </Group>
             ))}
             <EtiquettesContraintes contraintes={dessinees} vue={vue}/>
-            <Rect x={16} y={taille.h - 30} width={barre.px} height={5} fill="#10213f"/>
-            <Text x={16} y={taille.h - 22} fontSize={11} fill="#10213f" text={barre.libelle}/>
+            <Rect x={16} y={taille.h - 30} width={barre.px} height={5} fill={DESSIN.echelle}/>
+            <Text x={16} y={taille.h - 22} fontSize={11} fill={DESSIN.echelle} text={barre.libelle}/>
           </Layer>
         </Stage>
       </div>

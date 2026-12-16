@@ -98,7 +98,7 @@ function Rubrique({ sec, enregistre, onEnregistrer, s, T, niveau, desactive }) {
       {sec.fields.map((f) => <Champ key={f.key} f={f} d={valeurChamp(brouillon, enregistre, f.key)} s={s} T={T} desactive={desactive || envoi}
         onChange={(v) => setBrouillon((b) => ({ ...b, [f.key]: v }))}/>)}
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <button type="button" onClick={enregistrer} disabled={!modifie || envoi || desactive} style={s.bouton(modifie && !envoi && !desactive)}>
+        <button type="button" onClick={enregistrer} disabled={!modifie || envoi || desactive} style={s.boutonPrincipal(modifie && !envoi && !desactive)}>
           {envoi ? "Enregistrement…" : `Enregistrer la rubrique ${sec.key}`}</button>
         {modifie && <button type="button" onClick={() => setBrouillon({})} style={s.boutonDiscret}>Abandonner la saisie</button>}
       </div>
@@ -124,7 +124,7 @@ export default function FicheRubriques({ T, s, fiches, bilan, niveau, niveaux, o
             <button type="button" onClick={() => setOuverte(ouvert ? null : sec.key)} aria-expanded={ouvert}
               style={{ display: "flex", gap: 8, alignItems: "center", width: "100%", background: "none", border: 0, padding: 0, cursor: "pointer", color: T.text, fontFamily: "inherit", fontSize: 13.5, textAlign: "left" }}>
               <span style={{ width: 22, height: 22, borderRadius: 11, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 12,
-                background: c >= 1 ? "#15803d" : T.border, color: c >= 1 ? "#fff" : T.text }}>{c >= 1 ? "✓" : sec.key}</span>
+                background: c >= 1 ? s.etats.succes.fond : T.border, color: c >= 1 ? s.etats.succes.texte : T.text, border: `1px solid ${c >= 1 ? s.etats.succes.bord : "transparent"}` }}>{c >= 1 ? "✓" : sec.key}</span>
               <b style={{ flex: 1 }}>{sec.title}</b><span style={{ fontSize: 12, color: T.textMuted }}>{Math.round(c * 100)} %</span>
             </button>
             {ouvert && <Rubrique sec={sec} enregistre={enregistre} s={s} T={T} niveau={niveau} desactive={desactive} onEnregistrer={(b) => onEnregistrer(b, null)}/>}

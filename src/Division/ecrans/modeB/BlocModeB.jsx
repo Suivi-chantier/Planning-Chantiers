@@ -7,6 +7,7 @@ import React, { useMemo, useState } from "react";
 import { miniature } from "../decoupes/decoupes.js";
 import { Alerte, Pastille, Repli } from "../decoupes/elements.jsx";
 import { carteVariante, lignesComparateurVariantes, superpositionVariante } from "./modeB.js";
+import { DESSIN, OMBRE_MODALE, VOILE_MODALE } from "../couleursPlan.js";
 
 /** Explication affichée quand le mode B est choisi (base du redécoupage). */
 export function InfoRedecoupage({ scenario }) {
@@ -50,7 +51,7 @@ export function MiniatureVariante({ v, hauteur = 120 }) {
   const m = useMemo(() => miniature(superpositionVariante(v.state, v.evaluation)), [v]);
   if (!m) return null;
   return (
-    <svg viewBox={m.viewBox} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: hauteur, background: "#f8fafc", borderRadius: 8 }}
+    <svg viewBox={m.viewBox} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: hauteur, background: DESSIN.fondApercu, borderRadius: 8 }}
       role="img" aria-label={`Miniature : ${v.label}`} data-plan-v2-miniature-variante="">
       {m.formes.map((f) => <path key={f.cle} d={f.d} fill={f.remplissage} fillOpacity={f.opacite} stroke={f.trait} strokeWidth={m.epaisseur} strokeDasharray={f.tirets}/>)}
     </svg>
@@ -88,9 +89,9 @@ export function ComparateurVariantes({ T, s, liste, onFermer }) {
   const cel = { ...s.td, fontSize: 12.5 };
   return (
     <div role="dialog" aria-modal="true" aria-label={`Comparer ${liste.length} variantes`} data-plan-v2-comparateur-variantes={liste.length}
-      style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.45)", zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 24, overflowY: "auto" }}
+      style={{ position: "fixed", inset: 0, background: VOILE_MODALE, zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 24, overflowY: "auto" }}
       onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
-      <div style={{ background: T.surface, color: T.text, borderRadius: 14, padding: 16, maxWidth: 980, width: "100%", boxShadow: "0 20px 50px rgba(0,0,0,0.25)" }}>
+      <div style={{ background: T.surface, color: T.text, borderRadius: 14, padding: 16, maxWidth: 980, width: "100%", boxShadow: OMBRE_MODALE }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <div style={s.titre}>Comparer {liste.length} variantes</div>
           <button type="button" onClick={onFermer} style={s.boutonDiscret}>Fermer</button>

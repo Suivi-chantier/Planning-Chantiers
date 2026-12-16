@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { Flag, History, Redo2, Undo2 } from "lucide-react";
 import { Icon } from "../../../ui";
 import { champStyle, lienStyle } from "./uiContraintes.jsx";
+import { VAR } from "../couleursPlan.js";
 
 const ORIGINE = { IMPORT: "import du relevé", USER_EDIT: "modification", UNDO: "annulation", REDO: "rétablissement", CHECKPOINT: "jalon" };
 
@@ -46,7 +47,7 @@ export default function BarreVersions({ T, s, version, peutAnnuler, peutRetablir
         <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} style={s.boutonDiscret}><Icon as={History} size={13}/> Historique</button>
       </div>
       {consultee && (
-        <div style={{ fontSize: 12.5, marginTop: 4, padding: "4px 8px", borderRadius: 8, background: "#2563eb14" }}>
+        <div style={{ fontSize: 12.5, marginTop: 4, padding: "4px 8px", borderRadius: 8, background: VAR.accent.fond10 }}>
           Consultation de la version {consultee} en lecture seule.{" "}
           <button type="button" style={lienStyle} onClick={() => onConsulter(null)}>Revenir à la version courante</button>
         </div>

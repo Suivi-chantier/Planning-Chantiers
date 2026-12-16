@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { Pastille, Repli } from "../decoupes/elements.jsx";
 import { STATUTS_REGLE, detailRegle, scoreTexteVariante, syntheseRegles } from "./modeB.js";
+import { VAR } from "../couleursPlan.js";
 
 export default function ReglesPro({ T, vue, evaluerRegles }) {
   const [etat, setEtat] = useState({ ev: null, erreur: null });
@@ -16,7 +17,7 @@ export default function ReglesPro({ T, vue, evaluerRegles }) {
     evaluerRegles().then((r) => { if (vivant) setEtat({ ev: r.evaluation ?? null, erreur: r.erreur ?? null }); });
     return () => { vivant = false; };
   }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (etat.erreur) return <div style={{ fontSize: 12, color: "#b42323" }}>Règles non évaluées : {etat.erreur}</div>;
+  if (etat.erreur) return <div style={{ fontSize: 12, color: VAR.etat.bloquant.texte }}>Règles non évaluées : {etat.erreur}</div>;
   if (!etat.ev) return <div style={{ fontSize: 12, color: T.textMuted }}>Évaluation des règles…</div>;
   const s = syntheseRegles(etat.ev);
   return (

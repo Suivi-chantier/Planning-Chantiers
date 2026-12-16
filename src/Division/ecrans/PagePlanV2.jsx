@@ -185,7 +185,7 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
                 <input type="checkbox" checked={avecArchivees} onChange={(e) => setAvecArchivees(e.target.checked)}/> Afficher les études archivées
               </label>
               {!form && etudes.charge && !etudes.erreur && (
-                <button onClick={nouvelleEtude} style={s.bouton()}>
+                <button onClick={nouvelleEtude} style={s.boutonPrincipal()}>
                   <Icon as={Plus} size={14}/> Nouvelle étude
                 </button>
               )}
@@ -207,8 +207,8 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
                   onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, notes: v })); }}/></div>
               {envoi.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{envoi.erreur}</div>}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 10 }}>
-                <button onClick={() => setForm(null)} disabled={envoi.enCours} style={{ ...s.bouton(false), cursor: "pointer" }}>Annuler</button>
-                <button onClick={enregistrer} disabled={envoi.enCours} style={s.bouton(!envoi.enCours)}>{envoi.enCours ? "Création…" : "Créer l'étude"}</button>
+                <button onClick={() => setForm(null)} disabled={envoi.enCours} style={s.bouton(!envoi.enCours)}>Annuler</button>
+                <button onClick={enregistrer} disabled={envoi.enCours} style={s.boutonPrincipal(!envoi.enCours)}>{envoi.enCours ? "Création…" : "Créer l'étude"}</button>
               </div>
             </div>
           )}

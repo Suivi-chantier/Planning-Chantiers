@@ -17,9 +17,10 @@ import { versEcran } from "../plan/affichagePlan.js";
 import PlanKonva from "../plan/PlanKonva.jsx";
 import { CONFIRMATION_LIBELLE, EXISTENCE_LIBELLE, aExistence, coordonneesAbregees, dessinApercu, equipementsDuPlan,
   geometrieTracee, mursAccrochage, symboleType } from "./ecranReleve.js";
+import { DESSIN } from "../couleursPlan.js";
 
-const COULEUR = { CONFIRMED: "#15803d", OBSERVED: "#b45309", PROPOSED: "#64748b" };
-const APERCU = "#d6246e";
+const COULEUR = DESSIN.confirmation;
+const APERCU = DESSIN.selection;
 const plat = (vue, anneau) => anneau.flatMap((p) => versEcran(vue, p));
 
 function Bibliotheque({ T, itemId, choisir, desactive }) {
@@ -36,7 +37,7 @@ function Bibliotheque({ T, itemId, choisir, desactive }) {
                 onDragStart={(e) => { e.dataTransfer.setData(DND_TYPE, i.id); e.dataTransfer.effectAllowed = "copy"; }}
                 onClick={() => choisir(itemId === i.id ? null : i.id)}
                 style={{ display: "flex", gap: 6, alignItems: "center", textAlign: "left", padding: "4px 6px", borderRadius: 8, cursor: desactive ? "default" : "pointer",
-                  border: `1px solid ${itemId === i.id ? APERCU : T.border}`, background: itemId === i.id ? "rgba(214,36,110,0.08)" : "transparent", color: T.text, fontFamily: "inherit", fontSize: 12 }}>
+                  border: `1px solid ${itemId === i.id ? APERCU : T.border}`, background: itemId === i.id ? DESSIN.selectionFond : "transparent", color: T.text, fontFamily: "inherit", fontSize: 12 }}>
                 <span style={{ minWidth: 34, fontWeight: 800, fontSize: 10.5, color: T.textSub }}>{i.symbol}</span>{i.label}
               </button>))}
           </div>
@@ -66,7 +67,7 @@ function CarteApercu({ T, s, apercu, onValider, onAnnuler, envoi }) {
       <span style={{ color: T.textMuted, fontSize: 11.5 }}>Seules les informations confirmées sont exploitées par les moteurs ; les autres restent des réserves.</span>
       <div style={{ display: "flex", gap: 8 }}>
         <button type="button" disabled={envoi} onClick={() => onValider(operationValidation(apercu, { confirmation: conf, existence: exist, aExistence: avecExistence }))}
-          style={s.bouton(!envoi)}>{envoi ? "Enregistrement…" : "Valider"}</button>
+          style={s.boutonPrincipal(!envoi)}>{envoi ? "Enregistrement…" : "Valider"}</button>
         <button type="button" onClick={onAnnuler} style={s.boutonDiscret}>Annuler</button>
       </div>
     </section>
@@ -129,15 +130,15 @@ export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiv
   const dessinSaisie = (vue) => (
     <>
       {projection.elements.flatMap((e) => ghostRings(e.geometry, 0.18).map((a, i) => (
-        <Line key={`p${e.stable_id}${i}`} points={plat(vue, a)} closed stroke="#1d4ed8" dash={[3, 3]} strokeWidth={1.5}/>)))}
+        <Line key={`p${e.stable_id}${i}`} points={plat(vue, a)} closed stroke={DESSIN.pieceContour} dash={[3, 3]} strokeWidth={1.5}/>)))}
       {equipements.map((e) => (
         <React.Fragment key={e.id}>
-          {e.anneaux.map((a, i) => <Line key={i} points={plat(vue, a)} closed stroke={COULEUR[e.confirmation] || "#64748b"} fill="rgba(255,255,255,0.6)"
+          {e.anneaux.map((a, i) => <Line key={i} points={plat(vue, a)} closed stroke={COULEUR[e.confirmation] || COULEUR.PROPOSED} fill={DESSIN.equipementFond}
             strokeWidth={2} dash={e.confirmation === "CONFIRMED" ? undefined : [5, 3]}/>)}
-          {e.ancre && <Text x={versEcran(vue, e.ancre)[0] + 4} y={versEcran(vue, e.ancre)[1] - 16} text={e.symbole} fontSize={11} fontStyle="bold" fill={COULEUR[e.confirmation] || "#64748b"}/>}
+          {e.ancre && <Text x={versEcran(vue, e.ancre)[0] + 4} y={versEcran(vue, e.ancre)[1] - 16} text={e.symbole} fontSize={11} fontStyle="bold" fill={COULEUR[e.confirmation] || COULEUR.PROPOSED}/>}
         </React.Fragment>))}
       {trace.length > 0 && <Line points={trace.flatMap((p) => versEcran(vue, p))} stroke={APERCU} strokeWidth={2} dash={[6, 4]} closed={item?.placement === "polygon" && trace.length > 2}/>}
-      {dessin && dessin.anneaux.map((a, i) => <Line key={`a${i}`} points={plat(vue, a)} closed stroke={APERCU} fill="rgba(214,36,110,0.15)" strokeWidth={2} dash={[6, 4]}/>)}
+      {dessin && dessin.anneaux.map((a, i) => <Line key={`a${i}`} points={plat(vue, a)} closed stroke={APERCU} fill={DESSIN.apercuFond} strokeWidth={2} dash={[6, 4]}/>)}
       {dessin?.ancre && <Text x={versEcran(vue, dessin.ancre)[0] + 4} y={versEcran(vue, dessin.ancre)[1] - 16} text={dessin.libelle} fontSize={11.5} fontStyle="bold" fill={APERCU}/>}
     </>
   );
@@ -147,12 +148,12 @@ export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiv
       <div style={{ flex: "0 0 200px", maxHeight: 640, overflowY: "auto" }}><Bibliotheque T={T} itemId={itemId} choisir={choisir} desactive={desactive || !!apercu}/></div>
       <div style={{ flex: "1 1 420px", minWidth: 0 }}>
         {(message || projection.message) && (
-          <div role="status" data-releve-message="" style={{ fontSize: 12.5, fontWeight: 700, color: "#b45309", marginBottom: 6 }}>{message ?? projection.message}
+          <div role="status" data-releve-message="" style={{ fontSize: 12.5, fontWeight: 700, color: s.etats.reserve.texte, marginBottom: 6 }}>{message ?? projection.message}
             <button type="button" onClick={() => { setMessage(null); setAutre(""); }} style={{ ...s.boutonDiscret, marginLeft: 8 }}>Fermer</button></div>)}
         {trace2 && (
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6, fontSize: 12.5 }}>
             <span>Tracé « {item.label} » : {trace.length} point(s) — touchez le plan pour ajouter un point.</span>
-            <button type="button" onClick={terminer} style={s.bouton()}>Terminer le tracé</button>
+            <button type="button" onClick={terminer} style={s.boutonPrincipal()}>Terminer le tracé</button>
             <button type="button" onClick={() => setTrace([])} style={s.boutonDiscret}>Effacer</button>
           </div>)}
         <PlanKonva T={T} objets={objets} cleCadrage={cleCadrage} hauteur={560} dessinSaisie={dessinSaisie}

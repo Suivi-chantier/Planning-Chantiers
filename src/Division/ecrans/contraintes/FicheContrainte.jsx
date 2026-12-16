@@ -66,7 +66,7 @@ export default function FicheContrainte({ T, s, c, lectureSeule, onOps, onSelect
           </Champ>
         ))}
         {champs.length > 0 && (
-          <button type="button" disabled={ro || invalide} onClick={() => onOps([opValeurs(c.id, c.type, saisie)])} style={s.bouton(!ro && !invalide)}>Enregistrer les valeurs</button>
+          <button type="button" disabled={ro || invalide} onClick={() => onOps([opValeurs(c.id, c.type, saisie)])} style={s.boutonPrincipal(!ro && !invalide)}>Enregistrer les valeurs</button>
         )}
         {invalide && <div style={{ ...s.erreur, fontSize: 12 }}>Valeur numérique invalide.</div>}
         <div style={{ fontSize: 11, color: T.textMuted, margin: "4px 0 8px" }}>Un champ vide reste « inconnu » : aucune valeur n'est supposée.</div>
@@ -83,7 +83,7 @@ export default function FicheContrainte({ T, s, c, lectureSeule, onOps, onSelect
           </Champ>
         )}
         <button type="button" onClick={() => window.confirm("Supprimer cette contrainte ? (annulable)") && onOps([opSupprimer(c.id)])}
-          style={{ ...s.boutonDiscret, color: "#e15a5a", borderColor: "#e15a5a" }}>Supprimer la contrainte</button>
+          style={{ ...s.boutonDiscret, color: s.etats.bloquant.texte, borderColor: s.etats.bloquant.bord }}>Supprimer la contrainte</button>
       </fieldset>
       <Section T={T} titre="Informations avancées" ouverte={false}>
         <Ligne T={T} libelle="Identifiant stable"><code>{c.id}</code></Ligne>

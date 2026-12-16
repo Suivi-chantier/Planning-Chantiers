@@ -6,13 +6,14 @@
 import React, { useMemo } from "react";
 import { carteScenario, miniature, superpositionScenario } from "./decoupes.js";
 import { Alerte, Pastille, Repli } from "./elements.jsx";
+import { DESSIN } from "../couleursPlan.js";
 
 /** Miniature (Thumb) : dessin SVG des lots, circulations et pièces non affectées du scénario. */
 export function Miniature({ sc, objets, hauteur = 120 }) {
   const m = useMemo(() => miniature(superpositionScenario(sc, objets)), [sc, objets]);
   if (!m) return null;
   return (
-    <svg viewBox={m.viewBox} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: hauteur, background: "#f8fafc", borderRadius: 8 }}
+    <svg viewBox={m.viewBox} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: hauteur, background: DESSIN.fondApercu, borderRadius: 8 }}
       role="img" aria-label={`Miniature : ${sc.units.map((u) => u.label).join(", ")}`} data-plan-v2-miniature="">
       {m.formes.map((f) => <path key={f.cle} d={f.d} fill={f.remplissage} fillOpacity={f.opacite} stroke={f.trait} strokeWidth={m.epaisseur} strokeDasharray={f.tirets}/>)}
     </svg>
@@ -36,7 +37,7 @@ export default function CarteScenario({ T, s, sc, objets, affiche, onAfficher, c
   const c = carteScenario(sc);
   return (
     <article data-plan-v2-scenario={sc.rank} aria-label={sc.label}
-      style={{ border: `1px solid ${affiche ? "#2563eb" : T.border}`, boxShadow: affiche ? "0 0 0 2px rgba(37,99,235,0.18)" : "none", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+      style={{ border: `1px solid ${affiche ? s.accent.texte : T.border}`, boxShadow: affiche ? `0 0 0 2px ${s.accent.fond20}` : "none", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
         <b style={{ fontSize: 13.5 }}>{c.titre}</b>
         <span style={{ display: "flex", gap: 4 }}>
@@ -59,12 +60,12 @@ export default function CarteScenario({ T, s, sc, objets, affiche, onAfficher, c
       <Constats T={T} titre="Points bloquants" liste={sc.blocking} genre="bloquant"/>
       <Constats T={T} titre="Réserves" liste={sc.reserves} genre="reserve"/>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <button type="button" onClick={onAfficher} style={{ ...s.bouton(true), ...(affiche ? { background: "#2563eb", color: "#fff", borderColor: "#2563eb" } : {}) }} data-plan-v2-afficher={sc.rank}>{affiche ? "Masquer" : "Afficher sur le plan"}</button>
+        <button type="button" onClick={onAfficher} style={s.choix(affiche)} aria-pressed={affiche} data-plan-v2-afficher={sc.rank}>{affiche ? "Masquer" : "Afficher sur le plan"}</button>
         <label style={{ display: "flex", gap: 4, alignItems: "center", fontSize: 12 }}>
           <input type="checkbox" checked={compare} disabled={!compare && compareDesactive} onChange={(e) => onComparer(e.target.checked)} data-plan-v2-comparer={sc.rank}/> Comparer
         </label>
         {!lectureSeule && sc.id && (
-          <button type="button" onClick={onRetenir} disabled={retenu} style={s.boutonDiscret} data-plan-v2-retenir={sc.rank}>
+          <button type="button" onClick={onRetenir} disabled={retenu} style={retenu ? { ...s.choix(true), cursor: "default" } : s.boutonPrincipal()} data-plan-v2-retenir={sc.rank}>
             {retenu ? "✓ Retenu pour édition" : "Retenir pour édition"}
           </button>
         )}

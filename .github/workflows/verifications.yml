@@ -132,6 +132,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-correctifs.mjs
 
+      # --- Profero Plan : boutons et couleurs (projet design-profero-plan, tâche 2)
+      - name: 'Profero Plan — boutons et couleurs (bouton principal plein, onglet actif souligné, aucune couleur codée en dur dans les écrans, couleurs d''état lisibles en clair et en sombre avec contraste ≥ 4,5:1, couleurs de dessin du plan inchangées ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-couleurs.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest

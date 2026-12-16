@@ -5,6 +5,7 @@ import React from "react";
 import { bilanSaisie, opConfirmerProposes, opUsage, opVerrou, usagesDesEspaces } from "../../usages/usages.js";
 import { Pastille } from "../decoupes/elements.jsx";
 import { OPTIONS_USAGE, fmt, libelleStatut } from "./usagesEcran.js";
+import { DESSIN } from "../couleursPlan.js";
 
 const GENRE_STATUT = { EXISTING_CONFIRMED: "valide", PROJECTED_CONFIRMED: "valide", PROPOSED: "conditionnel" };
 
@@ -13,7 +14,7 @@ function LignePiece({ T, s, x, choisie, occupe, lectureSeule, onChoisir, onOp })
   const cell = { padding: "4px 6px", borderTop: `1px solid ${T.border}`, fontSize: 12.5, verticalAlign: "middle" };
   return (
     <tr data-plan-v2-usage-piece={x.id} onClick={() => onChoisir(x.id)}
-      style={{ background: choisie ? "rgba(220,38,38,0.06)" : undefined, cursor: "pointer" }}>
+      style={{ background: choisie ? DESSIN.usageChoisiFond : undefined, cursor: "pointer" }}>
       <td style={cell}>{x.lot ?? <span style={{ color: T.textMuted }}>sans lot</span>}</td>
       <td style={{ ...cell, textAlign: "right" }}>{fmt(x.surface_m2)} m²</td>
       <td style={cell}>
@@ -68,9 +69,9 @@ export default function SaisieUsages({ T, s, variante, choisie, occupe, lectureS
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {b.proposes > 0 && (
           <button type="button" data-plan-v2-confirmer-usages="" disabled={occupe || lectureSeule} onClick={() => onOp(opConfirmerProposes())}
-            style={s.bouton()}>Confirmer les {b.proposes} usage(s) proposé(s)</button>)}
+            style={s.bouton(!occupe && !lectureSeule)}>Confirmer les {b.proposes} usage(s) proposé(s)</button>)}
         <button type="button" data-plan-v2-enregistrer-usages="" disabled={enregistree || occupe || lectureSeule} onClick={onEnregistrer}
-          style={s.bouton(!enregistree)}>{enregistree ? "Variante enregistrée" : "Enregistrer cette variante"}</button>
+          style={s.boutonPrincipal(!enregistree && !occupe && !lectureSeule)}>{enregistree ? "Variante enregistrée" : "Enregistrer cette variante"}</button>
       </div>
     </div>
   );

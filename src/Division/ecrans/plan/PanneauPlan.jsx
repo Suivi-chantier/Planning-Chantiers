@@ -57,10 +57,10 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   return (
     <div data-plan-v2-panneau={niveau.id}>
       {v && (
-        <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <div role="tablist" style={{ ...s.barreOnglets, marginBottom: 12 }}>
           {[["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (modes A et B)"], ["usages", "Usages"], ["exports", "Exports"]].map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={vue === k} aria-pressed={vue === k} data-plan-v2-onglet={k} data-plan-v2-vue={k}
-              onClick={() => setVue(k)} style={s.bouton(vue === k)}>{l}</button>
+              onClick={() => setVue(k)} style={s.onglet(vue === k)}>{l}</button>
           ))}
         </div>
       )}

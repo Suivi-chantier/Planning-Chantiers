@@ -95,7 +95,7 @@ export default function BlocRepriseVisite({ T, s, etude, lectureSeule = false, r
             )}
           </div>
           {!lectureSeule && !a.vide && (
-            <button onClick={reprendre} disabled={reprise.enCours} style={s.bouton(!reprise.enCours)} data-plan-v2-reprendre-visite="">
+            <button onClick={reprendre} disabled={reprise.enCours} style={s.boutonPrincipal(!reprise.enCours)} data-plan-v2-reprendre-visite="">
               {reprise.enCours ? "Reprise en cours…" : "Reprendre la visite terrain"}
             </button>
           )}

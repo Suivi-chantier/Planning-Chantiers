@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { Alerte, Pastille, Repli } from "../decoupes/elements.jsx";
 import { deltasApercu, descriptionCloison, fmtNombre, historiqueRevisions, lignesCirculations, lignesLots, lireDecalage, lotsReaffectation, mesuresVariante,
   syntheseAlertes } from "./modeB.js";
+import { DESSIN } from "../couleursPlan.js";
 
 const ligne = { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" };
 
@@ -86,14 +87,14 @@ export function Apercu({ s, apercu, ev, occupe, onValider, onAnnuler }) {
   }
   const d = deltasApercu(ev, r.evaluation);
   return (
-    <section style={{ border: "2px dashed #d6246e", borderRadius: 10, padding: 8, display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-apercu="accepte">
+    <section style={{ border: `2px dashed ${DESSIN.selection}`, borderRadius: 10, padding: 8, display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-apercu="accepte">
       <b style={{ fontSize: 13 }}>Aperçu : {apercu.titre}</b>
       <div style={{ fontSize: 11.5, opacity: 0.8 }}>Non enregistré. Contours pointillés roses : éléments créés.</div>
       <div style={ligne}>{d.ecarts.map(([k, v]) => <span key={k} style={{ fontSize: 12 }}>{k} <b>{v}</b></span>)}</div>
       {r.issues.map((i, k) => <Alerte key={k} genre={i.severity === "CONDITIONAL" ? "conditionnel" : i.severity === "UNKNOWN" ? "inconnu" : "info"}>{i.message}</Alerte>)}
       {d.nouveauxBlocages && <Alerte genre="bloquant">{d.nouveauxBlocages}</Alerte>}
       <div style={ligne}>
-        <button type="button" disabled={occupe} onClick={onValider} style={s.bouton(!occupe)} data-plan-v2-valider-apercu="">✓ Valider</button>
+        <button type="button" disabled={occupe} onClick={onValider} style={s.boutonPrincipal(!occupe)} data-plan-v2-valider-apercu="">✓ Valider</button>
         <button type="button" onClick={onAnnuler} style={s.boutonDiscret}>Annuler</button>
       </div>
     </section>
@@ -145,7 +146,7 @@ export function Scission({ s, T, st, choix, guide, onApercu }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-scission="parts">
       <div style={ligne} role="group" aria-label="Orientation de la découpe">
         {[["auto", "Auto"], ["x", "Le long de x"], ["y", "Le long de y"]].map(([v, l]) => (
-          <button key={v} type="button" aria-pressed={orient === v} onClick={() => setOrient(v)} style={{ ...s.boutonDiscret, fontWeight: orient === v ? 800 : 500 }}>{l}</button>
+          <button key={v} type="button" aria-pressed={orient === v} onClick={() => setOrient(v)} style={s.choixDiscret(orient === v)}>{l}</button>
         ))}
       </div>
       <div style={ligne}>{[2, 3, 4].map((k) => (

@@ -7,6 +7,7 @@
 // haut) et les surfaces viennent du moteur et ne sont jamais modifiées ni
 // recalculées. Le résumé lit `area_m2` tel que l'import l'a écrit.
 // ─────────────────────────────────────────────────────────────────────────────
+import { DESSIN } from "../couleursPlan.mjs";
 
 // ── Calques d'affichage (layers.ts) ──────────────────────────────────────────
 export const CALQUES = Object.freeze([
@@ -49,20 +50,23 @@ export const STYLE_CLASSIFICATION = Object.freeze({
 });
 
 export function styleObjet(o, selectionne = false) {
-  const couleur = o.element_type === "WALL" ? "#1f2937"
-    : o.element_type === "DOOR" ? "#c2410c"
-    : o.element_type === "WINDOW" ? "#0369a1"
-    : o.element_type === "OPENING" ? "#ea580c"
-    : o.element_type === "ROOM" ? "#1d4ed8"
-    : o.properties?.role === "ENVELOPE" ? "#0f766e"
-    : "#6b7280";
+  // Couleurs de dessin : ../couleursPlan.mjs (DESSIN.element, DESSIN.remplissage).
+  const E = DESSIN.element;
+  const R = DESSIN.remplissage;
+  const couleur = o.element_type === "WALL" ? E.WALL
+    : o.element_type === "DOOR" ? E.DOOR
+    : o.element_type === "WINDOW" ? E.WINDOW
+    : o.element_type === "OPENING" ? E.OPENING
+    : o.element_type === "ROOM" ? E.ROOM
+    : o.properties?.role === "ENVELOPE" ? E.ENVELOPE
+    : E.AUTRE;
   const remplissage = o.kind !== "POLYGON" ? undefined
-    : o.element_type === "WALL" ? (o.classification === "IDENTIFIED" ? "rgba(31,41,55,0.35)" : "rgba(107,114,128,0.12)")
-    : o.element_type === "ROOM" ? "rgba(59,130,246,0.08)"
-    : o.properties?.role === "ENVELOPE" ? "rgba(15,118,110,0.04)"
-    : "rgba(148,163,184,0.06)";
+    : o.element_type === "WALL" ? (o.classification === "IDENTIFIED" ? R.murIdentifie : R.mur)
+    : o.element_type === "ROOM" ? R.piece
+    : o.properties?.role === "ENVELOPE" ? R.enveloppe
+    : R.autre;
   return {
-    trait: selectionne ? "#d6246e" : couleur,
+    trait: selectionne ? DESSIN.selection : couleur,
     epaisseur: selectionne ? 3 : o.properties?.role === "ENVELOPE" ? 2.5 : o.element_type === "WALL" ? 1.6 : o.element_type === "OPENING" ? 4 : 1.2,
     tirets: STYLE_CLASSIFICATION[o.classification]?.tirets ?? undefined,
     remplissage,

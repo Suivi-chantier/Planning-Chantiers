@@ -8,13 +8,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
 import { aptitudesAffichees, largeurBarre, libelleSuggestion, suggestionsAffichees, MSG_REGLES } from "./ecranReleve.js";
+import { VAR, tonStatut } from "../couleursPlan.js";
 
-const COULEUR = { READY: "#15803d", READY_WITH_RESERVES: "#b45309", LIMITED: "#b45309", NOT_READY: "#e15a5a", NON_CALCULABLE: "#64748b" };
 const pct = (x) => `${Math.round(x * 100)} %`;
 
-export function Pastille({ couleur, children, titre }) {
+// Pastille d'état : ton de couleursPlan.mjs (succes, reserve, bloquant, inconnu, info).
+export function Pastille({ ton = "inconnu", children, titre }) {
+  const c = VAR.etat[ton] || VAR.etat.inconnu;
   return (
-    <span title={titre} style={{ display: "inline-block", padding: "1px 8px", borderRadius: 999, border: `1px solid ${couleur}`, color: couleur,
+    <span title={titre} data-plan-v2-pastille={ton} style={{ display: "inline-block", padding: "1px 8px", borderRadius: 999, border: `1px solid ${c.bord}`, color: c.texte, background: c.fond,
       fontSize: 11.5, fontWeight: 700, whiteSpace: "nowrap" }}>{children}</span>
   );
 }
@@ -48,7 +50,7 @@ export default function BilanReleve({ T, bilan, erreurPreparation = null, erreur
         <div key={s.key} title={s.title} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 90px 42px", gap: 8, alignItems: "center", marginTop: 3 }}>
           <span style={petit}>{s.key}. {s.title}</span>
           <span style={{ display: "block", height: 6, borderRadius: 3, background: T.border, overflow: "hidden" }}>
-            <span style={{ display: "block", height: "100%", width: largeurBarre(s.completeness), background: "#2563eb" }}/>
+            <span style={{ display: "block", height: "100%", width: largeurBarre(s.completeness), background: VAR.accent.barre }}/>
           </span>
           <span style={{ ...petit, textAlign: "right" }}>{pct(s.completeness)}</span>
         </div>
@@ -57,7 +59,7 @@ export default function BilanReleve({ T, bilan, erreurPreparation = null, erreur
         {aptitudes.map((a) => (
           <div key={a.cle} data-apt={a.cle} data-statut={a.statut}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-              <span>{a.libelle}</span><Pastille couleur={COULEUR[a.statut]} titre={a.explication}>{a.etat}</Pastille>
+              <span>{a.libelle}</span><Pastille ton={tonStatut(a.statut)} titre={a.explication}>{a.etat}</Pastille>
             </div>
             {a.statut !== "READY" && <div style={petit}>{a.explication}</div>}
             {a.aide && <div data-apt-aide="" style={petit}>{a.aide}</div>}
@@ -85,7 +87,7 @@ export default function BilanReleve({ T, bilan, erreurPreparation = null, erreur
             <tbody>{Object.entries(r.inventory).sort().map(([t, n]) => (
               <tr key={t}><td style={{ paddingRight: 10 }}>{t}</td><td>{n.confirmed}</td><td>{n.observed}</td><td>{n.proposed + n.unknown}</td><td>{n.planned}</td></tr>))}</tbody></table>
         </Repli>)}
-      {erreurRegles && <div style={{ ...petit, color: "#e15a5a" }} data-releve-regles-erreur="">{MSG_REGLES} ({erreurRegles}).</div>}
+      {erreurRegles && <div style={{ ...petit, color: VAR.etat.bloquant.texte }} data-releve-regles-erreur="">{MSG_REGLES} ({erreurRegles}).</div>}
       {r.rules_not_evaluable.length > 0 && (
         <Repli T={T} titre={`Règles Profero non évaluables (${r.rules_not_evaluable.length})`}>
           <div style={petit} data-releve-regles-sujet={r.rules_not_evaluable[0].subject}>Évaluées sur : {r.rules_not_evaluable[0].subject}.</div>

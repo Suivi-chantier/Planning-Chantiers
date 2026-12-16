@@ -10,8 +10,9 @@ import React, { memo } from "react";
 import { Circle, Group, Line, Rect, Text } from "react-konva";
 import { aplatir, versEcran } from "../plan/affichagePlan.js";
 import { STYLE_CATEGORIE, STYLE_MUR, etiquetteContrainte, pointsForme } from "../../contraintes/outilsSaisie.js";
+import { DESSIN } from "../couleursPlan.js";
 
-export const SEL = "#d6246e";
+export const SEL = DESSIN.selection;
 
 /** Murs dont la nature est saisie (contrainte WALL_STRUCTURE) : remplissage et motif selon porteur / non porteur / inconnu. */
 export const CoucheMurs = memo(function CoucheMurs({ objets, statuts }) {
@@ -21,7 +22,7 @@ export const CoucheMurs = memo(function CoucheMurs({ objets, statuts }) {
         const st = STYLE_MUR[statuts[o.id]] || STYLE_MUR.UNKNOWN;
         const fp = o.properties?.footprint_m;
         const g = o.geometry;
-        const commun = { stroke: "#111827", strokeWidth: st.epaisseur, dash: st.tirets, strokeScaleEnabled: false, listening: false };
+        const commun = { stroke: DESSIN.contrainteTrait, strokeWidth: st.epaisseur, dash: st.tirets, strokeScaleEnabled: false, listening: false };
         if (fp) return <Line key={`m${o.id}`} points={aplatir(fp)} closed fill={st.remplissage} opacity={0.9} {...commun}/>;
         if (g?.type === "Polygon") return <Line key={`m${o.id}`} points={aplatir(g.coordinates[0])} closed fill={st.remplissage} opacity={0.9} {...commun}/>;
         if (g?.type === "LineString") return <Line key={`m${o.id}`} points={aplatir(g.coordinates)} stroke={st.remplissage} strokeWidth={statuts[o.id] === "BEARING" ? 7 : 4} dash={st.tirets} strokeScaleEnabled={false} listening={false}/>;
@@ -50,7 +51,7 @@ export function CoucheContraintes({ contraintes, selection, echelle, attenue = f
           return <Line key={c.id} points={aplatir(g.coordinates)} stroke={trait} strokeWidth={sel ? 5 : 4} dash={tirets} strokeScaleEnabled={false} listening={false}/>;
         }
         const p = g.coordinates;
-        return <Line key={c.id} points={pointsForme(cs.forme, p[0], p[1], px(sel ? 11 : 9))} closed fill="#fff" stroke={trait}
+        return <Line key={c.id} points={pointsForme(cs.forme, p[0], p[1], px(sel ? 11 : 9))} closed fill={DESSIN.contrainteFond} stroke={trait}
           strokeWidth={sel ? 3 : 2} strokeScaleEnabled={false} listening={false}/>;
       })}
     </Group>

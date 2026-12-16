@@ -4,15 +4,16 @@
 import React from "react";
 import { lignesComparateur, lotsComparateur } from "./decoupes.js";
 import { Miniature } from "./CarteScenario.jsx";
+import { OMBRE_MODALE, VOILE_MODALE } from "../couleursPlan.js";
 
 export default function ComparateurScenarios({ T, s, liste, objets, onFermer }) {
   const lignes = lignesComparateur(liste);
   const cel = { ...s.td, fontSize: 12.5 };
   return (
     <div role="dialog" aria-modal="true" aria-label={`Comparer ${liste.length} scénarios`} data-plan-v2-comparateur={liste.length}
-      style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.45)", zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 24, overflowY: "auto" }}
+      style={{ position: "fixed", inset: 0, background: VOILE_MODALE, zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 24, overflowY: "auto" }}
       onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
-      <div style={{ background: T.surface, color: T.text, borderRadius: 14, padding: 16, maxWidth: 980, width: "100%", boxShadow: "0 20px 50px rgba(0,0,0,0.25)" }}>
+      <div style={{ background: T.surface, color: T.text, borderRadius: 14, padding: 16, maxWidth: 980, width: "100%", boxShadow: OMBRE_MODALE }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <div style={s.titre}>Comparer {liste.length} scénarios</div>
           <button type="button" onClick={onFermer} style={s.boutonDiscret}>Fermer</button>

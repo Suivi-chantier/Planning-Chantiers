@@ -94,12 +94,12 @@ export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLance
         ? <Alerte genre="info">Étude archivée : consultation seule, aucune recherche ne peut être lancée.</Alerte>
         : genMode === "B" && modeB ? (
           <button type="button" data-plan-v2-lancer-b="" disabled={!typos.length || !modeB.peutLancer || modeB.enCours} onClick={modeB.onLancer}
-            style={{ ...s.bouton(!!typos.length && modeB.peutLancer && !modeB.enCours), justifyContent: "center", width: "100%" }}>
+            style={{ ...s.boutonPrincipal(!!typos.length && modeB.peutLancer && !modeB.enCours), justifyContent: "center", width: "100%" }}>
             {modeB.enCours ? "Redécoupage en cours… (la page reste utilisable)" : "Lancer le redécoupage"}
           </button>
         ) : (
           <button type="button" data-plan-v2-lancer="" disabled={!typos.length || !peutLancer || enCours} onClick={onLancer}
-            style={{ ...s.bouton(!!typos.length && peutLancer && !enCours), justifyContent: "center", width: "100%" }}>
+            style={{ ...s.boutonPrincipal(!!typos.length && peutLancer && !enCours), justifyContent: "center", width: "100%" }}>
             {enCours ? "Recherche en cours… (la page reste utilisable)" : "Lancer la recherche"}
           </button>
         )}

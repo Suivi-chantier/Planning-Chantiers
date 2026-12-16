@@ -6,9 +6,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import React from "react";
 import { CONSIGNE_CONTOURS_INVALIDES } from "../../niveaux/niveaux.js";
+import { LIEN } from "../couleursPlan.js";
 
 const TYPE = { WALL: "mur", DOOR: "porte", WINDOW: "fenêtre", ROOM: "pièce", OPENING: "ouverture" };
-const lien = { border: 0, background: "none", padding: 0, color: "#2563eb", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", textDecoration: "underline" };
+const lien = LIEN;
 
 export default function ContoursInvalides({ contours, localiser = null }) {
   if (!contours?.length) return null;
