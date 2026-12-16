@@ -89,7 +89,7 @@ Règle par défaut de `CLAUDE.md`.
 | 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | en ligne | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | #745 |
 | 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | en ligne | défaut | test : nouveaux points, anciennes photos inchangées | #748 |
 | 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en ligne | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | #751 |
-| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | en cours | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
+| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | en attente de François | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
 
 ## Journal des décisions
 
@@ -201,3 +201,47 @@ Règle par défaut de `CLAUDE.md`.
 - Affichage seul, rien en base. Aucune migration, aucun droit d'accès.
 - Limite signalée à Matthieu : libellés « à faire dans Profero Plan » repris
   tels quels de Profero Plan (un peu techniques).
+
+### Tâche 5 — Étude avant achat + reprise de la visite (ARRÊT avant migration, 16/12/2026)
+
+Statut : code prêt sur la branche `claude/visite-plan-decoupe-t5-1797422580`,
+migration NON appliquée, en attente de l'accord de Matthieu.
+
+Fait :
+- Migration `supabase/migrations/20261216120000_division_etudes_bien_invest.sql`
+  (retour arrière : `sql/202612_division_etudes_bien_invest_rollback.sql`) :
+  colonne `division_etudes.invest_bien_id` (uuid → invest_biens, on delete
+  restrict) + index ; `chantier_id` n'est plus obligatoire ; contrainte « au
+  moins un des deux » (les deux possibles, pour garder le lien d'origine quand
+  le bien devient une opération). Aucune donnée réécrite, aucune policy,
+  aucun droit, aucune fonction ajoutée.
+- Vérifié sur la vraie base (lecture seule) : 1 étude, 0 sans chantier ;
+  colonne, contrainte et index absents ; policies de `division_etudes` :
+  `bureau_all` (permissive) + `profero_collaborateurs_seulement`
+  (restrictive), aucune ne lit `chantier_id` ; aucune fonction SECURITY
+  DEFINER sur la table ; `invest_biens.id` est un uuid.
+- Essai dans une transaction annulée : migration passée, après = 1 étude,
+  0 sans chantier, 0 rattachée à un bien ; annulation vérifiée (colonne
+  absente, `chantier_id` toujours obligatoire).
+- Code (fonctionne avant la migration avec le message « Étude avant achat :
+  en attente de mise à jour de la base ») : choix « Un bien (avant achat) »
+  dans Profero Plan, bouton « Étudier la découpe dans Profero Plan » dans la
+  visite (rôles de Profero Plan seulement), carte « Reprendre la visite
+  terrain » dans l'étude (fiche bâtiment, fiches de niveau, niveaux avec
+  hauteur seulement si mesurée, import du plan de la visite par niveau sur
+  clic ; rien n'est écrasé). Chemin de dépôt du DXF corrigé pour une étude
+  sans chantier (`division/bien-<id>/<étude>/`).
+- Vérifications : `verif-plan-reprise-visite` (rapides-3, 20 OK) et
+  `verif-plan-etude-bien-base` (base-embarquee-6, PGlite, 41 OK).
+
+Points pour décider :
+- Visibilité : les études d'un bien sont visibles par tout le bureau, comme
+  les études de chantier aujourd'hui (aucun changement de droits). Le bouton
+  n'apparaît que pour les rôles de Profero Plan (admin, conducteur,
+  commercial, comptable, chargé d'affaires).
+- Un bien qui a une étude ne peut plus être supprimé (il faut l'archiver) ;
+  la fiche l'annonce.
+
+Question à Matthieu : « J'applique la modification de la base (étude de
+découpe possible sur un bien avant l'achat, aucune donnée réécrite, aucun
+droit changé) et je mets l'étape 5 en ligne ? »
