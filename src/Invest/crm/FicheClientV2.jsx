@@ -57,7 +57,7 @@ const CSS_FICHE = `
 
 const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engagements", "invest_actifs_patrimoniaux", "invest_structures"];
 
-export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRetour, onOuvrirMission: ouvrirMissionCrm, renderModifierClient, peutOpportunites = false, missionEnAvant = null, actionEnAvant = null, telephone = false, noteAOuvrir = null }) {
+export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRetour, onOuvrirMission: ouvrirMissionCrm, renderModifierClient, peutOpportunites = false, telephone = false, noteAOuvrir = null, missionEnAvant = null, actionEnAvant = null }) {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState("");
   // Onglet affiché + bloc où se placer (ancienne clé « documents » → onglet Patrimoine & documents, bloc Documents).

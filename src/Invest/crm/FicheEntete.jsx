@@ -14,7 +14,7 @@ const CSS = `
   .fiche-cle:first-child{border-left:0}
   @media (max-width:1100px){.fiche-cles{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px}.fiche-cle:nth-child(3n+1){border-left:0}}
   @media (max-width:700px){.fiche-cles{grid-template-columns:1fr;row-gap:8px}.fiche-cle{border-left:0;padding:2px 12px}}
-  /* Téléphone (invest-mobile, tâche 8) : lignes du menu « ••• » à 44 px, pour le doigt. */
+  /* Téléphone (invest-mobile, tâche 8) : lignes du menu des autres actions à 44 px, pour le doigt. */
   @media (max-width:767px){.fiche-menu-ligne{min-height:44px}}
 `;
 
