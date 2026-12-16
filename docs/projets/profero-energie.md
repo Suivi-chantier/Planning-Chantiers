@@ -77,7 +77,7 @@ Règle par défaut de `CLAUDE.md`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Colonne « chantier clim » sur les chantiers + case à cocher dans la fiche chantier | à faire | Migration purement additive (automatique) ; mise en ligne si contrôles verts | La case s'enregistre et se relit ; aucun chantier existant n'est marqué | |
+| 1 | Colonne « chantier clim » sur les chantiers + case à cocher dans la fiche chantier | en ligne | Migration purement additive (automatique) ; mise en ligne si contrôles verts | La case s'enregistre et se relit ; aucun chantier existant n'est marqué | n° 796 |
 | 2 | Branche « énergie » ouverte au seul admin (règle dans `src/espacesPortail.mjs`, comme Profero Plan) ; carte du portail cliquable pour l'admin | à faire | **Arrêt obligatoire** (droits d'accès) : présenter le changement à François avant mise en ligne | L'admin ouvre Énergie ; un conducteur voit toujours « Bientôt disponible » | |
 | 3 | Espace Énergie = les outils de Rénovation, filtrés sur les chantiers clim ; Rénovation exclut les chantiers clim ; logo et couleur orange | à faire | Tableau avant / après sur les vrais chantiers (chiffres par chantier identiques) ; totaux de Rénovation comparés | Chaque chantier présent dans un seul espace ; écart nul par chantier | |
 | 4 | Table des fiches de mise en service (avec `profero_collaborateurs_seulement`) + écran de saisie depuis un chantier clim | à faire | Migration purement additive (automatique) | Une fiche se crée, s'enregistre et se relit sur un chantier clim | |
@@ -98,6 +98,12 @@ Règle par défaut de `CLAUDE.md`.
   mise en service suit le contenu de l'étape 4. Conséquence : les totaux de
   Rénovation baisseront du montant des chantiers clim, c'est voulu ; à la
   tâche 3, seul l'écart **par chantier** doit être nul.
+- **16/12/2026** — Tâche 1 en ligne (demande de fusion n° 796). Colonne
+  nommée `est_clim` (comme `est_sous_traitant` des fournisseurs). Migration
+  appliquée sans demander (mode projet, purement additive, vérifiée).
+  Un premier passage des contrôles GitHub a échoué pour une raison extérieure
+  au projet (paquet momentanément introuvable sur le registre npm) ; relancés
+  sans modification quelques minutes plus tard : tous verts.
 
 ## Comptes rendus
 
@@ -110,3 +116,30 @@ Règle par défaut de `CLAUDE.md`.
    Rénovation (même liste d'ouvriers, même espace ouvrier sur téléphone) ?
 3. Avez-vous un modèle papier de fiche de mise en service à reproduire ? Sinon,
    le contenu de l'étape 4 sert de modèle.
+
+### Tâche 1 — case « Chantier clim » (16/12/2026) — en ligne
+
+- **Ce qui change pour les utilisateurs** : sur la fiche d'un chantier (page
+  Chantiers, ouvrir un chantier), sous les blocs « Devis classique ou avenant »
+  et « Exécution », un nouveau bloc « Profero Énergie » contient la case
+  « Chantier clim — Profero Énergie », avec l'aide « Le chantier sera suivi
+  dans l'espace Profero Énergie (pose et mise en service de clim). ». On coche
+  ou décoche : c'est enregistré tout de suite, un message vert le confirme, et
+  la case est retrouvée cochée à la réouverture. Rien d'autre ne bouge : aucune
+  liste n'est filtrée, aucun accès n'a changé, les chiffres sont les mêmes.
+- **Migration** `20261216230557_energie_chantier_clim` : ajoute à la table des
+  chantiers une seule information « chantier clim : oui / non », « non » par
+  défaut. Vérifié avant : l'information n'existait pas. Vérifié après :
+  migration enregistrée comme appliquée, colonne présente (oui/non, « non »
+  par défaut), 90 chantiers en base, **0 coché**. Aucune donnée réécrite,
+  aucune règle d'accès touchée.
+- **Contrôles** : 18 contrôles GitHub verts (après une relance due à une panne
+  passagère du registre npm), fusion, déploiement terminé, l'application
+  répond.
+- **Journal des mises à jour** : entrée « Fiche chantier : nouvelle case
+  « Chantier clim — Profero Énergie » ».
+- **Pour la tâche 2/3** : la copie de secours des chantiers (bloc
+  planning_config, utilisée seulement si la table ne répond pas) ne contient
+  pas cette information ; à la tâche 3, un chantier lu par ce secours serait
+  vu comme « non clim » — à traiter (afficher l'impossibilité plutôt que le
+  ranger dans Rénovation).
