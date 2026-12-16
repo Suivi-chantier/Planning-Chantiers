@@ -98,7 +98,8 @@ test("5. liens internes de la mission : tous les onOnglet(…) et les alertes m�
     assert.notEqual(cible.onglet, "ensemble", `« ${c} » ne retombe pas sur la Vue d'ensemble`);
     assert.ok(V.ONGLETS_FICHE.find((o) => o.cle === cible.onglet).blocs.some((b) => b.cle === cible.ancre), `« ${c} » → bloc ${cible.ancre}`);
   }
-  for (const c of ["projet", "situation"]) assert.ok(cles.has(c), `« Ouvrir » ${c} de la Vue d'ensemble`);
+  // « Ouvrir » Projet / Situation de la Vue d'ensemble (Offre 3) : étape Collecte dépliée sur place (16/12/2026), plus de changement d'onglet.
+  assert.equal((FICHE.match(/onClick=\{\(\) => onOuvrirEtape\("collecte"\)\}>Ouvrir<\/button>/g) || []).length, 2, "« Ouvrir » Projet et Situation → étape Collecte sur place");
   // Alertes (exemple issu des tests, données fictives) : la situation à corriger et le projet à revérifier.
   const al = V.alertesFiche({ collecte: { invest_postes_financiers: [{ verification_statut: "a_corriger" }] }, questionnaire: { data: {}, statut: "a_verifier" } });
   assert.deepEqual(al.map((a) => V.cibleOngletFiche(a.onglet)), [{ onglet: "preparation", ancre: "situation" }, { onglet: "preparation", ancre: "projet" }]);

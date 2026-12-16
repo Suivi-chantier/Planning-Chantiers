@@ -274,7 +274,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
 
       {geste && <GesteMission T={T} geste={geste} fiche={fiche} aujourdhui={aujourdhui} onFermer={() => setGeste(null)}
         onEnregistre={(txt) => { setGeste(null); setMessage(txt); rafraichir(); }} />}
-      {onglet === "ensemble" && <VueEnsemble T={T} fiche={fiche} onGeste={setGeste} onOnglet={setOnglet} utilisateurs={donnees.utilisateurs} profil={profil} client={client} onTacheCreee={(txt) => { setMessage(txt); rafraichir(); }} />}
+      {onglet === "ensemble" && <VueEnsemble T={T} fiche={fiche} onGeste={setGeste} onOuvrirEtape={ouvrirSurPlace} utilisateurs={donnees.utilisateurs} profil={profil} client={client} onTacheCreee={(txt) => { setMessage(txt); rafraichir(); }} />}
       {onglet === "preparation" && <>
         <SectionEmpilee T={T} cle="projet" libelle="Projet"><Carte T={T}><ProjetSituationCard T={T} dossierId={fiche.dossier.id} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} integre budgetFiche={besoinClient(client).budget} /></Carte></SectionEmpilee>
         <SectionEmpilee T={T} cle="situation" libelle="Situation patrimoniale"><Carte T={T}><SituationPatrimonialeCard client={client} T={T} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} dossierReference={fiche.dossierEnCours?.reference ?? null} integre /></Carte></SectionEmpilee>
@@ -319,7 +319,7 @@ function Parcours({ T, parcours, onOuvrir }) {
   );
 }
 
-function VueEnsemble({ T, fiche, onGeste, onOnglet, utilisateurs, profil, client, onTacheCreee }) {
+function VueEnsemble({ T, fiche, onGeste, onOuvrirEtape, utilisateurs, profil, client, onTacheCreee }) {
   // Portail client : montrer / masquer le dossier. Rien n'est visible tant que ce n'est pas fait.
   const basculerPortail = async (voulu) => {
     if (voulu && !window.confirm("Montrer ce dossier au client ?\n\nIl verra le titre, le statut et la progression des étapes. Les tâches et événements restent masqués tant que vous ne les cochez pas. Jamais les honoraires ni les notes internes.")) return;
@@ -348,10 +348,11 @@ function VueEnsemble({ T, fiche, onGeste, onOnglet, utilisateurs, profil, client
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
         <MissionHonoraires T={T} fiche={fiche} onGeste={onGeste} onPortail={basculerPortail} />
-        <Carte T={T} titre="Projet" action={<button className="inv-btn inv-btn-sm" onClick={() => onOnglet("projet")}>Ouvrir</button>}>
+        {/* Projet et Situation relèvent de l'étape Collecte : « Ouvrir » la déplie SUR PLACE sous le chemin (synthèses + « Tout le détail »). */}
+        <Carte T={T} titre="Projet" action={<button className="inv-btn inv-btn-sm" onClick={() => onOuvrirEtape("collecte")}>Ouvrir</button>}>
           <SyntheseProjet T={T} pj={pj} />
         </Carte>
-        <Carte T={T} titre="Situation patrimoniale" action={<button className="inv-btn inv-btn-sm" onClick={() => onOnglet("situation")}>Ouvrir</button>}>
+        <Carte T={T} titre="Situation patrimoniale" action={<button className="inv-btn inv-btn-sm" onClick={() => onOuvrirEtape("collecte")}>Ouvrir</button>}>
           <SyntheseSituation T={T} s={s} />
         </Carte>
       </div>
