@@ -577,3 +577,20 @@ en attente de mise à jour de la base » tant qu'elle manque). Numéro
 provisoire, à renommer à la version enregistrée lors de l'application.
 Retour arrière : `sql/202612_division_etudes_bien_invest_rollback.sql`.
 Vérification : `node scripts/verif-plan-etude-bien-base.mjs`.
+
+`20261216180000_division_etudes_operation.sql` — projet « Visite terrain →
+Plan et Découpe », tâche 5a (décision de François du 16/12/2026 ; mode
+projet : appliquée sans arrêt une fois vérifiée). Une étude de découpe est
+rattachée à un BIEN Invest ou à une OPÉRATION Réno, exactement l'un des deux,
+plus jamais à un chantier : colonne `division_etudes.operation_id`
+(→ `operations(id)`, ON UPDATE CASCADE, ON DELETE RESTRICT) et son index ;
+contrainte `division_etudes_rattachement` remplacée par
+`num_nonnulls(invest_bien_id, operation_id) = 1` ; `chantier_id` conservé
+pour l'historique. Réécrit 1 ligne (étude « TEST » : chantier DÉPOT →
+opération DÉPOT), après sauvegarde dans `division_etudes_sauvegarde_20261216`
+(RLS + seule policy `profero_collaborateurs_seulement`, aucun droit anon /
+authenticated). Aucune autre policy, aucun droit, aucune fonction. Vérifié
+avant : colonne absente, 1 ligne à réécrire, essai dans une transaction
+annulée. Retour arrière : `sql/202612_division_etudes_operation_rollback.sql`.
+Vérification : `node scripts/verif-plan-etude-operation-base.mjs`.
+Numéro provisoire, à renommer à la version enregistrée lors de l'application.

@@ -49,7 +49,9 @@ exiger(/planifierRelanceProspect\(\{ supabase, profil, jour \}, \{ prospect, pro
 for (const libelle of ["Nouveau prospect", "Noter un appel", "Planifier une relance"]) {
   exiger(saisie.includes(`libelle: "${libelle}"`), `SaisieRapide.jsx : le choix « ${libelle} » doit être proposé`);
 }
-exiger(compter(saisie, /\{ id: "[a-z]+", libelle: "/g) === 3, "SaisieRapide.jsx : trois choix dans le menu du « + » (le « bien repéré » n'est pas dans ce lot)");
+exiger(compter(saisie, /\{ id: "[a-z]+", libelle: "/g) === 3, "SaisieRapide.jsx : trois gestes de prospection dans le menu du « + » (le quatrième, « Bien repéré », vit dans SaisieRapideBien.jsx — vérifié par verif-mobile-invest-biens)");
+exiger(/const choixProposes = \[\.\.\.\(peutProspection \? CHOIX_SAISIE_RAPIDE : \[\]\), \.\.\.\(peutBiens \? \[CHOIX_BIEN_REPERE\] : \[\]\)\];/.test(saisie) && /\{menu && choixProposes\.map\(/.test(saisie),
+  "SaisieRapide.jsx : les gestes de prospection ne sont proposés qu'à qui a la page Prospection, « Bien repéré » qu'à qui a la page Biens");
 // Doublon : la question est posée, « créer » ne part que d'un bouton explicite,
 // et jamais pour un même téléphone ou un même e-mail.
 exiger(/arbitrerDoublon: \(\{ doublon: d, phrase \}\) => new Promise\(/.test(saisie), "SaisieRapide.jsx : une personne déjà connue pose une question, elle n'est pas créée d'office");
@@ -141,8 +143,10 @@ exiger(/estActif\(p\.statut\)/.test(saisie) && /Seuls les prospects en cours son
 
 // ─── 3. PageInvest.jsx : qui voit le « + », et où ───────────────────────────
 const page = lire("src/Invest/PageInvest.jsx");
-exiger(/\{estMobile && navItems\.some\(n => n\.id === "prospection"\) && canSee\("prospection"\) && \(\s*<SaisieRapide profil=\{profil\} T=\{T\} surBarreVues=\{page === "prospection"\}/.test(page),
-  "PageInvest.jsx : le « + » n'est monté que sur téléphone, pour qui a déjà Prospection dans sa liste de pages");
+exiger(/const saisieProspection = navItems\.some\(n => n\.id === "prospection"\) && canSee\("prospection"\);/.test(page)
+  && /const saisieBiens = navItems\.some\(n => n\.id === "biens"\) && canSee\("biens"\);/.test(page)
+  && /\{estMobile && \(saisieProspection \|\| saisieBiens\) && \(\s*<SaisieRapide profil=\{profil\} T=\{T\} surBarreVues=\{page === "prospection"\}\s*peutProspection=\{saisieProspection\} peutBiens=\{saisieBiens\}/.test(page),
+  "PageInvest.jsx : le « + » n'est monté que sur téléphone ; gestes de prospection pour qui a déjà Prospection dans sa liste de pages, « Bien repéré » pour qui a déjà Biens");
 exiger(compter(page, /<SaisieRapide\b/g) === 1, "PageInvest.jsx : le « + » est monté une seule fois");
 {
   const blocage = page.slice(page.indexOf("if (investFerme) {"), page.indexOf("// Simulateur plein écran"));

@@ -2,8 +2,8 @@
 // Profero Plan — carte « Visite terrain du bien » d'une étude (tâche 5 du
 // projet visite-terrain-plan-decoupe).
 //
-// Affichée quand l'étude est rattachée à un bien (avant l'achat), ou à un
-// chantier dont l'opération vient d'un bien (operations.invest_bien_id).
+// Affichée quand l'étude est rattachée à un bien (avant l'achat), ou à une
+// opération issue d'un bien (operations.invest_bien_id).
 // « Reprendre la visite terrain » pré-remplit la fiche du bâtiment, crée les
 // niveaux du relevé laser et propose d'importer le DXF de chaque niveau par
 // l'import existant (le fichier est présélectionné, l'import part au clic sur
@@ -22,19 +22,19 @@ import { libelleBien, resumeReprise } from "../visite/repriseVisite.js";
 
 const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
-export default function BlocRepriseVisite({ T, s, etude, chantier = null, lectureSeule = false, revision = "", onRepris, onImporterPlan }) {
+export default function BlocRepriseVisite({ T, s, etude, lectureSeule = false, revision = "", onRepris, onImporterPlan }) {
   const [bien, setBien] = useState({ charge: false, bien: null, erreur: null, absent: false });
   const [apercu, setApercu] = useState({ charge: false, apercu: null, erreur: null });
   const [reprise, setReprise] = useState({ enCours: false, lignes: null, erreur: null });
   const [import_, setImport] = useState({ cle: null, erreur: null });
 
-  // Bien de l'étude : rattachement direct, sinon bien de l'opération du chantier.
+  // Bien de l'étude : rattachement direct, sinon bien dont l'opération de l'étude est issue.
   useEffect(() => {
     let actif = true;
     (async () => {
       let bienId = etude.invest_bien_id || null;
-      if (!bienId && chantier?.operation_id) {
-        const o = await bienDeOperation(supabase, chantier.operation_id);
+      if (!bienId && etude.operation_id) {
+        const o = await bienDeOperation(supabase, etude.operation_id);
         if (o.erreur) { if (actif) setBien({ charge: true, bien: null, erreur: o.erreur, absent: false }); return; }
         bienId = o.bienId;
       }
@@ -43,7 +43,7 @@ export default function BlocRepriseVisite({ T, s, etude, chantier = null, lectur
       if (actif) setBien({ charge: true, bien: r.bien, erreur: r.erreur || (r.bien ? null : "bien introuvable ou non autorisé (accès au Stock de biens de Profero Invest nécessaire)"), absent: false });
     })();
     return () => { actif = false; };
-  }, [etude.invest_bien_id, chantier?.operation_id]);
+  }, [etude.invest_bien_id, etude.operation_id]);
 
   const chargerApercu = useCallback(async () => {
     if (!bien.bien) return;

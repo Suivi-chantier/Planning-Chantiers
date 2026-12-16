@@ -132,10 +132,10 @@ ok(!/#059669|#6ED3AA/.test(COQ + CONST) && /LOGO_PLAN_H/.test(COQ) && /onClick=\
   "coquille : logo Profero Plan, nom de l'utilisateur, boutons « Portail » et « Déconnexion »");
 ok(/localStorage\.getItem\("theme"\)/.test(COQ) && /THEMES\[theme\]/.test(COQ) && /accentProferoPlan\(theme\)/.test(COQ),
   "coquille : thème clair / sombre (même réglage que Rénovation), accent adapté au thème");
-ok(/chargerChantiers\(\)/.test(COQ) && /filtrerChantiersActifs\(liste \|\| \[\], \{ inclureTermines: true \}\)/.test(COQ)
-  && /<PagePlanV2 T=\{T\} branch=\{BRANCHE_PLAN\} acc=\{acc\} chantiers=\{chantiers\.liste\} role=\{profil\?\.role \|\| null\}\/>/.test(COQ),
-  "coquille : la page reçoit le thème, l'accent, les chantiers (même liste qu'avant dans Rénovation) et le rôle");
-ok(!/\.insert\(|\.update\(|\.upsert\(|\.delete\(|\.rpc\(|\.from\(/.test(COQ), "coquille : aucune écriture ni accès direct à la base (chantiers lus par chargerChantiers)");
+ok(/import \{ chargerOperations \} from "\.\.\/Renovation\/chantiersDonnees";/.test(COQ) && /chargerOperations\(\)/.test(COQ) && !/chargerChantiers/.test(COQ)
+  && /<PagePlanV2 T=\{T\} branch=\{BRANCHE_PLAN\} acc=\{acc\} operations=\{operations\.liste\} role=\{profil\?\.role \|\| null\}\/>/.test(COQ),
+  "coquille : la page reçoit le thème, l'accent, les opérations non archivées (fonction de chargement de Rénovation) et le rôle");
+ok(!/\.insert\(|\.update\(|\.upsert\(|\.delete\(|\.rpc\(|\.from\(/.test(COQ), "coquille : aucune écriture ni accès direct à la base (opérations lues par chargerOperations)");
 const PAGE = lire("src/Division/ecrans/PagePlanV2.jsx");
 ok(/title="Profero Plan"/.test(PAGE) && !/prochaines mises à jour/.test(PAGE) && /Tout est en ligne : import du relevé iMapper/.test(PAGE)
   && ["contraintes", "relevé technique", "découpes", "usages", "assistant IA", "exports"].every((m) => PAGE.includes(m)),
@@ -174,7 +174,7 @@ for (const m of modulesDonnees) {
 {
   const autres = new Set();
   for (const f of ecrans) for (const m of lire(`${DOSSIER_ECRANS}/${f}`).matchAll(/from\s+"\.\.\/visite\/([^"]+)"/g)) autres.add(m[1]);
-  ok([...autres].every((m) => ["lectureVisiteBien.js", "repriseVisite.js"].includes(m)), `écrans : modules visite/ utilisés (${[...autres].join(", ")})`);
+  ok([...autres].every((m) => ["lectureVisiteBien.js", "repriseVisite.js", "repriseVisite.mjs"].includes(m)), `écrans : modules visite/ utilisés (${[...autres].join(", ")})`);
   const L = lire("src/Division/visite/lectureVisiteBien.js");
   const tablesL = [...L.matchAll(/\.from\("([^"]+)"\)/g)].map((x) => x[1]);
   ok(tablesL.length > 0 && tablesL.every((t) => ["invest_biens", "operations", "invest-documents"].includes(t)),
@@ -198,8 +198,10 @@ const faux = {
   },
 };
 const etudes = await import(pathToFileURL(join(racine, "src/Division/donnees/etudesDonnees.js")).href);
-await etudes.listerEtudesChantier(faux, "ch-fictif");
-await etudes.creerEtude(faux, { chantierId: "ch-fictif", nom: "Étude fictive" });
+await etudes.listerEtudesOperation(faux, "op-fictive");
+await etudes.listerEtudesBien(faux, "bien-fictif");
+await etudes.creerEtudeOperation(faux, { operationId: "op-fictive", nom: "Étude fictive" });
+await etudes.creerEtudeBien(faux, { bienId: "bien-fictif", nom: "Étude fictive" });
 await etudes.archiverEtude(faux, "et-fictive", true);
 await etudes.listerBatiments(faux, "et-fictive");
 await etudes.creerBatiment(faux, { etudeId: "et-fictive", libelle: "Bâtiment A" });
@@ -207,7 +209,7 @@ await etudes.listerNiveaux(faux, "et-fictive");
 await etudes.creerNiveau(faux, { etudeId: "et-fictive", batimentId: "b", libelle: "RDC" });
 await etudes.modifierNiveau(faux, "n", { libelle: "R+1", hspM: null });
 const ecritures = appels.filter((a) => ["insert", "update", "upsert", "delete"].includes(a.op));
-ok(ecritures.length === 5 && ecritures.every((a) => a.table.startsWith("division_")),
+ok(ecritures.length === 6 && ecritures.every((a) => a.table.startsWith("division_")),
   `appels simulés : ${ecritures.length} écritures, toutes dans division_* (${[...new Set(ecritures.map((a) => a.table))].join(", ")})`);
 ok(!appels.some((a) => /^(chantiers|plans|planning_config)$/.test(a.table)), "appels simulés : chantiers, plans et planning_config jamais touchés");
 

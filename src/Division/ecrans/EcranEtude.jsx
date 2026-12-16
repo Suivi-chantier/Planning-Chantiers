@@ -6,8 +6,10 @@
 // assistant IA (assistant/PanneauAssistant), étapes à venir.
 // À l'ouverture, la version courante du plan de chaque niveau est relue ; le
 // premier niveau qui a un plan s'affiche directement.
-// Étude d'un bien (avant l'achat) ou d'un chantier issu d'un bien : carte
+// Étude d'un bien (avant l'achat) ou d'une opération issue d'un bien : carte
 // « Visite terrain du bien » (BlocRepriseVisite) pour reprendre la visite.
+// rattachement : libellé du bien ou de l'opération de l'étude ; retour :
+// libellé du bien ou de l'opération choisi dans la liste (rattachementEtude.mjs).
 // On n'efface jamais une étude : on l'archive (elle reste consultable avec
 // « Afficher les études archivées »).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,11 +28,10 @@ import PanneauAssistant from "./assistant/PanneauAssistant.jsx";
 import { peutUtiliserAssistant } from "../assistant/protocole.mjs";
 import PanneauReleve from "./releve/PanneauReleve.jsx";
 import BlocRepriseVisite from "./BlocRepriseVisite.jsx";
-import { libelleBien } from "../visite/repriseVisite.js";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 
-export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantier, bien = null, onRetour }) {
+export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattachement = "", retour = "", onRetour }) {
   const s = stylesPlanV2(T, acc);
   const [etude, setEtude] = useState(etudeInitiale);
   const [archivage, setArchivage] = useState({ enCours: false, erreur: null });
@@ -86,7 +87,7 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantie
     setFichierPropose({ niveauId, fichier });
     setNiveauOuvert(n);
   }, []);
-  const cible = chantier?.nom ? ` · chantier « ${chantier.nom} »` : bien ? ` · bien « ${libelleBien(bien)} » (avant achat)` : "";
+  const cible = rattachement ? ` · ${rattachement}` : "";
 
   const versionReleve = (niveauId, version) => { versionEnregistree(niveauId, version); setRevisionPlan((r) => r + 1); };
 
@@ -105,7 +106,7 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantie
   return (
     <>
       <div style={{ marginBottom: 10 }}>
-        <button onClick={onRetour} style={s.bouton()}><Icon as={ArrowLeft} size={14}/> Toutes les études{chantier?.nom ? ` de « ${chantier.nom} »` : bien ? ` du bien « ${libelleBien(bien)} »` : ""}</button>
+        <button onClick={onRetour} style={s.bouton()}><Icon as={ArrowLeft} size={14}/> Toutes les études{retour ? ` — ${retour}` : ""}</button>
       </div>
 
       <div style={s.card}>
@@ -132,7 +133,7 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantie
         {archivage.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{archivage.erreur}</div>}
       </div>
 
-      <BlocRepriseVisite T={T} s={s} etude={etude} chantier={chantier} lectureSeule={archivee} revision={`${rafraichir}:${Object.keys(plans.parNiveau).length}`}
+      <BlocRepriseVisite T={T} s={s} etude={etude} lectureSeule={archivee} revision={`${rafraichir}:${Object.keys(plans.parNiveau).length}`}
         onRepris={() => { setNiveauOuvert(null); setRafraichir((x) => x + 1); }} onImporterPlan={importerPlanVisite}/>
 
       <BlocBatiments T={T} acc={acc} etudeId={etude.id} lectureSeule={archivee} plans={plans} statuts={statuts} rafraichir={rafraichir}

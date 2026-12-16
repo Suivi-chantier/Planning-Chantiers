@@ -3,9 +3,12 @@
 // validations de niveau.
 //
 // - Fichier source : le DXF est déposé dans le bucket privé existant
-//   chantier-documents (helper unique uploadDocumentChantier), sous
-//   division/<chantier>/<étude>/ (étude d'un bien avant l'achat, sans
-//   chantier : division/bien-<bien>/<étude>/) ; la ligne division_fichiers_sources garde
+//   chantier-documents (helper unique uploadDocumentChantier), dans UN DOSSIER
+//   PAR ÉTUDE : division/etudes/<étude>/ (depuis le 16/12/2026, tâche 5a du
+//   projet visite-terrain-plan-decoupe : une étude est rattachée à un bien ou à
+//   une opération, plus à un chantier ; le chemin ne dépend que de l'étude, et
+//   reste valable quand un bien devient une opération). Policies du bucket
+//   inchangées (elles ne lisent pas le chemin). La ligne division_fichiers_sources garde
 //   le chemin et l'empreinte sha256. Immuable : jamais modifiée ni supprimée.
 //   Le même DXF redéposé sur le même niveau renvoie la ligne existante.
 // - Version du plan : instantané immuable (état canonique complet en jsonb).
@@ -40,15 +43,16 @@ export async function listerFichiersSources(client, niveauId) {
   return { fichiers: data || [], erreur };
 }
 
+/** Dossier des fichiers d'une étude dans le bucket chantier-documents (un dossier par étude). */
+export const dossierEtude = (etudeId) => `division/etudes/${etudeId}`;
+
 /**
  * Enregistre un DXF pour un niveau → { fichier, deja (vrai si ce DXF était
  * déjà enregistré sur ce niveau), erreur }.
  * `deposer(fichier, prefixe)` → { path } | null : par défaut le helper unique
  * uploadDocumentChantier (chargé à la demande).
  */
-export async function enregistrerFichierSource(client, { etudeId, chantierId, bienId = null, niveauId, fichier, deposer = null }) {
-  // Étude rattachée seulement à un bien (avant l'achat) : dossier « bien-<id> », jamais « null ».
-  if (!chantierId && bienId) chantierId = `bien-${bienId}`;
+export async function enregistrerFichierSource(client, { etudeId, niveauId, fichier, deposer = null }) {
   if (!fichier) return { fichier: null, deja: false, erreur: "Aucun fichier sélectionné." };
   let sha;
   try { sha = await sha256Hex(fichier); } catch (e) { return { fichier: null, deja: false, erreur: `Empreinte impossible : ${e?.message || e}` }; }
@@ -58,13 +62,14 @@ export async function enregistrerFichierSource(client, { etudeId, chantierId, bi
   if (existant.erreur) return { fichier: null, deja: false, erreur: existant.erreur };
   if (existant.data) return { fichier: existant.data, deja: true, erreur: null };
 
-  if (!chantierId) return { fichier: null, deja: false, erreur: "Étude sans chantier ni bien : dépôt impossible." };
+  if (!etudeId) return { fichier: null, deja: false, erreur: "Étude inconnue : dépôt impossible." };
+  const dossier = dossierEtude(etudeId);
   let envoi;
   let raison = "";
-  if (deposer) envoi = await deposer(fichier, `division/${chantierId}/${etudeId}`);
+  if (deposer) envoi = await deposer(fichier, dossier);
   else {
     const stockage = await import("../../Renovation/storageChantier.js");
-    envoi = await stockage.uploadDocumentChantier(fichier, `division/${chantierId}/${etudeId}`);
+    envoi = await stockage.uploadDocumentChantier(fichier, dossier);
     raison = stockage.derniereErreurDocument();
   }
   if (!envoi?.path) return { fichier: null, deja: false, erreur: raison || "Le dépôt du fichier a échoué." };

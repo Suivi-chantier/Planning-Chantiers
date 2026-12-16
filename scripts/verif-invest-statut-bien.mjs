@@ -198,12 +198,22 @@ test("13. formulaire : avis proposé, valeur traduite, carte « Offre d'achat »
   const src = lire("src/Invest/Biens.jsx");
   const debut = src.indexOf("function FormulaireBien(");
   const corps = src.slice(debut, src.indexOf("\nfunction ", debut + 10));
-  assert.match(corps, /statut: bien \? avisDuBien\(bien\.statut\) : AVIS_PAR_DEFAUT/, "valeur initiale = avis traduit ; nouveau bien = À qualifier");
-  assert.match(corps, /statut:\s+avisDuBien\(form\.statut\),/, "écrit l'avis");
-  assert.match(corps, /offreDepuisAncienStatut\(bien\.statut\)/);
-  assert.match(corps, /select\("visite_data"\)\.eq\("id", bien\.id\)\.single\(\)/, "visite_data relu avant écriture");
-  assert.match(corps, /payload\.visite_data = \{ \.\.\.vd, offre_achat: \{ \.\.\.\(vd\.offre_achat \|\| \{\}\), statut: offreAncienne \} \};/, "fusion, jamais d'objet partiel");
-  assert.match(corps, /if \(!statutOffreDuBien\(\{ visite_data: vd \}\)\)/, "seulement si la carte est vide");
+  // L'enregistrement du formulaire est sorti à l'identique dans
+  // bienEnregistrement.js (projet invest-mobile, lot 3) : le formulaire
+  // l'appelle, et les règles ci-dessous y sont vérifiées.
+  assert.match(corps, /const pristine = useMemo\(\(\) => formulaireDepuisBien\(bien\), \[bien\]\);/, "valeurs initiales = module commun");
+  assert.match(corps, /await enregistrerBien\(\{ supabase, geocodage: GEOCODAGE_BIEN \}, \{ bien, form \}\)/, "le formulaire enregistre par le module commun");
+  assert.doesNotMatch(src, /from\("invest_biens"\)\.insert\(/, "plus aucune création de bien écrite dans Biens.jsx");
+  const enr = lire("src/Invest/bienEnregistrement.js");
+  assert.equal((enr.match(/from\("invest_biens"\)\.insert\(/g) || []).length, 1, "une seule création de bien");
+  assert.match(enr, /statut: bien \? avisDuBien\(bien\.statut\) : AVIS_PAR_DEFAUT/, "valeur initiale = avis traduit ; nouveau bien = À qualifier");
+  assert.match(enr, /statut:\s+avisDuBien\(form\.statut\),/, "écrit l'avis");
+  assert.match(enr, /offreDepuisAncienStatut\(bien\.statut\)/);
+  assert.match(enr, /select\("visite_data"\)\.eq\("id", bien\.id\)\.single\(\)/, "visite_data relu avant écriture");
+  assert.match(enr, /if \(errLecture\) return \{ erreur: errLecture\.message \|\| "erreur inconnue", etape: "lecture" \};/, "lecture impossible : rien n'est écrit");
+  assert.match(corps, /if \(r\.etape === "lecture"\) \{ alert\("Erreur : lecture du bien impossible avant l'enregistrement \(" \+ r\.erreur \+ "\)\. Rien n'a été modifié\."\); return; \}/, "… et c'est dit à l'écran");
+  assert.match(enr, /payload\.visite_data = \{ \.\.\.vd, offre_achat: \{ \.\.\.\(vd\.offre_achat \|\| \{\}\), statut: offreAncienne \} \};/, "fusion, jamais d'objet partiel");
+  assert.match(enr, /if \(!statutOffreDuBien\(\{ visite_data: vd \}\)\)/, "seulement si la carte est vide");
   assert.match(corps, /STATUTS_BIEN\.map\(s=><option key=\{s\}>\{s\}<\/option>\)/);
 });
 

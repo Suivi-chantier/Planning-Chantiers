@@ -63,12 +63,12 @@ function ActiviteRecente({ T, activite, onHistorique }) {
   );
 }
 
-export default function FicheColonneActivite({ T, client, profil, actions, illisible, activite, signalNote, onAjoute, onOuvrirMission, onOuvrirEtude, onPanneau, onChange, onHistorique }) {
+export default function FicheColonneActivite({ T, client, profil, actions, illisible, activite, signalNote, typeNote = null, onAjoute, onOuvrirMission, onOuvrirEtude, onPanneau, onChange, onHistorique }) {
   const gestes = { onOuvrirMission, onOuvrirEtude, onPanneau, onChange };
   return (
     <>
       <SectionBloc T={T} compact titre="Saisie rapide">
-        <SaisieNote T={T} client={client} profil={profil} onAjoute={onAjoute} signalNote={signalNote} rapide />
+        <SaisieNote T={T} client={client} profil={profil} onAjoute={onAjoute} signalNote={signalNote} typeInitial={typeNote} rapide />
       </SectionBloc>
       <ProchaineAction T={T} actions={actions} illisible={illisible} {...gestes} />
       <AFaireMaintenant T={T} actions={actions} illisible={illisible} {...gestes} />

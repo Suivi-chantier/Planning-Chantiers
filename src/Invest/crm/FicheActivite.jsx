@@ -30,8 +30,9 @@ export function ListeActivite({ T, items }) {
  * TYPES_NOTE). Utilisée par l'onglet Activité et par la saisie rapide de la colonne « À faire & activité » (rapide = types en
  * pastilles, zone plus étroite). `signalNote` : chaque incrément place le curseur dans la zone (bouton « ＋ Note » du bandeau).
  */
-export function SaisieNote({ T, client, profil, onAjoute, signalNote, rapide = false }) {
-  const [note, setNote] = useState({ type: "commentaire", contenu: "" });
+export function SaisieNote({ T, client, profil, onAjoute, signalNote, rapide = false, typeInitial = null }) {
+  // typeInitial : type présélectionné à l'arrivée (« appel » après un appel lancé depuis une liste, sur téléphone).
+  const [note, setNote] = useState({ type: TYPES_NOTE.some(([v]) => v === typeInitial) ? typeInitial : "commentaire", contenu: "" });
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const zone = useRef(null);

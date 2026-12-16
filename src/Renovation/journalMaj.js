@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Profero Invest sur téléphone : les biens en cartes, la visite d'un bien sur une colonne, une photo en un geste et « Bien repéré » dans le bouton « + »",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Sur téléphone, la page Biens devient utilisable en visite : on lit la liste d'un coup d'œil, on change le statut d'un bien sans ouvrir sa fiche, on prend une photo dès l'ouverture de la fiche, et la Visite terrain ne sort plus de l'écran. Un bien vu en passant s'enregistre en quelques secondes depuis n'importe quelle page. Rien ne change sur ordinateur, et qui voit quelle page ne change pas.",
+    comment: "Liste : une carte par bien (adresse, ville, prix affiché, avancement, client final et conseiller quand ils existent), avec la liste « Statut » sur la carte — c'est le même enregistrement que « Modifier le bien ». La recherche reste visible ; « Filtres (n) » et « Carte » ouvrent les filtres et la carte Google Maps. « Comparer » et « Archiver » restent sur chaque carte. Fiche d'un bien : trois gros boutons — « Photo », « Modifier » et « ••• » (dossier investisseur, archiver, géolocalisation ; « Supprimer » est à part, sous un trait, et demande toujours confirmation). « Photo » ouvre l'appareil photo et range la photo dans les photos de la Visite terrain du bien. Visite terrain : tout est sur une colonne, la saisie d'abord, avec « Ajouter des photos » et « Enregistrer la visite » en haut. Bouton « + » : le choix « Bien repéré » (adresse, ville, prix si connu, note) crée le bien comme « Nouveau bien », au statut « À qualifier » ; il n'apparaît que pour une personne qui a déjà la page Biens. Si la liste des biens ne peut pas être lue, l'écran le dit au lieu d'afficher « aucun bien ».",
+  },
+  {
+    date: "2026-12-16",
     type: "amelioration",
     titre: "CRM Clients : faire le point d'un dossier en un seul geste, et une seule réponse à « où en est ce client »",
     pages: [{ id: "crm", label: "CRM Clients" }],
@@ -41,6 +49,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "nouveaute",
+    titre: "Profero Invest sur téléphone : l'accueil dit quoi faire aujourd'hui, et un client s'appelle en une touche",
+    pages: [{ id: "dashboard", label: "Tableau de bord" }, { id: "crm", label: "CRM Clients" }],
+    quoi: "Sur téléphone, en ouvrant l'application, chacun voit d'abord sa journée : ses rendez-vous, ses relances de prospects et ses actions clients en retard ou prévues aujourd'hui, avec un bouton pour appeler. Dans le CRM Clients, on appelle, on envoie un SMS ou un e-mail directement depuis la liste, puis on note l'échange, et on peut poser une relance datée sur un client. Rien ne change sur ordinateur, et tout s'enregistre aux mêmes endroits qu'avant.",
+    comment: "L'entrée « Accueil » du menu du bas affiche « Bonjour … » puis « À faire aujourd'hui » : ce sont les mêmes lignes que « Ma journée » de Prospection et que « Actions & planning » du CRM. Toucher une ligne ouvre la fiche ; « Appeler » compose le numéro, « Pas de numéro » s'affiche quand il manque. Si une partie n'a pas pu être chargée, l'écran le dit au lieu d'afficher « rien à faire ». Le reste du Tableau de bord est toujours là, en dessous. Dans le CRM Clients, chaque ligne porte Appeler, SMS et E-mail ; après un appel, « Noter l'échange » ouvre la fiche du client sur la note à écrire. Sur la fiche d'un client, « ＋ Relance datée » enregistre une action et une date dans sa mission en cours : elle apparaît dans « Actions & planning » et dans l'accueil le jour venu. Un client sans mission en cours ne peut pas encore recevoir de relance datée : l'écran l'explique. Dans la fenêtre « Traiter » du Tableau de bord, le bouton « Fermer » n'est plus étiré et le numéro d'un prospect se compose d'un toucher.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
     titre: "Profero Invest sur téléphone : un bouton « + » pour saisir en quelques secondes, et une fiche prospect qui va à l'essentiel",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Sur téléphone, entre deux rendez-vous, un commercial peut créer un prospect, noter un appel ou planifier une relance sans chercher la bonne page. La fiche d'un prospect montre d'abord ce qui sert tout de suite : son étape, la prochaine action et sa date, et les boutons Appeler, SMS, E-mail et Appelé. Rien ne change sur ordinateur, et tout s'enregistre dans les mêmes fiches et le même historique qu'avant.",
@@ -53,6 +69,14 @@ export const JOURNAL_MAJ = [
     pages: [],
     quoi: "Le nom « Profero Planning » ne reflétait plus tout ce que fait l'application (chantiers, finances, Invest, CRM…). Elle s'appelle maintenant « Profero App » : dans l'onglet du navigateur, sous l'icône installée sur le téléphone ou l'ordinateur, dans les e-mails automatiques (rappels, récaps commandes, encours fournisseurs, tâches) et dans les en-têtes des documents envoyés. Son icône porte maintenant le symbole or du Groupe Profero sur fond noir, à la place du logo jaune de Profero Rénovation (onglet du navigateur et icône du téléphone ou de l'ordinateur). L'espace client garde son nom « Profero Invest » et son icône sur fond bleu nuit ; l'espace Rénovation et ses documents gardent le logo Profero Rénovation.",
     comment: "Rien à faire. Sur un téléphone où l'application est déjà installée, le nom et l'icône peuvent mettre quelques jours à changer ; s'ils ne changent pas, supprimer l'icône et réinstaller l'application depuis le navigateur. L'adresse internet de l'application ne change pas pour l'instant.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
+    titre: "Profero Plan : une étude de découpe se rattache à un bien ou à une opération, plus à un chantier",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Une découpe se fait sur l'immeuble entier, pas sur un logement : une étude de découpe se rattache désormais à un bien du Stock de biens (avant l'achat) ou à une opération de Rénovation, et plus jamais à un chantier. Quand un bien devient une opération, son étude suit : elle s'affiche aussi depuis l'opération, sans rien ressaisir ni recopier. L'étude existante « TEST » est passée du chantier DÉPOT à l'opération DÉPOT.",
+    comment: "Profero Plan → liste « Bien ou opération » en haut de l'écran : une seule liste en deux groupes, « Biens Invest » et « Opérations Réno » (opérations non archivées), avec le nom et l'adresse. On choisit, puis « Nouvelle étude ». Dans la liste des études, une étude faite sur le bien avant l'achat est signalée « bien … (avant achat) » quand on la voit depuis l'opération, et inversement. Les droits d'accès ne changent pas.",
   },
   {
     date: "2026-12-16",
