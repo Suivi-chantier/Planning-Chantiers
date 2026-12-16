@@ -31,8 +31,8 @@ const O = await charger(`${DOS}/etude/ongletsEtude.mjs`);
 
 // ── 1. Liste des onglets ─────────────────────────────────────────────────────
 ok(JSON.stringify(O.ONGLETS_ETUDE.map((o) => [o.cle, o.libelle])) === JSON.stringify([
-  ["niveaux", "Niveaux"], ["plan", "Plan"], ["releve", "Relevé technique"], ["decoupes", "Découpes"], ["usages", "Usages"], ["exports", "Exports"]]),
-  "onglets d'une étude : Niveaux, Plan, Relevé technique, Découpes, Usages, Exports");
+  ["niveaux", "Niveaux"], ["plan", "Plan"], ["releve", "Relevé technique"], ["decoupes", "Découpe"], ["usages", "Usages"], ["exports", "Export"]]),
+  "onglets d'une étude : Niveaux, Plan, Relevé technique, Découpe, Usages, Export (singulier, tâche 6)");
 ok(O.ONGLET_PAR_DEFAUT === "niveaux" && O.ongletValide("inconnu") === "niveaux" && O.ongletValide("usages") === "usages", "onglet par défaut : Niveaux");
 ok(O.ONGLETS_ETUDE.filter((o) => o.niveau).map((o) => o.cle).join() === "plan,releve,decoupes,usages,exports",
   "onglets qui dépendent d'un niveau : tous sauf Niveaux");

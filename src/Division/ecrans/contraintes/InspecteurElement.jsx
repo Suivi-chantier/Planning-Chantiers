@@ -14,6 +14,7 @@ import { Pastille, Section, champStyle } from "./uiContraintes.jsx";
 import FicheObjet from "./FicheObjet.jsx";
 import FicheContrainte from "./FicheContrainte.jsx";
 import { VAR } from "../couleursPlan.js";
+import { traduireTexte } from "../vocabulaire.js";
 
 const GENRE_VERDICT = { PASS: "validated", CONDITIONAL: "conditional", UNKNOWN: "unknown", FAIL: "blocking" };
 
@@ -51,7 +52,7 @@ function Verdicts({ T, etat, id, configGammes, gamme }) {
           </div>
           <ul style={{ margin: "2px 0 0", paddingLeft: 16, fontSize: 11.5, color: T.textSub }}>
             {r.evaluations.filter((x) => x.status !== "PASS" || x.severity !== "INFO").map((x, i) => (
-              <li key={i}>{x.explanation}{x.required_validation ? ` — à obtenir : ${x.required_validation}` : ""}</li>
+              <li key={i}>{traduireTexte(x.explanation)}{x.required_validation ? ` — à obtenir : ${x.required_validation}` : ""}</li>
             ))}
           </ul>
         </div>

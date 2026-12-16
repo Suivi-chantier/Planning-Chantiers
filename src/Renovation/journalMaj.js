@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan parle le langage des conseillers et des conducteurs : plus de codes techniques à l'écran",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Les écrans d'une étude n'affichent plus les codes internes des calculs : « débloque 3A / USAGES / PRO-002 » devient « débloque : la découpe (regroupement des pièces), les usages des pièces, la règle « Proximité des évacuations EU/EV » » ; les usages s'écrivent Chambre, Séjour, Cuisine au lieu de BEDROOM, LIVING ; les équipements gardent leur nom (« Colonne d'évacuation EU/EV » au lieu de SOIL_STACK). Le choix « A — Regroupement / B — Redécoupage » devient « Regrouper les pièces » / « Redécouper avec de nouvelles cloisons », et les onglets s'appellent « Découpe » et « Export ». Une même information à compléter n'apparaît plus deux fois. Les calculs ne changent pas : seuls les mots affichés changent.",
+    comment: "Les numéros de version des calculs, les durées et la consommation de l'assistant sont rangés dans un petit bloc « Détails techniques », fermé par défaut, là où ils servent. Dans les fiches A à F du relevé technique, chaque question n'a plus qu'une commande : on choisit la valeur (vide = « Inconnu », en gris) et on coche « à confirmer » si elle reste à vérifier ; l'état Connu / À confirmer / Inconnu reste visible.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan : les niveaux d'une étude en cartes, utilisables sur téléphone",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Dans l'onglet Niveaux d'une étude, chaque niveau a maintenant sa carte, rangée sous son bâtiment, à la place de l'ancien tableau dont les boutons sortaient de l'écran sur téléphone. La carte montre le nom du niveau, l'altitude, l'épaisseur du plancher et la hauteur sous plafond (une valeur non saisie reste écrite « inconnue »), l'état du plan (aucun plan, ou sa version et l'état de la géométrie) et la date du dernier import ou de la dernière modification du plan.",

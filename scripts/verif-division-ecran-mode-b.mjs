@@ -131,7 +131,7 @@ ok([...EB.matchAll(/^import .* from "([^"]+)";$/gm)].every((m) => ["./revisions.
   && /from "\.\.\/\.\.\/redecoupage\/etatBase\.mjs"/.test(lire(`${DOSSIER}/modeB.mjs`)),
 "passage variante ↔ base : module pur commun redecoupage/etatBase.mjs (ordre des clés conservé), repris par l'écran");
 const ER = lire("src/Division/ecrans/releve/ecranReleve.mjs");
-ok((ER.match(/etatDepuisBase\((a\.)?revision\.etat\)/g) || []).length === 2 && /Découpes \(modes A et B\)/.test(ER),
+ok((ER.match(/etatDepuisBase\((a\.)?revision\.etat\)/g) || []).length === 2 && /onglet « Découpe »/.test(ER),
   "bilan de préparation (tâche 11b) : variantes relues avec l'ordre des clés rétabli (entreesBilanModeB), message « non calculable » renvoie vers l'onglet Découpes");
 /** Postgres jsonb : clés rangées par longueur puis par octets (l'ordre d'écriture est perdu). */
 const jsonb = (x) => {

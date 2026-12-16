@@ -38,7 +38,7 @@ export default function RattachementNiveau({ T, s, fiche, niveau, niveaux, onEnr
           </label>))}
         </div>
         <div><Pastille ton={al.confirmed ? "succes" : "inconnu"}>{al.confirmed ? "Alignement confirmé" : "Alignement non confirmé"}</Pastille></div>
-        <div style={{ fontSize: 11.5, color: T.textMuted }}>Aucun alignement n'est supposé : sans confirmation explicite, PRO-008 reste non évaluable.
+        <div style={{ fontSize: 11.5, color: T.textMuted }}>Aucun alignement n'est supposé : sans confirmation explicite, la règle « Mutualisation verticale » (pièces humides superposées d’un niveau à l’autre) reste non évaluable.
           Toute modification du rattachement annule la confirmation.</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button type="button" disabled={!modifie || desactive} onClick={() => envoyer(d)} style={s.boutonPrincipal(modifie && !desactive)}>Enregistrer le rattachement</button>

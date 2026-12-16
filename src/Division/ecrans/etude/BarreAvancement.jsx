@@ -14,6 +14,7 @@ import { AlertOctagon, ArrowRight, Check, ChevronDown, ChevronUp, Circle, Clock,
 import { Icon } from "../../../ui";
 import { avancementEtude, ETATS_ETAPE } from "./avancementEtude.js";
 import { useAvancementEtude } from "./useAvancementEtude.js";
+import { traduireTexte } from "../vocabulaire.js";
 
 const ICONE = { fait: Check, en_cours: Clock, a_faire: Circle, bloque: AlertOctagon, inconnu: HelpCircle };
 
@@ -23,8 +24,8 @@ function Etape({ s, x, onAller }) {
   return (
     <li style={{ flexShrink: 0 }}>
       <button type="button" onClick={() => onAller(x.cible)} data-plan-avancement-etape={x.cle} data-etat={x.etat}
-        title={`${x.numero}. ${x.libelle} — ${x.libelleEtat}${x.detail ? ` : ${x.detail}` : ""}`}
-        aria-label={`Étape ${x.numero}, ${x.libelle} : ${x.libelleEtat}${x.detail ? `, ${x.detail}` : ""}`}
+        title={`${x.numero}. ${x.libelle} — ${x.libelleEtat}${x.detail ? ` : ${traduireTexte(x.detail)}` : ""}`}
+        aria-label={`Étape ${x.numero}, ${x.libelle} : ${x.libelleEtat}${x.detail ? `, ${traduireTexte(x.detail)}` : ""}`}
         style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 8px", minHeight: 30, borderRadius: 999, cursor: "pointer",
           border: `1px solid ${x.etat === "a_faire" ? s.etats.info.bord : c.bord}`, background: x.etat === "a_faire" ? "transparent" : c.fond,
           color: c.texte, fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
@@ -81,7 +82,7 @@ export default function BarreAvancement({ T, s, avancement, onAller, etroit = fa
       {(alerte || /préfaisable/.test(avancement.synthese)) && (
         <div data-plan-avancement-message="" style={{ marginTop: 6, fontSize: 12.5, fontWeight: 600,
           color: alerte ? s.etats[ETATS_ETAPE[suivante.etat].ton].texte : T.textSub }}>
-          {alerte ? `${suivante.numero}. ${suivante.libelle} — ${ETATS_ETAPE[suivante.etat].libelle} : ${suivante.detail}`
+          {alerte ? `${suivante.numero}. ${suivante.libelle} — ${ETATS_ETAPE[suivante.etat].libelle} : ${traduireTexte(suivante.detail)}`
             : `Étude : ${avancement.synthese} (vérifiez les réserves de chaque niveau avant toute décision).`}
         </div>
       )}
@@ -91,8 +92,8 @@ export default function BarreAvancement({ T, s, avancement, onAller, etroit = fa
             <li key={x.cle} style={{ color: T.text }}>
               <b>{x.numero}. {x.libelle}</b> — <span style={{ color: s.etats[x.ton].texte, fontWeight: 700 }}>{x.libelleEtat}</span>
               {x.niveaux.length > 1
-                ? x.niveaux.map((n) => <div key={n.id} style={{ paddingLeft: 14, color: T.textSub }}>{n.libelle} : {ETATS_ETAPE[n.etat].libelle}{n.detail ? ` — ${n.detail}` : ""}</div>)
-                : x.detail ? <span style={{ color: T.textSub }}> : {x.detail}</span> : null}
+                ? x.niveaux.map((n) => <div key={n.id} style={{ paddingLeft: 14, color: T.textSub }}>{n.libelle} : {ETATS_ETAPE[n.etat].libelle}{n.detail ? ` — ${traduireTexte(n.detail)}` : ""}</div>)
+                : x.detail ? <span style={{ color: T.textSub }}> : {traduireTexte(x.detail)}</span> : null}
             </li>
           ))}
         </ul>

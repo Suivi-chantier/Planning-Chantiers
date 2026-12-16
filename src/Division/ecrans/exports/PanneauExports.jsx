@@ -17,6 +17,7 @@ import { sortieParametrique } from "../../import/importDxf.js";
 import { niveauMoteur } from "../plan/importPlan.js";
 import { chargerScenariosExport } from "./chargementExports.js";
 import { VAR } from "../couleursPlan.js";
+import { traduireTexte } from "../vocabulaire.js";
 
 function telecharger({ nom, contenu }) {
   const url = URL.createObjectURL(new Blob([contenu], { type: "application/json" }));
@@ -36,7 +37,7 @@ function Carte({ T, s, carte }) {
         <b style={{ fontSize: 13.5 }}>{carte.titre}</b>
         <span style={{ fontSize: 11.5, fontWeight: 700, color: pastille.couleur, whiteSpace: "nowrap" }}>{pastille.texte}</span>
       </div>
-      <div style={{ fontSize: 12.5, color: T.textSub }}>{carte.texte}</div>
+      <div style={{ fontSize: 12.5, color: T.textSub }}>{traduireTexte(carte.texte)}</div>
       {carte.fichier && <div style={{ fontSize: 11.5, color: T.textMuted }}>Fichier : {carte.fichier.nom}</div>}
       <div>
         <button type="button" disabled={!carte.fichier} onClick={() => carte.fichier && telecharger(carte.fichier)}
@@ -68,7 +69,7 @@ export default function PanneauExports({ T, s, client, niveau, version, importLi
   const cartes = cartesExports({ scenario, parametrique, importLigne, libelleNiveau: niveau.libelle });
   return (
     <div data-plan-v2-exports={niveau.id}>
-      <div style={{ ...s.titre, marginBottom: 2 }}>Exports</div>
+      <div style={{ ...s.titre, marginBottom: 2 }}>Export</div>
       <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 10 }}>
         Seules les données réellement produites par l'application sont exportables (version {version.version} du plan).
       </div>

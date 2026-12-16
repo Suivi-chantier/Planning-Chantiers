@@ -5,7 +5,9 @@
 // provisoire et toujours affichée à part du score géométrique.
 import React, { useEffect, useState } from "react";
 import { Pastille, Repli } from "../decoupes/elements.jsx";
-import { STATUTS_REGLE, detailRegle, scoreTexteVariante, syntheseRegles } from "./modeB.js";
+import { STATUTS_REGLE, detailRegle, scoreTexteVariante, statutVariante, syntheseRegles } from "./modeB.js";
+import { traduireTexte } from "../vocabulaire.js";
+import DetailsTechniques from "../DetailsTechniques.jsx";
 import { VAR } from "../couleursPlan.js";
 
 export default function ReglesPro({ T, vue, evaluerRegles }) {
@@ -27,16 +29,16 @@ export default function ReglesPro({ T, vue, evaluerRegles }) {
       </div>
       {s.note && <div style={{ fontSize: 12 }} data-plan-v2-note-architecturale="">{s.note}</div>}
       <div style={{ fontSize: 11.5, color: T.textMuted }}>
-        Score géométrique (séparé) : {scoreTexteVariante(vue.evaluation)} · statut technique {String(s.statutTechnique).toLowerCase()} (jamais assoupli par les règles PRO)
+        Score géométrique (séparé) : {scoreTexteVariante(vue.evaluation)} · statut technique {statutVariante(s.statutTechnique).texte.toLowerCase()} (jamais assoupli par les règles d'aménagement)
       </div>
       {s.groupes.map((g) => (
         <Repli key={g.statut} T={T} titre={`${g.titre} (${g.regles.length})`} ouvert={g.ouvert}>
           <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
             {g.regles.map((r) => (
               <li key={r.rule_id} style={{ fontSize: 12 }} data-plan-v2-regle={r.rule_id}>
-                <Pastille genre={STATUTS_REGLE[r.status].genre}>{r.rule_id}</Pastille> <b>{r.title}</b>{detailRegle(r)}
+                <Pastille genre={STATUTS_REGLE[r.status].genre}>{STATUTS_REGLE[r.status].texte}</Pastille> <b>{r.title}</b>{detailRegle(r)}
                 {r.missing_data?.length > 0 && <div style={{ fontSize: 11, color: T.textMuted }}>Données nécessaires : {r.missing_data.join(" ; ")}</div>}
-                {(r.explanations || []).slice(0, 2).map((x, i) => <div key={i} style={{ fontSize: 11.5 }}>{x}</div>)}
+                {(r.explanations || []).slice(0, 2).map((x, i) => <div key={i} style={{ fontSize: 11.5 }}>{traduireTexte(x)}</div>)}
               </li>
             ))}
           </ul>
@@ -44,9 +46,10 @@ export default function ReglesPro({ T, vue, evaluerRegles }) {
       ))}
       {s.reserves.length > 0 && (
         <Repli T={T} titre={`Réserves techniques (${s.reserves.length})`}>
-          <ul style={{ margin: 0, paddingLeft: 16, fontSize: 11.5 }}>{s.reserves.map((r) => <li key={r}>{r}</li>)}</ul>
+          <ul style={{ margin: 0, paddingLeft: 16, fontSize: 11.5 }}>{s.reserves.map((r) => <li key={r}>{traduireTexte(r)}</li>)}</ul>
         </Repli>
       )}
+      <DetailsTechniques T={T}>{etat.ev.results.map((r) => <div key={r.rule_id}>{r.rule_id} — {r.title}</div>)}</DetailsTechniques>
     </section>
   );
 }

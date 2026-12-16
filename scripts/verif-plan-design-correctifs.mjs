@@ -10,8 +10,8 @@
 //      la sortie du bilan reste celle des réponses de référence de Profero Plan (tests/division/) ;
 //   3. « Confirmer les 0 usage(s) proposé(s) » masqué quand il n'y a rien à confirmer ; deux découpes au même
 //      nom distinguées dans le sélecteur (numéro et date de création) ;
-//   4. fiches A–F : la valeur vide ne répète pas « inconnu » quand l'état affiche déjà « Inconnu » ; elle reste
-//      « inconnu » si l'état dit autre chose (un vide n'est jamais présenté comme une donnée) ;
+//   4. fiches A–F : la valeur vide s'écrit « Inconnu » une seule fois (tâche 6 : une seule commande par question,
+//      case « à confirmer ») ; marquée « connu » sans valeur, le texte le dit (un vide n'est jamais une donnée) ;
 //   5. sélecteur de fichier des métrés : bouton en français, sélecteur natif (anglais) masqué.
 //
 // Node pur, aucune dépendance, aucun réseau, aucune base. Données fictives.
@@ -52,7 +52,8 @@ ok(E.libelleSuggestion("Renseigner :e chute EU/EV confirmée") === "Renseigner :
   "libellé affiché : « Renseigner : chute EU/EV confirmée », « Renseigner : fenêtre confirmée »");
 ok(E.libelleSuggestion("Renseigner : passage intérieur connu") === "Renseigner : passage intérieur connu"
   && E.libelleSuggestion("Plan importé") === "Plan importé", "libellé affiché : les autres compléments inchangés");
-ok(/\{libelleSuggestion\(x\.action\)\}/.test(BILAN), "BilanReleve : les compléments prioritaires passent par libelleSuggestion");
+ok(/suggestionsRegroupees\(suggestionsAffichees\(/.test(BILAN) && /traduireTexte\(libelleSuggestion\(s\.action\)\)/.test(lire("src/Division/ecrans/releve/ecranReleve.mjs")),
+  "BilanReleve : les compléments prioritaires passent par libelleSuggestion (via suggestionsRegroupees, tâche 6)");
 const REF = JSON.parse(lire("tests/division/releve/cas-releve.json"));
 const actions = JSON.stringify(REF).match(/"action":"[^"]*"/g) || [];
 ok(actions.some((a) => a.includes("Renseigner :e ")), "réponses de référence de Profero Plan : « Renseigner :e » y figure (sortie du bilan non modifiée)");
@@ -67,20 +68,22 @@ ok(/\{b\.proposes > 0 && \(\s*<button type="button" data-plan-v2-confirmer-usage
   "« Confirmer les N usage(s) proposé(s) » affiché seulement s'il y a au moins un usage proposé");
 const v = (id, created_at, libelle = "Variante de Scénario 1") => ({ id, libelle, origine: "MANUAL", version_plan: 3, created_at });
 const l = U.libellesVariantes([v("b", "2026-12-16T09:42:10Z"), v("a", "2026-12-16T09:40:00Z"), v("c", "2026-12-15T08:00:00Z", "Variante de Scénario 2")]);
-ok(l.a === "Variante de Scénario 1 · copie de travail · plan v3 · n° 1 · 16/12 10:40"
-  && l.b === "Variante de Scénario 1 · copie de travail · plan v3 · n° 2 · 16/12 10:42", `deux copies au même nom distinguées (n° et heure de Paris) : « ${l.a} », « ${l.b} »`);
-ok(l.c === "Variante de Scénario 2 · copie de travail · plan v3", "nom unique : libellé inchangé");
+ok(l.a === "Variante de Scénario 1 · copie de travail · plan version 3 · n° 1 · 16/12 10:40"
+  && l.b === "Variante de Scénario 1 · copie de travail · plan version 3 · n° 2 · 16/12 10:42", `deux copies au même nom distinguées (n° et heure de Paris) : « ${l.a} », « ${l.b} »`);
+ok(l.c === "Variante de Scénario 2 · copie de travail · plan version 3", "nom unique : libellé inchangé");
 ok(new Set(Object.values(U.libellesVariantes([v("x", null), v("y", null)]))).size === 2, "date de création absente : les deux copies restent distinctes (numéro)");
 ok(/libellesVariantes\(ctx\?\.variantes\)/.test(lire("src/Division/ecrans/usages/PanneauUsages.jsx")), "PanneauUsages : sélecteur « Découpe » alimenté par libellesVariantes");
 
 // ── 4. Fiches A–F : « inconnu » une seule fois ──────────────────────────────
-ok(E.libelleValeurVide("UNKNOWN") === "— choisir —", "valeur vide, état « Inconnu » : « — choisir — » (l'état reste affiché)");
-ok(E.libelleValeurVide("KNOWN") === "inconnu" && E.libelleValeurVide("TO_CONFIRM") === "inconnu",
-  "valeur vide, état « Connu » ou « À confirmer » : la valeur reste « inconnu » (un vide n'est jamais une donnée)");
+// Tâche 6 : une seule commande par question (valeur + case « à confirmer ») ; la valeur vide s'écrit « Inconnu ».
+ok(E.libelleValeurVide("UNKNOWN") === "Inconnu" && E.libelleValeurVide("TO_CONFIRM") === "Inconnu",
+  "valeur vide : « Inconnu », écrit une seule fois (plus de liste d'état à côté)");
+ok(/connu/.test(E.libelleValeurVide("KNOWN")) && E.libelleValeurVide("KNOWN") !== "Inconnu",
+  "valeur vide marquée « Connu » (ancienne saisie) : le texte le dit (un vide n'est jamais une donnée)");
 const FICHE = lire("src/Division/ecrans/releve/FicheRubriques.jsx");
 ok(!/<option value="">inconnu<\/option>/.test(FICHE) && !/placeholder="inconnu"/.test(FICHE) && (FICHE.match(/<option value="">\{vide\}<\/option>/g) || []).length === 2
   && /const vide = libelleValeurVide\(d\.status\)/.test(FICHE), "FicheRubriques : valeur vide écrite par libelleValeurVide (listes et champs)");
-ok(/\["KNOWN", "TO_CONFIRM", "UNKNOWN"\]\.map/.test(FICHE) && E.STATUT_LIBELLE.UNKNOWN === "Inconnu", "FicheRubriques : l'état « Inconnu » reste proposé et affiché");
+ok(/basculerAConfirmer\(d, e\.target\.checked\)/.test(FICHE) && E.STATUT_LIBELLE.UNKNOWN === "Inconnu", "FicheRubriques : l'état reste visible (case « à confirmer », vide = « Inconnu »)");
 
 // ── 5. Sélecteur de fichier en français ─────────────────────────────────────
 const CMP = lire("src/Division/ecrans/releve/ComparaisonMetres.jsx");

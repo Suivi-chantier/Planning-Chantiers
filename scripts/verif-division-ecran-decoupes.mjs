@@ -303,7 +303,7 @@ for (const f of [...fichiers, "src/Division/ecrans/plan/PlanKonva.jsx", "src/Div
   ok(n < 600, `${f} : ${n} lignes (< 600)`);
 }
 const PP = lire("src/Division/ecrans/plan/PanneauPlan.jsx");
-ok(/import PanneauDecoupes from "\.\.\/decoupes\/PanneauDecoupes\.jsx"/.test(PP) && /Découpes \(modes? A( et B)?\)/.test(PP), "PanneauPlan.jsx : onglet « Découpes » du plan du niveau");
+ok(/import PanneauDecoupes from "\.\.\/decoupes\/PanneauDecoupes\.jsx"/.test(PP) && /\["decoupes", "Découpe"\]/.test(PP), "PanneauPlan.jsx : onglet « Découpe » du plan du niveau");
 const PK = lire("src/Division/ecrans/plan/PlanKonva.jsx");
 ok(/superposition = null/.test(PK) && /<CoucheLots items=\{superposition\}\/>/.test(PK) && /opacity=\{superposition \? 0\.35 : 1\}/.test(PK),
   "PlanKonva.jsx : scénario superposé, plan d'origine atténué (rien n'est modifié)");

@@ -64,7 +64,7 @@ export function superpositionUsages(state, choisie = null) {
  * création et leur date de création (heure de Paris), lue dans la ligne : aucune horloge.
  */
 export function libellesVariantes(variantes) {
-  const base = (l) => `${l.libelle} · ${ORIGINE[l.origine] ?? l.origine} · plan v${l.version_plan}`;
+  const base = (l) => `${l.libelle} · ${ORIGINE[l.origine] ?? l.origine} · plan version ${l.version_plan}`;
   const groupes = new Map();
   for (const l of variantes || []) groupes.set(base(l), [...(groupes.get(base(l)) || []), l]);
   const out = {};

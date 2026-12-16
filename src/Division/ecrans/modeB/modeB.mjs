@@ -16,6 +16,7 @@ import { baseDeCalcul, vue } from "../../redecoupage/redecoupage.mjs";
 import { contexteNiveau } from "../../releve/rattachement.mjs";
 import { niveauGenerateur, PALETTE, TIRETS, fmt } from "../decoupes/decoupes.mjs";
 import { DESSIN } from "../couleursPlan.mjs";
+import { TITRES_REGLES, USAGES_PIECES as USAGES } from "../vocabulaire.mjs";
 
 // ── Libellés ────────────────────────────────────────────────────────────────
 export const STATUTS_VARIANTE = Object.freeze({
@@ -25,12 +26,8 @@ export const STATUTS_VARIANTE = Object.freeze({
 });
 export const statutVariante = (s) => STATUTS_VARIANTE[s] || { genre: "inconnu", texte: `Statut inconnu (${s})` };
 
-/** Vocabulaire des usages (miroir du catalogue). « Inconnu » = aucun usage. */
-export const USAGES = Object.freeze({
-  ENTRY: "Entrée", LIVING: "Séjour", KITCHEN: "Cuisine", LIVING_KITCHEN: "Séjour-cuisine", BEDROOM: "Chambre",
-  SHOWER_ROOM: "Salle d’eau", BATHROOM: "Salle de bains", WC: "WC", LAUNDRY: "Buanderie", STORAGE: "Rangement",
-  PRIVATE_CIRCULATION: "Dégagement", CIRCULATION: "Circulation commune",
-});
+/** Vocabulaire des usages (miroir du catalogue) : table des libellés d'affichage (../vocabulaire.mjs). « Inconnu » = aucun usage. */
+export { USAGES };
 
 /** Outils (PlanStage.tsx, TOOL_META) : libellé et aide affichée sous le plan. */
 export const OUTILS = Object.freeze({
@@ -307,18 +304,21 @@ export function lignesComparateurVariantes(liste) {
   if (liste.some(arch)) {
     lignes.push(["Note architecturale (provisoire)", (v) => (arch(v)?.note != null ? `${fmt(arch(v).note, 1)}/100` : "—")],
       ["Couverture des règles", (v) => (arch(v) ? `${Math.round(arch(v).coverage * 100)} %` : "—")],
-      ["Règles satisfaites", (v) => arch(v)?.passed.join(", ") || "—"], ["Règles non satisfaites", (v) => arch(v)?.failed.join(", ") || "—"],
-      ["Règles non évaluables", (v) => arch(v)?.not_evaluable.join(", ") || "—"],
+      ["Règles satisfaites", (v) => titres(arch(v)?.passed) || "—"], ["Règles non satisfaites", (v) => titres(arch(v)?.failed) || "—"],
+      ["Règles non évaluables", (v) => titres(arch(v)?.not_evaluable) || "—"],
       ["Usages", (v) => Object.values(v.state.uses).filter((u) => u && u !== "CIRCULATION").map((u) => USAGES[u] ?? u).join(", ")]);
   }
   return lignes.map(([libelle, f]) => ({ libelle, valeurs: liste.map(f) }));
 }
 
+/** Titres des règles d'aménagement (codes PRO-00x → titres du référentiel). */
+const titres = (ids) => (ids || []).map((id) => TITRES_REGLES[id] ?? id).join(", ");
+
 /** Bandeau au-dessus du plan (variant-banner). */
 export function texteBandeau(v, scenario, apercu) {
-  const base = scenario ? `base : ${scenario.label}` : v.source_scenario_id ? "base : scénario 3A" : "base : plan source";
+  const base = scenario ? `base : ${scenario.label}` : v.source_scenario_id ? "base : scénario de regroupement" : "base : plan source";
   return `révision ${v.current_revision}/${v.head_revision} · ${v.dirty ? "modifications non enregistrées" : "enregistrée"} — ${base}`
-    + ` · relevé de référence : plan v${v.plan_version}${v.survey_outdated ? " (relevé modifié depuis)" : ""}${apercu ? " · APERÇU" : ""}`;
+    + ` · relevé de référence : plan version ${v.plan_version}${v.survey_outdated ? " (relevé modifié depuis)" : ""}${apercu ? " · APERÇU" : ""}`;
 }
 
 /** Historique (RevisionList) : r<n> · opération · « enregistrée ». */

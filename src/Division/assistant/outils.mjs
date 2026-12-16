@@ -417,11 +417,11 @@ export function texteResultat(type, r) {
   if (r.error) return `Erreur : ${r.error.message || r.error}`;
   if (type === "plan_operations") return `Version ${r.plan_version} du plan enregistrée.`;
   if (type === "rule_settings") return `Réglages des règles : version ${r.config_version} enregistrée.`;
-  if (type === "generate_grouping") return r.status === "REFUSED" ? `Recherche refusée : ${r.message || "voir l'onglet Découpes"}.`
-    : `Recherche enregistrée (${r.n_scenarios ?? "?"} scénario(s)) : résultats dans l'onglet « Découpes (mode A) ».`;
+  if (type === "generate_grouping") return r.status === "REFUSED" ? `Recherche refusée : ${r.message || "voir l'onglet « Découpe »"}.`
+    : `Recherche enregistrée (${r.n_scenarios ?? "?"} scénario(s)) : résultats dans l'onglet « Découpe ».`;
   if (type === "generate_usages" || type === "generate_redistribution") {
     const n = (r.variant_ids || []).length;
-    return `${n} variante(s) enregistrée(s)${r.status && r.status !== "OK" ? ` (statut ${r.status})` : ""} : ${type === "generate_usages" ? "onglet « Usages »" : "onglet « Découpes », mode B"}.`;
+    return `${n} variante(s) enregistrée(s)${r.status && r.status !== "OK" ? ` (statut ${r.status})` : ""} : ${type === "generate_usages" ? "onglet « Usages »" : "onglet « Découpe », redécoupage"}.`;
   }
   if (type === "usage_changes") return `Révision ${r.revision} de la variante enregistrée (annulable).`;
   return JSON.stringify(r).slice(0, 300);

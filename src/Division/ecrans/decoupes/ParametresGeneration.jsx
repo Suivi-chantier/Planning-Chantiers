@@ -7,6 +7,7 @@
 import React from "react";
 import { GAMMES, TYPOLOGIES } from "./decoupes.js";
 import { Alerte, Repli } from "./elements.jsx";
+import { MODES_DECOUPE } from "../vocabulaire.js";
 
 function Champ({ T, libelle, aide, children }) {
   return (
@@ -39,10 +40,10 @@ export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLance
   const typos = saisie.typologies;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }} data-plan-v2-parametres="">
-      <Champ T={T} libelle="Mode de génération">
-        <Segments T={T} libelle="Mode de génération" valeur={genMode} onChange={(v) => onGenMode?.(v)} options={[
-          { valeur: "A", libelle: "A — Regroupement", titre: "Pièces existantes regroupées en lots" },
-          { valeur: "B", libelle: "B — Redécoupage", titre: "Nouvelles cloisons et circulations", inactif: !modeB }]}/>
+      <Champ T={T} libelle="Type de découpe">
+        <Segments T={T} libelle="Type de découpe" valeur={genMode} onChange={(v) => onGenMode?.(v)} options={[
+          { valeur: "A", libelle: MODES_DECOUPE.A.libelle, titre: MODES_DECOUPE.A.aide },
+          { valeur: "B", libelle: MODES_DECOUPE.B.libelle, titre: MODES_DECOUPE.B.aide, inactif: !modeB }]}/>
       </Champ>
       {genMode === "B" && modeB?.info}
       <Champ T={T} libelle="Nombre de logements : mode">
@@ -85,7 +86,7 @@ export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLance
         </label>
       </Repli>
       <Repli T={T} titre="Paramètres avancés">
-        <Champ T={T} libelle="Graine du générateur" aide="Mêmes données + mêmes paramètres + même graine = mêmes résultats.">
+        <Champ T={T} libelle="Numéro de tirage" aide="Mêmes données + mêmes paramètres + même numéro = mêmes résultats.">
           <input style={court} aria-label="Graine" value={saisie.graine} onChange={(e) => maj("graine", e.target.value)}/>
         </Champ>
       </Repli>

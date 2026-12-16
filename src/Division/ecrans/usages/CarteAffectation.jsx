@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { Pastille } from "../decoupes/elements.jsx";
 import { fmt, resumeProposition } from "./usagesEcran.js";
+import { traduireTexte } from "../vocabulaire.js";
 
 export default function CarteAffectation({ T, s, p, enregistree, onOuvrir }) {
   const [details, setDetails] = useState(p.rank === 1);
@@ -28,7 +29,7 @@ export default function CarteAffectation({ T, s, p, enregistree, onOuvrir }) {
       <div style={{ fontSize: 12 }}>{r.usages.join(" · ")}</div>
       <button type="button" onClick={() => setDetails(!details)} aria-expanded={details} style={{ ...s.boutonDiscret, alignSelf: "flex-start" }}>
         {details ? "▾" : "▸"} Pourquoi cette proposition</button>
-      {details && <ul style={{ margin: 0, paddingLeft: 18, fontSize: 11.5 }}>{r.why.map((w, i) => <li key={i}>{w}</li>)}</ul>}
+      {details && <ul style={{ margin: 0, paddingLeft: 18, fontSize: 11.5 }}>{r.why.map((w, i) => <li key={i}>{traduireTexte(w)}</li>)}</ul>}
       <div>
         {enregistree
           ? <button type="button" onClick={onOuvrir} style={s.bouton(true)}>Ouvrir</button>

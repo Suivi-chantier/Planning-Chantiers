@@ -16,9 +16,9 @@ export const ONGLETS_ETUDE = Object.freeze([
   Object.freeze({ cle: "niveaux", libelle: "Niveaux", niveau: false, planRequis: false, vue: null }),
   Object.freeze({ cle: "plan", libelle: "Plan", niveau: true, planRequis: false, vue: "plan" }),
   Object.freeze({ cle: "releve", libelle: "Relevé technique", niveau: true, planRequis: false, vue: null }),
-  Object.freeze({ cle: "decoupes", libelle: "Découpes", niveau: true, planRequis: true, vue: "decoupes" }),
+  Object.freeze({ cle: "decoupes", libelle: "Découpe", niveau: true, planRequis: true, vue: "decoupes" }),
   Object.freeze({ cle: "usages", libelle: "Usages", niveau: true, planRequis: true, vue: "usages" }),
-  Object.freeze({ cle: "exports", libelle: "Exports", niveau: true, planRequis: true, vue: "exports" }),
+  Object.freeze({ cle: "exports", libelle: "Export", niveau: true, planRequis: true, vue: "exports" }),
 ]);
 export const ONGLET_PAR_DEFAUT = "niveaux";
 // Sous-onglets du panneau du plan dans l'onglet « Plan ».

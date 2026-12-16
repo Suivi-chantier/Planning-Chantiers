@@ -7,6 +7,7 @@ import React, { useMemo } from "react";
 import { carteScenario, miniature, superpositionScenario } from "./decoupes.js";
 import { Alerte, Pastille, Repli } from "./elements.jsx";
 import { DESSIN } from "../couleursPlan.js";
+import { traduireTexte } from "../vocabulaire.js";
 
 /** Miniature (Thumb) : dessin SVG des lots, circulations et pièces non affectées du scénario. */
 export function Miniature({ sc, objets, hauteur = 120 }) {
@@ -26,7 +27,7 @@ function Constats({ T, titre, liste, genre }) {
     <Repli T={T} titre={`${titre} (${liste.length})`} ouvert={genre === "bloquant"}>
       {liste.map((r, i) => (
         <Alerte key={`${r.code}-${i}`} genre={r.severity === "BLOCKING" ? "bloquant" : r.severity === "CONDITIONAL" ? "conditionnel" : "inconnu"}>
-          {r.message}{r.required_validation ? <div style={{ fontSize: 11, marginTop: 2 }}>À valider : {r.required_validation}</div> : null}
+          {traduireTexte(r.message)}{r.required_validation ? <div style={{ fontSize: 11, marginTop: 2 }}>À valider : {r.required_validation}</div> : null}
         </Alerte>
       ))}
     </Repli>
@@ -71,7 +72,7 @@ export default function CarteScenario({ T, s, sc, objets, affiche, onAfficher, c
         )}
         {!lectureSeule && onModifier && (
           <button type="button" onClick={onModifier} disabled={!sc.id || modifierOccupe} style={s.bouton(!!sc.id && !modifierOccupe)} data-plan-v2-modifier-distribution={sc.rank}
-            title={sc.id ? "Copie de travail modifiable (mode B) ; le scénario reste inchangé" : "Scénario non enregistré : copie de travail impossible"}>
+            title={sc.id ? "Copie de travail modifiable (redécoupage) ; le scénario reste inchangé" : "Scénario non enregistré : copie de travail impossible"}>
             Modifier la distribution
           </button>
         )}

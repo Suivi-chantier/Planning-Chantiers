@@ -4,6 +4,8 @@
 import React from "react";
 import { Alerte } from "../decoupes/elements.jsx";
 import CarteAffectation from "./CarteAffectation.jsx";
+import { traduireTexte } from "../vocabulaire.js";
+import DetailsTechniques from "../DetailsTechniques.jsx";
 
 const TYPOS = ["T1", "T2", "T3", "T4+"];
 
@@ -26,13 +28,13 @@ export default function PropositionsUsages({ T, s, typos, onTypos, lot, enCours,
       {lot?.erreur && <Alerte genre="bloquant">{lot.erreur}</Alerte>}
       {res && res.status === "NO_SOLUTION" && (
         <Alerte genre="conditionnel" titre="Aucune affectation complète">
-          {Object.entries(res.diagnostics.lots).filter(([, d]) => d.reason).map(([l, d]) => <div key={l}>Lot {l} : {d.reason}</div>)}
+          {Object.entries(res.diagnostics.lots).filter(([, d]) => d.reason).map(([l, d]) => <div key={l}>Lot {l} : {traduireTexte(d.reason)}</div>)}
         </Alerte>
       )}
       {res && res.variants.length > 0 && (<>
         <div style={{ fontSize: 12, color: T.textSub }} data-plan-v2-nb-propositions={res.variants.length}>
           {res.variants.length} proposition(s) · aucune cloison, porte, fenêtre ni réseau créé · notes provisoires
-          {lot.dureeMs != null ? ` · calcul ${Math.round(lot.dureeMs)} ms` : ""}
+          {lot.dureeMs != null && <DetailsTechniques T={T}><div>Durée du calcul : {Math.round(lot.dureeMs)} ms</div></DetailsTechniques>}
         </div>
         {res.variants.map((p, i) => (
           <CarteAffectation key={p.rank} T={T} s={s} p={p} enregistree={!!lot.ids?.[i]} onOuvrir={() => onOuvrir(lot.ids[i])}/>
