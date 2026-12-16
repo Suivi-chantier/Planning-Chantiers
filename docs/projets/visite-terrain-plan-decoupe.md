@@ -347,9 +347,10 @@ application ouverte sans erreur.
   opération ; « Reprendre la visite terrain » (5b) déjà en ligne depuis #754,
   désormais aussi depuis une étude d'opération issue d'un bien.
 
-## Synthèse finale (16/12/2026)
+## Synthèse finale (16/12/2026, complétée après la tâche 5a)
 
-Projet terminé : les 5 tâches sont en ligne (#739, #745, #748, #751, #754).
+Projet terminé : toutes les tâches sont en ligne (#739, #745, #748, #751,
+#754, #761, #770).
 
 Ce qui a changé pour les conseillers (onglet « Visite terrain » d'un bien) :
 - relevé technique du bâtiment avec les mêmes questions que Profero Plan
@@ -361,31 +362,51 @@ Ce qui a changé pour les conseillers (onglet « Visite terrain » d'un bien) :
   ventilation, escalier, murs porteurs, plancher, façades) ;
 - indicateur « Prêt pour Plan et Découpe » avec ce qui manque et où le
   compléter ;
-- bouton « Étudier la découpe dans Profero Plan » (rôles de Profero Plan).
+- bouton « Étudier la découpe dans Profero Plan » (rôles de Profero Plan,
+  dont « commercial » : les 5 personnes de l'équipe Invest y ont accès sans
+  changement de droits).
 
-Ce qui a changé dans Profero Plan :
-- une étude de découpe peut être rattachée à un bien AVANT l'achat (choix
-  « Un bien (avant achat) ») ; elle garde ce lien si le bien devient un
-  chantier ;
+Ce qui a changé dans Profero Plan (pour l'Invest comme pour la Réno) :
+- une étude de découpe se rattache à un bien (Invest, avant l'achat) ou à
+  une opération (Réno, l'immeuble), plus jamais à un chantier (un chantier
+  est un logement : il n'existe qu'après la découpe). Le menu du haut
+  devient « Bien ou opération », en deux groupes « Biens Invest » et
+  « Opérations Réno » (demande de François) ;
+- quand un bien devient une opération, son étude la suit : elle apparaît
+  sous l'opération, marquée « bien … (avant achat) », sans rien ressaisir ;
 - carte « Reprendre la visite terrain » : fiche bâtiment, niveaux, hauteurs
   mesurées, import du plan de la visite en un clic ; rien n'est écrasé ;
+  disponible aussi sur une étude d'opération issue d'un bien ;
 - libellés de la fiche de relevé plus lisibles (« Connu », « De 1948 à
-  1974 », « Pompe à chaleur »…), partagés avec la visite.
+  1974 », « Pompe à chaleur »…), partagés avec la visite ;
+- hors projet, à la demande de François : logo, boutons et couleurs de
+  l'espace en gris au lieu d'orange (#757, #771).
 
-Base de données : une migration additive (20261216125301) ; 1 étude avant /
-après, aucune donnée réécrite, aucun droit d'accès modifié. Aucun chiffre
-financier touché.
+Base de données : deux migrations.
+- 20261216125301 (additive) : rattachement possible à un bien, aucune
+  donnée réécrite.
+- 20261216141058 : rattachement à une opération, exactement un
+  rattachement (bien ou opération) par étude. 1 ligne réécrite : l'étude
+  « TEST » passe du chantier DÉPOT à l'opération DÉPOT (chantier conservé
+  pour l'historique). Sauvegarde : `division_etudes_sauvegarde_20261216`
+  (1 ligne).
+- Aucun droit d'accès modifié ; aucun chiffre financier touché. En base :
+  1 étude avant, 1 étude après.
 
 Points en suspens :
-- aucun essai encore avec un vrai relevé iMapper ni une vraie étude sur un
-  bien : à faire par un conseiller ;
+- aucun essai encore avec un vrai relevé iMapper, ni une vraie étude sur un
+  bien ou une opération : seule l'étude « TEST » existe. À faire par un
+  conseiller ou un conducteur ;
 - le PDF iMapper est conservé mais pas lu (surfaces issues du plan) ;
 - libellés « à faire dans Profero Plan » de l'indicateur repris tels quels
   de Profero Plan (un peu techniques) ;
-- un bien qui a une étude de découpe ne peut plus être supprimé (archivage
-  seulement) ;
+- un bien ou une opération qui a une étude de découpe ne peut plus être
+  supprimé (archivage seulement) ;
 - deux appareils modifiant la même visite en même temps : la dernière
-  sauvegarde l'emporte (sauf photos et niveaux laser, fusionnés).
+  sauvegarde l'emporte (sauf photos et niveaux laser, fusionnés) ;
+- l'entrée du Journal des MAJ de #754 parle encore du choix « Un bien
+  (avant achat) », remplacé depuis par « Bien ou opération » : laissée
+  comme historique.
 
 Entrées du Journal des MAJ :
 - « Visite terrain : relevé technique du bâtiment, avec les mêmes questions
@@ -398,3 +419,8 @@ Entrées du Journal des MAJ :
   de ce qui manque »
 - « Profero Plan : étudier la découpe avant l'achat, directement sur un
   bien, et reprendre la visite terrain »
+- « Profero Plan : une étude de découpe se rattache à un bien ou à une
+  opération, plus à un chantier »
+- hors projet : « Profero Plan : le logo passe en gris » et « Profero
+  Plan : les boutons et couleurs de l'espace passent en gris, comme le
+  logo »
