@@ -34,7 +34,7 @@ import TravauxRenovationBien from "../Passerelles/TravauxRenovationInvest.jsx";
 import { BudgetDevisCoutBien } from "../Passerelles/BudgetDevisCoutInvest.jsx";
 import { CLE_GOOGLE_MAPS_INVEST } from "./cleGoogleMaps.js";
 import { optionsConseillers } from "./conseillersBien.js";
-import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL, photosOrphelines, fusionnerPhotosVisite } from "./visiteTerrainPhotos.js";
+import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL, photosOrphelines, fusionnerPhotosVisite, POINTS_PHOTO_TECHNIQUES, libellePointTechnique } from "./visiteTerrainPhotos.js";
 import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
 import { champsArchivageBien } from "./decisionBien.js";
 import { clientFinalDuBien } from "./clientFinalBien.js";
@@ -656,6 +656,45 @@ function ReleveLaserVisiteCard({ releve, etats = {}, T=THEMES_INV.dark, onAjoute
   );
 }
 
+// Photos des éléments techniques (liste : POINTS_PHOTO_TECHNIQUES de
+// visiteTerrainPhotos.mjs). Points photo seulement : pas de statut, aucun
+// effet sur l'avancement de la visite. Envoi et vignettes : ceux de la visite.
+function PhotosTechniquesVisiteCard({ photos, T=THEMES_INV.dark, envoiEnCours, onPhoto, rendreVignettes }) {
+  const compte = comptePhotosParPoint(photos);
+  const faits = POINTS_PHOTO_TECHNIQUES.filter(p => compte[p.cle] > 0).length;
+  return (
+    <div className="inv-card">
+      <div className="inv-card-hd blue">
+        <span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Camera} size={13}/>Photos des éléments techniques</span>
+        <span style={{fontFamily:"'DM Mono',monospace",color:T.accent}}>{faits}/{POINTS_PHOTO_TECHNIQUES.length}</span>
+      </div>
+      <div className="inv-card-bd" style={{display:"flex",flexDirection:"column",gap:8}}>
+        <div style={{fontSize:FONT.xs.size,color:T.textMuted}}>Les éléments dont dépendent les plans et la découpe. Une photo par élément suffit ; un élément sans photo reste « pas de photo ».</div>
+        {POINTS_PHOTO_TECHNIQUES.map(p => {
+          const n = compte[p.cle] || 0;
+          return (
+            <div key={p.cle} style={{border:`1px solid ${T.border}`,borderRadius:RADIUS.md,background:T.input,padding:"8px 10px",display:"flex",flexDirection:"column",gap:6}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+                <div style={{minWidth:0,flex:"1 1 180px"}}>
+                  <div style={{fontSize:FONT.sm.size,fontWeight:800,color:T.text}}>{p.libelle}</div>
+                  <div style={{fontSize:FONT.xs.size,color:T.textMuted}}>{p.aide}</div>
+                </div>
+                <div style={{display:"flex",alignItems:"center",gap:8}}>
+                  <span style={{fontSize:FONT.xs.size,fontWeight:800,color:n ? T.accent : T.textMuted}}>{n ? `${n} photo${n > 1 ? "s" : ""}` : "pas de photo"}</span>
+                  <button type="button" className="inv-btn inv-btn-out inv-btn-sm" onClick={() => onPhoto(p.cle)} disabled={!!envoiEnCours} title={`Ajouter une photo « ${p.libelle} »`}>
+                    <Icon as={Camera} size={12}/> Photo
+                  </button>
+                </div>
+              </div>
+              {n > 0 && rendreVignettes(p.cle)}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   const [data, setData] = useState(() => normaliseModeVisiteTerrain(bien));
   const [saving, setSaving] = useState(false);
@@ -824,7 +863,7 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     if (fenetre) fenetre.location.href = lien.signedUrl; else window.location.href = lien.signedUrl;
   };
 
-  const libellePoint = (point) => point === POINT_GENERAL ? "Général" : (VISITE_TERRAIN_POINTS.flatMap(g => g.items).find(([k]) => k === point)?.[1] || point);
+  const libellePoint = (point) => point === POINT_GENERAL ? "Général" : (VISITE_TERRAIN_POINTS.flatMap(g => g.items).find(([k]) => k === point)?.[1] || libellePointTechnique(point) || point);
   const comptePhotos = comptePhotosParPoint(data.photos);
   const Vignettes = ({ liste, taille = 56, avecLibelle = false }) => (
     <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
@@ -1234,6 +1273,10 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
         <ReleveLaserVisiteCard releve={data.releve_laser} etats={etatsReleve} T={T}
           onAjouter={ajouterNiveauReleve} onMaj={majNiveauReleve} onFichier={deposerFichierReleve}
           onVersion={choisirVersionReleve} onOuvrir={ouvrirFichierReleve} onSupprimer={supprimerNiveauReleve}/>
+
+        <PhotosTechniquesVisiteCard photos={data.photos} T={T} envoiEnCours={envoiPhotos}
+          onPhoto={point => ouvrirAjoutPhoto(point)}
+          rendreVignettes={point => <Vignettes liste={photosDuPoint(data.photos, point)} taille={40}/>}/>
 
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
           <div className="inv-card">
