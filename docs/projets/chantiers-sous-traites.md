@@ -338,6 +338,10 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   montant du contrat. Accès à son espace : pas encore créé (il faut son e-mail ou un
   identifiant).
 
+- 16/12/2026 — Réponse de François : régime de TVA de NOVACAZA passé en
+  « autoliquidation » (fiche fournisseur). Ses factures sans TVA ne
+  déclencheront pas d'alerte au rapprochement.
+
 ## Comptes rendus
 
 ### Tâche 1 — en ligne le 12/12/2026 (demande de fusion #576)
@@ -757,7 +761,7 @@ Toutes les tâches (1 à 13, et 6b) sont en ligne.
 - PROD'HOMME LES PONTS DE CE : avancement 77 % → 77 %, production 10 404,00 € → 10 404,00 €. La marge prévue passe de 13 500 € (calcul « interne », sans coût) à « montant sous-traité non renseigné », en attendant le montant du contrat.
 
 **Points en suspens**
-- Sous-traitant de PROD'HOMME : NOVACAZA (Michaël OWANGA), fiche créée et rattachée le 12/12. Restent : montant HT de son contrat, régime de TVA, création de son accès.
+- Sous-traitant de PROD'HOMME : NOVACAZA (Michaël OWANGA), fiche créée et rattachée le 12/12. Régime de TVA : autoliquidation (16/12). Restent : montant HT de son contrat, création de son accès.
 - Deux critères pas encore testés sur données réelles, faute de compte sous-traitant : « Peinture à 50 % saisie par le sous-traitant » et « facture déposée visible dans le rapprochement ».
 - Constat hors projet corrigé le 12/12 avec l'accord de François : les 4 tables sans protection « réservé aux collaborateurs » l'ont reçue (migration `20261212100711_collaborateurs_seulement_4_tables`). Plus aucune table n'en manque.
 - Comptabilisation de la franchise et de l'autoliquidation de TVA : à faire confirmer par le comptable.

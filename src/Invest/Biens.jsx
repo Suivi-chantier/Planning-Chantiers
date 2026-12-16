@@ -38,6 +38,7 @@ import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint,
 import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
 import { champsArchivageBien } from "./decisionBien.js";
 import { clientFinalDuBien } from "./clientFinalBien.js";
+import { SECTIONS as SECTIONS_RELEVE, STATUT_LIBELLE as STATUT_RELEVE, ETATS as ETATS_RELEVE, NIVEAU_TOUS, libelleOption as libelleOptionReleve, saisirValeur as saisirValeurReleve, lireNombre as lireNombreReleve, normaliserReleveTechnique, majChamp, champReleve, progressionReleve, progressionRubrique, texteProgression, rappelsChecklist, suggestionNombreLogements, entreeSuggestion } from "./releveTechniqueVisite.js";
 import { COULEURS_AVIS, AVIS_PAR_DEFAUT, AVANCEMENTS_BIEN, avisDuBien, avancementBien, offreDepuisAncienStatut, statutOffreDuBien } from "./statutBien.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
@@ -342,6 +343,9 @@ function normaliseModeVisiteTerrain(bien = {}) {
     prochaine_action: raw.prochaine_action || "",
     prochaine_action_date: raw.prochaine_action_date || bien.date_relance || "",
     commentaire: raw.commentaire || "",
+    // Relevé technique A–F (mêmes questions que Profero Plan) : absent des
+    // anciennes visites → relevé vide, tout « inconnu ».
+    releve_technique: normaliserReleveTechnique(raw.releve_technique),
     updated_at: raw.updated_at || null,
   };
 }
@@ -368,6 +372,142 @@ function QuickTextarea({ label, value, onChange, placeholder = "", rows = 2 }) {
       <label className="inv-kpi-lbl">{label}</label>
       <textarea className="inv-textarea" rows={rows} value={value || ""}
         onChange={e => onChange(e.target.value)} placeholder={placeholder}/>
+    </div>
+  );
+}
+
+// ─── Relevé technique du bâtiment (rubriques A à F de Profero Plan) ─────────
+// Questions, choix, libellés et états viennent de Profero Plan
+// (releveTechniqueVisite.mjs → src/Division/releve/catalogue.mjs) : aucune
+// liste propre à la visite. Un champ jamais renseigné reste « Inconnu ».
+// Composants au niveau MODULE (même raison que QuickInput : garder le focus).
+const majuscule = (t) => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+
+function PuceReleve({ actif, onClick, children, T, tone = "blue", disabled = false, title }) {
+  const couleur = tone === "warning" ? WA : tone === "muted" ? T.textMuted : T.accent;
+  const fond = tone === "warning" ? SEMANTIC.warning.bg : tone === "muted" ? T.input : T.accentBg;
+  const bord = tone === "warning" ? SEMANTIC.warning.border : tone === "muted" ? T.textMuted : T.accentBorder;
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} title={title} aria-pressed={actif}
+      style={{ borderRadius:RADIUS.md, fontFamily:"inherit", cursor:disabled ? "default" : "pointer", fontWeight:800,
+        fontSize:FONT.xs.size+1, padding:"7px 9px", minHeight:34, opacity:disabled ? .45 : 1,
+        border:`1px solid ${actif ? bord : T.border}`, background:actif ? fond : T.card, color:actif ? couleur : T.textSub }}>
+      {children}
+    </button>
+  );
+}
+
+// Nombre : le texte tapé est gardé tel quel (« 2,5 » en cours de frappe) ;
+// un texte illisible n'est pas enregistré et c'est dit.
+function SaisieNombreReleve({ f, d, onSaisie, T }) {
+  const [texte, setTexte] = useState(null);
+  const lu = texte === null ? null : lireNombreReleve(texte);
+  const affiche = texte !== null && (Object.is(lu, d.value) || Number.isNaN(lu)) ? texte : d.value == null ? "" : String(d.value).replace(".", ",");
+  return (
+    <div>
+      <input className="inv-inp" inputMode="decimal" aria-label={f.label} placeholder="inconnu" value={affiche}
+        onChange={e => { const t = e.target.value; setTexte(t); const n = lireNombreReleve(t); if (!Number.isNaN(n)) onSaisie(saisirValeurReleve(d, n)); }}
+        style={{ width:"100%", maxWidth:160, textAlign:"right" }}/>
+      {Number.isNaN(lu) && <div style={{ fontSize:FONT.xs.size, color:DA, marginTop:3 }}>Nombre illisible : non enregistré.</div>}
+    </div>
+  );
+}
+
+function ChampReleveVisite({ f, d, rappels = [], suggestion = null, onSaisie, T }) {
+  const set = (v) => onSaisie(saisirValeurReleve(d, v));
+  let saisie;
+  if (f.kind === "bool") {
+    saisie = (
+      <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+        {[[true, "Oui"], [false, "Non"]].map(([v, l]) => (
+          <PuceReleve key={l} T={T} actif={d.value === v} onClick={() => set(d.value === v ? null : v)}>{l}</PuceReleve>))}
+      </div>);
+  } else if (f.kind === "enum") {
+    saisie = (
+      <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+        {f.options.map(o => (
+          <PuceReleve key={o} T={T} actif={d.value === o} onClick={() => set(d.value === o ? null : o)}>{majuscule(libelleOptionReleve(o))}</PuceReleve>))}
+      </div>);
+  } else if (f.kind === "multi") {
+    const cur = Array.isArray(d.value) ? d.value : [];
+    saisie = (
+      <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+        {f.options.map(o => {
+          const actif = cur.includes(o);
+          return <PuceReleve key={o} T={T} actif={actif} onClick={() => { const n = actif ? cur.filter(x => x !== o) : [...cur, o]; set(n.length ? n : null); }}>{o}</PuceReleve>;
+        })}
+      </div>);
+  } else if (f.kind === "number") {
+    saisie = <SaisieNombreReleve f={f} d={d} onSaisie={onSaisie} T={T}/>;
+  } else {
+    saisie = (
+      <input className="inv-inp" aria-label={f.label} placeholder="inconnu" value={d.value == null ? "" : String(d.value)}
+        onChange={e => set(e.target.value === "" ? null : e.target.value)} style={{ width:"100%", textAlign:"left" }}/>);
+  }
+  const couleurEtat = d.status === "KNOWN" ? SU : d.status === "TO_CONFIRM" ? WA : T.textMuted;
+  return (
+    <div data-releve-visite-champ={f.key} style={{ border:`1px solid ${T.border}`, borderRadius:RADIUS.md, background:T.input, padding:10 }}>
+      <div style={{ display:"flex", justifyContent:"space-between", gap:8, alignItems:"baseline", marginBottom:6 }}>
+        <div style={{ fontSize:FONT.sm.size, fontWeight:900, color:T.text }}>{f.label}{f.unit ? ` (${f.unit})` : ""}</div>
+        <span style={{ fontSize:FONT.xs.size, fontWeight:900, color:couleurEtat, whiteSpace:"nowrap" }}>{STATUT_RELEVE[d.status]}</span>
+      </div>
+      {saisie}
+      <div style={{ display:"flex", gap:5, flexWrap:"wrap", marginTop:8, alignItems:"center" }}>
+        <span style={{ fontSize:FONT.xs.size, color:T.textMuted }}>État :</span>
+        {ETATS_RELEVE.map(st => (
+          <PuceReleve key={st} T={T} actif={d.status === st} tone={st === "TO_CONFIRM" ? "warning" : st === "UNKNOWN" ? "muted" : "blue"}
+            disabled={st === "KNOWN" && d.value === null}
+            title={st === "KNOWN" && d.value === null ? "Saisissez d'abord une réponse" : st === "UNKNOWN" ? "Efface la réponse" : undefined}
+            onClick={() => onSaisie(st === "UNKNOWN" ? { value:null, status:"UNKNOWN" } : { value:d.value, status:st })}>{STATUT_RELEVE[st]}</PuceReleve>))}
+      </div>
+      {suggestion !== null && (
+        <button type="button" className="inv-btn inv-btn-out inv-btn-sm" style={{ marginTop:8 }}
+          onClick={() => onSaisie(entreeSuggestion(suggestion))}>Reprendre « {suggestion} » des lots possibles (à confirmer)</button>)}
+      {rappels.map(r => <div key={r} style={{ fontSize:FONT.xs.size, color:T.textMuted, marginTop:5 }}>↳ {r}</div>)}
+      {f.help && <div style={{ fontSize:FONT.xs.size, color:T.textMuted, marginTop:4 }}>{f.help}</div>}
+    </div>
+  );
+}
+
+function ReleveTechniqueVisiteCard({ releve, modeVisite, onChange, libellesPoints, T=THEMES_INV.dark }) {
+  const [ouverte, setOuverte] = useState(null);
+  const progression = progressionReleve(releve);
+  const rappels = rappelsChecklist(modeVisite, libellesPoints);
+  const suggestion = suggestionNombreLogements(modeVisite, releve);
+  const saisir = (f, entree) => onChange(r => majChamp(r, f.scope, f.key, entree, NIVEAU_TOUS));
+  return (
+    <div className="inv-card" data-releve-technique-visite="">
+      <div className="inv-card-hd blue"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={ClipboardList} size={13}/>Relevé technique du bâtiment</span></div>
+      <div className="inv-card-bd" style={{display:"flex",flexDirection:"column",gap:8}}>
+        <div style={{fontSize:FONT.xs.size+1,color:T.textSub,lineHeight:1.45}}>
+          Les mêmes questions que la fiche de relevé de Profero Plan. Rien n'est obligatoire : une question sans réponse reste « Inconnu ».
+          Les questions par niveau sont répondues ici une fois pour tout le bien.
+        </div>
+        <div data-releve-progression="" style={{fontSize:FONT.xs.size+1,fontWeight:800,color:progression.essentielsInconnus.length ? WA : SU}}>
+          {texteProgression(progression)}
+        </div>
+        {SECTIONS_RELEVE.map(sec => {
+          const ouvert = ouverte === sec.key;
+          const c = progressionRubrique(releve, sec.key);
+          return (
+            <div key={sec.key} style={{border:`1px solid ${T.border}`,borderRadius:RADIUS.lg,background:T.card,overflow:"hidden"}}>
+              <button type="button" onClick={() => setOuverte(ouvert ? null : sec.key)} aria-expanded={ouvert}
+                style={{display:"flex",alignItems:"center",gap:8,width:"100%",padding:"10px 12px",background:T.sectionHd,border:"none",cursor:"pointer",fontFamily:"inherit",color:T.text,textAlign:"left",minHeight:44}}>
+                <span style={{fontWeight:900,color:T.accent,width:18}}>{sec.key}</span>
+                <span style={{flex:1,fontWeight:800,fontSize:FONT.sm.size}}>{sec.title}</span>
+                <span style={{fontSize:FONT.xs.size,color:T.textMuted,whiteSpace:"nowrap"}}>{c.connus}/{c.total}{c.aConfirmer ? ` · ${c.aConfirmer} à conf.` : ""}</span>
+                <Icon as={ouvert ? ChevronUp : ChevronDown} size={14}/>
+              </button>
+              {ouvert && (
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:8,padding:10}}>
+                  {sec.fields.map(f => (
+                    <ChampReleveVisite key={f.key} f={f} d={champReleve(releve, f.key, NIVEAU_TOUS)} T={T}
+                      rappels={rappels[f.key] || []} suggestion={f.key === "target_units" ? suggestion : null}
+                      onSaisie={entree => saisir(f, entree)}/>))}
+                </div>)}
+            </div>);
+        })}
+      </div>
     </div>
   );
 }
@@ -512,6 +652,14 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
       return next;
     });
   };
+  // Relevé technique : même chemin que le reste (état → sauvegarde automatique).
+  const updateReleve = (transformer) => {
+    setData(prev => {
+      const next = { ...prev, releve_technique:transformer(prev.releve_technique) };
+      latestRef.current = next;
+      return next;
+    });
+  };
   const updateDoc = (key, value) => {
     setData(prev => {
       const next = { ...prev, docs:{ ...prev.docs, [key]: value } };
@@ -562,6 +710,7 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     const mode_visite_terrain = {
       ...d,
       photos: photosEcrites,
+      releve_technique: normaliserReleveTechnique(d.releve_technique),
       docs: { ...(d.docs || {}), ...(photosEcrites.length ? { photos:true } : {}) },
       conseiller: d.conseiller || profil?.nom || bien.conseiller_profero || "",
       completion_pct: pct,
@@ -835,6 +984,9 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
             ))}
           </div>
         </div>
+
+        <ReleveTechniqueVisiteCard releve={data.releve_technique} modeVisite={data} onChange={updateReleve} T={T}
+          libellesPoints={Object.fromEntries(VISITE_TERRAIN_POINTS.flatMap(g => g.items))}/>
 
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
           <div className="inv-card">

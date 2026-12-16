@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Visite terrain : relevé technique du bâtiment, avec les mêmes questions que Profero Plan",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pendant la visite d'un bien, le conseiller peut noter sur son téléphone les informations techniques du bâtiment dont les plans et la découpe auront besoin : type de bâtiment, époque, copropriété, nombre de niveaux, planchers, murs porteurs, fenêtres, évacuations, chauffage, ventilation, compteurs, typologies et nombre de logements visés… Ce sont exactement les questions de la fiche de relevé de Profero Plan (rubriques A à F), pour que ces réponses puissent y être reprises plus tard sans ressaisie.",
+    comment: "Fiche du bien → onglet « Visite terrain » → carte « Relevé technique du bâtiment ». Chaque rubrique s'ouvre d'un clic ; on répond en touchant un choix (ou en tapant un nombre), et l'on indique si la réponse est « Connu » ou « À confirmer ». Rien n'est obligatoire : une question sans réponse reste affichée « Inconnu », jamais remplie d'office. Une ligne en haut compte les réponses et cite les questions importantes encore inconnues. À côté du chauffage, de la ventilation, des compteurs, de la copropriété et de la protection patrimoniale, le point correspondant de la checklist est rappelé (par exemple « Checklist Chauffage : Problème — chaudière à changer ») ; pour le nombre de logements visé, le nombre de « Lots possibles » déjà saisi peut être repris d'un geste, en « À confirmer ». Les réponses s'enregistrent automatiquement avec le reste de la visite ; les visites déjà saisies ne changent pas.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
+    titre: "Chantier sous-traité : on peut dater l'avancement saisi sur un ouvrage",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Comme dans le phasage classique, l'avancement d'un ouvrage d'un chantier sous-traité peut être daté du jour où le travail a été fait, et plus seulement d'aujourd'hui. La production, le Bilan et les relevés le comptent à cette date.",
+    comment: "Dans le Phasage d'un chantier sous-traité, chaque ouvrage a maintenant une case date avant son curseur (aujourd'hui par défaut, pas de date future). Choisissez la date, puis bougez le curseur ou tapez le %. Si vous changez la date juste après avoir bougé le %, avant l'enregistrement, elle est reportée sur cette saisie.",
+  },
+  {
+    date: "2026-12-16",
     type: "amelioration",
     titre: "Profero Invest sur téléphone : plus rien ne sort de l'écran dans Suivi financier, Finance, Urbanisme, Admin et la fiche d'un bien",
     pages: [],
