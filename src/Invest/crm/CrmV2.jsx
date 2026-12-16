@@ -5,6 +5,8 @@
 //                       un clic sur la ligne la déplie sur place (chemin de la mission + étape ouverte en ligne, tâche 8 simplification-crm)
 //   Synthèse            une ligne par client : budget, besoin, étape, dernier commentaire, prochaine action
 //   Actions & planning  qui fait quoi, quand (en retard, aujourd'hui, 7 j, 30 j, sans échéance)
+//   Frise & cartes      (projet crm-frise-cartes) frise des grandes étapes cliquable + une carte par dossier en cours, les plus
+//                       urgentes d'abord ; mêmes lignes et mêmes filtres que l'Avancement (friseCartes.mjs)
 // Style Rénovation (tâche 8 du projet refonte-invest-audit) : bandeau, six tuiles, UNE barre d'outils pour les
 // trois vues (CrmBarreOutils). Les filtres vivent ici et sont partagés par l'Avancement et la Synthèse.
 // Fiche client d'abord (tâche 9 simplification-crm) : tout clic sur un dossier ou une action ouvre la page Client
@@ -33,6 +35,7 @@ import {
   VUE_PAR_DEFAUT, FOND_LIGNE_ALTERNEE, FOND_LIGNE_SURVOL, vuesOrdonnees, compteurOngletPlanning, EXPLICATIONS_TUILES, TONS_TUILES, valeursTuiles, COLONNES_PAR_DEFAUT,
 } from "./crmPresentation.mjs";
 import CrmAvancement from "./CrmAvancement";
+import CrmFriseCartes from "./CrmFriseCartes";
 import CrmProspectsProspection from "./CrmProspectsProspection";
 import PreparationLancement from "./PreparationLancement";
 import { estUtilisateurCourant } from "../annuaire.mjs";
@@ -151,7 +154,7 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
   const compteursOnglets = { planning: compteurOngletPlanning(planGlobal?.enRetard.length, actionsLisibles) };
   const changerVue = (v) => {
     setVue(v);
-    if (v === "avancement" && filtres.alerte === "pret") setFiltres((f) => ({ ...f, alerte: "" })); // « prêt pour un nouvel investissement » n'existe qu'en Synthèse
+    if ((v === "avancement" || v === "frise") && filtres.alerte === "pret") setFiltres((f) => ({ ...f, alerte: "" })); // « prêt pour un nouvel investissement » n'existe qu'en Synthèse
   };
   const filtresActifs = vue === "planning" ? Object.values(filtresPlanning).some(Boolean)
     : Object.entries(filtres).some(([k, v]) => v && !(k === "kpi" && v === "tous")) || mes || Object.values(colonnes).some(Boolean) || seuil !== SEUIL_INACTIVITE_DEFAUT;
@@ -159,8 +162,10 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
     if (vue === "planning") { setFiltresPlanning(FILTRES_PLANNING_VIDES); return; }
     setFiltres(FILTRES_VIDES); setMes(false); setColonnes(COLONNES_PAR_DEFAUT); setSeuil(SEUIL_INACTIVITE_DEFAUT);
   };
+  // « Frise & cartes » part des mêmes lignes filtrées que l'Avancement (mêmes filtres de la barre) ; les dossiers clos n'y sont jamais des cartes.
   const nombre = vue === "avancement" ? `${visiblesAvancement.length} dossier${visiblesAvancement.length > 1 ? "s" : ""}`
-    : vue === "synthese" ? `${visiblesSynthese.length} client${visiblesSynthese.length > 1 ? "s" : ""}` : "";
+    : vue === "synthese" ? `${visiblesSynthese.length} client${visiblesSynthese.length > 1 ? "s" : ""}`
+    : vue === "frise" ? (() => { const n = visiblesAvancement.filter((l) => l.enCours).length; return `${n} dossier${n > 1 ? "s" : ""} en cours`; })() : "";
 
   const retourCrm = () => { setEcran({ type: "crm" }); charger(); };
   const ouvrirClient = (clientId, onglet) => setEcran({ type: "client", clientId, onglet });
@@ -233,6 +238,8 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
           {vue === "synthese" && <CrmSynthese T={T} lignes={visiblesSynthese} erreur={erreurs.clients} aujourdhui={aujourdhui} colonnes={colonnes} onClient={ouvrirClient} telephone={telephone} onNoter={noterEchange} />}
           {vue === "avancement" && <CrmAvancement T={T} lignes={visiblesAvancement} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
             onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} telephone={telephone} onNoter={noterEchange} />}
+          {vue === "frise" && <CrmFriseCartes T={T} lignes={visiblesAvancement} clients={donnees.clients} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
+            onClient={ouvrirFicheMission} onFaireLePoint={ouvrirFicheMission} />}
           {vue === "planning" && <Planning T={T} donnees={donnees} erreur={erreurs.actions} aujourdhui={aujourdhui} filtres={filtresPlanning} onMission={ouvrirFicheMission} onClient={ouvrirClient} />}
         </>
       )}

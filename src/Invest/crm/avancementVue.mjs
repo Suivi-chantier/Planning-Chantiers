@@ -133,6 +133,8 @@ export function lignesAvancement({ dossiers = [], clients = [], etapes = [], tac
       etapeActuelle: courante ? { cle: courante.etape, numero: ETAPES_PARCOURS.find((e) => e.cle === courante.etape)?.numero, libelle: courante.libelle, statut: courante.statut } : null,
       blocages: cellules.filter((c) => c.etat.cle === "bloquee").map((c) => ({ etape: c.libelle, motif: c.blocage })),
       action: mission?.action ?? null, echeance: mission?.echeance ?? null, responsable: mission?.responsable ?? null,
+      // Jours de retard tels que calculés par missionPilotee (même chiffre que « À traiter ») ; null si non en cours.
+      retardJours: mission ? mission.retardJours : null,
       dernierCommentaire: commentaires[0] ? { texte: commentaires[0].dernierCommentaire, etape: commentaires[0].libelle, quand: jour(commentaires[0].modifieLe) } : null,
       joursSansEvolution,
       signaux: {

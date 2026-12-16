@@ -982,6 +982,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-avancement-source-unique.mjs
 
+      # --- CRM : vue « Frise & cartes » (projet crm-frise-cartes, tâche 1)
+      - name: 'CRM Clients — vue « Frise & cartes » (frise des 7 grandes étapes du parcours, chaque étape dans exactement une, somme des étapes = nombre de cartes, étape introuvable dans « Étape non renseignée » ; cartes les plus urgentes d''abord : bloqué, en retard du plus ancien, sans date ou sans action, sans étape en cours, dans les temps ; mêmes signaux que l''Avancement, construites sur ses lignes ; budget et numéro absents dits ; dossiers clos exclus ; composant sans accès base ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-frise-cartes.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
