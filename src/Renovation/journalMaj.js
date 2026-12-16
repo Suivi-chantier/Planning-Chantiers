@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "CRM Clients : dans une mission Offre 3, « Ouvrir » Projet et Situation patrimoniale ouvre l'étape sur place",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Sur la vue d'ensemble d'une mission d'accompagnement patrimonial global (Offre 3), les boutons « Ouvrir » des cartes Projet et Situation patrimoniale ouvrent l'étape Collecte juste sous le chemin, comme tous les autres boutons de la mission.",
+    comment: "L'étape ouverte montre où elle en est, qui a la main, la prochaine action et les synthèses Projet et Situation patrimoniale. Pour modifier en détail, « Tout le détail » descend jusqu'au formulaire complet, sur la même page.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "CRM Clients : une mission plus simple, chaque étape s'ouvre sur place",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Dans une mission, un clic sur une étape du chemin ouvre son détail juste en dessous, sans changer d'onglet ni de page : statut, qui a la balle, prochaine action et échéance (en rouge si elle est dépassée), boutons pour agir et l'essentiel de l'étape. Un second clic ou « Fermer » la referme. La vue d'ensemble de la mission est allégée : l'avancement ne s'affiche plus qu'une fois, dans le chemin (la grille « Avancement » qui le répétait est retirée), et l'état du dossier et les alertes sont regroupés dans un seul bloc « Points d'attention ».",
