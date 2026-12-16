@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : le logo passe en gris",
+    pages: [],
+    quoi: "Le logo « Profero Plan — Plan & Découpe » est désormais gris au lieu d'orange, à la demande de François.",
+    comment: "Rien à faire : le nouveau logo s'affiche dans l'en-tête de l'espace Profero Plan et sur le portail du groupe.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "CRM Clients : la fiche client d'abord, la mission se lit sur place",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Depuis le tableau CRM (Avancement, Synthèse, Actions & planning), un clic sur un dossier ou une action ouvre maintenant la fiche du client, et non plus directement la mission : le conseiller voit d'abord le client, ses coordonnées et ce qu'il reste à faire. La mission concernée y est ouverte d'office et l'écran se place dessus. Dans la fiche, chaque mission se lit sur place : son chemin d'étapes et l'étape en cours, avec les mêmes boutons que dans la mission.",
