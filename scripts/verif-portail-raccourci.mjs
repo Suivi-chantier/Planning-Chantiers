@@ -159,7 +159,7 @@ test("8. fichiers réellement produits par la construction (dist/)", () => {
   const pageBureau = readFileSync(join(dist, "index.html"), "utf8");
   assert.equal(pageClient, pageEntreeEspaceClient(pageBureau), "page de l'espace client = page du bureau, balises du raccourci changées");
   assert.match(pageBureau, /<link rel="manifest" href="\/manifest\.webmanifest">/);
-  assert.match(pageBureau, /content="Profero Planning"/);
+  assert.match(pageBureau, /content="Profero App"/);
   for (const i of [...m.icons.map((x) => x.src), ICONES_ESPACE_CLIENT.appleTouch]) {
     assert.ok(existsSync(join(dist, i.replace(/^\//, ""))), `icône construite : ${i}`);
   }
