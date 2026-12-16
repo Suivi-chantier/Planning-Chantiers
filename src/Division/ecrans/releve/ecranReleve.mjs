@@ -24,7 +24,7 @@ import { entreesBilanModeB } from "../../redecoupage/bilanModeB.mjs";
 import { etatDepuisBase } from "../../redecoupage/etatBase.mjs";
 
 // ── Libellés (SurveyPanel.tsx) ───────────────────────────────────────────────
-export const STATUT_LIBELLE = Object.freeze({ KNOWN: "Renseigné", TO_CONFIRM: "À confirmer", UNKNOWN: "Inconnu" });
+export const STATUT_LIBELLE = Object.freeze({ KNOWN: "Connu", TO_CONFIRM: "À confirmer", UNKNOWN: "Inconnu" });
 export const APTITUDE_LIBELLE = Object.freeze({
   READY: "prête", READY_WITH_RESERVES: "possible avec réserves", LIMITED: "limitée", NOT_READY: "ne peut pas aboutir",
   NON_CALCULABLE: "non calculable",
@@ -33,8 +33,28 @@ export const GENERATION_LIBELLE = Object.freeze({ "3A": "Découpes (regroupement
 export const CONFIRMATION_LIBELLE = Object.freeze({ CONFIRMED: "Confirmé (vérifié)", OBSERVED: "Observé (constaté, non vérifié)", PROPOSED: "Supposé" });
 export const EXISTENCE_LIBELLE = Object.freeze({ EXISTING: "Existant", PLANNED: "Projeté", UNKNOWN: "Inconnu" });
 
-/** Libellé d'une option de liste (SurveyPanel : « 1948_1974 » → « 1948 1974 », minuscules). */
-export const libelleOption = (o) => String(o).replace(/_/g, " ").toLowerCase();
+/**
+ * Libellés lisibles des options de la fiche de relevé (catalogue.mjs) —
+ * partagés par Profero Plan et la visite terrain Invest. Une option absente
+ * de cette table garde l'ancien affichage (« 1948_1974 » → « 1948 1974 »).
+ */
+export const LIBELLES_OPTIONS = Object.freeze({
+  IMMEUBLE_COLLECTIF: "Immeuble collectif", MAISON: "Maison", LOCAL_COMMERCIAL: "Local commercial",
+  BUREAUX: "Bureaux", MIXTE: "Mixte", AUTRE: "Autre",
+  AVANT_1948: "Avant 1948", "1948_1974": "De 1948 à 1974", "1975_2000": "De 1975 à 2000", APRES_2000: "Après 2000",
+  MONOPROPRIETE: "Monopropriété", COPROPRIETE: "Copropriété",
+  NGF: "Altitudes NGF", RELATIF_RDC: "Relatif au rez-de-chaussée",
+  BOIS: "Bois", BETON: "Béton", METAL: "Métal", VOUTAINS: "Voûtains",
+  OUI: "Oui", NON: "Non", A_ETUDIER: "À étudier",
+  SEPARATIF: "Séparatif (eaux usées et pluviales séparées)", UNITAIRE: "Unitaire (un seul réseau)",
+  COLLECTIF: "Collectif", INDIVIDUEL_GAZ: "Individuel gaz", INDIVIDUEL_ELEC: "Individuel électrique",
+  PAC: "Pompe à chaleur", AUCUN: "Aucun",
+  VMC_SIMPLE_FLUX: "VMC simple flux", VMC_DOUBLE_FLUX: "VMC double flux", NATURELLE: "Naturelle", AUCUNE: "Aucune",
+  MONOPHASE: "Monophasé", TRIPHASE: "Triphasé",
+});
+
+/** Libellé d'une option de liste (table ci-dessus ; à défaut « 1948_1974 » → « 1948 1974 »). */
+export const libelleOption = (o) => LIBELLES_OPTIONS[String(o)] ?? String(o).replace(/_/g, " ").toLowerCase();
 
 // ── Saisie d'un champ (FieldInput de SurveyPanel.tsx) ────────────────────────
 /**
