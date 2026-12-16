@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Prospection sur téléphone : appeler, envoyer un SMS et noter l'appel depuis chaque prospect",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Sur téléphone, un commercial ouvre Prospection et voit tout de suite ses prospects : le haut de page tient en quelques lignes et le premier prospect est visible sans faire défiler. Chaque prospect porte ses boutons : Appeler, SMS, E-mail et « Appelé » pour noter le résultat de l'appel en quelques secondes. Jusqu'ici, « Appelé » n'existait que dans « Ma journée » et aucun SMS n'était possible. Rien ne change sur ordinateur.",
+    comment: "Sur téléphone, dans Prospection : sous chaque prospect (Ma journée, Pipeline, Par conseiller, Liste, Planning), les boutons Appeler et SMS ouvrent le téléphone, E-mail ouvre la messagerie, et « Appelé » ouvre la même fenêtre que dans « Ma journée » (résultat, note, prochaine action, date) : l'appel est noté dans l'historique habituel du prospect. Après un toucher sur Appeler, un bandeau propose de noter le résultat ; on peut l'ignorer ou le fermer. Un prospect sans numéro affiche « Pas de numéro » à la place des boutons d'appel ; une fiche du CRM Clients ou un prospect signé ou perdu n'a pas de bouton « Appelé » et l'écran le dit. En haut : les quatre chiffres sur une ligne (un toucher affiche leur explication), la recherche toujours visible et un bouton « Filtres » qui indique combien de filtres sont actifs ; « Actions » regroupe Remise à plat, Actualiser, Importer et Coller une liste. En bas, au-dessus du menu : Ma journée, Pipeline, Liste, Planning, et « Autres » pour Par conseiller, Analyse et Discipline CRM. La vue Liste s'affiche en cartes. Dans la fiche d'un prospect : boutons SMS et « Appelé » à côté d'Appeler.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Visite terrain : photos des éléments techniques pour les plans et la découpe",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Pendant la visite d'un bien, le conseiller photographie les éléments dont dépendent les plans et la découpe en lots : entrée, chutes d'évacuation, arrivée et compteur d'eau, compteur et tableau électriques, compteur gaz, ventilation, escalier, murs porteurs supposés, plancher, façades et fenêtres. Plus besoin de retourner sur place pour vérifier où passe une évacuation ou où sont les compteurs.",

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabase";
 import { loadDraft, saveDraft, clearDraft, useIsMobile } from "../hooks";
 import { Icon } from "../ui";
@@ -13,6 +13,10 @@ import {
   statutPourCompteur, troisiemeRelance, compteurRelance,
 } from "./prospectionRelances.mjs";
 import { expliquerScore } from "./prospectionScoreExplication.mjs";
+import {
+  liensContact, TEXTE_SANS_NUMERO, TUILES_TELEPHONE, TEXTE_INDISPONIBLE_COURT, LIBELLES_COURTS_VUES,
+  repartirVues, nombreFiltresActifs, libelleBoutonFiltres,
+} from "./prospectionTelephone.mjs";
 import {
   MOTIFS_PERTE, REPORTS, ajouterJours, dateReport, estActif, fileRemiseAPlat, joursRetardSuite,
   libelleMotifPerte, repartitionMotifsPerte, suiteAJour, validerPerte, validerSuite,
@@ -68,6 +72,10 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
+  MoreHorizontal,
 } from "lucide-react";
 
 /**
@@ -1757,6 +1765,184 @@ function StatusPills({ value, onChange }) {
   );
 }
 
+// ── Prospection sur téléphone (projet invest-mobile, tâches 4a et 7a) ──
+// Contexte fourni par la page UNIQUEMENT sur téléphone (useIsMobile, 767 px) ;
+// sur ordinateur il vaut null et rien de ce bloc ne s'affiche. Il porte les
+// deux gestes des cartes : « Appelé » (ouvre la saisie rapide existante, même
+// enregistrement que « Ma journée ») et « un appel vient d'être lancé ».
+const TelephoneProspection = createContext(null);
+
+const STYLE_ACTION_TEL = {
+  minHeight: 44, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+  gap: 2, padding: "4px 2px", borderRadius: 10, fontSize: 11.5, fontWeight: 800, lineHeight: 1.1,
+  textDecoration: "none", cursor: "pointer", boxSizing: "border-box", textAlign: "center",
+};
+
+// Boutons d'action d'une carte : Appeler, SMS, E-mail, Appelé. Sans numéro,
+// pas de bouton d'appel : une case inactive le dit. « Appelé » n'est proposé
+// que pour un prospect en cours suivi dans Prospection.
+function ActionsProspectTelephone({ p, T, marge = 6 }) {
+  const tel = useContext(TelephoneProspection);
+  if (!tel) return null;
+  const liens = liensContact(p);
+  const suiviIci = !p._depuisCrm && estActif(p.statut);
+  const aNoter = tel.appelANoterId === p.id;
+  const lien = { ...STYLE_ACTION_TEL, border: `1px solid ${T.border}`, background: T.cardHover, color: T.text };
+  const inactif = { ...STYLE_ACTION_TEL, cursor: "default", border: `1px dashed ${T.border}`, background: "transparent", color: T.textMuted, fontWeight: 600, fontStyle: "italic" };
+  const colonnes = [liens.appel ? "1fr 1fr" : "2fr", liens.email ? "1fr" : null, "1fr"].filter(Boolean).join(" ");
+  return (
+    <div data-actions-prospect="oui" onClick={(e) => e.stopPropagation()} style={{ display: "grid", gridTemplateColumns: colonnes, gap: 6, marginTop: marge }}>
+      {liens.appel ? (
+        <>
+          <a href={liens.appel} data-action-prospect="appeler" aria-label={`Appeler ${prospectName(p)}`} style={lien} onClick={() => tel.onAppelLance(p)}>
+            <Icon as={Phone} size={16} />
+            Appeler
+          </a>
+          <a href={liens.sms} data-action-prospect="sms" aria-label={`Envoyer un SMS à ${prospectName(p)}`} style={lien}>
+            <Icon as={MessageSquare} size={16} />
+            SMS
+          </a>
+        </>
+      ) : (
+        <span data-action-prospect="sans-numero" style={inactif}>{TEXTE_SANS_NUMERO}</span>
+      )}
+      {liens.email && (
+        <a href={liens.email} data-action-prospect="email" aria-label={`Écrire un e-mail à ${prospectName(p)}`} style={lien}>
+          <Icon as={Mail} size={16} />
+          E-mail
+        </a>
+      )}
+      {suiviIci ? (
+        <button
+          type="button"
+          data-action-prospect="appele"
+          data-a-noter={aNoter ? "oui" : undefined}
+          onClick={() => tel.onAppele(p)}
+          style={{
+            ...STYLE_ACTION_TEL, border: `1px solid ${MARQUE.or500}`, background: MARQUE.or500, color: MARQUE.marine900,
+            boxShadow: aNoter ? `0 0 0 3px ${MARQUE.or500}66` : "none",
+          }}
+        >
+          <Icon as={CheckCircle2} size={16} />
+          Appelé
+        </button>
+      ) : (
+        <span data-action-prospect="suivi-ailleurs" style={inactif}>{p._depuisCrm ? "Suivi dans le CRM" : "Suivi terminé"}</span>
+      )}
+    </div>
+  );
+}
+
+// Vue « Liste » sur téléphone : une carte par prospect — nom, étape (toujours
+// modifiable), prochaine action et son échéance, puis les boutons d'action.
+function CarteListeTelephone({ p, selected, onSelect, onStatusChange, T }) {
+  const st = statusOf(p.statut);
+  const temp = temperature(p);
+  const late = isLate(p.date_prochaine_action);
+  const retard = joursDeRetard(p.date_prochaine_action, todayIso());
+  return (
+    <div
+      data-carte-liste={st.id}
+      style={{
+        border: `1px solid ${selected ? T.accent : T.border}`, borderLeft: `3px solid ${late ? DA : st.color}`,
+        background: selected ? T.accentBg : T.card, borderRadius: 12, padding: 10, minWidth: 0,
+      }}
+    >
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => onSelect(p)}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onSelect(p); }}
+        style={{ cursor: "pointer", display: "grid", gap: 4, minHeight: 40, alignContent: "center" }}
+      >
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ color: T.text, fontSize: 15, fontWeight: 900, overflowWrap: "anywhere", lineHeight: 1.25 }}>{prospectName(p)}</span>
+          <span style={{ color: T.textSub, fontSize: 12, fontWeight: 800, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+            {fmtDashboardEur(Number(p.ca_potentiel_ht || p.honoraires_estimes_ht || 0) || 0)}
+          </span>
+        </div>
+        <div style={{ color: late ? DA : T.textSub, fontSize: 13, fontWeight: late ? 900 : 600, overflowWrap: "anywhere", lineHeight: 1.3 }}>
+          {p.prochaine_action || "À définir"}
+          {" · "}
+          {p.date_prochaine_action ? fmtDate(p.date_prochaine_action) : "Pas de date"}
+          {retard > 0 ? ` · en retard de ${retard} j` : ""}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
+          <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
+          <span style={{ color: T.textMuted, fontSize: 12 }}>
+            {conseillerDisplayName(p.responsable) || "À attribuer"}{p.source ? ` · ${p.source}` : ""}
+          </span>
+        </div>
+        <div style={{ color: T.textMuted, fontSize: 12, lineHeight: 1.3, overflowWrap: "anywhere" }}>{temp.phrase}</div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+        <span style={{ color: T.textMuted, fontSize: 12, fontWeight: 700, flexShrink: 0 }}>Étape</span>
+        <select
+          className="inv-sel"
+          aria-label={`Étape de ${prospectName(p)}`}
+          value={p.statut === "converti" ? "signe" : etapeAffichage(p.statut || "nouveau")}
+          onChange={(e) => onStatusChange(p.id, e.target.value)}
+          style={{ flex: 1, minWidth: 0, borderColor: `${st.color}55`, color: st.color, fontWeight: 900 }}
+        >
+          {STATUTS.map((s) => (
+            <option key={s.id} value={s.id}>{s.label}</option>
+          ))}
+        </select>
+        {estEnRelance(p.statut) && (
+          <span style={{ fontSize: 12, fontWeight: 800, color: st.color, flexShrink: 0 }}>{libelleCompteur(p.statut)}</span>
+        )}
+      </div>
+      <ActionsProspectTelephone p={p} T={T} marge={8} />
+    </div>
+  );
+}
+
+// Tuiles d'en-tête sur téléphone : quatre chiffres sur une ligne, libellé
+// court. Un toucher déplie le libellé complet et l'explication de chaque
+// chiffre (les mêmes textes que sur ordinateur). Valeur absente : « non
+// dispo. », jamais 0.
+function TuilesTelephone({ valeurs, T }) {
+  const [ouvert, setOuvert] = useState(false);
+  const lignes = TUILES_TELEPHONE.map((t) => {
+    const brut = valeurs[t.cle];
+    const absent = brut === null || brut === undefined || brut === "";
+    return { ...t, absent, valeur: absent ? null : t.cle === "ca" ? fmtDashboardEur(brut) : brut, alerte: t.cle === "atraiter" && !absent && Number(brut) > 0 };
+  });
+  return (
+    <div data-tuiles-telephone="oui" style={{ border: `1px solid ${T.border}`, background: T.card, borderRadius: 12, marginBottom: 8, overflow: "hidden" }}>
+      <button
+        type="button"
+        aria-expanded={ouvert}
+        aria-label="Chiffres de la prospection : afficher ou masquer les explications"
+        onClick={() => setOuvert((v) => !v)}
+        style={{ all: "unset", boxSizing: "border-box", width: "100%", minHeight: 48, cursor: "pointer", display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr)) 18px", alignItems: "center", gap: 4, padding: "6px 8px" }}
+      >
+        {lignes.map((l) => (
+          <span key={l.cle} data-tuile-telephone={l.cle} data-non-disponible={l.absent ? "oui" : undefined} style={{ display: "grid", gap: 1, minWidth: 0, textAlign: "center" }}>
+            <span style={l.absent
+              ? { fontSize: 12, fontWeight: 700, fontStyle: "italic", color: T.textMuted, lineHeight: 1.6 }
+              : { fontSize: 17, fontWeight: 900, color: l.alerte ? DA : T.text, lineHeight: 1.15, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+              {l.absent ? TEXTE_INDISPONIBLE_COURT : l.valeur}
+            </span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: T.textMuted, lineHeight: 1.15 }}>{l.court}</span>
+          </span>
+        ))}
+        <span style={{ color: T.textMuted, display: "inline-flex", justifyContent: "center" }}><Icon as={ouvert ? ChevronUp : ChevronDown} size={16} /></span>
+      </button>
+      {ouvert && (
+        <div data-tuiles-explications="oui" style={{ borderTop: `1px solid ${T.border}`, padding: "8px 10px", display: "grid", gap: 8 }}>
+          {lignes.map((l) => (
+            <div key={l.cle} style={{ fontSize: 12.5, lineHeight: 1.35, color: T.textSub }}>
+              <span style={{ fontWeight: 900, color: T.text }}>{l.libelle} : {l.absent ? "non disponible" : l.valeur}</span>
+              {" — "}{EXPLICATIONS_TUILES[l.cle]}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function QuickFilterButton({ active, icon, label, count, color, onClick, T }) {
   return (
     <button
@@ -1791,8 +1977,9 @@ function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, sho
   const retard = joursDeRetard(p.date_prochaine_action, todayIso());
   const conseiller = conseillerDisplayName(p.responsable);
   const couleurC = couleurConseiller(conseillerKey(p.responsable));
+  const tel = useContext(TelephoneProspection);
 
-  return (
+  const carte = (
     <button
       type="button"
       draggable={glisser}
@@ -1810,7 +1997,7 @@ function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, sho
         padding: "9px 9px 8px",
         cursor: glisser ? "grab" : "pointer",
         textAlign: "left",
-        marginBottom: 8,
+        marginBottom: tel ? 0 : 8,
         boxShadow: selected ? `0 0 0 1px ${T.accent}30` : "0 1px 3px rgba(0,0,0,0.14)",
         display: "block",
         minWidth: 0,
@@ -1852,6 +2039,15 @@ function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, sho
         {temp.phrase}
       </div>
     </button>
+  );
+  // Ordinateur : la carte seule, inchangée. Téléphone : la carte, puis ses
+  // boutons d'action (un bouton ne peut pas en contenir d'autres).
+  if (!tel) return carte;
+  return (
+    <div data-carte-telephone="oui" style={{ marginBottom: 10, minWidth: 0 }}>
+      {carte}
+      <ActionsProspectTelephone p={p} T={T} />
+    </div>
   );
 }
 
@@ -1968,8 +2164,9 @@ function PlanningMiniCard({ p, onClick, selected, T }) {
   const temp = temperature(p);
   const late = isLate(p.date_prochaine_action);
   const retard = joursDeRetard(p.date_prochaine_action, todayIso());
+  const tel = useContext(TelephoneProspection);
 
-  return (
+  const carte = (
     <button
       type="button"
       onClick={() => onClick(p)}
@@ -1982,7 +2179,7 @@ function PlanningMiniCard({ p, onClick, selected, T }) {
         padding: "8px 9px",
         cursor: "pointer",
         textAlign: "left",
-        marginBottom: 6,
+        marginBottom: tel ? 0 : 6,
         display: "block",
       }}
     >
@@ -2007,10 +2204,18 @@ function PlanningMiniCard({ p, onClick, selected, T }) {
       </div>
     </button>
   );
+  if (!tel) return carte;
+  return (
+    <div data-carte-telephone="oui" style={{ marginBottom: 10, minWidth: 0 }}>
+      {carte}
+      <ActionsProspectTelephone p={p} T={T} />
+    </div>
+  );
 }
 
 function PlanningBucket({ title, subtitle, icon, color, items, onSelect, selectedId, T }) {
   const IconBucket = icon;
+  const tel = useContext(TelephoneProspection);
 
   return (
     <div
@@ -2045,7 +2250,7 @@ function PlanningBucket({ title, subtitle, icon, color, items, onSelect, selecte
         <Badge color={color} T={T}>{items.length}</Badge>
       </div>
 
-      <div style={{ maxHeight: 420, overflowY: "auto", paddingRight: 2 }}>
+      <div style={tel ? { paddingRight: 2 } : { maxHeight: 420, overflowY: "auto", paddingRight: 2 }}>
         {items.length === 0 ? (
           <div
             style={{
@@ -2128,6 +2333,7 @@ function ViewButton({ active, icon, label, helper, onClick, T }) {
 }
 
 function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
+  const tel = useContext(TelephoneProspection);
   const sorted = prospects
     .slice()
     .sort((a, b) => {
@@ -2136,6 +2342,20 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
       if (activeA !== activeB) return activeA - activeB;
       return compareActionDate(a, b);
     });
+
+  // Téléphone : la même liste, dans le même ordre, en cartes (le tableau de
+  // 760 px de large obligeait à faire glisser l'écran pour lire une ligne).
+  if (tel) {
+    return (
+      <div data-liste-telephone="oui" style={{ display: "grid", gap: 10 }}>
+        {sorted.length === 0 ? (
+          <div className="inv-card" style={{ padding: 24, color: T.textMuted, textAlign: "center" }}>Aucun prospect</div>
+        ) : sorted.map((p) => (
+          <CarteListeTelephone key={p.id} p={p} selected={selectedId === p.id} onSelect={onSelect} onStatusChange={onStatusChange} T={T} />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="inv-card" style={{ padding: 0, overflowX: "auto" }}>
@@ -2734,10 +2954,11 @@ function FenetreRemiseAPlat({ file, crmEnRetard, jour, onReporter, onFait, onPer
 function LigneJournee({ ligne, onOuvrir, onAppele, T }) {
   const p = ligne.prospect;
   const temp = temperature(p);
+  const tel = useContext(TelephoneProspection);
   return (
     <div data-ligne-journee style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: RADIUS.md, background: statusSoftBg(p.statut) }}>
       <div style={{ flex: "1 1 220px", minWidth: 0, display: "grid", gap: 3 }}>
-        <button type="button" onClick={() => onOuvrir(p)} style={{ all: "unset", cursor: "pointer", fontWeight: 900, fontSize: 14, color: T.text }}>
+        <button type="button" onClick={() => onOuvrir(p)} style={{ all: "unset", cursor: "pointer", fontWeight: 900, fontSize: 14, color: T.text, ...(tel ? { display: "flex", alignItems: "center", minHeight: 40, fontSize: 15 } : {}) }}>
           {prospectName(p)}
         </button>
         <div style={{ fontSize: 12, color: T.textSub }}>
@@ -2753,6 +2974,10 @@ function LigneJournee({ ligne, onOuvrir, onAppele, T }) {
           </div>
         )}
       </div>
+      {tel ? (
+        // Téléphone : mêmes boutons que sur toutes les cartes (Appeler, SMS, E-mail, Appelé).
+        <div style={{ flex: "1 1 100%", minWidth: 0 }}><ActionsProspectTelephone p={p} T={T} marge={0} /></div>
+      ) : (
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {p.telephone
           ? <a href={`tel:${p.telephone}`} className="inv-btn inv-btn-out" style={{ minHeight: 40, display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}><Icon as={Phone} size={14} /> {p.telephone}</a>
@@ -2761,6 +2986,7 @@ function LigneJournee({ ligne, onOuvrir, onAppele, T }) {
           <Icon as={CheckCircle2} size={14} /> Appelé
         </button>
       </div>
+      )}
     </div>
   );
 }
@@ -2843,6 +3069,7 @@ function FenetreAppel({ prospect, jour, onEnregistrer, onClasserPerdu, onAnnuler
   const report = reportAutorise(p.donnees);
   const repondeurBloque = resultat === "repondeur" && !report.ok;
   const libelleResultat = RESULTATS_FAIT.find((r) => r.id === resultat)?.label || "";
+  const tel = useContext(TelephoneProspection);
 
   const enregistrer = async () => {
     const v = validerAppel({ resultat, suite, changementEtape: changement }, p.donnees, jour);
@@ -2861,7 +3088,7 @@ function FenetreAppel({ prospect, jour, onEnregistrer, onClasserPerdu, onAnnuler
         <div style={{ fontSize: 12.5, color: "#9CA3AF" }}>
           {libelleStatut(p.statut, statusOf(p.statut).label)}
           {p.prochaine_action ? ` · « ${p.prochaine_action} »` : ""}
-          {p.telephone ? <> · <a href={`tel:${p.telephone}`} style={{ fontWeight: 800 }}>{p.telephone}</a></> : ""}
+          {p.telephone ? <> · <a href={`tel:${p.telephone}`} style={tel ? { fontWeight: 800, color: MARQUE.or500 } : { fontWeight: 800 }}>{p.telephone}</a></> : ""}
         </div>
         <div>
           <div style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF", marginBottom: 6 }}>Résultat de l'appel (obligatoire)</div>
@@ -2937,7 +3164,7 @@ function PipelineView({
   const masquees = grouped.filter((g) => !visibles.includes(g));
   return (
     <div>
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+    <div className="inv-prosp-filtres-tel" style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
       <QuickFilterButton
         active={afficherTerminees}
         icon={afficherTerminees ? EyeOff : Eye}
@@ -3749,6 +3976,19 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [importAideOpen, setImportAideOpen] = useState(false);
   const telephone = useIsMobile();
+  // Téléphone (projet invest-mobile, 4a + 7a) : panneaux repliés de l'en-tête
+  // et prospect dont l'appel vient d'être lancé (on propose alors de noter le
+  // résultat, sans l'imposer). Rien de tout cela n'existe sur ordinateur.
+  const [actionsOuvertes, setActionsOuvertes] = useState(false);
+  const [filtresOuverts, setFiltresOuverts] = useState(false);
+  const [autresVuesOuvertes, setAutresVuesOuvertes] = useState(false);
+  const [appelANoter, setAppelANoter] = useState(null);
+  const contexteTelephone = useMemo(() => (telephone ? {
+    // « Appelé » : la saisie rapide existante (FenetreAppel → enregistrerAppel).
+    onAppele: (p) => { setAppelANoter(null); setAppelEnCours(p); },
+    onAppelLance: (p) => setAppelANoter(p),
+    appelANoterId: appelANoter?.id || null,
+  } : null), [telephone, appelANoter]);
   const [bulkImportText, setBulkImportText] = useState(() => loadDraft("invest-prospection-import") || "");
   const [loading, setLoading] = useState(true);
   // État du chargement de la liste : "en_cours" | "erreur" | "ok". Sert à ne
@@ -5624,7 +5864,37 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     );
   }
 
+  // Téléphone : vues de la page (les mêmes que sur ordinateur, aucune retirée)
+  // et filtres rapides (mêmes compteurs), présentés autrement.
+  const vuesTelephone = [
+    { id: VUE_JOURNEE, icon: Clock, aide: "Mes prospects : en retard, aujourd'hui, 7 prochains jours" },
+    { id: "pipeline", icon: Target, aide: "Les prospects rangés par étape" },
+    { id: "liste", icon: ListChecks, aide: "Tous les prospects, un par carte" },
+    { id: "planning", icon: CalendarDays, aide: "Relances à 7j, 14j, 30j et 3 mois" },
+    { id: "conseillers", icon: Users, aide: "Une colonne par conseiller, entrants à attribuer" },
+    { id: "analyse", icon: BarChart3, aide: "Graphiques, sources et Fluidify" },
+    ...(peutVoirTableauDiscipline(profil?.role)
+      ? [{ id: VUE_DISCIPLINE, icon: ListChecks, aide: "Par commercial et par semaine : échanges, reports, RDV, retards" }]
+      : []),
+  ];
+  const { barre: vuesBarre, autres: vuesAutres } = repartirVues(vuesTelephone);
+  const vueAutreActive = vuesAutres.find((v) => v.id === viewMode) || null;
+  const filtresSansEffet = viewMode === VUE_JOURNEE || viewMode === VUE_DISCIPLINE;
+  const nbFiltres = nombreFiltresActifs({ conseiller: advisorFilter, rapide: quickFilter });
+  const filtresRapidesTelephone = [
+    { id: "all", icon: Users, label: "Tous", color: T.accent },
+    { id: "today", icon: Clock, label: "À traiter", count: stats.today, color: WA },
+    { id: "late", icon: AlertTriangle, label: "En retard", count: stats.relances, color: DA },
+    { id: "rdv", icon: Calendar, label: "RDV", count: stats.rdv, color: "#8B5CF6" },
+    { id: "hot", icon: Flame, label: "Chauds", count: stats.hot, color: DA },
+  ];
+  // Fiche modifiée et pas encore sauvegardée : noter un appel la rechargerait
+  // depuis la base et ferait perdre la saisie — on le dit au lieu de le faire.
+  const ficheModifiee = Boolean(telephone && selected?.id) && JSON.stringify(form) !== JSON.stringify(prospectToForm(selected));
+  const liensFiche = liensContact(form);
+
   return (
+    <TelephoneProspection.Provider value={contexteTelephone}>
     <div style={{ padding: "16px 18px", maxWidth: 1680, margin: "0 auto" }}>
       <style>{`
         .inv-prospection-kanban {
@@ -5657,6 +5927,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           .inv-prosp-barre-vues { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
           .inv-prosp-barre-filtres { grid-template-columns: 1fr; }
           .inv-prosp-filtres-rapides { justify-content: flex-start !important; }
+          .inv-prosp-filtres-tel button { min-height: 40px; }
+          /* Pied de fiche : les boutons de contact sur leur propre ligne (ils étaient écrasés dans une colonne étroite). */
+          .inv-prospect-footer-actions { grid-template-columns: minmax(0, 1fr) !important; }
         }
         .inv-prospection-kanban::-webkit-scrollbar { height: 10px; }
         .inv-prospection-kanban::-webkit-scrollbar-thumb { background: rgba(201,163,74,.35); border-radius: 999px; }
@@ -5715,7 +5988,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           }
         }
       `}</style>
-      <div style={{ marginBottom: 12 }}>
+      <div style={{ marginBottom: telephone ? 8 : 12 }}>
         <input
           ref={importInputRef}
           type="file"
@@ -5723,6 +5996,43 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           onChange={handleImportProspects}
           style={{ display: "none" }}
         />
+        {telephone ? (
+          // En-tête compact du téléphone : titre court, « Nouveau » et les
+          // autres actions (remise à plat, actualiser, imports) à la demande.
+          <div data-entete-telephone="oui">
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 900, color: T.text }}>Prospection</div>
+              <button className="inv-btn inv-btn-out" type="button" aria-expanded={actionsOuvertes} data-bouton-actions="oui" onClick={() => setActionsOuvertes((v) => !v)}>
+                <Icon as={MoreHorizontal} size={14} />
+                Actions
+              </button>
+              <button className="inv-btn inv-btn-blue" type="button" onClick={newProspect} style={{ background: MARQUE.or500, borderColor: MARQUE.or500, color: MARQUE.marine900, fontWeight: 700 }}>
+                <Icon as={UserPlus} size={14} />
+                Nouveau
+              </button>
+            </div>
+            {actionsOuvertes && (
+              <div className="inv-prosp-actions" data-actions-telephone="oui" style={{ marginTop: 8 }}>
+                <button className="inv-btn inv-btn-out" type="button" onClick={() => setRemiseAPlatOuverte(remiseAPlat)} disabled={loading} style={remiseAPlat.file.length ? { borderColor: WA, color: WA } : undefined}>
+                  <Icon as={ListChecks} size={14} />
+                  Remise à plat{remiseAPlat.file.length ? ` (${remiseAPlat.file.length})` : ""}
+                </button>
+                <button className="inv-btn inv-btn-out" type="button" onClick={loadProspects} disabled={loading}>
+                  <Icon as={RefreshCw} size={14} />
+                  Actualiser
+                </button>
+                <button className="inv-btn inv-btn-out" type="button" onClick={() => setImportAideOpen(true)} disabled={importing}>
+                  <Icon as={Upload} size={14} />
+                  {importing ? "Import..." : "Importer"}
+                </button>
+                <button className="inv-btn inv-btn-out" type="button" onClick={() => setBulkImportOpen(true)} disabled={importing}>
+                  <Icon as={ListChecks} size={14} />
+                  Coller une liste
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
         <BandeauAccueil
           titre="CRM Prospection"
           sous="Pipeline commercial, relances, planning et analyse des leads entrants."
@@ -5776,6 +6086,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
             </div>
           )}
         />
+        )}
       </div>
 
       {error && (
@@ -5810,13 +6121,79 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         </div>
       )}
 
+      {telephone ? <TuilesTelephone valeurs={tuiles} T={T} /> : (
       <div className="inv-prosp-tuiles">
         <TuileChiffre T={T} libelle="Prospects actifs" valeur={tuiles.actifs} ton="bleu" icone={Users} explication={EXPLICATIONS_TUILES.actifs} />
         <TuileChiffre T={T} libelle="En relance" valeur={tuiles.relance} ton="orange" icone={RefreshCw} explication={EXPLICATIONS_TUILES.relance} />
         <TuileChiffre T={T} libelle="À traiter" valeur={tuiles.atraiter} ton={tuiles.atraiter > 0 ? "rouge" : "vert"} icone={Clock} explication={EXPLICATIONS_TUILES.atraiter} />
         <TuileChiffre T={T} libelle="CA potentiel" valeur={tuiles.ca === null ? null : fmtDashboardEur(tuiles.ca)} ton="vert" icone={Euro} explication={EXPLICATIONS_TUILES.ca} />
       </div>
+      )}
 
+      {/* Téléphone : recherche toujours visible, filtres repliés derrière un
+          bouton qui dit combien sont actifs. Sans effet sur « Ma journée » et
+          « Discipline CRM » (listes propres), comme sur ordinateur. */}
+      {telephone && !filtresSansEffet && (
+        <div data-recherche-telephone="oui" style={{ marginBottom: 10 }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
+              <Icon as={Search} size={14} style={{ position: "absolute", left: 10, top: 13, color: T.textMuted }} />
+              <input
+                className="inv-inp"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher un prospect..."
+                aria-label="Rechercher un prospect"
+                style={{ width: "100%", paddingLeft: 32, textAlign: "left" }}
+              />
+            </div>
+            <button
+              className="inv-btn inv-btn-out"
+              type="button"
+              data-bouton-filtres="oui"
+              data-filtres-actifs={nbFiltres}
+              aria-expanded={filtresOuverts}
+              onClick={() => setFiltresOuverts((v) => !v)}
+              style={nbFiltres > 0 ? { borderColor: T.accent, color: T.accent, background: T.accentBg, fontWeight: 900 } : undefined}
+            >
+              <Icon as={SlidersHorizontal} size={14} />
+              {libelleBoutonFiltres(nbFiltres)}
+            </button>
+          </div>
+          {filtresOuverts && (
+            <div data-filtres-telephone="oui" style={{ marginTop: 8, padding: 10, border: `1px solid ${T.border}`, borderRadius: 12, background: T.card, display: "grid", gap: 8 }}>
+              <select className="inv-sel" value={advisorFilter} onChange={(e) => setAdvisorFilter(e.target.value)} aria-label="Filtrer par conseiller" style={{ width: "100%" }}>
+                <option value="all">Tous les conseillers</option>
+                {conseillerOptions.map((advisor) => (
+                  <option key={advisor.key} value={advisor.key}>{advisor.label}</option>
+                ))}
+              </select>
+              <div className="inv-prosp-filtres-tel" style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
+                {filtresRapidesTelephone.map((f) => (
+                  <QuickFilterButton
+                    key={f.id}
+                    active={quickFilter === f.id}
+                    icon={f.icon}
+                    label={f.label}
+                    count={f.count}
+                    color={f.color}
+                    onClick={() => setQuickFilter(f.id === "all" || quickFilter === f.id ? "all" : f.id)}
+                    T={T}
+                  />
+                ))}
+              </div>
+              {nbFiltres > 0 && (
+                <button className="inv-btn inv-btn-out" type="button" onClick={() => { setAdvisorFilter("all"); setQuickFilter("all"); }}>
+                  <Icon as={X} size={14} />
+                  Effacer les filtres
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {!telephone && (
       <div style={{ marginBottom: 14 }}>
         <BlocCarte T={T} titre="Vues et filtres" icone={Target} ton="bleu" padding="12px 14px">
           <div style={{ display: "grid", gap: 10 }}>
@@ -5957,6 +6334,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           </div>
         </BlocCarte>
       </div>
+      )}
 
       <div style={{ marginBottom: 14 }}>
           {viewMode === VUE_JOURNEE ? (
@@ -6034,6 +6412,82 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
             />
           )}
       </div>
+
+      {/* Téléphone : barre des vues collée en bas de l'écran, au-dessus du menu
+          (à portée de pouce). Les quatre vues de liste, et « Autres » pour le
+          reste : aucune vue n'est retirée. Au-dessus, la proposition de noter
+          l'appel qu'on vient de lancer — qu'on peut ignorer ou fermer. */}
+      {telephone && (
+        <div data-barre-vues-telephone="oui" style={{ position: "sticky", bottom: 0, zIndex: 5, display: "grid", gap: 6, paddingBottom: 6 }}>
+          {appelANoter && !appelEnCours && (
+            <div data-appel-a-noter="oui" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 8px 8px 12px", borderRadius: 12, background: MARQUE.marine900, border: `1px solid ${MARQUE.or500}`, color: MARQUE.creme, boxShadow: "0 6px 18px rgba(0,0,0,.35)" }}>
+              <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, lineHeight: 1.3, overflowWrap: "anywhere" }}>
+                Appel à {prospectName(appelANoter)} : noter le résultat ?
+              </div>
+              {!appelANoter._depuisCrm && estActif(appelANoter.statut) ? (
+                <button type="button" className="inv-btn inv-btn-gold" style={{ flexShrink: 0 }} onClick={() => contexteTelephone.onAppele(appelANoter)}>
+                  <Icon as={CheckCircle2} size={14} /> Noter
+                </button>
+              ) : (
+                <span style={{ fontSize: 12, fontStyle: "italic", flexShrink: 0 }}>{appelANoter._depuisCrm ? "à noter dans le CRM" : "suivi terminé"}</span>
+              )}
+              <button type="button" className="inv-btn inv-btn-out" aria-label="Ne pas noter cet appel" style={{ flexShrink: 0, color: MARQUE.creme, borderColor: "rgba(247,241,229,0.30)", background: "transparent", minWidth: 40, justifyContent: "center" }} onClick={() => setAppelANoter(null)}>
+                <Icon as={X} size={14} />
+              </button>
+            </div>
+          )}
+          {autresVuesOuvertes && vuesAutres.length > 0 && (
+            <div data-autres-vues="oui" style={{ borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 6px 18px rgba(0,0,0,.35)", overflow: "hidden" }}>
+              {vuesAutres.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  data-vue-telephone={v.id}
+                  aria-pressed={viewMode === v.id}
+                  onClick={() => { setViewMode(v.id); setAutresVuesOuvertes(false); }}
+                  style={{ all: "unset", boxSizing: "border-box", width: "100%", minHeight: 52, padding: "8px 12px", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, borderBottom: `1px solid ${T.border}`, color: viewMode === v.id ? T.accent : T.text, background: viewMode === v.id ? T.accentBg : "transparent" }}
+                >
+                  <Icon as={v.icon} size={18} />
+                  <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                    <span style={{ fontSize: 14, fontWeight: 800 }}>{LIBELLES_COURTS_VUES[v.id]}</span>
+                    <span style={{ fontSize: 12, color: T.textMuted }}>{v.aide}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div role="tablist" aria-label="Vues de la prospection" style={{ display: "grid", gridTemplateColumns: `repeat(${vuesBarre.length + (vuesAutres.length ? 1 : 0)}, minmax(0, 1fr))`, gap: 2, padding: 4, borderRadius: 14, background: T.card, border: `1px solid ${T.border}`, boxShadow: "0 6px 18px rgba(0,0,0,.35)" }}>
+            {vuesBarre.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === v.id}
+                data-vue-telephone={v.id}
+                title={v.aide}
+                onClick={() => { setViewMode(v.id); setAutresVuesOuvertes(false); }}
+                style={{ all: "unset", boxSizing: "border-box", minHeight: 48, minWidth: 0, cursor: "pointer", borderRadius: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: 11, fontWeight: 800, textAlign: "center", lineHeight: 1.1, color: viewMode === v.id ? T.accent : T.textSub, background: viewMode === v.id ? T.accentBg : "transparent" }}
+              >
+                <Icon as={v.icon} size={17} />
+                {LIBELLES_COURTS_VUES[v.id]}
+              </button>
+            ))}
+            {vuesAutres.length > 0 && (
+              <button
+                type="button"
+                data-vue-telephone="autres"
+                aria-expanded={autresVuesOuvertes}
+                aria-label={vueAutreActive ? `Vue affichée : ${LIBELLES_COURTS_VUES[vueAutreActive.id]}. Autres vues` : "Autres vues"}
+                onClick={() => setAutresVuesOuvertes((v) => !v)}
+                style={{ all: "unset", boxSizing: "border-box", minHeight: 48, minWidth: 0, cursor: "pointer", borderRadius: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontSize: 11, fontWeight: 800, textAlign: "center", lineHeight: 1.1, color: vueAutreActive || autresVuesOuvertes ? T.accent : T.textSub, background: vueAutreActive ? T.accentBg : "transparent" }}
+              >
+                <Icon as={vueAutreActive ? vueAutreActive.icon : MoreHorizontal} size={17} />
+                {vueAutreActive ? LIBELLES_COURTS_VUES[vueAutreActive.id] : "Autres"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {(isCreating || selected) && (
         <div className="inv-fenetre-fond"
@@ -6387,10 +6841,38 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                 >
                   <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                     {callLink && (
-                      <a className="inv-btn inv-btn-out inv-btn-sm" href={callLink}>
+                      <a className="inv-btn inv-btn-out inv-btn-sm" href={callLink} onClick={telephone && selected?.id ? () => setAppelANoter(selected) : undefined}>
                         <Icon as={Phone} size={12} />
                         Appeler
                       </a>
+                    )}
+                    {/* Téléphone : SMS à côté de l'appel, et « Appelé » (la saisie rapide de « Ma journée »). */}
+                    {telephone && liensFiche.sms && (
+                      <a className="inv-btn inv-btn-out inv-btn-sm" href={liensFiche.sms} data-fiche-sms="oui">
+                        <Icon as={MessageSquare} size={12} />
+                        SMS
+                      </a>
+                    )}
+                    {telephone && !liensFiche.appel && (
+                      <span data-fiche-sans-numero="oui" style={{ fontSize: 12, fontStyle: "italic", color: T.textMuted, alignSelf: "center" }}>{TEXTE_SANS_NUMERO} : ni appel ni SMS</span>
+                    )}
+                    {telephone && selected?.id && estActif(selected.statut) && (
+                      <button
+                        className="inv-btn inv-btn-gold inv-btn-sm"
+                        type="button"
+                        data-fiche-appele="oui"
+                        disabled={ficheModifiee}
+                        onClick={() => contexteTelephone.onAppele(selected)}
+                        style={appelANoter?.id === selected.id && !ficheModifiee ? { boxShadow: `0 0 0 3px ${MARQUE.or500}66` } : undefined}
+                      >
+                        <Icon as={CheckCircle2} size={12} />
+                        Appelé
+                      </button>
+                    )}
+                    {telephone && selected?.id && estActif(selected.statut) && ficheModifiee && (
+                      <span style={{ flexBasis: "100%", fontSize: 12, color: WA, fontWeight: 700 }}>
+                        Fiche modifiée : sauvegarde-la avant de noter l'appel (sinon la saisie en cours serait perdue).
+                      </span>
                     )}
                     {mailLink && (
                       <a className="inv-btn inv-btn-out inv-btn-sm" href={mailLink}>
@@ -6736,5 +7218,6 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       )}
 
     </div>
+    </TelephoneProspection.Provider>
   );
 }
