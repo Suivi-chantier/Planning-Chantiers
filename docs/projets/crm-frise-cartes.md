@@ -81,8 +81,8 @@ migration attendue.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Vue « Frise & cartes » : module pur (regroupement en grandes étapes, urgence, tri) construit sur `lignesAvancement` ; frise cliquable + cartes + « Fiche → » | en ligne | contrôles verts | `verif-crm-frise-cartes` : comptes de la frise = cartes ; urgence identique à Avancement ; budget absent / sans étape visibles || #773 |
-| 2 | « Faire le point » et « Appeler » depuis la carte | en cours | contrôles verts | `verif-crm-carte-faire-le-point` : même panneau d'étape, aucun autre chemin d'écriture || #774 |
-| 3 | Vue par défaut à l'arrivée (choix retenu) + mise en page téléphone | à faire | contrôles verts | verif : vue par défaut, choix mémorisé, lien direct vers les autres vues intact | — |
+| 2 | « Faire le point » et « Appeler » depuis la carte | en ligne | contrôles verts | `verif-crm-carte-faire-le-point` : même panneau d'étape, aucun autre chemin d'écriture || #774 |
+| 3 | Vue par défaut à l'arrivée (choix retenu) + mise en page téléphone | en cours | contrôles verts | verif : vue par défaut, choix mémorisé, lien direct vers les autres vues intact | — |
 | 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide mis à jour | — |
 
 ## Journal des décisions
@@ -147,4 +147,22 @@ migration attendue.
   application répond. Écran non ouvert dans un navigateur connecté.
 - Points ouverts : « Inclure les projets clos » sans effet sur cette vue ;
   le panneau Filtres de cette vue n'a que le seuil d'inactivité.
+
+### Tâche 2 — agir depuis la carte (en ligne, #774, 16/12/2026)
+
+- Ce qui change pour le conseiller : « Faire le point » sur une carte ouvre un
+  panneau à droite (chemin de la mission, étape en cours ouverte, formulaire
+  prêt, statut actuel conservé) sans quitter les cartes ; une seule carte
+  ouverte à la fois ; après enregistrement, les cartes se recalculent et le
+  panneau reste ouvert avec la confirmation. Dossier sans étape en cours :
+  chemin et « choisissez une étape », aucune étape inventée. En-tête : client,
+  référence, « Fiche client → », « Fermer ». « Appeler » utilise le même lien
+  que la fiche client (`lienTelephone`) ; sinon « Pas de numéro » grisé.
+- Aucune écriture nouvelle : seules celles du panneau d'étape existant.
+- Vérifié : 18 contrôles GitHub verts, fusion, déploiement Vercel terminé,
+  application répond. Écran non ouvert dans un navigateur connecté.
+- Points ouverts : `lienTelephone` accepte un numéro très court (moins strict
+  que l'ancien contrôle de la carte) — choisi pour que carte et fiche donnent
+  le même lien ; Échap ou clic hors du panneau le ferme même en cours de
+  saisie (comportement du panneau latéral existant).
 
