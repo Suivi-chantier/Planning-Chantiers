@@ -113,7 +113,7 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 5a | E-mail d'invitation final au modèle bleu nuit et or (modèle unique des e-mails clients) ; aperçu au bureau ; un e-mail d'essai à l'adresse Profero de Matthieu seulement, sans lien d'invitation valable | en ligne (15/12/2026) — fonction d'invitation à redéployer ; e-mail d'essai non envoyé (voir compte rendu) | auto, envoi à un client ou invitation réelle = arrêt | 17 contrôles verts ; captures de l'e-mail (`captures/lancement-t5a/`) | #718 |
 | 5b | Page de première connexion (création du mot de passe depuis le lien d'invitation) : relue et finalisée, cas lien expiré / déjà utilisé | en ligne (15/12/2026) | auto | 18 contrôles verts ; captures (`captures/lancement-t5b/`) ; application ouverte après déploiement | #722 |
 | 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | en ligne (15/12/2026) — fonction d'invitation à redéployer | auto (aucune migration nécessaire) | 18 contrôles verts ; captures (`captures/lancement-t5c/`) ; application ouverte après déploiement | #726 |
-| — | **Démonstration étape 4** | en attente de Matthieu | arrêt | essai complet d'invitation sur une fiche d'essai, e-mail reçu par Matthieu seulement | |
+| — | **Démonstration étape 4** | faite (16/12/2026), essai réel non retenu par Matthieu ; redéploiement de la fonction d'invitation en attente de son accord | arrêt | essai complet d'invitation sur une fiche d'essai, e-mail reçu par Matthieu seulement | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
 | 7 | Vague pilote (2 à 5 clients choisis par Matthieu) | à faire | arrêt (envoi réel) | connexions des pilotes constatées | |
 | 8 | Lancement général par vagues | à faire | arrêt par vague | tableau d'adoption | |
@@ -272,6 +272,16 @@ Premier découpage, à revoir après la validation de Matthieu.
   le conseiller, (3) lui envoyer une invitation (seul e-mail, vers sa propre
   boîte), puis révoquer l'accès. FRANÇOIS TEST est écarté de l'essai : sa
   fiche porte une adresse personnelle externe.
+- **16/12/2026** — Réponse de Matthieu : « l'adresse mail
+  matthieu.fumoleau+portail-essai@groupe-profero.com n'existe pas. Je pense
+  que ce n'est pas nécessaire ». L'essai réel d'invitation est abandonné ; le
+  parcours reste couvert par les contrôles automatiques (dont un banc sur base
+  embarquée pour le mot d'accueil) et les captures. Conséquence : la première
+  vraie invitation (vague pilote, étape 5) sera le premier essai réel ; elle
+  reste un arrêt obligatoire. Le redéploiement de la fonction Edge
+  `portail-inviter-client` (v3 en ligne, ancien texte) a été bloqué par le
+  mode automatique de la session : il attend l'accord explicite de Matthieu.
+  Sans lui, une invitation partirait avec l'ancien e-mail, sans mot d'accueil.
 
 ## Comptes rendus
 
