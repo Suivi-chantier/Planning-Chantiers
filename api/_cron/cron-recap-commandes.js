@@ -298,7 +298,7 @@ async function runRecapCommandes(req, supabase, t) {
   }
 
   // 7) Envoi (un seul mail à plusieurs destinataires)
-  const baseUrl = process.env.APP_BASE_URL || "https://planning-chantiers.vercel.app";
+  const baseUrl = process.env.APP_BASE_URL || "https://app.groupe-profero.com";
   const html = buildRecapHtml({
     dateFr:           t.dateFr,
     materiaux,

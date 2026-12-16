@@ -21,14 +21,14 @@
 //   RESEND_FROM   — expéditeur ; la confirmation au prospect n'est envoyée QUE
 //                   s'il est une adresse @groupe-profero.com (le repli
 //                   onboarding@resend.dev n'écrit qu'au titulaire du compte)
-//   APP_BASE_URL  — adresse de l'application (défaut : planning-chantiers.vercel.app).
+//   APP_BASE_URL  — adresse de l'application (défaut : app.groupe-profero.com).
 //                   Le lien de la confirmation au prospect doit être accepté par le
-//                   modèle des e-mails clients (https, planning-chantiers.vercel.app) :
+//                   modèle des e-mails clients (https, app.groupe-profero.com ou planning-chantiers.vercel.app) :
 //                   sinon la confirmation n'est pas envoyée (raison « modele »).
 
 const { envoyerResend } = require("./envoiResend");
 
-const APP_URL_DEFAUT = "https://planning-chantiers.vercel.app";
+const APP_URL_DEFAUT = "https://app.groupe-profero.com";
 const EXPEDITEUR_INTERNE_DEFAUT = "Profero Invest <onboarding@resend.dev>";
 
 function configurationParDefaut() {
