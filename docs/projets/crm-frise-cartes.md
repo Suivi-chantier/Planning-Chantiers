@@ -83,7 +83,7 @@ migration attendue.
 | 1 | Vue « Frise & cartes » : module pur (regroupement en grandes étapes, urgence, tri) construit sur `lignesAvancement` ; frise cliquable + cartes + « Fiche → » | en ligne | contrôles verts | `verif-crm-frise-cartes` : comptes de la frise = cartes ; urgence identique à Avancement ; budget absent / sans étape visibles || #773 |
 | 2 | « Faire le point » et « Appeler » depuis la carte | en ligne | contrôles verts | `verif-crm-carte-faire-le-point` : même panneau d'étape, aucun autre chemin d'écriture || #774 |
 | 3 | Vue par défaut à l'arrivée (choix retenu) + mise en page téléphone | en ligne | contrôles verts | verif : vue par défaut, choix mémorisé, lien direct vers les autres vues intact | #775 |
-| 4 | Journal des mises à jour + guide du conseiller | en cours | contrôles verts | entrée `journalMaj.js` ; guide mis à jour | #776 |
+| 4 | Journal des mises à jour + guide du conseiller | en ligne | contrôles verts | entrée `journalMaj.js` ; guide mis à jour | #776 |
 
 ## Journal des décisions
 
@@ -179,4 +179,42 @@ migration attendue.
 - Vérifié : 18 contrôles GitHub verts, fusion, déploiement Vercel terminé,
   application répond. Écran non ouvert dans un navigateur connecté.
 - Point ouvert : choix de vue retenu par navigateur, pas par compte.
+
+### Tâche 4 — journal et guide (en ligne, #776, 16/12/2026)
+
+- Entrée du 16/12/2026 ajoutée dans `src/Renovation/journalMaj.js` (page
+  CRM Clients, « nouveauté ») : frise, cartes par urgence, « Faire le point »
+  et « Appeler » depuis la carte, choix de vue retenu, téléphone.
+- Guide du conseiller (document Claude « CRM Clients — guide du conseiller »)
+  mis à jour par la session principale : tableau des écrans (4 vues, Frise &
+  cartes à l'arrivée ; « Faire le point » dans la mission), démonstration
+  réécrite sur la frise et les cartes (MARTIN Lucienne, RABINEAU Mathieu,
+  données de la base au 16/12/2026), réflexes « Qui doit agir ».
+- Vérifié : 17 contrôles GitHub verts (le contrôle propre aux fichiers de
+  workflow ne tourne pas, aucun n'étant modifié), fusion, déploiement Vercel
+  terminé, application répond.
+
+## Synthèse du projet (16/12/2026)
+
+**Pour les conseillers.** Le CRM Clients s'ouvre sur « Frise & cartes » : en
+haut, les 7 grandes étapes du parcours avec, pour chacune, le nombre de
+dossiers et le nombre « à traiter » (clic = filtre) ; en dessous, une carte par
+dossier, la plus urgente d'abord, avec badge, mini-frise, qui doit agir et
+prochaine action. « Faire le point » ouvre l'étape en cours dans un panneau à
+droite, sans quitter les cartes ; « Appeler » compose le numéro. Le dernier
+choix de vue est retenu ; l'écran est adapté au téléphone. Les vues
+Avancement, Synthèse et Actions & planning restent disponibles.
+
+**Pour la direction.** La frise donne la photo du pipeline en un coup d'œil
+(au 16/12/2026 : Collecte 1, Stratégie 3, Recherche 7, Opportunités 0,
+Financement 3, Acquisition 4, Après signature 0, Étape non renseignée 1).
+Mêmes chiffres que la vue Avancement (même calcul).
+
+**Chiffres.** Aucun chiffre financier touché, aucune migration, aucun droit
+modifié. 4 demandes de fusion (#773, #774, #775, #776).
+
+**En suspens.** Écran pas encore ouvert dans un navigateur connecté ;
+« Inclure les projets clos » sans effet sur cette vue ; choix de vue retenu par
+navigateur, pas par compte ; Échap ferme le panneau même en cours de saisie ;
+le lien d'appel accepte un numéro très court.
 
