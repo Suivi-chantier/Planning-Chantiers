@@ -98,8 +98,8 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | « Faire le point » : formulaire unique (statut, qui agit, prochaine action, échéance, note) dans le panneau d'étape partagé ; gestes rares dans « Autres actions » ; vocabulaire conseiller | en ligne | contrôles verts | `verif-crm-faire-le-point` : un seul Enregistrer écrit statut + balle + action + échéance en une mise à jour ; transitions refusées non proposées ; module pur testé | #758 |
 | 2 | Tâches de l'étape cochables sur place (faite / non concerné / rouvrir), dans le panneau et dans « Faire le point » | en ligne | contrôles verts | `verif-crm-taches-sur-place` : mêmes écritures que la mission complète, aucune suppression | #763 |
-| 3 | « Terminée » propose de démarrer l'étape suivante (choix explicite) ; échec de la seconde écriture affiché | en cours | contrôles verts | `verif-crm-terminer-suivante` : suivante = prochaine étape « à venir » du parcours ; jamais sans choix | #765 |
-| 4 | Fiche client et bandeau lisent l'avancement dans les étapes de mission ; anciens champs plus présentés comme avancement ; mesure des écarts sur la base ; journal des mises à jour | à faire | contrôles verts ; arrêt si reprise de données | `verif-crm-avancement-source-unique` + tableau des écarts sur les vrais dossiers | — |
+| 3 | « Terminée » propose de démarrer l'étape suivante (choix explicite) ; échec de la seconde écriture affiché | en ligne | contrôles verts | `verif-crm-terminer-suivante` : suivante = prochaine étape « à venir » du parcours ; jamais sans choix | #765 |
+| 4 | Fiche client et bandeau lisent l'avancement dans les étapes de mission ; anciens champs plus présentés comme avancement ; mesure des écarts sur la base ; journal des mises à jour | en cours | contrôles verts ; arrêt si reprise de données | `verif-crm-avancement-source-unique` + tableau des écarts sur les vrais dossiers | — |
 
 ## Journal des décisions
 
@@ -156,4 +156,24 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
   base reste) ; « C'est fait » de la vue d'ensemble client
   (`FicheEnsemble.jsx`) écrit encore « fait » sans date de réalisation
   (écart antérieur au projet, non corrigé ici).
+
+### Tâche 3 — terminer et démarrer la suivante (en ligne, #765, 16/12/2026)
+
+- Ce qui change pour le conseiller : dans « Faire le point », choisir
+  « Terminée » fait apparaître « Et ensuite ? » avec une case décochée par
+  défaut « Démarrer l'étape suivante : N. Libellé » ; cochée, on indique qui
+  doit agir, la prochaine action et pour quand. Trois écritures : étape
+  terminée, tâches cochées, étape suivante démarrée (même écriture que
+  « Démarrer »). Si le démarrage échoue, un encadré rouge dit que l'étape est
+  terminée mais que la suivante reste à démarrer. Si tout réussit, l'étape
+  suivante s'ouvre. S'il n'y a rien à démarrer, c'est écrit.
+- Suivante = prochaine étape « à venir » du même dossier dans l'ordre du
+  parcours (fonction pure `etapeSuivante`, `parcours.mjs`). Les règles de la
+  base n'imposent aucun ordre entre étapes (vérifié).
+- Vérifié : 18 contrôles GitHub verts (une correction : liste de paramètres
+  attendue par `verif-crm-etape-depliee`, mise à jour sans affaiblir),
+  fusion, déploiement Vercel terminé, application répond. Écran non ouvert
+  dans un navigateur connecté.
+- Point ouvert : dans la mission Offre 2, l'ouverture automatique de l'étape
+  suivante n'a pas d'effet (le démarrage, lui, fonctionne).
 
