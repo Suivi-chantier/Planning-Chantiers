@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-16",
+    type: "correctif",
+    titre: "Documents de chantier : l'import fonctionne à nouveau sur les chantiers dont le nom porte des accents",
+    pages: [{ id: "chantiers", label: "Opérations" }],
+    quoi: "Sur les chantiers dont le nom contient un accent ou un tiret long (« — »), l'import d'un document (devis signé, pièce jointe d'une étape…) échouait avec le message « Session expirée : reconnectez-vous », alors que la session était bonne : se reconnecter n'y changeait rien. Environ un chantier sur trois était concerné.",
+    comment: "Rien à faire : réimportez simplement le document, il passe. Le nom du fichier rangé dans le stockage est maintenant écrit sans accents ni caractères spéciaux. Et si le stockage refuse un fichier pour une autre raison qu'une session expirée, le message affiche la vraie raison au lieu de demander de se reconnecter.",
+  },
+  {
+    date: "2026-12-16",
     type: "nouveaute",
     titre: "CRM Clients : une frise du parcours et des cartes clients qui disent par quel dossier commencer",
     pages: [{ id: "crm", label: "CRM Clients" }],
