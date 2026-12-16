@@ -98,18 +98,18 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
 | 2c | Débordements : Suivi financier (onglets inatteignables), Urbanisme (en-tête), Admin, Finance, fiche bien | en ligne | automatique | Bloquant n° 5 levé | #744 |
 | 2d | Ordre de la barre du bas : Accueil, Prospection, CRM, Biens, Plus (État des lieux dans « Plus ») | en ligne (avec 2b) | automatique | Prospection accessible sans passer par « Plus » | |
 | 4a | Prospects : « Appelé » depuis la fiche et le pipeline, lien SMS (menée avec 7a) | en ligne | automatique | L'échange noté apparaît dans l'historique existant | #750 |
-| 3 | Accueil « ma journée » = vue téléphone du Tableau de bord | à faire | automatique ; arrêt si nouvelle page à déclarer dans les accès | Rendez-vous, relances et actions du jour depuis les données existantes | |
+| 3 | Accueil « ma journée » = vue téléphone du Tableau de bord | en ligne | automatique ; arrêt si nouvelle page à déclarer dans les accès | Rendez-vous, relances et actions du jour depuis les données existantes | #766 |
 | 7a | Prospection : listes repensées (en-tête compact, cartes) (menée avec 4a) | en ligne | automatique | Première fiche visible dès le premier écran | #750 |
 | 5a | Regrouper les enregistrements création / appel / relance de Prospection dans un module commun (préalable au « + ») | en ligne | automatique | Contrôles verts ; aucun changement visible | #756 |
-| 7b | Prospection : fiche prospect repensée (lot 1, avec 5b) | en cours | automatique | Bloquant n° 4 levé | |
-| 5b | Bouton « + » en bas à droite : prospect, compte rendu d'appel, relance ; le bouton Profero AI lui laisse la place (barre du haut) | en cours (lot 1) | automatique | Chaque saisie retrouvée dans la page classique | |
-| 4b | Clients : appel depuis la liste, puis note | à faire | automatique | Idem 4a | |
-| 4c | Relance datée directement sur la fiche client | à faire | automatique ; migration additive seulement si aucun rangement existant ne convient | Relance visible dans « ma journée » et dans les actions du CRM | |
-| 8 | CRM Clients : finitions | à faire | automatique | Défauts du relevé levés | |
-| 9a | Biens : liste en cartes, statut modifiable depuis la liste | à faire | automatique | Bloquant n° 3 levé | |
-| 9b | Biens : fiche et Visite terrain | à faire | automatique | Bloquant n° 2 levé | |
-| 5c | Bouton « + » : bien repéré | à faire | automatique | Bien retrouvé dans la page Biens | |
-| 6a | Photo dans une fiche bien (rangement existant) | à faire | automatique | Photo retrouvée dans la fiche | |
+| 7b | Prospection : fiche prospect repensée (lot 1, avec 5b) | en ligne | automatique | Bloquant n° 4 levé | #762 |
+| 5b | Bouton « + » en bas à droite : prospect, compte rendu d'appel, relance ; le bouton Profero AI lui laisse la place (barre du haut) | en ligne | automatique | Chaque saisie retrouvée dans la page classique | #762 |
+| 4b | Clients : appel depuis la liste, puis note | en ligne | automatique | Idem 4a | #766 |
+| 4c | Relance datée directement sur la fiche client | en ligne en partie ; reste en attente de Matthieu (client sans mission, « + » pour les clients) | automatique ; migration additive seulement si aucun rangement existant ne convient | Relance visible dans « ma journée » et dans les actions du CRM | #766 |
+| 8 | CRM Clients : finitions | en ligne | automatique | Défauts du relevé levés | #766 |
+| 9a | Biens : liste en cartes, statut modifiable depuis la liste | en cours (lot 3) | automatique | Bloquant n° 3 levé | |
+| 9b | Biens : fiche et Visite terrain | en cours (lot 3) | automatique | Bloquant n° 2 levé | |
+| 5c | Bouton « + » : bien repéré | en cours (lot 3) | automatique | Bien retrouvé dans la page Biens | |
+| 6a | Photo dans une fiche bien (rangement existant) | en cours (lot 3) | automatique | Photo retrouvée dans la fiche | |
 | 6c | Photo dans une fiche prospect et client : nouveau rangement de photos | en attente de Matthieu (arrêt après le lot 3) | migration additive + `profero_collaborateurs_seulement` vérifiée ; ARRÊT si une autre règle d'accès est nécessaire | Photo retrouvée dans la fiche |  |
 | 9c | Dossier investisseur | en attente de Matthieu (arrêt après le lot 3) | automatique | Page tenant dans l'écran | |
 | 9d | Sourcing et Opportunités | en attente de Matthieu (arrêt après le lot 3) | automatique | Défauts du relevé levés | |
@@ -230,6 +230,23 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
   terrain, « + » bien repéré, photos sur un bien). ARRÊT après le lot 3 :
   les tâches 6b, 6c, 9c, 9d, 10a, 10b, 11a, 11b passent « en attente de
   Matthieu » et ne sont pas commencées sans nouvelle demande de sa part.
+- **16/12/2026** — Reports issus du lot 1 : le « + » ne propose que les
+  prospects en cours (pas les clients du CRM) → lot 2 (appel et relance
+  client) ; « + » qui recouvre le coin d'une carte pendant le défilement,
+  case vide dans les boutons de tête de fiche, compteur d'historique qui
+  affiche 5 au lieu du total → finitions, non planifiées (à signaler dans la
+  synthèse).
+- **16/12/2026** — Lot 2 : la relance datée (4c) est rangée dans les actions
+  existantes de la mission en cours (`invest_mission_actions`), sans
+  migration. Deux restes, qui demandent une décision de Matthieu et ne sont
+  pas traités : (a) relance pour un client SANS mission en cours — la règle
+  existante veut qu'une action appartienne à une mission ; l'autoriser
+  demande soit de lever cette règle, soit un nouveau rangement (migration) ;
+  (b) bouton « + » étendu aux clients. Autres reports : liste Synthèse du CRM
+  qui commence loin (~1 200 px en rendu fictif) ; accueil limité aux 1 000
+  prospects les plus récents et 700 actions lus par le Tableau de bord (non
+  mesuré sur la base) ; ordre des prospects de l'accueil sans le score de
+  priorité de Prospection ; `crm/CrmCartes.jsx` n'est plus utilisé.
 
 ## Comptes rendus
 
@@ -338,3 +355,42 @@ Pour 5b : `enregistrerFicheProspect`, `enregistrerAppelProspect`,
 profil }`), composants `FenetreAppel` et `FenetrePerte`. Points laissés tels
 quels : messages d'erreur qui citent des « blocs de la fiche » ; une relance
 réécrit toute la fiche à partir de la ligne affichée (comportement existant).
+
+### Lot 1 — Fiche prospect et bouton « + » (7b + 5b) (16/12/2026) — en ligne, demande de fusion #762
+
+Sur téléphone seulement. Fiche prospect : étape, prochaine action, boutons
+d'appel en tête ; « Ajouter un échange » et 5 derniers échanges ; 9 blocs
+repliés ; pied sur une ligne. Bouton « + » sur toutes les pages Invest (si
+l'utilisateur a déjà accès à Prospection) : nouveau prospect en 6 gestes,
+noter un appel, planifier une relance, par les fonctions de la tâche 5a (aucun
+nouveau chemin d'écriture) ; un doublon n'est jamais créé sans confirmation.
+Aucun droit, calcul ni migration.
+
+Vérifié pour de vrai : 18 contrôles verts, fusion, déploiement terminé. Rendu
+fictif 390 × 844 (exemple issu des tests, données fictives) : fiche de 1,6
+écran (plus de 4 avant), « Ajouter un échange » à 450 px du haut, aucun bouton
+sous 40 px. Non vérifié : aucun enregistrement réel par le « + », vrai
+téléphone, rôle commercial. Captures : `captures/invest-mobile/fiche-prospect-*`
+et `saisie-rapide-*` (fictif).
+
+### Lot 2 — Accueil « ma journée » et CRM Clients (3 + 4b + 4c + 8) (16/12/2026) — en ligne, demande de fusion #766
+
+Sur téléphone seulement (sauf le bouton « Fermer » du tiroir « Traiter »,
+corrigé aussi sur ordinateur : défaut évident). Accueil : « Bonjour … » puis
+« À faire aujourd'hui » (rendez-vous, relances prospects, actions clients en
+retard ou dus aujourd'hui), avec Appeler et accès à la fiche ; le Tableau de
+bord existant suit. Lignes issues des règles existantes (`journeeConseiller`,
+`planningActions`, `prospectionRelances.mjs`), réunies dans
+`accueilJournee.mjs`, sans recalcul. CRM Clients : Appeler / SMS / E-mail sur
+chaque ligne, puis « Noter l'échange » par la saisie de note existante ;
+« ＋ Relance datée » sur la fiche client (mission en cours requise) ;
+finitions (tuiles, boutons ≥ 40 px, « Nouveau contact » sur une colonne).
+Appeler un client : 2 étapes → 1. Aucune migration, aucun droit.
+
+Vérifié pour de vrai : 18 contrôles verts après une correction (3 contrôles
+CRM rouges au premier passage), fusion, déploiement terminé. Rendu fictif
+390 × 844 (exemple issu des tests, données fictives) : 6 lignes à l'accueil,
+aucun bouton sous 40 px, aucun débordement. Non vérifié : enregistrement réel
+d'une relance ou d'une note, vrai téléphone, vraies données, rôle commercial.
+Captures : `captures/invest-mobile/accueil-ma-journee-fictif.png`,
+`crm-clients-appel-fictif.png`.

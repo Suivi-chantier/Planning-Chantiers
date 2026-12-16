@@ -9,8 +9,10 @@
 // règles de prospectionSaisie.mjs. Ici : uniquement de l'affichage, et la
 // LECTURE de la liste des prospects pour en choisir un par son nom.
 //
-// Monté par PageInvest.jsx, sur téléphone seulement, et seulement pour une
-// personne qui a déjà accès à la page Prospection (aucun droit ne change).
+// Monté par PageInvest.jsx, sur téléphone seulement. Les trois gestes de
+// prospection ne sont proposés qu'à une personne qui a déjà la page
+// Prospection ; le quatrième, « Bien repéré » (tâche 5c, SaisieRapideBien.jsx),
+// qu'à une personne qui a déjà la page Biens. Aucun droit ne change.
 import React, { useCallback, useRef, useState } from "react";
 import { Plus, X, UserPlus, Phone, CalendarDays, Search, CheckCircle2, AlertTriangle } from "lucide-react";
 import { supabase } from "../supabase";
@@ -24,6 +26,7 @@ import { formulaireNouveauProspect, fmtDate, libelleEtape } from "./prospectionS
 import {
   enregistrerFicheProspect, enregistrerAppelProspect, planifierRelanceProspect, classerPerduProspect,
 } from "./prospectionEnregistrements.js";
+import BienRepere, { CHOIX_BIEN_REPERE } from "./SaisieRapideBien";
 
 export const CHOIX_SAISIE_RAPIDE = [
   { id: "nouveau", libelle: "Nouveau prospect", icone: UserPlus },
@@ -254,9 +257,13 @@ function Relance({ prospect, profil, T, onReussi, onFermer }) {
 // Prospection) ; le bouton se place alors au-dessus d'elle.
 // onEnregistre : appelé après chaque saisie réussie (la page Prospection, si
 // elle est ouverte, relit sa liste).
-export default function SaisieRapide({ profil, T, surBarreVues = false, onEnregistre = null }) {
+// peutProspection / peutBiens : pages déjà dans la liste de la personne (calculée
+// par PageInvest avec les droits existants). onBienCree : la page Biens, si
+// elle est ouverte, relit sa liste.
+export default function SaisieRapide({ profil, T, surBarreVues = false, onEnregistre = null, peutProspection = true, peutBiens = false, onBienCree = null }) {
   const [menu, setMenu] = useState(false);
-  const [geste, setGeste] = useState(null);     // "nouveau" | "appel" | "relance"
+  const [geste, setGeste] = useState(null);     // "nouveau" | "appel" | "relance" | "bien"
+  const choixProposes = [...(peutProspection ? CHOIX_SAISIE_RAPIDE : []), ...(peutBiens ? [CHOIX_BIEN_REPERE] : [])];
   const [prospect, setProspect] = useState(null); // prospect choisi (appel, relance)
   const [perte, setPerte] = useState(null);     // { prospect, apresAppel } : « Pas intéressé » → classer perdu
   const [bilan, setBilan] = useState(null);     // { titre, detail, avertissement } : confirmation
@@ -275,7 +282,7 @@ export default function SaisieRapide({ profil, T, surBarreVues = false, onEnregi
     setMenu(false);
     setProspect(null);
     setGeste(id);
-    if (id !== "nouveau") lireListe();
+    if (id === "appel" || id === "relance") lireListe();
   };
   const fermer = () => { setGeste(null); setProspect(null); setPerte(null); setBilan(null); };
   const reussi = (b) => {
@@ -284,6 +291,11 @@ export default function SaisieRapide({ profil, T, surBarreVues = false, onEnregi
     setPerte(null);
     setBilan(b);
     if (onEnregistre) onEnregistre();
+  };
+  const bienCree = (b) => {
+    setGeste(null);
+    setBilan(b);
+    if (onBienCree) onBienCree();
   };
   const ctx = { supabase, profil, jour };
 
@@ -300,14 +312,14 @@ export default function SaisieRapide({ profil, T, surBarreVues = false, onEnregi
         style={{ position: "fixed", zIndex: 210, ...(menu ? { inset: 0, background: "rgba(2,6,23,.6)" } : { right: 14, bottom: bas }) }}
       >
         <div style={menu ? { position: "absolute", right: 14, bottom: bas, display: "grid", gap: 8, justifyItems: "end" } : undefined}>
-          {menu && CHOIX_SAISIE_RAPIDE.map((c) => (
+          {menu && choixProposes.map((c) => (
             <button key={c.id} type="button" data-saisie-rapide-choix={c.id} onClick={() => choisir(c.id)}
               style={{ all: "unset", boxSizing: "border-box", minHeight: 52, padding: "8px 16px", borderRadius: 26, cursor: "pointer", display: "flex", alignItems: "center", gap: 10, fontSize: 15, fontWeight: 800, background: T.card, color: T.text, border: `1px solid ${MARQUE.or500}`, boxShadow: "0 6px 18px rgba(0,0,0,.35)" }}>
               <Icon as={c.icone} size={18} />
               {c.libelle}
             </button>
           ))}
-          <button type="button" aria-label={menu ? "Fermer la saisie rapide" : "Saisie rapide : nouveau prospect, appel, relance"} aria-expanded={menu}
+          <button type="button" aria-label={menu ? "Fermer la saisie rapide" : `Saisie rapide : ${choixProposes.map((c) => c.libelle.toLowerCase()).join(", ")}`} aria-expanded={menu}
             data-saisie-rapide-bouton="oui" onClick={() => setMenu((v) => !v)}
             style={{ all: "unset", boxSizing: "border-box", width: 56, height: 56, borderRadius: 28, cursor: "pointer", display: "grid", placeItems: "center", background: MARQUE.or500, color: MARQUE.marine900, boxShadow: "0 8px 22px rgba(0,0,0,.45)" }}>
             <Icon as={menu ? X : Plus} size={26} />
@@ -316,6 +328,9 @@ export default function SaisieRapide({ profil, T, surBarreVues = false, onEnregi
       </div>
 
       {geste === "nouveau" && <NouveauProspect profil={profil} T={T} onReussi={reussi} onFermer={fermer} />}
+      {geste === "bien" && peutBiens && (
+        <BienRepere T={T} cadre={{ Fenetre, Champ, Erreur, STYLE_CHAMP, STYLE_BOUTON }} onReussi={bienCree} onFermer={fermer} />
+      )}
       {(geste === "appel" || geste === "relance") && !prospect && (
         <ChoixProspect titre={geste === "appel" ? "Noter un appel : quel prospect ?" : "Planifier une relance : quel prospect ?"}
           liste={liste} onRelire={lireListe} onChoisir={setProspect} onFermer={fermer} T={T} />

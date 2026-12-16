@@ -123,8 +123,8 @@ export function BlocATraiter({ T, niveaux, mes, setMes, filtreType, setFiltreTyp
   const actions = (
     <>
       <div role="group" aria-label="Dossiers à afficher" style={{ display: "inline-flex", gap: 6 }}>
-        <button type="button" style={segment(!mes)} aria-pressed={!mes} onClick={() => setMes(false)}>Tous</button>
-        <button type="button" style={segment(mes)} aria-pressed={mes} onClick={() => setMes(true)}>Mes dossiers</button>
+        <button type="button" className="dbv-segment" style={segment(!mes)} aria-pressed={!mes} onClick={() => setMes(false)}>Tous</button>
+        <button type="button" className="dbv-segment" style={segment(mes)} aria-pressed={mes} onClick={() => setMes(true)}>Mes dossiers</button>
       </div>
       <button type="button" className="inv-btn inv-btn-out inv-btn-sm" aria-expanded={filtresOuverts} onClick={() => setFiltresOuverts(o => !o)}>
         <Icon as={Filter} size={12} />Filtres{filtreType !== "all" ? " (1)" : ""}
@@ -136,7 +136,7 @@ export function BlocATraiter({ T, niveaux, mes, setMes, filtreType, setFiltreTyp
       {filtresOuverts && (
         <div className="dbv-filtres" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: SPACING.md }}>
           {FILTRES_TYPE.map(f => (
-            <button key={f.key} type="button" style={segment(filtreType === f.key)} onClick={() => setFiltreType(f.key)}>{f.label}</button>
+            <button key={f.key} type="button" className="dbv-segment" style={segment(filtreType === f.key)} onClick={() => setFiltreType(f.key)}>{f.label}</button>
           ))}
         </div>
       )}
@@ -273,4 +273,5 @@ export const DASHBOARD_VUE_CSS = `
   .dbv-carte{grid-template-columns:1fr;gap:8px}
   .dbv-carte-droite{flex-direction:row;justify-content:space-between;align-items:center}
 }
+@media(max-width:767px){.dbv-segment{min-height:40px}}
 `;

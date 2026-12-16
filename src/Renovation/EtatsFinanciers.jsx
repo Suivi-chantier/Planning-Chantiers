@@ -737,7 +737,7 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
         </div>
 
         <div class="footer">
-          <span>PROFERO — planning-chantiers.vercel.app</span>
+          <span>PROFERO — app.groupe-profero.com</span>
           <span>Généré le ${dateStr}</span>
         </div>
 

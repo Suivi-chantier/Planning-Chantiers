@@ -871,6 +871,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-mobile-invest-saisie-rapide.mjs
 
+      # --- Profero Invest sur téléphone (projet invest-mobile, lot 2 : tâches 3, 4b, 4c et 8)
+      - name: 'Accueil « ma journée » et CRM Clients sur téléphone (rendez-vous, relances et actions du jour ou en retard lus par les modules existants, rien à faire ≠ non chargé, appel en une touche, « Pas de numéro » visible, note par la saisie existante, relance datée rangée dans les actions de la mission, ordinateur inchangé — données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-invest-accueil-crm.mjs
+
+      # --- Profero Invest sur téléphone (projet invest-mobile, lot 3 : tâches 9a, 9b, 6a et 5c)
+      - name: 'Biens sur téléphone (liste en cartes, carte et filtres repliés, statut changé par l''enregistrement du formulaire, fiche : actions principales et « Supprimer » à part, Visite terrain sur une colonne, photo en un geste par l''envoi existant, « Bien repéré » réservé à qui a déjà Biens, liste illisible ≠ liste vide, ordinateur inchangé — données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-invest-biens.mjs
+
       # --- Profero Invest sur téléphone (projet invest-mobile, tâche 5a)
       - name: 'Enregistrements de Prospection regroupés (création, appel, relance : mêmes écritures, même historique, même mail qu''avant ; jamais deux fois la même personne ; la page passe par le module commun — données fictives)'
         if: ${{ !cancelled() }}
@@ -958,6 +968,16 @@ jobs:
       - name: 'CRM Clients — « Faire le point » sur une étape en un seul formulaire (où en est l''étape parmi les seuls statuts permis, qui doit agir, prochaine action, pour quand, note ; un seul Enregistrer = une seule modification, identique au geste correspondant ; motif obligatoire pour Bloquée, note ajoutée au commentaire sans l''écraser ; Non applicable, Rouvrir et Confirmer la reprise derrière « Autres actions » ; « Qui doit agir » au lieu de « Balle » ; ouverture depuis la mission conservée ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-faire-le-point.mjs
+
+      # --- CRM : tâches de l'étape cochables sur place (projet completion-avancement, tâche 2)
+      - name: 'CRM Clients — tâches de l''étape cochables sur place (case « faite », bouton « Non concerné », « Rouvrir » pour une tâche faite ou non concernée ; mêmes écritures que la mission complète : statut, date de réalisation, date de mise à jour ; jamais de suppression ; refus de la base affiché près de la tâche ; dossier clos en lecture seule ; dans « Faire le point », « Ce qui a été fait » coche les tâches, passées faites après l''enregistrement de l''étape, échec partiel dit clairement ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-taches-sur-place.mjs
+
+      # --- CRM : « Terminée » propose de démarrer l'étape suivante (projet completion-avancement, tâche 3)
+      - name: 'CRM Clients — « Terminée » propose de démarrer l''étape suivante (case décochée par défaut : rien n''avance sans choix ; suivante = prochaine étape « à venir » du même dossier dans l''ordre du parcours, lignes d''opération ignorées, rien de proposé après la dernière étape ou sans étape à venir et c''est dit ; démarrage = exactement le geste « Démarrer » + prochaine action + échéance ; trois écritures distinctes dans l''ordre étape, tâches, étape suivante, sans fonction serveur ; échec du démarrage dit clairement ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-terminer-suivante.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'

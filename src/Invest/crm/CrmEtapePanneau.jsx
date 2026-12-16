@@ -50,7 +50,9 @@ function BlocDates({ T, etape, clos, intervenant, onEnregistre }) {
   );
 }
 
-export default function CrmEtapePanneau({ T, ligne, cellule, utilisateurs = [], taches = [], profil, onFermer, onChange }) {
+// `suivante` / `onSuivanteDemarree` (projet completion-avancement, tâche 3) : étape suivante calculée par l'appelant
+// (etapeSuivante sur les lignes qu'il a déjà) et ouverture de cette étape après un démarrage réussi ; transmis tels quels.
+export default function CrmEtapePanneau({ T, ligne, cellule, utilisateurs = [], taches = [], profil, onFermer, onChange, suivante = null, onSuivanteDemarree = null }) {
   const [etape, setEtape] = useState(null);
   const [evenements, setEvenements] = useState([]);
   const [erreur, setErreur] = useState("");
@@ -83,7 +85,7 @@ export default function CrmEtapePanneau({ T, ligne, cellule, utilisateurs = [], 
     {erreur && <div style={{ fontSize: 12, color: "#b45309", fontWeight: 700 }}>{erreur}</div>}
     <PanneauEtape T={T} cle={cellule.etape} enLigne dossier={{ id: ligne.dossierId, reference: ligne.reference }} clos={clos} etape={etape}
       taches={tachesEtape} utilisateurs={utilisateurs} monId={monId} journal={journalVue(evenements, etape.id)} aujourdhui={aujourdhui}
-      onFermer={onFermer} onEnregistre={apres}
+      onFermer={onFermer} onEnregistre={apres} suivante={suivante} onSuivanteDemarree={onSuivanteDemarree}
       extra={<BlocDates T={T} etape={etape} clos={clos} intervenant={intervenant} onEnregistre={apres} />} />
     </>
   );

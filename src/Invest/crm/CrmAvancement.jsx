@@ -17,6 +17,7 @@
 // lit pas — propositions, offre, financement — ; les recalculer ici serait un calcul parallèle).
 //
 // Le filtrage vit dans CrmV2. Calculs : avancementVue.mjs, présentation : crmPresentation.mjs (aucun recalcul ici).
+import CrmContactRapide from "./CrmContactRapide";
 import React, { useMemo, useState } from "react";
 import { ListChecks } from "lucide-react";
 import { BlocCarte } from "../styleRenovation.jsx";
@@ -95,10 +96,12 @@ function Depliee({ T, ligne, offre, donnees, profil, etape, onEtape, onOuvrirFic
   );
 }
 
-export default function CrmAvancement({ T, lignes, aujourdhui, erreur, onClient, donnees = null, profil = null, onChange }) {
+export default function CrmAvancement({ T, lignes, aujourdhui, erreur, onClient, donnees = null, profil = null, onChange, telephone = false, onNoter = null }) {
   const [ouverte, setOuverte] = useState(null);         // dossier déplié (un seul à la fois)
   const [etapeOuverte, setEtapeOuverte] = useState(null); // étape ouverte sur place sous le chemin du dossier déplié
   const typeMission = useMemo(() => new Map((donnees?.dossiers || []).map((d) => [d.id, d.type_mission])), [donnees]);
+  // Téléphone : coordonnées du client de chaque dossier (clients déjà chargés par le CRM), pour l'appel en une touche.
+  const clientParId = useMemo(() => new Map((donnees?.clients || []).map((c) => [c.id, c])), [donnees]);
   if (erreur) return <Vide T={T} titre="Avancement indisponible" texte={`Les dossiers ou leurs étapes n'ont pas pu être lus (${erreur}). Réessayez avec « Actualiser ».`} />;
 
   // Ouvrir un dossier déplie aussi son étape en cours ; un second clic sur la même ligne la replie.
@@ -162,6 +165,11 @@ export default function CrmAvancement({ T, lignes, aujourdhui, erreur, onClient,
                     {motifs.length > 0 && <div data-motifs-alerte="oui" style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 3 }}>{motifs.map((m) => <Motif key={m.code} m={m} />)}</div>}
                   </div>
                 </div>
+                {telephone && clientParId.has(l.clientId) && (
+                  <div style={{ padding: "0 12px 10px 10px" }}>
+                    <CrmContactRapide T={T} client={{ ...clientParId.get(l.clientId), nom: l.client }} onNoter={onNoter} />
+                  </div>
+                )}
                 {estOuverte && (
                   <Depliee T={T} ligne={l} offre={offre} donnees={donnees} profil={profil} etape={etapeOuverte}
                     onEtape={(cle) => setEtapeOuverte((c) => basculerDepliee(c, cle))}

@@ -172,7 +172,7 @@ export function construireCourriel({ prenom, nom, lien, renvoi, conseiller = nul
 }
 
 /** Lien du bouton dans l'aperçu du bureau : la page de connexion, sans aucun jeton. */
-export const LIEN_APERCU = "https://planning-chantiers.vercel.app/espace-client";
+export const LIEN_APERCU = "https://app.groupe-profero.com/espace-client";
 
 export const TEXTES_APERCU = Object.freeze({
   lien: "Aperçu : dans le vrai e-mail, le bouton contient un lien personnel, créé seulement au moment de l'envoi. Ici, il mène à la page de connexion de l'espace client.",

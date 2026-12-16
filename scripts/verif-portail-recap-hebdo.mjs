@@ -208,7 +208,7 @@ test("11. e-mail : modèle unique, bouton vers l'espace client, vouvoiement, AUC
     const tout = `${e.sujet}\n${e.html}\n${e.texte}`;
     assert.equal(e.sujet, "Votre semaine avec Profero Invest");
     assert.ok(e.html.includes("Profero <span") && e.html.includes(PIED_EMAIL) && e.texte.startsWith("PROFERO INVEST"), `${ex.id} : modèle unique`);
-    assert.ok(e.html.includes('href="https://planning-chantiers.vercel.app/espace-client"') && e.texte.includes("Ouvrir mon espace client : https://planning-chantiers.vercel.app/espace-client"));
+    assert.ok(e.html.includes('href="https://app.groupe-profero.com/espace-client"') && e.texte.includes("Ouvrir mon espace client : https://app.groupe-profero.com/espace-client"));
     assert.ok(/vous/i.test(e.texte) && !/\btu\b|\bton\b|(?<![\p{L}])tes\b/iu.test(e.texte), `${ex.id} : vouvoiement`);
     for (const mot of INTERDITS) assert.ok(!tout.toLowerCase().includes(mot), `${ex.id} : aucun « ${mot} »`);
     assert.ok(!tout.includes("Dominique") && !tout.includes("Autrecollegue"), "aucun nom de collaborateur autre que le conseiller");
