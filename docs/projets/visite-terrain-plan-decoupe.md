@@ -89,7 +89,8 @@ Règle par défaut de `CLAUDE.md`.
 | 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | en ligne | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | #745 |
 | 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | en ligne | défaut | test : nouveaux points, anciennes photos inchangées | #748 |
 | 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en ligne | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | #751 |
-| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | en cours | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
+| 5a | Étude de découpe rattachée à un **bien** (Invest, avant l'achat) ou à une **opération** (Réno), plus jamais à un chantier : migration `division_etudes` (`invest_bien_id`, `operation_id`, `chantier_id` facultatif, exactement un rattachement bien ou opération), sélecteur en deux groupes « Biens Invest » / « Opérations Réno », étude d'un bien visible depuis l'opération qui en est issue (`operations.invest_bien_id`), étude « TEST » déplacée du chantier DÉPOT vers l'opération DÉPOT (sauvegarde datée) | à faire | migration validée par François le 16/12/2026 ; vérifications « Mise en ligne » de CLAUDE.md (réécriture d'1 ligne, sauvegarde) | test sur base embarquée : étude sur bien, sur opération, refus sans rattachement ; en base : 1 étude, rattachée à l'opération DÉPOT | — |
+| 5b | Reprise de la visite terrain dans Profero Plan : sur une étude rattachée à un bien (ou à l'opération issue d'un bien), bouton « Reprendre la visite terrain » qui pré-remplit la fiche de relevé A–F, les niveaux et importe les fichiers iMapper de la visite | à faire | défaut | test : fiche pré-remplie avec les mêmes états connu / à confirmer / inconnu, rien d'écrasé sans confirmation | — |
 
 ## Journal des décisions
 
@@ -124,6 +125,27 @@ Règle par défaut de `CLAUDE.md`.
 - 16/12/2026 — Matthieu : « Continue jusqu'à l'étape 5 ». Tâches 2 à 4
   menées sans arrêt ; arrêt obligatoire maintenu avant la migration de la
   tâche 5 (structure et droits d'accès de Profero Plan).
+- 16/12/2026 — Remarque de François en ouvrant Profero Plan : l'étude
+  demande un chantier, alors qu'une découpe se fait sur une opération
+  (l'immeuble ; un chantier = un logement, il n'existe qu'après la découpe)
+  ou sur un bien Invest. Constats en base : 41 opérations, 90 chantiers,
+  123 biens, 0 opération liée à un bien, 1 seule étude (« TEST », chantier
+  DÉPOT). Proposition : rattacher une étude à un bien OU à une opération,
+  plus jamais à un chantier ; l'étude d'un bien suit l'opération qui en est
+  issue ; « TEST » passe à l'opération DÉPOT ; ouverture aux conseillers
+  Invest.
+- 16/12/2026 — Réponse de François : « Oui, je valide les deux, vas-y »
+  (rattachement bien / opération et ouverture à l'équipe Invest). Tâche 5
+  découpée en 5a (rattachement) et 5b (reprise de la visite).
+- 16/12/2026 — Droits d'accès : rien à changer. En base, les 5 utilisateurs
+  de l'équipe Invest ont le rôle « commercial » (aucun rôle « conseiller »
+  n'est attribué) ; « commercial » fait déjà partie des rôles qui ouvrent
+  Profero Plan (`ROLES_PROFERO_PLAN`, `src/espacesPortail.mjs`), et les
+  tables `division_*` sont ouvertes à tout le bureau (non-ouvriers). Seul
+  l'agent EDL (1 personne) n'y a pas accès. Tâche 5a sans modification des
+  droits.
+- 16/12/2026 — Demande hors projet de François : logo Profero Plan gris au
+  lieu d'orange. En ligne (#757).
 
 ## Comptes rendus
 
