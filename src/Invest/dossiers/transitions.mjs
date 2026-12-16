@@ -138,3 +138,137 @@ export function preparerGeste(etape, cleGeste, saisie = {}, aujourdhui = "") {
   if (patch.statut && !transitionAutorisee(etape.statut, patch.statut)) erreurs.push("Enchaînement de statut interdit.");
   return erreurs.length ? { patch: null, erreurs } : { patch, erreurs: [] };
 }
+
+// ── « Faire le point » (projet completion-avancement, tâche 1) ──────────────
+// Un seul formulaire remplace la rangée de gestes : où en est l'étape, qui doit
+// agir, prochaine action, pour quand, note. UNE seule modification, préparée en
+// réutilisant preparerGeste : chaque changement de statut produit exactement le
+// patch du geste correspondant (mêmes colonnes ; les dates date_debut, date_fin,
+// bloquee_depuis sont posées par la base, comme pour les gestes).
+
+/** Mots du conseiller pour « qui a la balle ». */
+export const LIBELLES_QUI_AGIT = Object.freeze({
+  profero: "Moi / un collègue",
+  client:  "Le client",
+  banque:  "La banque",
+  notaire: "Le notaire",
+  tiers:   "Un tiers",
+});
+
+/** Mots du conseiller pour le statut visé. */
+export const LIBELLES_POINT = Object.freeze({
+  a_venir:        "À venir (pas encore démarrée)",
+  en_cours:       "En cours",
+  en_attente:     "On attend quelqu'un",
+  bloquee:        "Bloquée",
+  terminee:       "Terminée",
+  non_applicable: "Non applicable",
+});
+
+/** Gestes rares, rangés derrière « Autres actions » (fonctionnement inchangé). */
+export const GESTES_RARES = Object.freeze(["non_applicable", "rouvrir", "confirmer_reprise"]);
+
+// Changement de statut proposé dans « Faire le point » → geste existant qui l'écrit.
+const GESTE_DU_POINT = Object.freeze({
+  "a_venir>en_cours":      "demarrer",
+  "en_cours>en_attente":   "mettre_en_attente",
+  "en_cours>bloquee":      "bloquer",
+  "en_cours>terminee":     "terminer",
+  "en_attente>en_cours":   "reprendre",
+  "en_attente>bloquee":    "bloquer",
+  "en_attente>terminee":   "terminer",
+  "bloquee>en_cours":      "debloquer",
+});
+
+/** Geste correspondant à un passage de statut dans « Faire le point » (null = statut inchangé ou passage non proposé). */
+export function gesteDuPoint(de, vers) {
+  return GESTE_DU_POINT[`${de}>${vers}`] ?? null;
+}
+
+/**
+ * Choix « Où en est l'étape ? » : le statut actuel, puis les statuts atteignables
+ * par un geste disponible (jamais une transition refusée par TRANSITIONS).
+ * @returns {{ statut: string, libelle: string, geste: string|null }[]}
+ */
+export function statutsPoint(etape) {
+  const dispo = gestesDisponibles(etape);
+  if (!dispo.length) return [];
+  const cles = new Set(dispo.map((g) => g.cle));
+  const choix = [{ statut: etape.statut, libelle: LIBELLES_POINT[etape.statut] ?? etape.statut, geste: null }];
+  for (const vers of TRANSITIONS[etape.statut] ?? []) {
+    const geste = gesteDuPoint(etape.statut, vers);
+    if (!geste || !cles.has(geste) || !transitionAutorisee(etape.statut, vers)) continue;
+    choix.push({ statut: vers, libelle: geste === "demarrer" ? "En cours (démarrer)" : LIBELLES_POINT[vers], geste });
+  }
+  return choix;
+}
+
+/** Gestes rares disponibles pour l'étape (« Autres actions »). */
+export function gestesRares(etape) {
+  return gestesDisponibles(etape).filter((g) => GESTES_RARES.includes(g.cle));
+}
+
+/**
+ * Ouverture demandée par un geste (paramètre `gesteInitial` de la mission) :
+ * un geste rare ouvre son formulaire, tout autre geste ouvre « Faire le point »
+ * (statut pré-choisi pour un geste de statut, champ mis en avant sinon).
+ * @returns {{ mode: "geste", cle: string } | { mode: "point", statut: string, focus: string|null } | null}
+ */
+export function ouvertureDepuisGeste(etape, cleGeste) {
+  if (!etape || !gestesDisponibles(etape).some((g) => g.cle === cleGeste)) return null;
+  if (GESTES_RARES.includes(cleGeste)) return { mode: "geste", cle: cleGeste };
+  const cible = statutsPoint(etape).find((c) => c.geste === cleGeste);
+  const focus = { prochaine_action: "prochaine_action", echeance: "echeance", changer_balle: "balle", bloquer: "note" }[cleGeste] ?? null;
+  return { mode: "point", statut: cible ? cible.statut : etape.statut, focus };
+}
+
+const dateCourte = (v) => String(v ?? "").slice(0, 10);
+const memeBalle = (etape, b) => (etape.balle ?? null) === (b.balle ?? null)
+  && (etape.balle_utilisateur_id ?? null) === (b.balle_utilisateur_id ?? null)
+  && (etape.balle_tiers_libelle ?? null) === (b.balle_tiers_libelle ?? null);
+
+/**
+ * Prépare l'unique modification de « Faire le point ».
+ * @param {object} etape   ligne invest_dossier_etapes actuelle
+ * @param {object} saisie  { statut, balle, balle_utilisateur_id, balle_tiers_libelle, prochaine_action, prochaine_action_id, echeance, note }
+ * @param {string} aujourdhui date AAAA-MM-JJ (fournie par l'appelant)
+ * @returns {{ patch: object|null, erreurs: string[], geste: string|null }}
+ */
+export function preparerPoint(etape, saisie = {}, aujourdhui = "") {
+  if (!etape) return { patch: null, erreurs: ["Étape introuvable."], geste: null };
+  const vers = texte(saisie.statut) || etape.statut;
+  const choix = statutsPoint(etape).find((c) => c.statut === vers);
+  if (!choix) return { patch: null, erreurs: [`« ${LIBELLES_POINT[vers] ?? vers} » n'est pas possible depuis cet état.`], geste: null };
+  const erreurs = [];
+  const note = texte(saisie.note);
+  const geste = choix.geste;
+  let patch = {};
+
+  if (geste) {
+    if (geste === "bloquer" && !note) erreurs.push("Indiquez le motif du blocage (note).");
+    const r = preparerGeste(etape, geste, { ...saisie, motif: note }, aujourdhui);
+    if (r.erreurs.length) erreurs.push(...r.erreurs.filter((e) => !(geste === "bloquer" && e === "Un motif est obligatoire.")));
+    else patch = { ...r.patch };
+  } else {
+    if (STATUTS_AVEC_BALLE.includes(vers)) {
+      const b = balleDepuisSaisie(saisie, erreurs);
+      if (b.balle && !memeBalle(etape, b)) patch = { ...patch, ...b };
+    }
+    if (note) patch.commentaire = commentaireAvecMotif(etape.commentaire, "Point", note, aujourdhui);
+  }
+
+  const actionChangee = texte(saisie.prochaine_action) !== texte(etape.prochaine_action)
+    || texte(saisie.prochaine_action_id) !== texte(etape.prochaine_action_id);
+  if (actionChangee) {
+    const r = preparerGeste(etape, "prochaine_action", saisie, aujourdhui);
+    if (r.erreurs.length) erreurs.push(...r.erreurs); else Object.assign(patch, r.patch);
+  }
+  if (texte(saisie.echeance) !== dateCourte(etape.echeance)) {
+    const r = preparerGeste(etape, "echeance", saisie, aujourdhui);
+    if (r.erreurs.length) erreurs.push(...r.erreurs); else Object.assign(patch, r.patch);
+  }
+
+  if (!erreurs.length && !Object.keys(patch).length) erreurs.push("Rien à enregistrer : aucune information n'a changé.");
+  if (patch.statut && !transitionAutorisee(etape.statut, patch.statut)) erreurs.push("Enchaînement de statut interdit.");
+  return erreurs.length ? { patch: null, erreurs: [...new Set(erreurs)], geste } : { patch, erreurs: [], geste };
+}
