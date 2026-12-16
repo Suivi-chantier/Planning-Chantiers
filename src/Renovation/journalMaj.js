@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Profero Invest sur téléphone : un bouton « + » pour saisir en quelques secondes, et une fiche prospect qui va à l'essentiel",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Sur téléphone, entre deux rendez-vous, un commercial peut créer un prospect, noter un appel ou planifier une relance sans chercher la bonne page. La fiche d'un prospect montre d'abord ce qui sert tout de suite : son étape, la prochaine action et sa date, et les boutons Appeler, SMS, E-mail et Appelé. Rien ne change sur ordinateur, et tout s'enregistre dans les mêmes fiches et le même historique qu'avant.",
+    comment: "Un bouton rond « + » apparaît en bas à droite de toutes les pages de Profero Invest, pour les personnes qui ont déjà accès à Prospection. Il propose « Nouveau prospect », « Noter un appel » et « Planifier une relance ». Si la personne saisie est déjà connue (même téléphone ou même e-mail), rien n'est créé et l'application le dit ; pour un simple homonyme, elle demande confirmation. Dans la fiche d'un prospect, « Ajouter un échange » et les derniers échanges suivent juste après l'essentiel ; les autres blocs sont repliés et s'ouvrent d'un toucher. Le bas de la fiche tient sur une ligne : Sauvegarder et Fermer.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
+    titre: "L'application s'appelle désormais « Profero App », avec le logo du Groupe",
+    pages: [],
+    quoi: "Le nom « Profero Planning » ne reflétait plus tout ce que fait l'application (chantiers, finances, Invest, CRM…). Elle s'appelle maintenant « Profero App » : dans l'onglet du navigateur, sous l'icône installée sur le téléphone ou l'ordinateur, dans les e-mails automatiques (rappels, récaps commandes, encours fournisseurs, tâches) et dans les en-têtes des documents envoyés. Son icône porte maintenant le symbole or du Groupe Profero sur fond noir, à la place du logo jaune de Profero Rénovation (onglet du navigateur et icône du téléphone ou de l'ordinateur). L'espace client garde son nom « Profero Invest » et son icône sur fond bleu nuit ; l'espace Rénovation et ses documents gardent le logo Profero Rénovation.",
+    comment: "Rien à faire. Sur un téléphone où l'application est déjà installée, le nom et l'icône peuvent mettre quelques jours à changer ; s'ils ne changent pas, supprimer l'icône et réinstaller l'application depuis le navigateur. L'adresse internet de l'application ne change pas pour l'instant.",
+  },
+  {
+    date: "2026-12-16",
     type: "amelioration",
     titre: "Profero Plan : une étude de découpe se rattache à un bien ou à une opération, plus à un chantier",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],

@@ -276,3 +276,58 @@ l'étape 5 en ligne ». Migration appliquée (version enregistrée
 0 rattachée à un bien, colonne `invest_bien_id` et contrainte
 `division_etudes_rattachement` présentes, policies inchangées
 (`bureau_all`, `profero_collaborateurs_seulement`).
+
+Mise en ligne : #754 fusionnée le 16/12/2026, déploiement terminé,
+application ouverte sans erreur.
+
+## Synthèse finale (16/12/2026)
+
+Projet terminé : les 5 tâches sont en ligne (#739, #745, #748, #751, #754).
+
+Ce qui a changé pour les conseillers (onglet « Visite terrain » d'un bien) :
+- relevé technique du bâtiment avec les mêmes questions que Profero Plan
+  (Connu / À confirmer / Inconnu), rappels de la checklist ;
+- relevé laser iMapper déposé par niveau (plan + PDF), pièces et surfaces
+  affichées, hauteur sous plafond « non mesurée » tant qu'elle n'est pas
+  saisie ;
+- photos des 12 éléments techniques (entrée, chutes, compteurs, tableau,
+  ventilation, escalier, murs porteurs, plancher, façades) ;
+- indicateur « Prêt pour Plan et Découpe » avec ce qui manque et où le
+  compléter ;
+- bouton « Étudier la découpe dans Profero Plan » (rôles de Profero Plan).
+
+Ce qui a changé dans Profero Plan :
+- une étude de découpe peut être rattachée à un bien AVANT l'achat (choix
+  « Un bien (avant achat) ») ; elle garde ce lien si le bien devient un
+  chantier ;
+- carte « Reprendre la visite terrain » : fiche bâtiment, niveaux, hauteurs
+  mesurées, import du plan de la visite en un clic ; rien n'est écrasé ;
+- libellés de la fiche de relevé plus lisibles (« Connu », « De 1948 à
+  1974 », « Pompe à chaleur »…), partagés avec la visite.
+
+Base de données : une migration additive (20261216125301) ; 1 étude avant /
+après, aucune donnée réécrite, aucun droit d'accès modifié. Aucun chiffre
+financier touché.
+
+Points en suspens :
+- aucun essai encore avec un vrai relevé iMapper ni une vraie étude sur un
+  bien : à faire par un conseiller ;
+- le PDF iMapper est conservé mais pas lu (surfaces issues du plan) ;
+- libellés « à faire dans Profero Plan » de l'indicateur repris tels quels
+  de Profero Plan (un peu techniques) ;
+- un bien qui a une étude de découpe ne peut plus être supprimé (archivage
+  seulement) ;
+- deux appareils modifiant la même visite en même temps : la dernière
+  sauvegarde l'emporte (sauf photos et niveaux laser, fusionnés).
+
+Entrées du Journal des MAJ :
+- « Visite terrain : relevé technique du bâtiment, avec les mêmes questions
+  que Profero Plan »
+- « Visite terrain : relevé laser iMapper joint à la visite, niveau par
+  niveau »
+- « Visite terrain : photos des éléments techniques pour les plans et la
+  découpe »
+- « Visite terrain : indicateur « Prêt pour Plan et Découpe », avec la liste
+  de ce qui manque »
+- « Profero Plan : étudier la découpe avant l'achat, directement sur un
+  bien, et reprendre la visite terrain »

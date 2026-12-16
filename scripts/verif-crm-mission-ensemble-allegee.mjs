@@ -151,7 +151,10 @@ test("7. ouvrir sur place : l'étape est dépliée, l'écran remonte jusqu'au ch
   // Formulaire en évidence : le geste demandé s'ouvre seulement s'il est permis (mêmes règles que les boutons).
   assert.match(CARTE, /const g = gestesDisponibles\(etape\)\.find\(\(x\) => x\.cle === gesteInitial\.geste\);\s*if \(g\) ouvrirGeste\(g\);/);
   assert.match(CARTE, /if \(!etape \|\| clos \|\| !gesteInitial\?\.geste\) return;/, "mission close : lecture seule");
-  assert.match(CARTE, /gesteInitial\?\.geste === geste\.cle \? \{ border: "2px solid #d6a84c" \}/, "formulaire souligné en doré");
+  // Projet completion-avancement, tâche 1 : la demande ouvre « Faire le point » (ou le geste rare demandé), souligné en doré.
+  assert.match(CARTE, /const demande = !clos && gesteInitial\?\.geste \? ouvertureDepuisGeste\(etape, gesteInitial\.geste\) : null;/);
+  assert.match(CARTE, /const surligne = !!demande && \(demande\.mode === "point" \? estPoint : geste\?\.cle === demande\.cle\);/);
+  assert.equal((CARTE.match(/style=\{surligne \? \{ border: "2px solid #d6a84c" \} : undefined\}/g) || []).length, 2, "formulaire souligné en doré (point et geste rare)");
   assert.match(lire("src/Invest/dossiers/transitions.mjs"), /cle: "prochaine_action"/, "le geste « Prochaine action » existe");
   // Un clic du chemin oublie la demande (pas de formulaire rouvert par surprise).
   assert.match(OFFRE2, /const ouvrirJalon = \(pa\) => \{ setDemande\(null\); deplierJalon\(pa\.cle\); \};/);

@@ -101,7 +101,7 @@ export function computeEcheanceDate(typeId, aujourdhuiDate = new Date()) {
 const DEFAULT_TEMPLATES = {
   todo_assign: {
     subject: "Nouvelle tâche : {texte}",
-    body: "Bonjour {prenom},\n\n{assigneur} vous a assigné cette tâche :\n{texte}\n{note}\nPriorité : {priorite}\n\nConnectez-vous à Profero Planning, onglet Notes & To-do, pour cocher la tâche une fois terminée.",
+    body: "Bonjour {prenom},\n\n{assigneur} vous a assigné cette tâche :\n{texte}\n{note}\nPriorité : {priorite}\n\nConnectez-vous à Profero App, onglet Notes & To-do, pour cocher la tâche une fois terminée.",
   },
   todo_assign_copie: {
     subject: "Tâche assignée : {texte}",
@@ -113,7 +113,7 @@ const DEFAULT_TEMPLATES = {
   },
   todo_update: {
     subject: "Mise à jour : {texte}",
-    body: "Bonjour {prenom},\n\n{acteur} a ajouté une mise à jour sur la tâche :\n{texte}\n\nMise à jour du {date} :\n{maj}\n\nConnectez-vous à Profero Planning, onglet Notes & To-do, pour voir la tâche complète.",
+    body: "Bonjour {prenom},\n\n{acteur} a ajouté une mise à jour sur la tâche :\n{texte}\n\nMise à jour du {date} :\n{maj}\n\nConnectez-vous à Profero App, onglet Notes & To-do, pour voir la tâche complète.",
   },
 };
 
@@ -174,7 +174,7 @@ export async function envoyerEmailAssignation({ to, nom, texte, priorite, assign
     body = body.includes("{texte}") ? body.replace("{texte}", "{texte}\n{note}") : body + "\n{note}";
   }
   const html = wrapHtml({
-    badge: "Profero Planning · Nouvelle tâche",
+    badge: "Profero App · Nouvelle tâche",
     titre: "📋 Une tâche vous a été assignée",
     bodyHtml: escapeHtml(interpolate(body, vars)).replace(/\n/g, "<br/>"),
   });
@@ -193,7 +193,7 @@ export async function envoyerEmailAssignationCopie({ to, nom, texte, priorite, a
     note: note?.trim() ? `\nNote / détails :\n${note.trim()}\n` : "",
   };
   const html = wrapHtml({
-    badge: "Profero Planning · Nouvelle tâche",
+    badge: "Profero App · Nouvelle tâche",
     titre: "📋 Une tâche que vous suivez a été assignée",
     bodyHtml: escapeHtml(interpolate(tpl.body, vars)).replace(/\n/g, "<br/>"),
   });
@@ -225,7 +225,7 @@ export async function envoyerEmailsMaj({ todo, texteMaj, acteurEmail, acteurNom 
       acteur: acteurNom || "Quelqu'un", maj: texteMaj || "", date: dateFr,
     };
     const html = wrapHtml({
-      badge: "Profero Planning · Mise à jour de tâche",
+      badge: "Profero App · Mise à jour de tâche",
       titre: "🔄 Une tâche qui vous concerne a été mise à jour",
       bodyHtml: escapeHtml(interpolate(tpl.body, vars)).replace(/\n/g, "<br/>"),
       accent: "#5B8AF5",
@@ -259,7 +259,7 @@ export async function envoyerEmailsTerminee({ todo, acteurEmail, acteurNom }) {
   for (const a of autres) {
     const vars = { prenom: a.nom || "", texte: todo.texte || "", acteur: acteurNom || "Quelqu'un" };
     const html = wrapHtml({
-      badge: "Profero Planning · Tâche terminée",
+      badge: "Profero App · Tâche terminée",
       titre: "✅ Une tâche partagée a été terminée",
       bodyHtml: escapeHtml(interpolate(tpl.body, vars)).replace(/\n/g, "<br/>"),
       accent: "#22c55e",

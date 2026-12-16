@@ -163,7 +163,7 @@ function buildRecapHtml({ dateFr, materiaux, dateBesoinFR, demandesOuvriers, bas
 
   return `<div style="font-family:Arial,sans-serif;max-width:720px;margin:0 auto;color:#1a1f2e">
     <div style="background:#080a0d;padding:24px;border-radius:10px 10px 0 0;border-bottom:3px solid #FFC200">
-      <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero Planning · Récap commandes</div>
+      <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero App · Récap commandes</div>
       <div style="color:#fff;font-size:20px;font-weight:800">🛒 À commander aujourd'hui — ${escapeHtml(dateFr)}</div>
       <div style="color:rgba(255,255,255,0.7);font-size:13px;margin-top:4px">
         ${escapeHtml(resumeMateriaux(materiaux))}
@@ -190,7 +190,7 @@ function buildRecapHtml({ dateFr, materiaux, dateBesoinFR, demandesOuvriers, bas
       </div>
 
       <p style="margin:18px 0 0;font-size:11px;color:#999;text-align:center">
-        Vous recevez ce récap car vous êtes administrateur ou conducteur de travaux sur Profero Planning.
+        Vous recevez ce récap car vous êtes administrateur ou conducteur de travaux sur Profero App.
       </p>
     </div>
     <div style="text-align:center;margin-top:14px;font-size:11px;color:#999">Email automatique · Ne pas répondre</div>
@@ -306,7 +306,7 @@ async function runRecapCommandes(req, supabase, t) {
     demandesOuvriers: demandesEnrichies,
     baseUrl,
   });
-  const subject = `🛒 Profero Planning · Récap commandes du ${t.dateFr}`;
+  const subject = `🛒 Profero App · Récap commandes du ${t.dateFr}`;
   const r = await envoyerMail(req, dests, subject, html);
 
   // 8) Marquer envoyé (idempotence) si OK

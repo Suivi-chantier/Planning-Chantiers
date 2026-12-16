@@ -3171,6 +3171,31 @@ function ConseillerBoardView({
   );
 }
 
+// Téléphone (projet invest-mobile, 7b) : un bloc de la fiche replié, qui se
+// déplie au toucher. Le contenu reste monté (rien n'est perdu ni retiré).
+// Sur ordinateur (actif = false) : aucun effet, le contenu est rendu tel quel.
+function Repli({ actif, titre, resume = "", ordre, T, children }) {
+  const [ouvert, setOuvert] = useState(false);
+  if (!actif) return <>{children}</>;
+  return (
+    <div data-repli-fiche="oui" style={{ order: ordre, marginBottom: 8, border: `1px solid ${T.border}`, borderRadius: 14, overflow: "hidden" }}>
+      <button
+        type="button"
+        aria-expanded={ouvert}
+        onClick={() => setOuvert((v) => !v)}
+        style={{ all: "unset", boxSizing: "border-box", width: "100%", minHeight: 48, padding: "8px 12px", display: "flex", alignItems: "center", gap: 8, cursor: "pointer", color: T.text }}
+      >
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 14, fontWeight: 800 }}>{titre}</span>
+          {resume && <span style={{ display: "block", fontSize: 12, color: T.textMuted, overflowWrap: "anywhere" }}>{resume}</span>}
+        </span>
+        <Icon as={ouvert ? ChevronUp : ChevronDown} size={18} />
+      </button>
+      <div style={{ display: ouvert ? "block" : "none", padding: "4px 10px 2px" }}>{children}</div>
+    </div>
+  );
+}
+
 function FicheSection({ title, icon, children, T, accent, helper }) {
   const color = accent || T.accent;
 
@@ -3838,7 +3863,7 @@ function ActionRow({ action, T }) {
 //                   que l'écran : etatBlocageInvest) ;
 //   modeBlocage   — la page n'affiche que l'écran de blocage (mise à jour
 //                   obligatoire, consultation d'urgence), rien d'autre.
-export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null, peutOpportunites = false, onNavigate = null, dateBascule = null, onEtatBlocage = null, modeBlocage = false }) {
+export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null, peutOpportunites = false, onNavigate = null, dateBascule = null, onEtatBlocage = null, modeBlocage = false, rechargement = 0 }) {
   const [prospects, setProspects] = useState([]);
   const [selected, setSelected] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -3876,6 +3901,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const [filtresOuverts, setFiltresOuverts] = useState(false);
   const [autresVuesOuvertes, setAutresVuesOuvertes] = useState(false);
   const [appelANoter, setAppelANoter] = useState(null);
+  const [historiqueEntier, setHistoriqueEntier] = useState(false); // fiche sur téléphone : 5 derniers échanges d'abord
   const contexteTelephone = useMemo(() => (telephone ? {
     // « Appelé » : la saisie rapide existante (FenetreAppel → enregistrerAppel).
     onAppele: (p) => { setAppelANoter(null); setAppelEnCours(p); },
@@ -4065,6 +4091,12 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   useEffect(() => {
     loadProspects();
   }, [loadProspects]);
+
+  // Saisie rapide du bouton « + » (téléphone) : la liste est relue après un
+  // enregistrement fait hors de cette page.
+  useEffect(() => {
+    if (rechargement) loadProspects();
+  }, [rechargement, loadProspects]);
 
   useEffect(() => {
     loadActions(selected?.id);
@@ -5470,6 +5502,85 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const ficheModifiee = Boolean(telephone && selected?.id) && JSON.stringify(form) !== JSON.stringify(prospectToForm(selected));
   const liensFiche = liensContact(form);
 
+  // Fiche prospect : boutons de contact et messages prêts à copier. Sur
+  // ordinateur ils restent dans le pied de la fiche ; sur téléphone (7b) les
+  // premiers montent en tête de fiche, les seconds vont dans un bloc replié.
+  const boutonsContact = (
+    <>
+                    {callLink && (
+                      <a className="inv-btn inv-btn-out inv-btn-sm" href={callLink} onClick={telephone && selected?.id ? () => setAppelANoter(selected) : undefined}>
+                        <Icon as={Phone} size={12} />
+                        Appeler
+                      </a>
+                    )}
+                    {/* Téléphone : SMS à côté de l'appel, et « Appelé » (la saisie rapide de « Ma journée »). */}
+                    {telephone && liensFiche.sms && (
+                      <a className="inv-btn inv-btn-out inv-btn-sm" href={liensFiche.sms} data-fiche-sms="oui">
+                        <Icon as={MessageSquare} size={12} />
+                        SMS
+                      </a>
+                    )}
+                    {telephone && !liensFiche.appel && (
+                      <span data-fiche-sans-numero="oui" style={{ fontSize: 12, fontStyle: "italic", color: T.textMuted, alignSelf: "center" }}>{TEXTE_SANS_NUMERO} : ni appel ni SMS</span>
+                    )}
+                    {telephone && selected?.id && estActif(selected.statut) && (
+                      <button
+                        className="inv-btn inv-btn-gold inv-btn-sm"
+                        type="button"
+                        data-fiche-appele="oui"
+                        disabled={ficheModifiee}
+                        onClick={() => contexteTelephone.onAppele(selected)}
+                        style={appelANoter?.id === selected.id && !ficheModifiee ? { boxShadow: `0 0 0 3px ${MARQUE.or500}66` } : undefined}
+                      >
+                        <Icon as={CheckCircle2} size={12} />
+                        Appelé
+                      </button>
+                    )}
+                    {telephone && selected?.id && estActif(selected.statut) && ficheModifiee && (
+                      <span style={{ flexBasis: "100%", fontSize: 12, color: WA, fontWeight: 700 }}>
+                        Fiche modifiée : sauvegarde-la avant de noter l'appel (sinon la saisie en cours serait perdue).
+                      </span>
+                    )}
+                    {mailLink && (
+                      <a className="inv-btn inv-btn-out inv-btn-sm" href={mailLink}>
+                        <Icon as={Mail} size={12} />
+                        Email
+                      </a>
+                    )}
+                    {waLink && (
+                      <a className="inv-btn inv-btn-out inv-btn-sm" href={waLink} target="_blank" rel="noreferrer">
+                        <Icon as={MessageCircle} size={12} />
+                        WhatsApp
+                      </a>
+                    )}
+    </>
+  );
+  const boutonsMessages = (
+    <>
+                    <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => copyText(messageRelance(currentProspect), "Relance")}>
+                      <Icon as={Copy} size={12} />
+                      Relance
+                    </button>
+
+                    <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => copyText(messageConfirmationRdv(currentProspect), "Confirmation RDV")}>
+                      <Icon as={Copy} size={12} />
+                      RDV
+                    </button>
+
+                    <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => copyText(messageProposition(currentProspect), "Message proposition")}>
+                      <Icon as={Copy} size={12} />
+                      Proposition
+                    </button>
+    </>
+  );
+  const fermerFiche = () => {
+    setIsCreating(false);
+    setSelected(null);
+    setForm({ ...EMPTY_FORM });
+    setActions([]);
+  };
+  const ficheTel = telephone && Boolean(selected?.id); // fiche existante ouverte sur téléphone
+
   return (
     <TelephoneProspection.Provider value={contexteTelephone}>
     <div style={{ padding: "16px 18px", maxWidth: 1680, margin: "0 auto" }}>
@@ -5507,6 +5618,18 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           .inv-prosp-filtres-tel button { min-height: 40px; }
           /* Pied de fiche : les boutons de contact sur leur propre ligne (ils étaient écrasés dans une colonne étroite). */
           .inv-prospect-footer-actions { grid-template-columns: minmax(0, 1fr) !important; }
+          /* Fiche prospect (7b) : une colonne ordonnée (l'essentiel, l'échange, puis
+             les blocs repliés), rien ne dépasse à droite, pied sur une ligne. */
+          .inv-prospect-modal-body { display: flex; flex-direction: column; overflow-x: hidden; }
+          .inv-prospect-modal-body > *:not(.inv-prospect-footer-actions) { flex-shrink: 0; min-width: 0; max-width: 100%; box-sizing: border-box; }
+          .inv-prospect-modal-body button, .inv-prospect-modal-body .inv-inp, .inv-prospect-modal-body .inv-sel { min-height: 40px; }
+          .inv-prospect-modal-body section { padding: 10px !important; }
+          .inv-fiche-essentiel-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+          .inv-fiche-essentiel-actions > a, .inv-fiche-essentiel-actions > button { min-height: 44px; justify-content: center; }
+          .inv-fiche-essentiel-actions > span { grid-column: 1 / -1; }
+          .inv-fiche-echange-ligne { grid-template-columns: minmax(0, 1fr) !important; }
+          .inv-fiche-echange-ligne button { justify-content: center; }
+          .inv-prospect-footer-actions.inv-fiche-pied-tel { display: flex !important; flex-wrap: wrap; gap: 8px; padding: 8px 16px; order: 99; }
         }
         .inv-prospection-kanban::-webkit-scrollbar { height: 10px; }
         .inv-prospection-kanban::-webkit-scrollbar-thumb { background: rgba(201,163,74,.35); border-radius: 999px; }
@@ -5578,12 +5701,13 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           // autres actions (remise à plat, actualiser, imports) à la demande.
           <div data-entete-telephone="oui">
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 900, color: T.text }}>Prospection</div>
-              <button className="inv-btn inv-btn-out" type="button" aria-expanded={actionsOuvertes} data-bouton-actions="oui" onClick={() => setActionsOuvertes((v) => !v)}>
+              {/* Le titre garde sa place : les deux boutons sont resserrés pour ne plus le toucher. */}
+              <div data-titre-telephone="oui" style={{ flex: "1 0 auto", marginRight: 6, fontSize: 18, fontWeight: 900, color: T.text, whiteSpace: "nowrap" }}>Prospection</div>
+              <button className="inv-btn inv-btn-out" type="button" aria-expanded={actionsOuvertes} data-bouton-actions="oui" onClick={() => setActionsOuvertes((v) => !v)} style={{ paddingLeft: 10, paddingRight: 10, minWidth: 0 }}>
                 <Icon as={MoreHorizontal} size={14} />
                 Actions
               </button>
-              <button className="inv-btn inv-btn-blue" type="button" onClick={newProspect} style={{ background: MARQUE.or500, borderColor: MARQUE.or500, color: MARQUE.marine900, fontWeight: 700 }}>
+              <button className="inv-btn inv-btn-blue" type="button" onClick={newProspect} style={{ background: MARQUE.or500, borderColor: MARQUE.or500, color: MARQUE.marine900, fontWeight: 700, paddingLeft: 10, paddingRight: 10, minWidth: 0 }}>
                 <Icon as={UserPlus} size={14} />
                 Nouveau
               </button>
@@ -5994,6 +6118,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           (à portée de pouce). Les quatre vues de liste, et « Autres » pour le
           reste : aucune vue n'est retirée. Au-dessus, la proposition de noter
           l'appel qu'on vient de lancer — qu'on peut ignorer ou fermer. */}
+      {/* Réserve de fin de page : la dernière carte se lit en entier au-dessus
+          de la barre des vues et du bouton « + » de saisie rapide. */}
+      {telephone && <div aria-hidden="true" data-reserve-bas-telephone="oui" style={{ height: 72 }} />}
       {telephone && (
         <div data-barre-vues-telephone="oui" style={{ position: "sticky", bottom: 0, zIndex: 5, display: "grid", gap: 6, paddingBottom: 6 }}>
           {appelANoter && !appelEnCours && (
@@ -6124,8 +6251,33 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
               </div>
             ) : (
               <>
-                {selected?.id && <ScoreTransformationCard prospect={{ ...selected, ...form }} T={T} />}
+                {/* Téléphone (7b) : l'essentiel d'abord — étape, prochaine action et
+                    son échéance, puis les boutons de contact à portée de pouce. */}
+                {ficheTel && (
+                  <div data-fiche-essentiel="oui" style={{ order: 1, display: "grid", gap: 8, marginBottom: 10 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <Badge color={statusOf(form.statut).color} T={T}>{libelleStatut(form.statut, statusOf(form.statut).label)}</Badge>
+                      <span style={{ fontSize: 12, color: T.textMuted }}>{form.responsable ? `Suivi par ${form.responsable}` : "Conseiller non renseigné"}</span>
+                    </div>
+                    <div style={{ fontSize: 14, lineHeight: 1.35, color: T.text, overflowWrap: "anywhere" }}>
+                      <b>Prochaine action :</b>{" "}
+                      {form.prochaine_action || <i style={{ color: WA }}>aucune action prévue</i>}
+                      {" · "}
+                      {form.date_prochaine_action
+                        ? <span style={isLate(form.date_prochaine_action) ? { color: DA, fontWeight: 800 } : undefined}>{fmtDate(form.date_prochaine_action)}{isLate(form.date_prochaine_action) ? " (en retard)" : ""}</span>
+                        : <i style={{ color: WA }}>sans date</i>}
+                    </div>
+                    <div className="inv-fiche-essentiel-actions">{boutonsContact}</div>
+                  </div>
+                )}
 
+                {selected?.id && (
+                  <Repli actif={telephone} ordre={10} titre="Score de transformation" T={T}>
+                    <ScoreTransformationCard prospect={{ ...selected, ...form }} T={T} />
+                  </Repli>
+                )}
+
+                <Repli actif={telephone} ordre={2} titre="Changer l'étape" resume={`Étape actuelle : ${libelleStatut(form.statut, statusOf(form.statut).label)}`} T={T}>
                 <div style={{ marginBottom: 12 }}>
                   <StatusPills value={form.statut} onChange={quickStatus} />
                   {selected?.statut === "perdu" && (
@@ -6135,9 +6287,13 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                     </div>
                   )}
                 </div>
+                </Repli>
 
-                <ProspectSummaryCard prospect={currentProspect} T={T} />
+                <Repli actif={telephone} ordre={11} titre="Résumé de la fiche" T={T}>
+                  <ProspectSummaryCard prospect={currentProspect} T={T} />
+                </Repli>
 
+                <Repli actif={ficheTel} ordre={12} titre="Identité, contact et projet" resume="Coordonnées, source, conseiller, objectif, budget, zone, RDV" T={T}>
                 <div className="inv-prospect-section-grid">
                   <div>
                     <FicheSection
@@ -6221,8 +6377,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                     
                   </div>
                 </div>
+                </Repli>
 
-
+                <Repli actif={ficheTel} ordre={13} titre="Modifier la prochaine action" resume="Prochaine action et sa date, point d'étape, tâche pour un collaborateur" T={T}>
                 <FicheSection
                   T={T}
                   icon={CalendarDays}
@@ -6405,7 +6562,25 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                     </div>
                   </div>
                 </FicheSection>
+                </Repli>
 
+                {telephone ? (
+                  // Téléphone (7b) : pied collant sur une seule ligne. Le résultat de
+                  // l'enregistrement s'affiche ici : la page est cachée par la fiche.
+                  <div className="inv-prospect-footer-actions inv-fiche-pied-tel" data-pied-fiche-telephone="oui" style={{ "--inv-fiche-fond": T.card }}>
+                    {(error || msg) && (
+                      <div role="status" style={{ flexBasis: "100%", fontSize: 12.5, fontWeight: 700, color: error ? DA : SU, overflowWrap: "anywhere" }}>{error || msg}</div>
+                    )}
+                    <button className="inv-btn inv-btn-blue" type="button" onClick={saveProspect} disabled={saving} style={{ flex: 1, minHeight: 44, justifyContent: "center" }}>
+                      <Icon as={Save} size={14} />
+                      {saving ? "Enregistrement…" : "Sauvegarder"}
+                    </button>
+                    <button className="inv-btn inv-btn-out" type="button" onClick={fermerFiche} style={{ minHeight: 44 }}>
+                      <Icon as={X} size={14} />
+                      Fermer
+                    </button>
+                  </div>
+                ) : (
                 <div
                   className="inv-prospect-footer-actions"
                   style={{
@@ -6417,67 +6592,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                   }}
                 >
                   <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-                    {callLink && (
-                      <a className="inv-btn inv-btn-out inv-btn-sm" href={callLink} onClick={telephone && selected?.id ? () => setAppelANoter(selected) : undefined}>
-                        <Icon as={Phone} size={12} />
-                        Appeler
-                      </a>
-                    )}
-                    {/* Téléphone : SMS à côté de l'appel, et « Appelé » (la saisie rapide de « Ma journée »). */}
-                    {telephone && liensFiche.sms && (
-                      <a className="inv-btn inv-btn-out inv-btn-sm" href={liensFiche.sms} data-fiche-sms="oui">
-                        <Icon as={MessageSquare} size={12} />
-                        SMS
-                      </a>
-                    )}
-                    {telephone && !liensFiche.appel && (
-                      <span data-fiche-sans-numero="oui" style={{ fontSize: 12, fontStyle: "italic", color: T.textMuted, alignSelf: "center" }}>{TEXTE_SANS_NUMERO} : ni appel ni SMS</span>
-                    )}
-                    {telephone && selected?.id && estActif(selected.statut) && (
-                      <button
-                        className="inv-btn inv-btn-gold inv-btn-sm"
-                        type="button"
-                        data-fiche-appele="oui"
-                        disabled={ficheModifiee}
-                        onClick={() => contexteTelephone.onAppele(selected)}
-                        style={appelANoter?.id === selected.id && !ficheModifiee ? { boxShadow: `0 0 0 3px ${MARQUE.or500}66` } : undefined}
-                      >
-                        <Icon as={CheckCircle2} size={12} />
-                        Appelé
-                      </button>
-                    )}
-                    {telephone && selected?.id && estActif(selected.statut) && ficheModifiee && (
-                      <span style={{ flexBasis: "100%", fontSize: 12, color: WA, fontWeight: 700 }}>
-                        Fiche modifiée : sauvegarde-la avant de noter l'appel (sinon la saisie en cours serait perdue).
-                      </span>
-                    )}
-                    {mailLink && (
-                      <a className="inv-btn inv-btn-out inv-btn-sm" href={mailLink}>
-                        <Icon as={Mail} size={12} />
-                        Email
-                      </a>
-                    )}
-                    {waLink && (
-                      <a className="inv-btn inv-btn-out inv-btn-sm" href={waLink} target="_blank" rel="noreferrer">
-                        <Icon as={MessageCircle} size={12} />
-                        WhatsApp
-                      </a>
-                    )}
-
-                    <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => copyText(messageRelance(currentProspect), "Relance")}>
-                      <Icon as={Copy} size={12} />
-                      Relance
-                    </button>
-
-                    <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => copyText(messageConfirmationRdv(currentProspect), "Confirmation RDV")}>
-                      <Icon as={Copy} size={12} />
-                      RDV
-                    </button>
-
-                    <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => copyText(messageProposition(currentProspect), "Message proposition")}>
-                      <Icon as={Copy} size={12} />
-                      Proposition
-                    </button>
+                    {boutonsContact}
+                    {boutonsMessages}
                   </div>
 
                   <div style={{ display: "flex", gap: 7 }}>
@@ -6500,9 +6616,30 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                     )}
                   </div>
                 </div>
+                )}
 
+                {telephone && (
+                  <Repli actif ordre={16} titre={ficheTel ? "Messages prêts à copier" : "Contacter, messages prêts à copier"} resume="Relance, confirmation de RDV, proposition" T={T}>
+                    {/* Fiche en cours de création : les boutons de contact restent ici (rien ne disparaît). */}
+                    <div style={{ display: "flex", gap: 7, flexWrap: "wrap", paddingBottom: 8 }}>{!ficheTel && boutonsContact}{boutonsMessages}</div>
+                  </Repli>
+                )}
+                {ficheTel && (
+                  <Repli actif ordre={17} titre="Autres actions" resume="Passer en client, supprimer la fiche" T={T}>
+                    <div style={{ display: "flex", gap: 7, flexWrap: "wrap", paddingBottom: 8 }}>
+                      <button className="inv-btn inv-btn-gold" type="button" onClick={convertClient} disabled={saving || form.statut === "converti"}>
+                        <Icon as={ArrowRight} size={14} />
+                        Passer en client
+                      </button>
+                      <button className="inv-btn inv-btn-out" type="button" onClick={softDelete}>
+                        <Icon as={Trash2} size={14} />
+                        Supprimer la fiche
+                      </button>
+                    </div>
+                  </Repli>
+                )}
 
-
+                <Repli actif={telephone} ordre={14} titre="Note de synthèse" resume={form.commentaire ? String(form.commentaire).slice(0, 80) : "Aucune note"} T={T}>
                 <FicheSection
                   T={T}
                   icon={MessageCircle}
@@ -6519,8 +6656,10 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                     style={{ width: "100%", fontSize: 14, lineHeight: 1.5 }}
                   />
                 </FicheSection>
+                </Repli>
 
                 {selected?.id && peutOpportunites && (
+                  <Repli actif={telephone} ordre={15} titre="Opportunités" T={T}>
                   <FicheSection
                     T={T}
                     icon={Target}
@@ -6536,6 +6675,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                       onChange={() => loadActions(selected.id)}
                     />
                   </FicheSection>
+                  </Repli>
                 )}
 
                 {selected?.id && (
@@ -6545,6 +6685,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                       borderTop: `1px solid ${T.border}`,
                       paddingTop: 12,
                       marginTop: 8,
+                      order: telephone ? 3 : undefined,
                     }}
                   >
                     <div>
@@ -6565,7 +6706,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                           marginBottom: 14,
                         }}
                       >
-                        <div style={{ display: "grid", gridTemplateColumns: "130px 1fr 118px", gap: 7 }}>
+                        <div className="inv-fiche-echange-ligne" style={{ display: "grid", gridTemplateColumns: "130px 1fr 118px", gap: 7 }}>
                           <select
                             className="inv-sel"
                             value={actionForm.type_action === "tache" ? "note" : actionForm.type_action}
@@ -6605,7 +6746,13 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                         </div>
                       </div>
 
-                      <ProspectHistoryCard actions={actions} T={T} />
+                      {/* Téléphone : les 5 derniers échanges d'abord, le reste à la demande. */}
+                      <ProspectHistoryCard actions={telephone && !historiqueEntier ? actions.slice(0, 5) : actions} T={T} />
+                      {telephone && !historiqueEntier && actions.length > 5 && (
+                        <button className="inv-btn inv-btn-out" type="button" data-historique-entier="oui" onClick={() => setHistoriqueEntier(true)} style={{ width: "100%", justifyContent: "center", marginBottom: 12 }}>
+                          Voir tout l'historique ({actions.length} échanges chargés)
+                        </button>
+                      )}
                     </div>
 
                   </div>

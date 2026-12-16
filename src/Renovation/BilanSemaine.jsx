@@ -1849,7 +1849,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
           Veuillez trouver ci-joint le bilan détaillé de la semaine au format PDF.
           Le document contient le récap par chantier, les progressions hebdo, et les heures cumulées.
         </p>
-        <p style="color:#888;font-size:12px;margin-top:18px;">Profero Rénovation · Envoyé automatiquement depuis Profero Planning</p>
+        <p style="color:#888;font-size:12px;margin-top:18px;">Profero Rénovation · Envoyé automatiquement depuis Profero App</p>
       </div>`;
       const res = await envoyerEmailApi({
         to: destinataires,
