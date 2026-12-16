@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { defaultConfig, TIER_KEYS } from "../../regles/gammes.mjs";
 import { statutNiveau } from "../../niveaux/niveaux.mjs";
+import { DESSIN } from "../couleursPlan.mjs";
 
 export const TYPOLOGIES = Object.freeze(["T1", "T2", "T3", "T4+"]);
 export const GAMMES = Object.freeze([
@@ -239,7 +240,7 @@ export function basculerComparaison(liste, id, coche) {
 // ── Superposition des lots (overlay.ts) ──────────────────────────────────────
 
 /** Couleurs ET motifs distincts par lot (jamais la couleur seule) ; étiquette texte sur chaque lot. */
-export const PALETTE = Object.freeze(["#2563eb", "#16a34a", "#d97706", "#9333ea", "#dc2626", "#0891b2", "#65a30d", "#db2777"]);
+export const PALETTE = DESSIN.lots; // couleurs de dessin : ../couleursPlan.mjs
 export const TIRETS = Object.freeze([null, [10, 4], [3, 3], [12, 3, 3, 3], [6, 6], [1, 4], [16, 4], [4, 2, 1, 2]]);
 export const OPACITE = Object.freeze({ unassigned: 0.5, common: 0.35, unit: 0.45 });
 
@@ -269,12 +270,12 @@ export function superpositionScenario(sc, objets) {
   });
   for (const c of sc.circulations || []) {
     const r = anneauDe(c.room_stable_id);
-    if (r) out.push({ cle: `c-${c.room_stable_id}`, genre: "common", polygones: [r], remplissage: "#64748b", trait: "#334155", tirets: [2, 2],
+    if (r) out.push({ cle: `c-${c.room_stable_id}`, genre: "common", polygones: [r], remplissage: DESSIN.commun.fond, trait: DESSIN.commun.trait, tirets: [2, 2],
       libelle: `Commun${c.origin === "AUTO" ? " (proposé)" : ""} · ${fmt(c.area_m2, 1)} m²`, point: centre(r) });
   }
   for (const u of sc.unassigned || []) {
     const r = anneauDe(u.room_stable_id);
-    if (r) out.push({ cle: `u-${u.room_stable_id}`, genre: "unassigned", polygones: [r], remplissage: "#ffffff", trait: "#9ca3af", tirets: [1, 3],
+    if (r) out.push({ cle: `u-${u.room_stable_id}`, genre: "unassigned", polygones: [r], remplissage: DESSIN.nonAffecte.fond, trait: DESSIN.nonAffecte.trait, tirets: [1, 3],
       libelle: `Non affecté · ${fmt(u.area_m2, 1)} m²`, point: centre(r) });
   }
   return out;
@@ -313,7 +314,7 @@ export function miniature(items) {
   return {
     viewBox: `${-pad} ${-pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`, epaisseur: taille / 220,
     formes: items.flatMap((it) => it.polygones.map((r, j) => ({
-      cle: `${it.cle}-${j}`, d: chemin(r), remplissage: it.genre === "unassigned" ? "#fff" : it.remplissage,
+      cle: `${it.cle}-${j}`, d: chemin(r), remplissage: it.genre === "unassigned" ? DESSIN.nonAffecte.fond : it.remplissage,
       opacite: it.genre === "unit" ? 0.55 : 0.3, trait: it.trait, tirets: it.tirets ? it.tirets.map((d) => (d * (x1 - x0)) / 400).join(" ") : undefined,
     }))),
   };

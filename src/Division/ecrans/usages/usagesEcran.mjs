@@ -7,6 +7,7 @@ import { baseDeCalcul, normaliserParametresB } from "../../redecoupage/redecoupa
 import { contexteNiveau } from "../../releve/rattachement.mjs";
 import { CLASS, USE_LABELS, USE_STATUS_LABELS, usagesDesEspaces } from "../../usages/usages.mjs";
 import { gammeEtPoids, niveauGenerateur, statutNiveauGenerateur } from "../decoupes/decoupes.mjs";
+import { DESSIN } from "../couleursPlan.mjs";
 
 export const ORIGINE = { MANUAL: "copie de travail", GENERATED: "redécoupage", USAGES: "affectation proposée" };
 export const fmt = (x, d = 1) => (x === null || x === undefined || !Number.isFinite(x) ? "inconnue" : x.toFixed(d).replace(".", ","));
@@ -39,8 +40,7 @@ export function contexteCalcul({ versionPlan, niveau, validations, reglagesGamme
 // Copie de travail d'un scénario retenu (create_from_scenario) : module commun (écrans Usages et Découpes mode B).
 export { copieDeTravail } from "../../redecoupage/copieDeTravail.mjs";
 
-const COULEUR_CLASSE = { L: "#2563eb", LK: "#2563eb", B: "#16a34a", K: "#d97706", W: "#0891b2", T: "#0891b2", U: "#0891b2",
-  E: "#9333ea", D: "#9333ea", S: "#64748b" };
+const COULEUR_CLASSE = DESSIN.usage; // couleurs de dessin : ../couleursPlan.mjs
 const centre = (anneau) => {
   const xs = anneau.map((p) => p[0]);
   const ys = anneau.map((p) => p[1]);
@@ -51,9 +51,9 @@ const centre = (anneau) => {
 export function superpositionUsages(state, choisie = null) {
   return usagesDesEspaces(state).map((x) => {
     const anneau = state.spaces[x.id].polygon.coordinates[0];
-    const c = x.usage ? COULEUR_CLASSE[CLASS[x.usage]] ?? "#64748b" : "#ffffff";
+    const c = x.usage ? COULEUR_CLASSE[CLASS[x.usage]] ?? DESSIN.usageDefaut : DESSIN.usageVide;
     return { cle: x.id, genre: x.usage ? "unit" : "unassigned", polygones: [anneau], remplissage: c,
-      trait: x.id === choisie ? "#dc2626" : x.usage ? c : "#9ca3af", tirets: x.usage ? null : [1, 3],
+      trait: x.id === choisie ? DESSIN.usageChoisi : x.usage ? c : DESSIN.usageSansUsage, tirets: x.usage ? null : [1, 3],
       libelle: `${x.lot ? `${x.lot} · ` : ""}${x.libelle}${x.statut === "PROPOSED" ? " (proposé)" : ""}`, point: centre(anneau) };
   });
 }

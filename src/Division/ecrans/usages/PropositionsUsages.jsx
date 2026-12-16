@@ -21,7 +21,7 @@ export default function PropositionsUsages({ T, s, typos, onTypos, lot, enCours,
             onChange={(e) => onTypos(e.target.checked ? TYPOS.filter((x) => x === t || typos.includes(x)) : typos.filter((x) => x !== t))}/> {t}
         </label>))}
       </div>
-      <button type="button" data-plan-v2-generer-usages="" disabled={!typos.length || enCours || occupe || lectureSeule} onClick={onGenerer} style={s.bouton(true)}>
+      <button type="button" data-plan-v2-generer-usages="" disabled={!typos.length || enCours || occupe || lectureSeule} onClick={onGenerer} style={s.boutonPrincipal(!!typos.length && !enCours && !occupe && !lectureSeule)}>
         {enCours ? "Génération…" : "Générer les affectations"}</button>
       {lot?.erreur && <Alerte genre="bloquant">{lot.erreur}</Alerte>}
       {res && res.status === "NO_SOLUTION" && (

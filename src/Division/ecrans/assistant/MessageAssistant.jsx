@@ -22,13 +22,13 @@ function Texte({ T, texte }) {
 
 export default function MessageAssistant({ T, s, m, actions, occupe, lectureSeule, onDecider }) {
   if (m.role === "user") {
-    return <div style={{ alignSelf: "flex-end", maxWidth: "85%", background: "rgba(37,99,235,0.08)", borderRadius: 12, padding: "7px 11px", fontSize: 13 }}>{m.text}</div>;
+    return <div style={{ alignSelf: "flex-end", maxWidth: "85%", background: s.accent.fond10, borderRadius: 12, padding: "7px 11px", fontSize: 13 }}>{m.text}</div>;
   }
   const props = (m.proposals || []).map((id) => actions.find((a) => a.id === id)).filter(Boolean);
   return (
     <div data-plan-v2-reponse-assistant="" style={{ display: "flex", flexDirection: "column", gap: 8, borderLeft: `3px solid ${T.border}`, paddingLeft: 10 }}>
       {m.simulated
-        ? <div style={{ fontSize: 11.5, fontWeight: 700, color: "#92400e" }} data-plan-v2-simule="">Exemple, réponse simulée (aucun appel au modèle)</div>
+        ? <div style={{ fontSize: 11.5, fontWeight: 700, color: s.etats.reserve.texte }} data-plan-v2-simule="">Exemple, réponse simulée (aucun appel au modèle)</div>
         : <div style={{ fontSize: 11.5, color: T.textMuted }} data-plan-v2-usage="">{ligneUsage(m)}</div>}
       <Texte T={T} texte={m.text}/>
       {m.missing_data?.length > 0 && <Repli T={T} titre={`Données manquantes (${m.missing_data.length})`}>

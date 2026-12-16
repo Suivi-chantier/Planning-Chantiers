@@ -41,13 +41,12 @@ async function relireGeneration(ligne) {
   return l.erreur ? { run: null, erreur: l.erreur } : { run: depuisEnregistrement(ligne, l.scenarios), erreur: null };
 }
 
-function Onglets({ T, onglet, onChange, nb }) {
+function Onglets({ s, onglet, onChange, nb }) {
   const o = (cle, libelle) => (
     <button key={cle} type="button" role="tab" aria-selected={onglet === cle} onClick={() => onChange(cle)} data-plan-v2-onglet-decoupes={cle}
-      style={{ flex: 1, padding: "7px 8px", border: "none", borderBottom: `2px solid ${onglet === cle ? T.text : "transparent"}`, background: "none",
-        color: onglet === cle ? T.text : T.textMuted, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>{libelle}</button>
+      style={{ ...s.onglet(onglet === cle), flex: 1, justifyContent: "center" }}>{libelle}</button>
   );
-  return <div role="tablist" style={{ display: "flex", borderBottom: `1px solid ${T.border}` }}>{o("params", "Paramètres")}{o("results", `Résultats${nb != null ? ` (${nb})` : ""}`)}</div>;
+  return <div role="tablist" style={{ ...s.barreOnglets, flexWrap: "nowrap", marginBottom: 0 }}>{o("params", "Paramètres")}{o("results", `Résultats${nb != null ? ` (${nb})` : ""}`)}</div>;
 }
 
 export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureSeule = false }) {
@@ -136,7 +135,7 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
   const listeComparee = (run?.scenarios || []).filter((x) => comparaison.includes(x.rank));
   const bandeau = scAffiche && (
     <div data-plan-v2-bandeau-scenario={scAffiche.rank}
-      style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", fontSize: 12.5, padding: "6px 10px", marginBottom: 6, borderRadius: 8, background: "rgba(37,99,235,0.08)" }}>
+      style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", fontSize: 12.5, padding: "6px 10px", marginBottom: 6, borderRadius: 8, background: s.accent.fond10, border: `1px solid ${s.accent.bord}` }}>
       <span><b>{scAffiche.label}</b> · {scAffiche.n_units} lots — proposition indépendante, plan d’origine inchangé.</span>
       <button type="button" onClick={() => setAffiche(null)} style={s.boutonDiscret}>Masquer</button>
     </div>
@@ -170,7 +169,7 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
         <PlanKonva T={T} objets={objetsListe} cleCadrage={`decoupes:${niveau.id}:${version.version}`} superposition={superposition} bandeau={bandeau}/>
       </div>
       <div style={{ flex: "2 1 300px", minWidth: 280, display: "flex", flexDirection: "column", gap: 10 }}>
-        <Onglets T={T} onglet={onglet} onChange={setOnglet} nb={run ? run.scenarios.length : null}/>
+        <Onglets s={s} onglet={onglet} onChange={setOnglet} nb={run ? run.scenarios.length : null}/>
         {!ctx.charge && <div style={s.vide}>Chargement…</div>}
         {ctx.erreur && <div style={s.erreur}>Recherche impossible : {ctx.erreur}.</div>}
         {message && <Alerte genre={message.genre} data-plan-v2-message-decoupes="">{message.texte}</Alerte>}

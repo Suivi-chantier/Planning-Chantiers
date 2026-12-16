@@ -7,8 +7,9 @@
 import React, { memo } from "react";
 import { Circle, Group, Line, Shape } from "react-konva";
 import { aplatir, calqueDe, styleObjet } from "./affichagePlan.js";
+import { DESSIN } from "../couleursPlan.js";
 
-const SEL = "#d6246e";
+const SEL = DESSIN.selection;
 
 // Nuage de points (relevé, stations) : une seule forme pour des milliers de points.
 function Nuage({ points, couleur, rayon }) {
@@ -42,7 +43,7 @@ export const CoucheObjets = memo(function CoucheObjets({ objets, selection, eche
     const commun = { stroke: st.trait, strokeWidth: st.epaisseur, dash: st.tirets, opacity: st.opacite, strokeScaleEnabled: false, perfectDrawEnabled: false };
     const empreinte = o.properties?.footprint_m;
     if (empreinte && o.element_type === "WALL") {
-      dessins.push(<Line key={o.id} points={aplatir(empreinte)} closed fill={st.remplissage || "rgba(107,114,128,0.45)"} {...commun}/>);
+      dessins.push(<Line key={o.id} points={aplatir(empreinte)} closed fill={st.remplissage || DESSIN.empreinteDefaut} {...commun}/>);
       continue;
     }
     if (g.type === "Polygon") {
@@ -50,7 +51,7 @@ export const CoucheObjets = memo(function CoucheObjets({ objets, selection, eche
       dessins.push(
         <Group key={o.id}>
           {sel && <Line points={pts} closed stroke={SEL} strokeWidth={8} opacity={0.22} strokeScaleEnabled={false}/>}
-          <Line points={pts} closed fill={sel ? "rgba(214,36,110,0.08)" : st.remplissage} {...commun}/>
+          <Line points={pts} closed fill={sel ? DESSIN.selectionFond : st.remplissage} {...commun}/>
         </Group>);
     } else if (g.type === "LineString") {
       dessins.push(<Line key={o.id} points={aplatir(g.coordinates)} {...commun}/>);
@@ -63,8 +64,8 @@ export const CoucheObjets = memo(function CoucheObjets({ objets, selection, eche
   return (
     <Group>
       {dessins}
-      {releve.length > 0 && <Nuage points={releve} couleur="#64748b" rayon={px(1.2)}/>}
-      {stations.length > 0 && <Nuage points={stations} couleur="#be185d" rayon={px(3)}/>}
+      {releve.length > 0 && <Nuage points={releve} couleur={DESSIN.nuageReleve} rayon={px(1.2)}/>}
+      {stations.length > 0 && <Nuage points={stations} couleur={DESSIN.stations} rayon={px(3)}/>}
     </Group>
   );
 });

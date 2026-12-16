@@ -38,7 +38,7 @@ export default function ResumePlan({ T, s, resume, niveau }) {
           : <span data-plan-v2-surface-totale="">{texteSurface(r.surfaceTotale)}</span>}/>
       <div style={{ fontSize: 11, color: T.textMuted }}>Surfaces au sol calculées par le moteur d'import.</div>
       {r.doublons.length > 0 && (
-        <div data-plan-v2-doublons={r.doublons.length} style={{ color: "#b45309", fontWeight: 700, fontSize: 12, marginTop: 4 }}>
+        <div data-plan-v2-doublons={r.doublons.length} style={{ ...s.reserve, fontSize: 12, marginTop: 4 }}>
           {r.doublons.length} pièce(s) en double (même contour sur deux calques) : la surface totale les compte deux fois.
           Réimportez en ne déclarant qu'un seul de ces calques comme pièce.
         </div>
@@ -63,10 +63,10 @@ export default function ResumePlan({ T, s, resume, niveau }) {
 
       <Titre T={T}>Contrôle de la géométrie</Titre>
       {r.blocages === null ? <div style={s.inconnu}>inconnu (analyse indisponible)</div> : r.blocages.length === 0 ? (
-        <div style={{ color: "#15803d", fontWeight: 700 }}>Aucun blocage détecté : la géométrie pourra être validée.</div>
+        <div style={{ ...s.succes, fontSize: "inherit" }}>Aucun blocage détecté : la géométrie pourra être validée.</div>
       ) : (
         <div data-plan-v2-blocages={r.blocages.length}>
-          <div style={{ color: "#b45309", fontWeight: 700 }}>Validation impossible en l'état ({r.blocages.length} blocage{r.blocages.length > 1 ? "s" : ""}) :</div>
+          <div style={{ ...s.reserve, fontSize: "inherit" }}>Validation impossible en l'état ({r.blocages.length} blocage{r.blocages.length > 1 ? "s" : ""}) :</div>
           <ul style={{ margin: "4px 0 0 18px", padding: 0 }}>{r.blocages.map((b) => <li key={b.code}>{b.message}</li>)}</ul>
         </div>
       )}

@@ -18,8 +18,9 @@ import CoucheMesure from "../plan/CoucheMesure.jsx";
 import { useMesure } from "../plan/useMesure.js";
 import { TOLERANCE_ACCROCHAGE_PX, accrocher, sommetsAccrochables, texteMesure } from "../../niveaux/niveaux.js";
 import { OPACITE_B, OUTILS, TOLERANCE_DESIGNATION_PX, construireGeometrie, natureSaisie } from "./modeB.js";
+import { DESSIN, LIEN, VAR } from "../couleursPlan.js";
 
-const SEL = "#d6246e";
+const SEL = DESSIN.selection;
 const SEUIL_GLISSER_PX = 3;
 
 /** Calque de la variante (lots, communs, non affectés, cloisons, portes, aperçu). */
@@ -38,8 +39,8 @@ function CoucheVariante({ items }) {
 function BoutonOutil({ T, actif, titre, onClick, children, ...reste }) {
   return (
     <button type="button" title={titre} aria-label={titre} aria-pressed={actif} onClick={onClick} {...reste}
-      style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 32, height: 30, padding: "0 8px", borderRadius: 8, border: `1px solid ${actif ? "#2563eb" : T.border}`,
-        background: actif ? "rgba(37,99,235,0.10)" : "transparent", color: T.text, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: actif ? 800 : 600 }}>{children}</button>
+      style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: 32, height: 30, padding: "0 8px", borderRadius: 8, border: `1px solid ${actif ? VAR.accent.texte : T.border}`,
+        background: actif ? VAR.accent.fond20 : "transparent", color: T.text, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: actif ? 800 : 600 }}>{children}</button>
   );
 }
 
@@ -152,19 +153,19 @@ export default function PlanVariante({ T, objets, superposition, outils, outil, 
         <BoutonOutil T={T} titre="Zoomer" onClick={() => z(1.2)}><Icon as={ZoomIn} size={15}/></BoutonOutil>
         <BoutonOutil T={T} titre="Ajuster à l'écran" onClick={() => cible && setVue(cadrer(cible, taille.w, taille.h))}><Icon as={Maximize} size={15}/></BoutonOutil>
         {brouillon.length > 0 && nature === "polygone" && (
-          <span style={{ fontSize: 12 }}>{brouillon.length} point(s) · <button type="button" onClick={() => terminer(brouillon)} style={{ border: "none", background: "none", color: "#2563eb", cursor: "pointer", fontWeight: 700 }}>Terminer</button></span>
+          <span style={{ fontSize: 12 }}>{brouillon.length} point(s) · <button type="button" onClick={() => terminer(brouillon)} style={LIEN}>Terminer</button></span>
         )}
         {mesureOutil.mesure && <span style={{ fontSize: 12.5 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
       </div>
       {bandeau}
       <div ref={boite} data-plan-v2-canvas="" data-superposition={superposition?.length ?? 0} data-plan-v2-vue={`${vue.echelle} ${vue.decalX} ${vue.decalY}`}
-        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: "#ffffff", touchAction: "none",
+        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: DESSIN.fond, touchAction: "none",
           cursor: nature === "selection" ? "grab" : "crosshair" }}>
         <Stage width={taille.w} height={taille.h} onWheel={surMolette} onMouseDown={surAppui} onMouseMove={surMouvement} onMouseUp={surRelache}
           onMouseLeave={() => { geste.current = null; setCurseur(null); }} onTouchStart={surToucher} onTouchMove={surGlisserDoigt} onTouchEnd={surLeverDoigt}>
           <Layer listening={false}>
-            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke="#eef0f4" strokeWidth={1}/>; })}
-            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke="#eef0f4" strokeWidth={1}/>; })}
+            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={DESSIN.grille} strokeWidth={1}/>; })}
+            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={DESSIN.grille} strokeWidth={1}/>; })}
           </Layer>
           <Layer listening={false}>
             <Group {...t} opacity={superposition ? 0.35 : 1}><CoucheObjets objets={affiches} selection={null} echelle={vue.echelle}/></Group>
@@ -181,8 +182,8 @@ export default function PlanVariante({ T, objets, superposition, outils, outil, 
           </Layer>
           <Layer listening={false}>
             <EtiquettesLots etiquettes={etiquettes}/>
-            <Rect x={16} y={taille.h - 30} width={barre.px} height={5} fill="#10213f"/>
-            <Text x={16} y={taille.h - 22} fontSize={11} fill="#10213f" text={barre.libelle}/>
+            <Rect x={16} y={taille.h - 30} width={barre.px} height={5} fill={DESSIN.echelle}/>
+            <Text x={16} y={taille.h - 22} fontSize={11} fill={DESSIN.echelle} text={barre.libelle}/>
           </Layer>
         </Stage>
       </div>

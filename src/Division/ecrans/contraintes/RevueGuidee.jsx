@@ -15,8 +15,9 @@ import ValidationTechnique from "./ValidationTechnique.jsx";
 import ReglesPro from "./ReglesPro.jsx";
 import ContoursInvalides from "../plan/ContoursInvalides.jsx";
 import { contoursInvalides } from "../../niveaux/niveaux.js";
+import { VAR, tonStatut } from "../couleursPlan.js";
 
-const COULEUR = { blocking: "#e15a5a", conditional: "#b45309", unknown: "#64748b", info: "#2563eb" };
+const COULEUR = Object.fromEntries(["blocking", "conditional", "unknown", "info"].map((g) => [g, VAR.etat[tonStatut(g)].bord]));
 
 function Refs({ refs, etat, localiser }) {
   const ok = (refs || []).filter((r) => etat.objects[r] || etat.constraints[r]);
@@ -100,7 +101,7 @@ export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, 
         </tbody></table>
       </Section>
       {rv.unconfirmed_count > 0 && (
-        <button type="button" disabled={lectureSeule} style={{ ...s.bouton(!lectureSeule), margin: "6px 0" }} data-plan-v2-confirmer-tout={rv.unconfirmed_count}
+        <button type="button" disabled={lectureSeule} style={{ ...s.boutonPrincipal(!lectureSeule), margin: "6px 0" }} data-plan-v2-confirmer-tout={rv.unconfirmed_count}
           onClick={() => window.confirm(`Confirmer les ${rv.unconfirmed_count} éléments proposés (types inchangés) ? Annulable.`) && onOps([operationConfirmerTout(rv)])}>
           Confirmer les {rv.unconfirmed_count} éléments proposés
         </button>

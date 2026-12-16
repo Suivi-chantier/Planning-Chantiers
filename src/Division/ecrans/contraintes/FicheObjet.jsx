@@ -13,6 +13,7 @@ import {
   LIBELLE_CONFIRMATION, LIBELLE_MUR, LIBELLE_OBJET, opCloisonModifiable, opConfirmerObjet, opNatureMur, opRattacher, opReclasser, typesRattachables,
 } from "../../contraintes/outilsSaisie.js";
 import { Champ, Ligne, Pastille, Section, champStyle, lienStyle } from "./uiContraintes.jsx";
+import { VAR } from "../couleursPlan.js";
 
 const CLASSEMENT = { IDENTIFIED: ["validated", "Confirmé"], PROPOSED: ["conditional", "Proposé — à confirmer"], UNKNOWN: ["unknown", "Inconnu"] };
 const nombre = (v, d = 2) => (v === null || v === undefined ? null : Number(v).toFixed(d).replace(".", ","));
@@ -53,7 +54,7 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
             {hsp && hsp.confirmation !== "CONFIRMED" ? ` (${LIBELLE_CONFIRMATION[hsp.confirmation].toLowerCase()})` : ""}</Ligne>
           <Ligne T={T} libelle="Contraintes associées">{rattachees.length || "aucune"}</Ligne>
         </>)}
-        {p.geometry_error && <Ligne T={T} libelle="Erreur"><span style={{ color: "#e15a5a", fontWeight: 700 }}>{p.geometry_error.message || p.geometry_error.code}</span></Ligne>}
+        {p.geometry_error && <Ligne T={T} libelle="Erreur"><span style={{ color: VAR.etat.bloquant.texte, fontWeight: 700 }}>{p.geometry_error.message || p.geometry_error.code}</span></Ligne>}
       </div>
 
       {o.element_type === "WALL" && (
@@ -78,7 +79,7 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "6px 0" }}>
         {o.classification === "PROPOSED" && o.element_type && (
-          <button type="button" disabled={ro} onClick={() => onOps([opConfirmerObjet(o.id)])} style={s.bouton(!ro)}>Confirmer « {LIBELLE_OBJET[o.element_type]} »</button>
+          <button type="button" disabled={ro} onClick={() => onOps([opConfirmerObjet(o.id)])} style={s.boutonPrincipal(!ro)}>Confirmer « {LIBELLE_OBJET[o.element_type]} »</button>
         )}
         <select aria-label="Reclasser" value="" disabled={ro} style={{ ...champStyle(T), width: "auto" }}
           onChange={(e) => e.target.value && onOps([opReclasser(o.id, e.target.value)])}>

@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { Alerte, Pastille, Repli } from "../decoupes/elements.jsx";
 import { IMPACTS, RESOLUTIONS, USAGES, n1, reglesChangees } from "./modeB.js";
+import { LIEN, VOILE_MODALE } from "../couleursPlan.js";
 
 /** Bandeau « Relevé modifié » : comparer, actualiser, ou conserver la version actuelle. */
 export function AvisReleveModifie({ T, s, vue, comparerReleve, actualiser }) {
@@ -16,7 +17,7 @@ export function AvisReleveModifie({ T, s, vue, comparerReleve, actualiser }) {
   if (conserve[vue.id]) {
     return (<>
       <div style={{ fontSize: 12, color: T.textMuted }} data-plan-v2-releve-conserve="">Version actuelle conservée (relevé plus récent disponible).{" "}
-        <button type="button" onClick={() => setOuvert(true)} style={{ border: "none", background: "none", color: "#2563eb", cursor: "pointer", padding: 0 }}>Comparer les versions</button></div>
+        <button type="button" onClick={() => setOuvert(true)} style={LIEN}>Comparer les versions</button></div>
       {dialogue}
     </>);
   }
@@ -58,7 +59,7 @@ function DialogueActualisation({ T, s, vue, comparerReleve, actualiser, onFermer
   const kv = { display: "grid", gridTemplateColumns: "max-content 1fr", gap: "3px 10px", fontSize: 12.5 };
   return (
     <div role="dialog" aria-modal="true" aria-label="Comparer avec le dernier relevé" data-plan-v2-dialogue-actualisation=""
-      style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.45)", zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 24, overflowY: "auto" }}
+      style={{ position: "fixed", inset: 0, background: VOILE_MODALE, zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 24, overflowY: "auto" }}
       onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
       <div style={{ background: T.surface, color: T.text, borderRadius: 14, padding: 16, maxWidth: 860, width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={s.titre}>Comparer avec le dernier relevé</div>
@@ -115,7 +116,7 @@ function DialogueActualisation({ T, s, vue, comparerReleve, actualiser, onFermer
         </>)}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" onClick={onFermer} style={s.boutonDiscret}>Conserver la version actuelle</button>
-          <button type="button" disabled={!p?.can_apply || occupe} onClick={appliquer} style={s.bouton(!!p?.can_apply && !occupe)} data-plan-v2-appliquer-actualisation="">✓ Actualiser la variante</button>
+          <button type="button" disabled={!p?.can_apply || occupe} onClick={appliquer} style={s.boutonPrincipal(!!p?.can_apply && !occupe)} data-plan-v2-appliquer-actualisation="">✓ Actualiser la variante</button>
         </div>
       </div>
     </div>

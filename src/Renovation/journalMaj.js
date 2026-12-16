@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : boutons et couleurs plus lisibles, en clair comme en sombre",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Dans Profero Plan, l'action attendue se repère d'un coup d'œil : « Importer le relevé », « Valider la géométrie », « Lancer la recherche », « Retenir pour édition », « Enregistrer »… sont des boutons pleins, gris foncé avec texte blanc en mode clair, gris clair avec texte foncé en mode sombre. Les autres boutons sont simplement entourés, et un bouton indisponible a un contour en pointillés : il ne se confond plus avec un bouton actif. Rien ne change dans les calculs : mêmes surfaces, mêmes statuts, mêmes scénarios.",
+    comment: "L'onglet ouvert (Plan et import, Contraintes, Découpes, Usages, Exports ; Fiches, Équipements, Métrés ; Paramètres / Résultats) est souligné, comme dans Rénovation. Le bleu vif hors charte disparaît : « Afficher sur le plan / Masquer », les liens « Localiser » et les barres de complétude du relevé passent au gris de Profero Plan. Les pastilles d'état gardent leur sens (vert : identifié, conforme, possible ; ambre : réserve, limité ; rouge : bloquant, impossible ; gris : inconnu, à confirmer) et restent lisibles en mode sombre (l'ambre « Conditionnel » n'est plus un brun illisible). Les couleurs du plan lui-même (lots, murs, portes, fenêtres, sélection) ne changent pas.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Écran de connexion et portail : Angers de nuit en fond",
     pages: [],
     quoi: "L'écran de connexion, l'écran de création du mot de passe et le portail « Choisissez votre espace » ont désormais pour fond une vue d'Angers de nuit (château, cathédrale et pont sur la Maine), dans les tons or et bleu nuit du Groupe. Le logo du Groupe n'apparaît plus qu'une fois sur le portail, et le logo Profero Invest est éclairci pour bien se lire sur sa carte.",

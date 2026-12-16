@@ -53,7 +53,7 @@ export default function ComparaisonMetres({ T, s, etat, lecturesInitiales = null
                 <td style={td}>#{x.room}{x.plan !== "non indiqué" ? ` (plan ${x.plan})` : ""}</td><td style={td}>{x.profero_ref}</td>
                 <td style={td}>{m2(x.area_ref_m2)}</td><td style={td}>{m2(x.area_profero_m2, 4)}</td><td style={td}>{signe(x.area_diff_m2, 4)}</td>
                 <td style={td}>{signe(x.perimeter_diff_mm, 1)}</td><td style={td}>{x.edges_profero}/{x.edges_ref}</td><td style={td}>{m2(x.edge_max_diff_mm, 1)}</td>
-                <td style={td}><Pastille couleur={x.status === "VALIDÉ" ? "#15803d" : "#e15a5a"}>{x.status === "VALIDÉ" ? "conforme" : "écart"}</Pastille></td>
+                <td style={td}><Pastille ton={x.status === "VALIDÉ" ? "succes" : "bloquant"}>{x.status === "VALIDÉ" ? "conforme" : "écart"}</Pastille></td>
               </tr>))}
               <tr><td style={{ ...td, fontWeight: 800 }} colSpan={2}>Total ({r.rows.length} pièces associées)</td>
                 <td style={{ ...td, fontWeight: 800 }}>{m2(r.total.area_ref_m2)}</td><td style={{ ...td, fontWeight: 800 }}>{m2(r.total.area_profero_m2, 4)}</td>

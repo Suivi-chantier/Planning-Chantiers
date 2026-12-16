@@ -104,6 +104,17 @@ Repères C1, B3, A6… : constats de l'audit.
   « Renseigner : Chute EU/EV confirmée » peuvent apparaître tous deux (deux
   compléments distincts pour le bilan) ; le regroupement relèvera de la
   tâche 6 (vocabulaire).
+- 16/12/2026 — Tâche 2 : en thème sombre, le bouton principal est gris clair
+  #C4C9D0 avec texte foncé (le gris #5F6670 se confondait avec le fond
+  sombre) ; en clair, gris foncé #4B5563 et texte blanc. Les couleurs vivent
+  dans `src/Division/ecrans/couleursPlan.mjs` ; les petits éléments sans
+  thème (pastilles, alertes, liens) les lisent par variables CSS posées sur la
+  page. Les couleurs de dessin du plan (lots, types d'éléments, sélection,
+  usages, cloisons) gardent leurs valeurs et sont regroupées dans ce même
+  module (`DESSIN`), y compris celles des modules de calcul d'affichage
+  (affichagePlan, decoupes, modeB, usagesEcran). « Réimporter un relevé »
+  reste secondaire quand un plan existe ; « Retenir pour édition » devient
+  le bouton principal d'une carte de scénario (la tâche 7 reverra la carte).
 
 ## Comptes rendus
 
@@ -128,3 +139,33 @@ référence de Profero Plan inchangées (bilan non modifié). Vérification
 `scripts/verif-plan-design-correctifs.mjs` (lot rapides-2). Entrée au
 journal des mises à jour. Captures avant / après (exemple issu des tests,
 données fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-t1/`.
+
+### Tâche 2 — Boutons et couleurs (demande de fusion #NUMERO)
+
+Ce qui change à l'écran (Profero Plan) :
+- l'action attendue de chaque zone est un bouton plein : gris foncé et texte
+  blanc en clair, gris clair et texte foncé en sombre (Nouvelle étude, Créer
+  l'étude, Ajouter un bâtiment, Importer le relevé, Lancer l'import, Valider
+  la géométrie, Lancer la recherche / le redécoupage, Retenir pour édition,
+  Enregistrer…) ; les autres boutons sont entourés, texte normal ; un bouton
+  indisponible a un contour en pointillés et un texte grisé ;
+- onglets (Plan et import… Exports ; Fiches / Équipements / Métrés ;
+  Paramètres / Résultats) : l'onglet ouvert est souligné et surligné ;
+  outils et bascules (Sélection, Mesure, Afficher sur le plan / Masquer,
+  modes de la variante) : l'option retenue est surlignée en gris ;
+- plus de bleu vif : « Masquer », liens « Localiser », barres de complétude,
+  bandeaux et bulles de l'assistant passent au gris de Profero Plan ;
+- couleurs d'état (vert / ambre / rouge / gris) centralisées, avec une
+  variante sombre : l'ambre « Conditionnel » est lisible en sombre ;
+- le plan lui-même (lots, murs, portes, fenêtres, sélection) ne change pas.
+
+Aucune migration, aucun droit d'accès, aucun chiffre financier, aucun calcul
+modifié. Vérification `scripts/verif-plan-design-couleurs.mjs` (lot
+rapides-2) : aucune couleur codée en dur dans `src/Division/ecrans` hors
+`couleursPlan.mjs` ; contraste mesuré en clair et en sombre — pastilles
+d'état ≥ 5,3:1 (clair) et ≥ 6,5:1 (sombre), bouton principal 7,6:1 (clair) et
+9,9:1 (sombre). Entrée au journal des mises à jour. Captures avant / après
+(exemple issu des tests, données fictives), clair et sombre, 1440 px :
+`/tmp/claude-0/s/035559896740/scratchpad/design-t2/` (liste des études,
+étude avec niveaux, plan et import, bilan du relevé, onglets du relevé,
+découpes paramètres et résultats, usages).

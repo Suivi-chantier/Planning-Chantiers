@@ -4,16 +4,17 @@
 // design/ui.tsx de Profero Plan.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
+import { VAR, LIEN, tonStatut } from "../couleursPlan.js";
 
-export const COULEURS = Object.freeze({
-  validated: "#15803d", blocking: "#e15a5a", conditional: "#b45309", unknown: "#64748b", info: "#2563eb", neutral: "#64748b",
-});
+// Couleurs d'état : couleursPlan.mjs (texte lisible en clair et en sombre).
+export const COULEURS = Object.freeze(Object.fromEntries(
+  ["validated", "blocking", "conditional", "unknown", "info", "neutral"].map((g) => [g, VAR.etat[tonStatut(g)].texte])));
 
 export function Pastille({ genre = "neutral", children, ...p }) {
-  const c = COULEURS[genre] || COULEURS.neutral;
+  const c = VAR.etat[tonStatut(genre)];
   return (
     <span {...p} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "1px 8px", borderRadius: 999, fontSize: 11.5, fontWeight: 700,
-      color: c, border: `1px solid ${c}`, background: `${c}14`, whiteSpace: "nowrap" }}>{children}</span>
+      color: c.texte, border: `1px solid ${c.bord}`, background: c.fond, whiteSpace: "nowrap" }}>{children}</span>
   );
 }
 
@@ -50,4 +51,4 @@ export function Ligne({ T, libelle, children }) {
   );
 }
 
-export const lienStyle = { border: 0, background: "none", padding: 0, color: "#2563eb", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", textDecoration: "underline" };
+export const lienStyle = LIEN;

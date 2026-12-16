@@ -9,6 +9,7 @@
 import React from "react";
 import { LIBELLE_CATEGORIE_PRO, LIBELLE_STATUT_PRO, LIBELLE_VERDICT, reglesProSurPlan } from "../../contraintes/analyseContraintes.js";
 import { Pastille, Section, lienStyle } from "./uiContraintes.jsx";
+import { VAR } from "../couleursPlan.js";
 
 export default function ReglesPro({ T, analyse, reglagesPro, localiser }) {
   let regles = [];
@@ -17,7 +18,7 @@ export default function ReglesPro({ T, analyse, reglagesPro, localiser }) {
   const c = analyse.contexte;
   return (
     <Section T={T} titre="Règles Profero PRO-001 à 010" ouverte={false} data-plan-v2-regles-pro={regles.length}>
-      {erreur && <div style={{ color: "#e15a5a", fontSize: 12 }}>Réglages illisibles : {erreur}</div>}
+      {erreur && <div style={{ color: VAR.etat.bloquant.texte, fontSize: 12 }}>Réglages illisibles : {erreur}</div>}
       <div style={{ fontSize: 11.5, color: T.textMuted, marginBottom: 4 }}>
         Ces règles jugent un découpage (logements, usages des pièces) : elles seront évaluées sur chaque scénario. Sur le plan seul, elles restent « non évaluées ».
       </div>

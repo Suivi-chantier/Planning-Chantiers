@@ -37,8 +37,8 @@ function FormNiveau({ s, T, acc, initial, enCours, erreurs, onAnnuler, onValider
       </div>
       {erreurs.length > 0 && <div style={{ ...s.erreur, marginTop: 8 }}>{erreurs.map((m, i) => <div key={i}>{m}</div>)}</div>}
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 10 }}>
-        <button onClick={onAnnuler} disabled={enCours} style={{ ...s.bouton(false), cursor: "pointer", color: T.textMuted }}>Annuler</button>
-        <button onClick={() => onValider(f)} disabled={enCours} style={s.bouton(!enCours)}>{enCours ? "Enregistrement…" : libelleBouton}</button>
+        <button onClick={onAnnuler} disabled={enCours} style={s.bouton(!enCours)}>Annuler</button>
+        <button onClick={() => onValider(f)} disabled={enCours} style={s.boutonPrincipal(!enCours)}>{enCours ? "Enregistrement…" : libelleBouton}</button>
       </div>
     </div>
   );
@@ -103,7 +103,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
         <div style={s.titre}>Bâtiments et niveaux</div>
         {!lectureSeule && nouveauBat === null && donnees.charge && !donnees.erreurBat && (
-          <button onClick={() => { setNouveauBat(""); setEnvoi({ enCours: false, erreurs: [] }); }} style={s.bouton()}><Icon as={Plus} size={14}/> Ajouter un bâtiment</button>
+          <button onClick={() => { setNouveauBat(""); setEnvoi({ enCours: false, erreurs: [] }); }} style={s.boutonPrincipal()}><Icon as={Plus} size={14}/> Ajouter un bâtiment</button>
         )}
       </div>
       {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 8 }}>Étude archivée : consultation seule.</div>}
@@ -112,8 +112,8 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
         <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", padding: "12px 14px", borderRadius: 14, border: `1px solid ${acc.border}`, background: acc.bg10, marginBottom: 10 }}>
           <div style={{ flex: 1, minWidth: 200 }}><label style={s.label}>Nom du bâtiment *</label>
             <input value={nouveauBat} disabled={envoi.enCours} style={s.input} placeholder="ex. Bâtiment A, Corps principal" onChange={(e) => setNouveauBat(e.target.value)}/></div>
-          <button onClick={() => setNouveauBat(null)} disabled={envoi.enCours} style={{ ...s.bouton(false), cursor: "pointer" }}>Annuler</button>
-          <button onClick={ajouterBatiment} disabled={envoi.enCours} style={s.bouton(!envoi.enCours)}>{envoi.enCours ? "Création…" : "Créer le bâtiment"}</button>
+          <button onClick={() => setNouveauBat(null)} disabled={envoi.enCours} style={s.bouton(!envoi.enCours)}>Annuler</button>
+          <button onClick={ajouterBatiment} disabled={envoi.enCours} style={s.boutonPrincipal(!envoi.enCours)}>{envoi.enCours ? "Création…" : "Créer le bâtiment"}</button>
           {envoi.erreurs.length > 0 && <div style={{ ...s.erreur, width: "100%" }}>{envoi.erreurs.map((m, i) => <div key={i}>{m}</div>)}</div>}
         </div>
       )}
@@ -169,7 +169,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
                                     : <Pastille statut={statuts.parNiveau[n.id].geometry.status} prefixe="Géométrie "/>}</div>
                                 )}
                                 {onOuvrirPlan && (
-                                  <div><button onClick={() => onOuvrirPlan(n)} style={{ ...s.boutonDiscret, marginTop: 4, ...(niveauOuvertId === n.id ? { borderColor: acc.border, color: acc.accent } : {}) }}>
+                                  <div><button onClick={() => onOuvrirPlan(n)} style={{ ...s.choixDiscret(niveauOuvertId === n.id), marginTop: 4 }}>
                                     <Icon as={IconePlan} size={12}/> {plans.parNiveau?.[n.id] ? "Voir le plan" : lectureSeule ? "Plan" : "Importer le relevé"}
                                   </button></div>
                                 )}

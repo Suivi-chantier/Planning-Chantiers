@@ -13,6 +13,7 @@ import { LIBELLE_ACTION, LIBELLE_GAMME, LIBELLE_VERDICT, verdictsElement } from 
 import { Pastille, Section, champStyle } from "./uiContraintes.jsx";
 import FicheObjet from "./FicheObjet.jsx";
 import FicheContrainte from "./FicheContrainte.jsx";
+import { VAR } from "../couleursPlan.js";
 
 const GENRE_VERDICT = { PASS: "validated", CONDITIONAL: "conditional", UNKNOWN: "unknown", FAIL: "blocking" };
 
@@ -39,7 +40,7 @@ export function VerrouCommentaire({ T, s, id, verrouille, commentaire, lectureSe
 /** Ce que dit le moteur de règles sur l'état courant (murs : ouvrir / supprimer ; pièces : usage habitable). */
 function Verdicts({ T, etat, id, configGammes, gamme }) {
   let liste = [];
-  try { liste = verdictsElement(etat, id, configGammes, gamme); } catch (e) { return <div style={{ color: "#e15a5a", fontSize: 12 }}>Moteur de règles : {String(e?.message || e)}</div>; }
+  try { liste = verdictsElement(etat, id, configGammes, gamme); } catch (e) { return <div style={{ color: VAR.etat.bloquant.texte, fontSize: 12 }}>Moteur de règles : {String(e?.message || e)}</div>; }
   if (!liste.length) return null;
   return (
     <Section T={T} titre={`Moteur de règles (gamme ${LIBELLE_GAMME[gamme] || gamme})`} data-plan-v2-verdicts={id}>

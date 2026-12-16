@@ -1,14 +1,17 @@
 // Écran « Découpes » (mode A) — petits éléments d'affichage communs :
 // pastille de statut, encadré d'alerte, section repliable (repris des
 // StatusBadge / Alert / Section de Profero Plan).
+// Couleurs d'état : couleursPlan.mjs (une variante par thème, via les
+// variables CSS posées sur la page).
 import React, { useState } from "react";
+import { VAR } from "../couleursPlan.js";
 
 export const COULEURS = {
-  bloquant: { fond: "rgba(225,90,90,0.12)", texte: "#b42323", bord: "#e15a5a" },
-  conditionnel: { fond: "rgba(217,119,6,0.12)", texte: "#92400e", bord: "#d97706" },
-  inconnu: { fond: "rgba(100,116,139,0.14)", texte: "#475569", bord: "#94a3b8" },
-  valide: { fond: "rgba(22,163,74,0.12)", texte: "#166534", bord: "#16a34a" },
-  info: { fond: "rgba(37,99,235,0.10)", texte: "#1e40af", bord: "#3b82f6" },
+  bloquant: VAR.etat.bloquant,
+  conditionnel: VAR.etat.reserve,
+  inconnu: VAR.etat.inconnu,
+  valide: VAR.etat.succes,
+  info: VAR.etat.info,
 };
 
 export function Pastille({ genre = "inconnu", children }) {

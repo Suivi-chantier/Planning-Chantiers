@@ -97,7 +97,7 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
         <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
           <textarea aria-label="Question à l'assistant" rows={2} value={texte} maxLength={REGLAGES.maxCaracteresQuestion} style={{ ...s.input, flex: 1, resize: "vertical" }}
             onChange={(e) => setTexte(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); envoyer(texte); } }}/>
-          <button type="button" disabled={occupe || !texte.trim()} onClick={() => envoyer(texte)} style={s.bouton(!occupe && !!texte.trim())} data-plan-v2-envoyer="">{occupe ? "…" : "Envoyer"}</button>
+          <button type="button" disabled={occupe || !texte.trim()} onClick={() => envoyer(texte)} style={s.boutonPrincipal(!occupe && !!texte.trim())} data-plan-v2-envoyer="">{occupe ? "…" : "Envoyer"}</button>
         </div>
       </>)}
       {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub }}>Étude archivée : consultation seule.</div>}

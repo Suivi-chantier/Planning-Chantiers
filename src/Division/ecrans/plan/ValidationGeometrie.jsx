@@ -12,22 +12,24 @@
 import React, { useState } from "react";
 import { LIBELLES_STATUT, lireLongueurReelle, texteMesure } from "../../niveaux/niveaux.js";
 import ContoursInvalides from "./ContoursInvalides.jsx";
+import { VAR, tonStatut } from "../couleursPlan.js";
 
-const COULEUR = { VALIDATED: "#15803d", VALIDATED_WITH_RESERVES: "#b45309", REFUSED: "#e15a5a", STALE: "#6b7280", NONE: "#6b7280" };
+// Couleurs d'état : couleursPlan.mjs (TON_STATUT), lisibles en clair et en sombre.
 
 export function Pastille({ statut, prefixe = "" }) {
-  const c = COULEUR[statut] || COULEUR.NONE;
+  const c = VAR.etat[tonStatut(statut)];
   return (
-    <span data-plan-v2-statut-geometrie={statut} style={{ display: "inline-block", padding: "1px 9px", borderRadius: 999, fontSize: 11.5, fontWeight: 700, color: c, border: `1px solid ${c}` }}>
+    <span data-plan-v2-statut-geometrie={statut} style={{ display: "inline-block", padding: "1px 9px", borderRadius: 999, fontSize: 11.5, fontWeight: 700, color: c.texte, border: `1px solid ${c.bord}`, background: c.fond }}>
       {prefixe}{LIBELLES_STATUT[statut] || statut}
     </span>
   );
 }
 
-function Alerte({ couleur, titre, children }) {
+function Alerte({ ton, titre, children }) {
+  const c = VAR.etat[ton];
   return (
-    <div style={{ borderLeft: `3px solid ${couleur}`, padding: "4px 8px", margin: "4px 0", fontSize: 12.5 }}>
-      {titre && <div style={{ fontWeight: 800, color: couleur }}>{titre}</div>}
+    <div style={{ borderLeft: `3px solid ${c.bord}`, padding: "4px 8px", margin: "4px 0", fontSize: 12.5 }}>
+      {titre && <div style={{ fontWeight: 800, color: c.texte }}>{titre}</div>}
       {children}
     </div>
   );
@@ -63,16 +65,16 @@ export default function ValidationGeometrie({ T, s, statut, erreurStatut = null,
     <div data-plan-v2-validation="" style={{ fontSize: 12.5 }}>
       <div style={{ fontWeight: 800, fontSize: 13.5, marginBottom: 4 }}>Surfaces et contours</div>
       {!analyse ? <div style={s.inconnu}>Contrôle inconnu (analyse indisponible).</div> : (<>
-        {invalides > 0 && <Alerte couleur="#e15a5a">{invalides} contour(s) invalide(s).</Alerte>}
-        {ouverts > 0 && <Alerte couleur="#b45309">{ouverts} contour(s) ouvert(s) signalé(s), jamais refermés automatiquement.</Alerte>}
-        {!invalides && !ouverts && <Alerte couleur="#15803d">Contours fermés et valides.</Alerte>}
+        {invalides > 0 && <Alerte ton="bloquant">{invalides} contour(s) invalide(s).</Alerte>}
+        {ouverts > 0 && <Alerte ton="reserve">{ouverts} contour(s) ouvert(s) signalé(s), jamais refermés automatiquement.</Alerte>}
+        {!invalides && !ouverts && <Alerte ton="succes">Contours fermés et valides.</Alerte>}
       </>)}
 
       <div style={{ fontWeight: 800, fontSize: 13.5, margin: "10px 0 4px" }}>Valider la géométrie</div>
       <div>Statut : {erreurStatut ? <span style={s.inconnu}>inconnu ({erreurStatut})</span> : statut ? <Pastille statut={statut.geometry.status}/> : "…"}</div>
       {blocages === null ? <div style={s.inconnu}>Blocages inconnus (analyse indisponible).</div>
         : blocages.map((b) => (
-          <Alerte key={b.code} couleur="#e15a5a"><span data-plan-v2-blocage={b.code}>{b.message}</span>
+          <Alerte key={b.code} ton="bloquant"><span data-plan-v2-blocage={b.code}>{b.message}</span>
             {b.code === "GEOMETRY_INVALID" && <ContoursInvalides contours={contours} localiser={localiser}/>}</Alerte>
         ))}
       {!lectureSeule && (<>
@@ -87,7 +89,7 @@ export default function ValidationGeometrie({ T, s, statut, erreurStatut = null,
             {longueur.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>{longueur.erreur}</div>}
           </div>
         ) : <div style={{ fontSize: 11.5, color: T.textMuted, fontStyle: "italic" }}>Aucune mesure en cours.</div>}
-        <button onClick={valider} disabled={envoi.enCours || !!longueur.erreur} style={{ ...s.bouton(!envoi.enCours), marginTop: 8 }} data-plan-v2-valider-geometrie="">
+        <button onClick={valider} disabled={envoi.enCours || !!longueur.erreur} style={{ ...s.boutonPrincipal(!envoi.enCours && !longueur.erreur), marginTop: 8 }} data-plan-v2-valider-geometrie="">
           {envoi.enCours ? "Validation…" : "Valider la géométrie"}
         </button>
       </>)}
@@ -97,7 +99,7 @@ export default function ValidationGeometrie({ T, s, statut, erreurStatut = null,
         </div>
       )}
       {v && (
-        <Alerte couleur={v.statut === "REFUSED" ? "#e15a5a" : "#15803d"} titre={`Géométrie ${v.statut === "REFUSED" ? "refusée" : "validée"} (v${v.version_plan})`}>
+        <Alerte ton={v.statut === "REFUSED" ? "bloquant" : "succes"} titre={`Géométrie ${v.statut === "REFUSED" ? "refusée" : "validée"} (v${v.version_plan})`}>
           {v.bloquants.map((b, i) => <div key={i}>{String(b.message)}</div>)}
         </Alerte>
       )}

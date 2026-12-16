@@ -7,6 +7,7 @@
 import React, { useState } from "react";
 import { LIBELLES_STATUT as LIBELLE_STATUT } from "../../contraintes/validationNiveau.js";
 import { Pastille, Section, champStyle, lienStyle } from "./uiContraintes.jsx";
+import { VAR } from "../couleursPlan.js";
 
 const GENRE = { NONE: "neutral", VALIDATED: "validated", VALIDATED_WITH_RESERVES: "conditional", REFUSED: "blocking", STALE: "unknown" };
 const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
@@ -33,7 +34,7 @@ export default function ValidationTechnique({ T, s, statut, derniere, erreur, en
       </div>
       <div style={{ fontSize: 11.5, color: T.textMuted }}>Exige une géométrie validée sur la version courante. Les inconnues restent des réserves : jamais une conformité.</div>
       <textarea aria-label="Note de validation" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (facultative)" style={{ ...champStyle(T), margin: "6px 0" }}/>
-      <button type="button" disabled={lectureSeule || enCours} onClick={() => onValider(note)} style={s.bouton(!lectureSeule && !enCours)}>
+      <button type="button" disabled={lectureSeule || enCours} onClick={() => onValider(note)} style={s.boutonPrincipal(!lectureSeule && !enCours)}>
         {enCours ? "Validation…" : "Valider techniquement le niveau"}
       </button>
       {erreur && <div style={{ ...s.erreur, fontSize: 12, marginTop: 6 }}>{erreur}</div>}
@@ -43,8 +44,8 @@ export default function ValidationTechnique({ T, s, statut, derniere, erreur, en
             Validation technique : <Pastille genre={GENRE[derniere.statut]}>{LIBELLE_STATUT[derniere.statut]}</Pastille>
             <span style={{ fontWeight: 400, color: T.textMuted, marginLeft: 6 }}>v{derniere.version_plan} · {dateFr(derniere.created_at)}</span>
           </div>
-          <Liste items={derniere.bloquants} signe="✕" couleur="#e15a5a" etat={etat} localiser={localiser}/>
-          <Liste items={derniere.reserves} signe="⚠" couleur="#b45309" etat={etat} localiser={localiser}/>
+          <Liste items={derniere.bloquants} signe="✕" couleur={VAR.etat.bloquant.texte} etat={etat} localiser={localiser}/>
+          <Liste items={derniere.reserves} signe="⚠" couleur={VAR.etat.reserve.texte} etat={etat} localiser={localiser}/>
           {derniere.note && <div style={{ fontSize: 12, color: T.textSub }}>Note : {derniere.note}</div>}
         </div>
       )}

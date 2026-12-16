@@ -15,6 +15,7 @@
 import { baseDeCalcul, vue } from "../../redecoupage/redecoupage.mjs";
 import { contexteNiveau } from "../../releve/rattachement.mjs";
 import { niveauGenerateur, PALETTE, TIRETS, fmt } from "../decoupes/decoupes.mjs";
+import { DESSIN } from "../couleursPlan.mjs";
 
 // ── Libellés ────────────────────────────────────────────────────────────────
 export const STATUTS_VARIANTE = Object.freeze({
@@ -143,7 +144,7 @@ export function etiquetteUsage(st, id) {
   return `${USAGES[u] ?? u}${statut === "PROPOSED" ? " (proposé)" : ""}${st.use_locked?.includes(id) ? " 🔒" : ""}`;
 }
 
-export const ROUGE_CLOISON = "#b91c1c";
+export const ROUGE_CLOISON = DESSIN.cloison; // couleurs de dessin : ../couleursPlan.mjs
 export const OPACITE_B = Object.freeze({ unassigned: 0.5, common: 0.35, unit: 0.45, partition: 0.95, door: 1, preview: 0.95 });
 
 /**
@@ -164,7 +165,7 @@ export function superpositionVariante(st, ev, { surligne = null, fantome = false
     const tag = etiquetteUsage(st, id);
     if (st.uses[id] === "CIRCULATION") {
       const c = ev.circulations.find((x) => x.id === id);
-      out.push({ cle: `s-${id}`, genre: "common", polygones: rs, remplissage: "#64748b", trait: "#334155", tirets: [2, 2],
+      out.push({ cle: `s-${id}`, genre: "common", polygones: rs, remplissage: DESSIN.commun.fond, trait: DESSIN.commun.trait, tirets: [2, 2],
         libelle: `Commun · ${c ? fmt(c.area_m2, 1) : "—"} m²`, point: centre(rs[0]) });
     } else if (lg && i != null) {
       const principal = lg.space_ids[0] === id;
@@ -172,24 +173,24 @@ export function superpositionVariante(st, ev, { surligne = null, fantome = false
         tirets: TIRETS[i % TIRETS.length], point: centre(rs[0]),
         libelle: (principal ? `${lg.label} · ${lg.typology ?? "—"} · ${fmt(lg.area_m2, 1)} m²` : lg.label) + (tag ? ` · ${tag}` : "") });
     } else {
-      out.push({ cle: `s-${id}`, genre: "unassigned", polygones: rs, remplissage: "#ffffff", trait: "#9ca3af", tirets: [1, 3], point: centre(rs[0]),
+      out.push({ cle: `s-${id}`, genre: "unassigned", polygones: rs, remplissage: DESSIN.nonAffecte.fond, trait: DESSIN.nonAffecte.trait, tirets: [1, 3], point: centre(rs[0]),
         libelle: `Non affecté${surface.has(id) ? ` · ${fmt(surface.get(id), 1)} m²` : ""}${tag ? ` · ${tag}` : ""}` });
     }
   }
   for (const [id, c] of Object.entries(st.circulations)) {
     const rs = anneaux(c.polygon);
     const ec = ev.circulations.find((x) => x.id === id);
-    out.push({ cle: `c-${id}`, genre: "common", polygones: rs, remplissage: "#94a3b8", trait: "#1e293b", tirets: [6, 3], point: centre(rs[0]),
+    out.push({ cle: `c-${id}`, genre: "common", polygones: rs, remplissage: DESSIN.communCree.fond, trait: DESSIN.communCree.trait, tirets: [6, 3], point: centre(rs[0]),
       libelle: `Circulation créée · ${ec ? fmt(ec.area_m2, 1) : "—"} m² · ${fmt(c.width_m)} m` });
   }
   for (const [id, p] of Object.entries(st.partitions)) {
     const vif = surligne === id;
-    out.push({ cle: `p-${id}`, genre: "partition", polygones: anneaux(p.footprint), remplissage: vif ? "#d6246e" : ROUGE_CLOISON,
-      trait: vif ? "#d6246e" : "#7f1d1d", tirets: p.status === "MOVED" ? [4, 2] : null, libelle: "", point: null });
+    out.push({ cle: `p-${id}`, genre: "partition", polygones: anneaux(p.footprint), remplissage: vif ? DESSIN.selection : ROUGE_CLOISON,
+      trait: vif ? DESSIN.selection : DESSIN.cloisonTrait, tirets: p.status === "MOVED" ? [4, 2] : null, libelle: "", point: null });
   }
   for (const [id, d] of Object.entries(st.doors)) {
-    out.push({ cle: `d-${id}`, genre: "door", polygones: [anneauPorte(d.line)], remplissage: d.kind === "IN_EXISTING_WALL" ? "#f59e0b" : "#ffffff",
-      trait: "#0f172a", tirets: null, libelle: "", point: null });
+    out.push({ cle: `d-${id}`, genre: "door", polygones: [anneauPorte(d.line)], remplissage: d.kind === "IN_EXISTING_WALL" ? DESSIN.porteMurExistant : DESSIN.porteNeuve,
+      trait: DESSIN.porteTrait, tirets: null, libelle: "", point: null });
   }
   return fantome ? out.map((o) => ({ ...o, genre: "preview", cle: `g-${o.cle}` })) : out;
 }

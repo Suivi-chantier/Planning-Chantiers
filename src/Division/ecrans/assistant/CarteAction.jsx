@@ -32,7 +32,7 @@ export default function CarteAction({ T, s, action, occupe, lectureSeule, onDeci
       {p.effect ? <div style={{ fontSize: 12 }}>{p.effect}</div> : null}
       {action.statut === "PENDING" && !lectureSeule && (
         <div style={{ display: "flex", gap: 8 }}>
-          <button type="button" disabled={occupe} onClick={() => onDecider(action, true)} style={s.bouton(!occupe)} data-plan-v2-confirmer={action.id}>Confirmer</button>
+          <button type="button" disabled={occupe} onClick={() => onDecider(action, true)} style={s.boutonPrincipal(!occupe)} data-plan-v2-confirmer={action.id}>Confirmer</button>
           <button type="button" disabled={occupe} onClick={() => onDecider(action, false)} style={s.boutonDiscret} data-plan-v2-refuser={action.id}>Refuser</button>
         </div>
       )}

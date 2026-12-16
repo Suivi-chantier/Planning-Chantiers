@@ -45,10 +45,10 @@ export default function FicheNiveau({ T, s, niveau, lectureSeule = false, onEnre
           </div>
         ))}
         {envoi.erreurs.length > 0 && <div style={{ ...s.erreur, fontSize: 12 }}>{envoi.erreurs.map((m, i) => <div key={i}>{m}</div>)}</div>}
-        <button onClick={enregistrer} disabled={envoi.enCours} style={s.bouton(!envoi.enCours)} data-plan-v2-niveau-enregistrer="">
+        <button onClick={enregistrer} disabled={envoi.enCours} style={s.boutonPrincipal(!envoi.enCours)} data-plan-v2-niveau-enregistrer="">
           {envoi.enCours ? "Enregistrement…" : "Enregistrer"}
         </button>
-        {envoi.ok && <span style={{ marginLeft: 8, color: "#15803d", fontWeight: 700 }}>Enregistré.</span>}
+        {envoi.ok && <span style={{ ...s.succes, marginLeft: 8 }}>Enregistré.</span>}
       </>)}
     </div>
   );

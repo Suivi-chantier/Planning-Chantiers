@@ -112,11 +112,11 @@ export default function PanneauReleve({ T, s, etude, niveau, lectureSeule = fals
         </span>
       </div>
       {erreur && <div role="alert" style={{ ...s.erreur, marginTop: 6 }}>{erreur}</div>}
-      {info && <div role="status" style={{ marginTop: 6, fontSize: 12.5, color: "#15803d", fontWeight: 700 }}>{info}</div>}
+      {info && <div role="status" style={{ ...s.succes, marginTop: 6, fontSize: 12.5 }}>{info}</div>}
       {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 6 }}>Étude archivée : consultation seule.</div>}
-      <div role="tablist" style={{ display: "flex", gap: 6, margin: "10px 0 8px", flexWrap: "wrap" }}>
+      <div role="tablist" style={{ ...s.barreOnglets, margin: "10px 0 8px" }}>
         {ONGLETS.map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={onglet === k} data-releve-onglet={k}
-          onClick={() => setOnglet(k)} style={s.bouton(onglet === k)}>{l}</button>)}
+          onClick={() => setOnglet(k)} style={s.onglet(onglet === k)}>{l}</button>)}
       </div>
       {onglet !== "fiches" && !entrees.version && <div style={s.vide}>Aucun plan pour ce niveau : importez d'abord le relevé iMapper (DXF).</div>}
       {onglet === "equipements" && entrees.version && (

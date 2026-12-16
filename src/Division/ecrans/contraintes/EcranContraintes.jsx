@@ -31,7 +31,7 @@ function Message({ T, s, m, onFermer, onRecharger }) {
   const refus = m.genre === "refus";
   return (
     <div role={refus ? "alert" : "status"} data-plan-v2-message={m.code || m.genre}
-      style={{ ...(refus ? s.erreur : {}), fontSize: 12.5, padding: "6px 10px", borderRadius: 8, marginBottom: 8, background: refus ? undefined : "#15803d14" }}>
+      style={{ ...(refus ? s.erreur : {}), fontSize: 12.5, padding: "6px 10px", borderRadius: 8, marginBottom: 8, background: refus ? s.etats.bloquant.fond : s.etats.succes.fond }}>
       {m.texte}{m.code ? ` (${m.code})` : ""}
       {m.conflit && <button type="button" onClick={onRecharger} style={{ ...s.bouton(), marginLeft: 8 }}>Recharger</button>}
       <button type="button" onClick={onFermer} aria-label="Fermer" style={{ ...s.boutonDiscret, marginLeft: 8 }}>✕</button>
@@ -150,7 +150,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
     <>
       {LISTE_OUTILS.map((o) => (
         <button key={o} type="button" title={OUTILS[o].aide} aria-pressed={outil === o} data-plan-v2-outil={o}
-          disabled={o !== "select" && o !== "measure" && ecritureBloquee} onClick={() => choisirOutil(o)} style={s.bouton(outil === o)}>{OUTILS[o].libelle}</button>
+          disabled={o !== "select" && o !== "measure" && ecritureBloquee} onClick={() => choisirOutil(o)} style={s.choix(outil === o, !(o !== "select" && o !== "measure" && ecritureBloquee))}>{OUTILS[o].libelle}</button>
       ))}
       {typesPourOutil(outil).length > 0 && (
         <select aria-label="Type de contrainte" value={type} onChange={(e) => setType(e.target.value)} style={{ ...champStyle(T), width: 230 }}>
