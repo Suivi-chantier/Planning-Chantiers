@@ -38,7 +38,7 @@ import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint,
 import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
 import { champsArchivageBien } from "./decisionBien.js";
 import { clientFinalDuBien } from "./clientFinalBien.js";
-import { enregistrerBien, formulaireDepuisBien } from "./bienEnregistrement.js";
+import { changerStatutBien, enregistrerBien, formulaireDepuisBien } from "./bienEnregistrement.js";
 import { SECTIONS as SECTIONS_RELEVE, STATUT_LIBELLE as STATUT_RELEVE, ETATS as ETATS_RELEVE, NIVEAU_TOUS, libelleOption as libelleOptionReleve, saisirValeur as saisirValeurReleve, lireNombre as lireNombreReleve, normaliserReleveTechnique, majChamp, champReleve, progressionReleve, progressionRubrique, texteProgression, rappelsChecklist, suggestionNombreLogements, entreeSuggestion } from "./releveTechniqueVisite.js";
 import { normaliserReleveLaser, nouveauNiveau, ajouterNiveau, majNiveau, retirerNiveau, lireHsp, saisieHsp, texteHsp, cheminReleveVisite, cheminReleveDuBien, cheminsFichiersNiveau, extensionFichier, analyserDxfNiveau, alertesNiveau, totauxReleveLaser, texteSurface, fusionnerReleveLaser, TYPES_PIECE as TYPES_PIECE_RELEVE, HSP_MESUREE } from "./releveLaserVisite.js";
 import { pretPourPlanDecoupe } from "./pretPlanDecoupe.js";
@@ -2114,14 +2114,14 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
     return () => { annule = true; };
   }, [tel, rechargement]);
 
-  // Statut changé depuis la carte d'un bien (téléphone) : le MÊME enregistrement
-  // que « Modifier le bien » → « Enregistrer » (bienEnregistrement.js), avec les
-  // valeurs de la fiche telles qu'elles sont, seul le statut change.
+  // Statut changé depuis la carte d'un bien (téléphone) : seul le statut est
+  // écrit (changerStatutBien, bienEnregistrement.js). Le reste de la fiche
+  // n'est pas réécrit : la carte ne doit pas écraser une modification récente.
   const changerStatutCarte = async (b, avis) => {
     if (avis === avisDuBien(b.statut)) return;
     setStatutEnCours(b.id);
     setErreurStatut(null);
-    const r = await enregistrerBien({ supabase, geocodage: GEOCODAGE_BIEN }, { bien: b, form: { ...formulaireDepuisBien(b), statut: avis } });
+    const r = await changerStatutBien({ supabase }, { bien: b, statut: avis });
     setStatutEnCours(null);
     if (r.erreur) {
       setErreurStatut({ id:b.id, message: r.etape === "lecture"

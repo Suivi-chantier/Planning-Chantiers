@@ -35,6 +35,41 @@ export function formulaireDepuisBien(bien = null) {
   };
 }
 
+// Bien pas encore repris dont l'ancien statut portait une étape d'offre
+// (ex. « En cours d'acquisition ») : l'avis le remplace, donc l'étape est
+// gardée dans la carte « Offre d'achat » si celle-ci est vide. visite_data
+// est relu en base juste avant (jamais écrasé par un objet partiel).
+// Complète `payload` ; rend un refus si la fiche n'a pas pu être relue.
+async function garderEtapeOffre(supabase, bien, payload) {
+  const offreAncienne = offreDepuisAncienStatut(bien.statut);
+  if (offreAncienne) {
+    const { data: frais, error: errLecture } = await supabase.from("invest_biens").select("visite_data").eq("id", bien.id).single();
+    if (errLecture) return { erreur: errLecture.message || "erreur inconnue", etape: "lecture" };
+    const vd = frais?.visite_data && typeof frais.visite_data === "object" ? frais.visite_data : {};
+    if (!statutOffreDuBien({ visite_data: vd })) {
+      payload.visite_data = { ...vd, offre_achat: { ...(vd.offre_achat || {}), statut: offreAncienne } };
+    }
+  }
+  return null;
+}
+
+/**
+ * Statut changé depuis la carte d'un bien (téléphone) : n'écrit QUE le statut
+ * (et, comme le formulaire, l'étape d'offre d'un ancien statut à garder).
+ * L'adresse, le prix, les notes et la position ne sont ni relus ni réécrits :
+ * la carte peut dater de quelques minutes, elle n'écrase pas une modification
+ * faite entre-temps par un collègue.
+ * → mêmes retours que enregistrerBien.
+ */
+export async function changerStatutBien({ supabase }, { bien, statut }) {
+  const payload = { statut: avisDuBien(statut) };
+  const refus = await garderEtapeOffre(supabase, bien, payload);
+  if (refus) return refus;
+  const { error } = await supabase.from("invest_biens").update(payload).eq("id", bien.id);
+  if (error) { console.error("Erreur statut du bien:", error); return { erreur: error.message || "erreur inconnue", etape: "ecriture" }; }
+  return { erreur: null, payload };
+}
+
 /**
  * Crée le bien (bien = null) ou le modifie (bien = la fiche chargée).
  * → { erreur: null, payload }            : enregistré ;
@@ -81,14 +116,9 @@ export async function enregistrerBien({ supabase, geocodage }, { bien = null, fo
   // (ex. « En cours d'acquisition ») : l'avis le remplace, donc l'étape est
   // gardée dans la carte « Offre d'achat » si celle-ci est vide. visite_data
   // est relu en base juste avant (jamais écrasé par un objet partiel).
-  const offreAncienne = isEdit ? offreDepuisAncienStatut(bien.statut) : null;
-  if (offreAncienne) {
-    const { data: frais, error: errLecture } = await supabase.from("invest_biens").select("visite_data").eq("id", bien.id).single();
-    if (errLecture) return { erreur: errLecture.message || "erreur inconnue", etape: "lecture" };
-    const vd = frais?.visite_data && typeof frais.visite_data === "object" ? frais.visite_data : {};
-    if (!statutOffreDuBien({ visite_data: vd })) {
-      payload.visite_data = { ...vd, offre_achat: { ...(vd.offre_achat || {}), statut: offreAncienne } };
-    }
+  if (isEdit) {
+    const refus = await garderEtapeOffre(supabase, bien, payload);
+    if (refus) return refus;
   }
   const write = async (p) => isEdit
     ? await supabase.from("invest_biens").update(p).eq("id", bien.id)

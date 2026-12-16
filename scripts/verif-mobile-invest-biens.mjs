@@ -18,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { enregistrerBien, formulaireDepuisBien } from "../src/Invest/bienEnregistrement.js";
+import { changerStatutBien, enregistrerBien, formulaireDepuisBien } from "../src/Invest/bienEnregistrement.js";
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lire = (f) => readFileSync(join(RACINE, f), "utf8");
@@ -77,18 +77,26 @@ const BIEN_FICTIF = {
   exiger(r.payload === e?.ligne, "essai : l'appelant reçoit ce qui a été écrit (pour la confirmation)");
 }
 {
-  // Statut changé depuis une carte : une modification, seul le statut bouge.
+  // Statut changé depuis une carte : une modification, qui n'écrit QUE le
+  // statut. Rien d'autre de la fiche n'est renvoyé (la carte peut être
+  // ancienne : elle n'écrase pas le travail d'un collègue), pas de géocodage.
   const b = fausseBase();
-  const form = { ...formulaireDepuisBien(BIEN_FICTIF), statut: "Intéressant" };
-  const r = await enregistrerBien({ supabase: b.supabase, geocodage: geocodage(null) }, { bien: BIEN_FICTIF, form });
+  const r = await changerStatutBien({ supabase: b.supabase }, { bien: BIEN_FICTIF, statut: "Intéressant" });
   const e = b.ecritures[0];
   exiger(r.erreur === null && b.ecritures.length === 1 && e.geste === "update" && e.col === "id" && e.val === "bien-fictif-1",
     "essai : statut changé = une seule modification, sur ce bien-là");
   exiger(e?.ligne.statut === "Intéressant", "essai : le nouveau statut est écrit");
-  const inchanges = ["adresse", "ville", "code_postal", "commentaire", "interlocuteur", "agence", "prix_vente", "date_relance", "statut_relance", "date_visite", "reference_interne", "conseiller_profero", "source_bien", "latitude", "longitude"];
-  exiger(inchanges.every((c) => e?.ligne[c] === BIEN_FICTIF[c]), `essai : hors statut, les valeurs de la fiche sont réécrites telles quelles (${inchanges.filter((c) => e?.ligne[c] !== BIEN_FICTIF[c]).join(", ") || "aucun écart"})`);
-  exiger(CHIFFRES_INTERDITS.every((c) => !(c in (e?.ligne || {}))) && !("visite_data" in (e?.ligne || {})) && !("archive_le" in (e?.ligne || {})),
-    "essai : changer le statut ne touche ni aux chiffres, ni à la visite, ni à l'archivage");
+  exiger(Object.keys(e?.ligne || {}).join(",") === "statut" && b.lectures.length === 0,
+    `essai : changer le statut depuis une carte n'écrit que le statut (écrit : ${Object.keys(e?.ligne || {}).join(", ")})`);
+  // Ancien statut portant une étape d'offre : même garde que le formulaire.
+  const ancienCarte = { ...BIEN_FICTIF, statut: "Offre envoyée" };
+  const koCarte = fausseBase({ erreurLecture: "lecture fictive refusée" });
+  const rKo = await changerStatutBien({ supabase: koCarte.supabase }, { bien: ancienCarte, statut: "Intéressant" });
+  exiger(rKo.etape === "lecture" && koCarte.ecritures.length === 0, "essai : carte, fiche illisible → erreur dite, aucune écriture");
+  const okCarte = fausseBase({ visiteData: { mode_visite_terrain: { photos: ["p"] } } });
+  await changerStatutBien({ supabase: okCarte.supabase }, { bien: ancienCarte, statut: "Intéressant" });
+  const vdCarte = okCarte.ecritures[0]?.ligne.visite_data;
+  exiger(vdCarte?.offre_achat?.statut === "Envoyée" && vdCarte?.mode_visite_terrain?.photos?.[0] === "p", "essai : carte, l'étape d'offre de l'ancien statut est gardée, la visite relue n'est pas écrasée");
 }
 {
   // Ancien statut portant une étape d'offre : la fiche est relue avant ; si la
@@ -124,10 +132,10 @@ const saisie = lire("src/Invest/SaisieRapide.jsx");
 const page = lire("src/Invest/PageInvest.jsx");
 exiger(compter(biens, 'from("invest_biens").insert(') === 0 && compter(enr, 'from("invest_biens").insert(') === 1,
   "création d'un bien : écrite une seule fois, dans bienEnregistrement.js (plus dans Biens.jsx)");
-exiger(compter(biens, "await enregistrerBien({ supabase, geocodage: GEOCODAGE_BIEN }, ") === 2
+exiger(compter(biens, "await enregistrerBien({ supabase, geocodage: GEOCODAGE_BIEN }, ") === 1
   && biens.includes("await enregistrerBien({ supabase, geocodage: GEOCODAGE_BIEN }, { bien, form });")
-  && biens.includes("await enregistrerBien({ supabase, geocodage: GEOCODAGE_BIEN }, { bien: b, form: { ...formulaireDepuisBien(b), statut: avis } });"),
-  "Biens.jsx : le formulaire et le statut changé depuis une carte passent par le même enregistrement");
+  && biens.includes("await changerStatutBien({ supabase }, { bien: b, statut: avis });"),
+  "Biens.jsx : le formulaire et le statut changé depuis une carte passent par le module commun (la carte n'écrit que le statut)");
 exiger(!/\.(insert|update|upsert|delete|rpc)\(|functions\.invoke|\.storage\b|\.from\(/.test(bienRepere)
   && bienRepere.includes("await enregistrerBien({ supabase, geocodage: GEOCODAGE_BIEN }, { bien: null, form });")
   && bienRepere.includes("useState(() => ({ ...formulaireDepuisBien(null), prix_vente: \"\" }))"),
