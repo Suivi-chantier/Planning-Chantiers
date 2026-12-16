@@ -5,7 +5,7 @@
 //
 //   A. module pur src/Division/ecrans/rattachementEtude.mjs (liste en deux
 //      groupes, lecture de la valeur choisie, étude qui suit bien ↔ opération) ;
-//   B. migration 20261216180000_division_etudes_operation.sql sur un VRAI
+//   B. migration 20261216141058_division_etudes_operation.sql sur un VRAI
 //      PostgreSQL embarqué (PGlite, en mémoire) : même méthode que
 //      scripts/verif-plan-etude-bien-base.mjs (minimum du schéma de production
 //      reconstruit ici, migrations de Profero Plan appliquées telles qu'en
@@ -31,7 +31,7 @@ const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
 const DIVISION = lire("supabase/migrations/20261209132742_division_batiments.sql");
 const BIEN = lire("supabase/migrations/20261216125301_division_etudes_bien_invest.sql");
-const FICHIER_MIGRATION = "supabase/migrations/20261216180000_division_etudes_operation.sql";
+const FICHIER_MIGRATION = "supabase/migrations/20261216141058_division_etudes_operation.sql";
 const MIGRATION = lire(FICHIER_MIGRATION);
 const ROLLBACK = lire("sql/202612_division_etudes_operation_rollback.sql");
 
@@ -177,7 +177,7 @@ const avant = { ligne: await ligne(), policies: await policies(), droits: await 
 ok((await db.query(`select count(*)::int n from public.division_etudes where invest_bien_id is null`)).rows[0].n === 1, "avant : 1 étude à réécrire (sur un chantier, sans bien)");
 
 await db.exec(MIGRATION);
-ok(true, "migration 20261216180000 appliquée sans erreur");
+ok(true, "migration 20261216141058 appliquée sans erreur");
 
 // Sauvegarde
 {

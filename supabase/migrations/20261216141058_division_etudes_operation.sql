@@ -6,6 +6,14 @@
 -- (un chantier = un logement, il n'existe qu'après la découpe ; la découpe se
 -- fait sur l'opération ou, avant l'achat, sur le bien).
 --
+-- ÉTAT : APPLIQUÉE le 16/12/2026 (version enregistrée 20261216141058 ; fichier
+-- préparé sous 20261216180000, renommé). Appliquée avec un en-tête raccourci,
+-- instructions identiques. Vérifié avant : colonne absente, 1 ligne à
+-- réécrire, essai dans une transaction annulée. Vérifié après : 1 étude
+-- (« TEST ») rattachée à l'opération DÉPOT, chantier conservé ; sauvegarde
+-- 1 ligne ; contrainte num_nonnulls = 1 ; policies de division_etudes
+-- inchangées (bureau_all, profero_collaborateurs_seulement).
+--
 -- CE QUE CE FICHIER CHANGE (une seule table modifiée : public.division_etudes)
 --   1. sauvegarde datée public.division_etudes_sauvegarde_20261216 : copie
 --      complète des études réécrites à l'étape 4 (celles qui n'ont pas de bien),

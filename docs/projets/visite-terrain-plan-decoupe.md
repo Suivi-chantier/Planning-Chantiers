@@ -89,7 +89,7 @@ Règle par défaut de `CLAUDE.md`.
 | 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | en ligne | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | #745 |
 | 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | en ligne | défaut | test : nouveaux points, anciennes photos inchangées | #748 |
 | 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en ligne | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | #751 |
-| 5a | Étude de découpe rattachée à un **bien** (Invest, avant l'achat) ou à une **opération** (Réno), plus jamais à un chantier : migration `division_etudes` (`invest_bien_id`, `operation_id`, `chantier_id` facultatif, exactement un rattachement bien ou opération), sélecteur en deux groupes « Biens Invest » / « Opérations Réno », étude d'un bien visible depuis l'opération qui en est issue (`operations.invest_bien_id`), étude « TEST » déplacée du chantier DÉPOT vers l'opération DÉPOT (sauvegarde datée) | à faire | migration validée par François le 16/12/2026 ; vérifications « Mise en ligne » de CLAUDE.md (réécriture d'1 ligne, sauvegarde) | test sur base embarquée : étude sur bien, sur opération, refus sans rattachement ; en base : 1 étude, rattachée à l'opération DÉPOT | — |
+| 5a | Étude de découpe rattachée à un **bien** (Invest, avant l'achat) ou à une **opération** (Réno), plus jamais à un chantier : migration `division_etudes` (`invest_bien_id`, `operation_id`, `chantier_id` facultatif, exactement un rattachement bien ou opération), sélecteur en deux groupes « Biens Invest » / « Opérations Réno », étude d'un bien visible depuis l'opération qui en est issue (`operations.invest_bien_id`), étude « TEST » déplacée du chantier DÉPOT vers l'opération DÉPOT (sauvegarde datée) | en ligne | migration validée par François le 16/12/2026 ; vérifications « Mise en ligne » de CLAUDE.md (réécriture d'1 ligne, sauvegarde) | test sur base embarquée : étude sur bien, sur opération, refus sans rattachement ; en base : 1 étude, rattachée à l'opération DÉPOT | #761 |
 | 5b | Reprise de la visite terrain dans Profero Plan : sur une étude rattachée à un bien (ou à l'opération issue d'un bien), bouton « Reprendre la visite terrain » qui pré-remplit la fiche de relevé A–F, les niveaux et importe les fichiers iMapper de la visite | à faire | défaut | test : fiche pré-remplie avec les mêmes états connu / à confirmer / inconnu, rien d'écrasé sans confirmation | — |
 
 ## Journal des décisions
@@ -146,6 +146,12 @@ Règle par défaut de `CLAUDE.md`.
   droits.
 - 16/12/2026 — Demande hors projet de François : logo Profero Plan gris au
   lieu d'orange. En ligne (#757).
+- 16/12/2026 — Tâche 5a : dépôt des plans DXF d'une étude dans un dossier
+  par étude (`division/etudes/<étude>/`, bucket `chantier-documents`
+  inchangé) au lieu d'un dossier par chantier ou par bien : le chemin ne
+  dépend plus du rattachement et reste valable quand un bien devient une
+  opération. Les règles d'accès du bucket ne lisent pas le chemin (vérifié en
+  base) : aucun droit touché. Aucun fichier n'était encore déposé.
 
 ## Comptes rendus
 
@@ -279,6 +285,61 @@ l'étape 5 en ligne ». Migration appliquée (version enregistrée
 
 Mise en ligne : #754 fusionnée le 16/12/2026, déploiement terminé,
 application ouverte sans erreur.
+
+### Tâche 5a — Étude rattachée à un bien ou à une opération (en ligne le 16/12/2026, #761)
+
+- Profero Plan : une seule liste « Bien ou opération » en haut de l'écran,
+  deux groupes « Biens Invest » (biens non archivés visibles par
+  l'utilisateur) et « Opérations Réno » (opérations non archivées, chargées
+  par `chargerOperations` de Rénovation), libellés « nom — adresse ». Plus
+  de choix « Un chantier » ni de création d'étude sur un chantier.
+- L'étude suit le bien ↔ l'opération : depuis une opération issue d'un bien
+  (`operations.invest_bien_id`), ses études + celles du bien ; depuis un
+  bien, ses études + celles des opérations qui en sont issues. Rien n'est
+  recopié ; un lien illisible est dit à l'écran (pas « aucune étude »).
+- Module pur `src/Division/ecrans/rattachementEtude.mjs` (liste, lecture du
+  choix, libellés) ; `etudesDonnees.js` : `listerEtudesOperation`,
+  `creerEtudeOperation` (création sur chantier supprimée) ;
+  `lectureVisiteBien.js` : `operationsDuBien` (lecture seule). La carte
+  « Visite terrain du bien » s'appuie sur l'opération de l'étude.
+- DXF : un dossier par étude (voir journal des décisions).
+- Migration `20261216141058_division_etudes_operation.sql` (préparée sous
+  20261216180000) : colonne `operation_id` (→ `operations`, on delete
+  restrict, on update cascade) + index ; contrainte
+  `division_etudes_rattachement` = exactement un (bien ou opération) ;
+  `chantier_id` conservé pour l'historique.
+  - Avant : SQL relu ; colonne et sauvegarde absentes ; 1 étude, 1 ligne à
+    réécrire ; essai dans une transaction annulée (résultat : « TEST » sur
+    l'opération DÉPOT, sauvegarde 1 ligne, 0 étude hors règle), annulation
+    vérifiée.
+  - Lignes réécrites : 1 (étude « TEST » : chantier DÉPOT → opération DÉPOT,
+    chantier conservé).
+  - Sauvegarde : `division_etudes_sauvegarde_20261216` (1 ligne ; RLS + seule
+    policy RESTRICTIVE `profero_collaborateurs_seulement` ; aucun droit anon /
+    authenticated).
+  - Après : migration enregistrée (20261216141058) ; « TEST » a
+    `operation_id` = opération DÉPOT ; contrainte `num_nonnulls = 1` ;
+    policies de `division_etudes` inchangées (`bureau_all`,
+    `profero_collaborateurs_seulement`).
+- Droits d'accès : rien changé (ni `src/access.js`, ni
+  `src/espacesPortail.mjs`, ni fonction SECURITY DEFINER ; seule policy
+  posée : celle de la table de sauvegarde). Aucun chiffre financier.
+- Vérifications : nouveau `verif-plan-etude-operation-base` (base embarquée,
+  données fictives : étude sur bien, sur opération, refus sans rattachement,
+  avec les deux ou sur chantier seul, droits inchangés, retour arrière) ;
+  `verif-division-page`, `verif-division-ecran-import`,
+  `verif-plan-reprise-visite` mis à jour.
+- Correction en cours de route (1) : le contrôle « tables adressées toutes
+  division_* » prenait le nom d'une colonne passée en paramètre pour une
+  table ; et le nom de la table de sauvegarde (avec chiffres) n'était pas
+  reconnu par le nouveau contrôle. Corrigé, tout vert.
+- Mise en ligne : migration appliquée puis #761 fusionnée aussitôt,
+  déploiement terminé, application répond. Le renommage du fichier de
+  migration à sa version enregistrée et ce compte rendu suivent dans une
+  demande de fusion séparée.
+- Points en suspens : aucune étude réelle encore créée sur un bien ou une
+  opération ; « Reprendre la visite terrain » (5b) déjà en ligne depuis #754,
+  désormais aussi depuis une étude d'opération issue d'un bien.
 
 ## Synthèse finale (16/12/2026)
 
