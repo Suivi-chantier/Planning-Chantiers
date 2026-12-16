@@ -41,6 +41,7 @@ import { clientFinalDuBien } from "./clientFinalBien.js";
 import { SECTIONS as SECTIONS_RELEVE, STATUT_LIBELLE as STATUT_RELEVE, ETATS as ETATS_RELEVE, NIVEAU_TOUS, libelleOption as libelleOptionReleve, saisirValeur as saisirValeurReleve, lireNombre as lireNombreReleve, normaliserReleveTechnique, majChamp, champReleve, progressionReleve, progressionRubrique, texteProgression, rappelsChecklist, suggestionNombreLogements, entreeSuggestion } from "./releveTechniqueVisite.js";
 import { normaliserReleveLaser, nouveauNiveau, ajouterNiveau, majNiveau, retirerNiveau, lireHsp, saisieHsp, texteHsp, cheminReleveVisite, cheminReleveDuBien, cheminsFichiersNiveau, extensionFichier, analyserDxfNiveau, alertesNiveau, totauxReleveLaser, texteSurface, fusionnerReleveLaser, TYPES_PIECE as TYPES_PIECE_RELEVE, HSP_MESUREE } from "./releveLaserVisite.js";
 import { pretPourPlanDecoupe } from "./pretPlanDecoupe.js";
+import { aAccesProferoPlan, demanderPlanPourBien, EVT_OUVRIR_PLAN_BIEN } from "../espacesPortail.mjs";
 import { COULEURS_AVIS, AVIS_PAR_DEFAUT, AVANCEMENTS_BIEN, avisDuBien, avancementBien, offreDepuisAncienStatut, statutOffreDuBien } from "./statutBien.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
@@ -1319,6 +1320,22 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
         </div>
 
         <PretPlanDecoupeCard etat={pretPlan} T={T}/>
+
+        {/* Étude de découpe avant l'achat (tâche 5) : seulement pour les rôles qui ouvrent Profero Plan. */}
+        {aAccesProferoPlan(profil) && (
+          <button type="button" className="inv-btn inv-btn-blue" data-etudier-decoupe-plan=""
+            style={{width:"100%",justifyContent:"center"}}
+            onClick={async () => {
+              // La visite est d'abord enregistrée : Profero Plan reprend la visite telle qu'elle est en base.
+              if (await save({ silent:true }) === false) return;
+              let stockage = null;
+              try { stockage = window.sessionStorage; } catch { /* stockage indisponible */ }
+              if (!demanderPlanPourBien(stockage, bien.id)) { alert("Ouverture de Profero Plan impossible sur ce navigateur."); return; }
+              window.dispatchEvent(new CustomEvent(EVT_OUVRIR_PLAN_BIEN, { detail:{ bienId:bien.id } }));
+            }}>
+            <Icon as={ClipboardList} size={13}/> Étudier la découpe dans Profero Plan
+          </button>
+        )}
 
         <ReleveTechniqueVisiteCard releve={data.releve_technique} modeVisite={data} onChange={updateReleve} T={T}
           libellesPoints={Object.fromEntries(VISITE_TERRAIN_POINTS.flatMap(g => g.items))}/>
@@ -5204,6 +5221,10 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
         </button>
         <button className="inv-btn inv-btn-danger inv-btn-sm" onClick={async () => {
           if (!window.confirm(`Supprimer ce bien (${bien.adresse||"sans adresse"}) ? Cette action est irréversible.`)) return;
+          // Un bien qui a une étude de découpe dans Profero Plan ne se supprime pas (la base le refuse) :
+          // on le dit AVANT de toucher aux propositions. Colonne absente (base pas encore à jour) : rien à vérifier.
+          const etudes = await supabase.from("division_etudes").select("id").eq("invest_bien_id", id).limit(1);
+          if (!etudes.error && etudes.data?.length) { alert("Ce bien a une étude de découpe dans Profero Plan : il ne peut pas être supprimé. Archivez-le plutôt."); return; }
           await supabase.from("invest_propositions").delete().eq("bien_id", id);
           await supabase.from("invest_biens").delete().eq("id", id);
           onRetour();

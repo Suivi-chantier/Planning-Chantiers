@@ -33,10 +33,26 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : le logo passe en gris",
+    pages: [],
+    quoi: "Le logo « Profero Plan — Plan & Découpe » est désormais gris au lieu d'orange, à la demande de François.",
+    comment: "Rien à faire : le nouveau logo s'affiche dans l'en-tête de l'espace Profero Plan et sur le portail du groupe.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "CRM Clients : la fiche client d'abord, la mission se lit sur place",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Depuis le tableau CRM (Avancement, Synthèse, Actions & planning), un clic sur un dossier ou une action ouvre maintenant la fiche du client, et non plus directement la mission : le conseiller voit d'abord le client, ses coordonnées et ce qu'il reste à faire. La mission concernée y est ouverte d'office et l'écran se place dessus. Dans la fiche, chaque mission se lit sur place : son chemin d'étapes et l'étape en cours, avec les mêmes boutons que dans la mission.",
     comment: "Tableau CRM → clic sur une ligne : la fiche client s'ouvre sur l'onglet Suivi, la mission cliquée dépliée. Dans la ligne dépliée de l'Avancement, le bouton devient « Ouvrir la fiche client ». Dans la fiche, un clic sur une carte de mission (ou « Lire la mission ») la déplie : chemin d'étapes cliquable et étape en cours ouverte dessous ; un second clic la replie, une seule mission est dépliée à la fois. Les missions terminées se lisent de la même façon. « Voir la mission complète » ouvre la mission en pleine page avec tous ses onglets ; le nom du client dans le fil d'Ariane ramène à la fiche, la mission toujours dépliée. Une notification sur une action ouvre aussi la fiche avec la mission de cette action dépliée. L'étude patrimoniale garde « Ouvrir l'étude ». Aucune donnée ni aucun calcul ne change.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Profero Plan : étudier la découpe avant l'achat, directement sur un bien, et reprendre la visite terrain",
+    pages: [{ id: "biens", label: "Biens" }, { id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Pour décider d'une offre, on peut lancer une étude de découpe sur un bien du Stock de biens avant qu'il ne devienne une opération. Ce que le conseiller a recueilli pendant la visite (relevé technique du bâtiment, niveaux et hauteurs mesurées au laser, plans iMapper) est repris dans l'étude au lieu d'être ressaisi. Rien de ce qui est déjà saisi dans une étude n'est remplacé, et une hauteur sous plafond non mesurée reste « inconnue ».",
+    comment: "Fiche du bien → onglet Visite terrain → bouton « Étudier la découpe dans Profero Plan » (sous la carte « Prêt pour Plan et Découpe », visible pour les rôles qui ouvrent Profero Plan) : la visite est enregistrée et Profero Plan s'ouvre sur le bien. Dans Profero Plan, « Un bien (avant achat) » permet aussi de chercher un bien par référence ou adresse, de voir ses études et d'en créer une (nom proposé « Découpe — référence »). Dans l'étude, la carte « Visite terrain du bien » montre ce qui sera repris ; « Reprendre la visite terrain » remplit les réponses vides de la fiche du bâtiment, crée les niveaux manquants et affiche le résumé de ce qui a été repris ; « Importer le plan de la visite » ouvre le plan du niveau avec le fichier iMapper déjà choisi, il reste à cliquer « Lancer l'import ». Une étude d'un chantier issu d'un bien propose aussi la reprise. Tant que la mise à jour de la base n'est pas faite, Profero Plan affiche « Étude avant achat : en attente de mise à jour de la base ».",
   },
   {
     date: "2026-12-16",

@@ -10,6 +10,13 @@
 // (EcranEtude) bâtiments, niveaux, plan, relevé technique, contraintes,
 // découpes, usages, assistant IA et exports.
 //
+// Depuis le 16/12/2026 (décision de Matthieu, projet visite-terrain-plan-decoupe,
+// tâche 5) : une étude peut aussi être rattachée directement à un bien du Stock
+// de biens de Profero Invest, AVANT l'achat (« Un bien (avant achat) »). Tant
+// que la base n'a pas la colonne division_etudes.invest_bien_id, ce choix
+// affiche « Étude avant achat : en attente de mise à jour de la base » ; le
+// chemin par chantier est inchangé.
+//
 // Écritures : uniquement dans les tables division_* via src/Division/donnees/
 // (contrôlé par scripts/verif-division-page.mjs). La table chantiers est lue
 // par la coquille (liste reçue en paramètre), jamais modifiée ici.
@@ -20,12 +27,17 @@ import { getBranchAccent } from "../../constants";
 import { Icon } from "../../ui";
 import { MobileHero, HERO } from "../../mobileUI";
 import { supabase } from "../../supabase";
-import { listerEtudesChantier, creerEtude } from "../donnees/etudesDonnees.js";
+import { listerEtudesChantier, creerEtude, colonneBienDisponible, listerEtudesBien, creerEtudeBien } from "../donnees/etudesDonnees.js";
+import { bienDeOperation } from "../visite/lectureVisiteBien.js";
+import { MSG_BASE_A_METTRE_A_JOUR, colonneBienAbsente, fusionnerEtudes, nomEtudeBien, adresseBien, libelleBien } from "../visite/repriseVisite.js";
+import { lireDemandePlanBien, effacerDemandePlanBien } from "../../espacesPortail.mjs";
+import ChoixBien from "./ChoixBien.jsx";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
 import EcranEtude from "./EcranEtude.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 const FORM_VIDE = { nom: "", adresse: "", notes: "" };
+const stockageSession = () => { try { return window.sessionStorage; } catch { return null; } };
 
 // acc : couleurs d'accent imposées par la coquille (vert adapté au thème) ;
 // role : rôle de l'utilisateur (l'assistant IA est réservé à certains rôles).
@@ -38,28 +50,67 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
   const [form, setForm] = useState(null);
   const [envoi, setEnvoi] = useState({ enCours: false, erreur: null });
   const [etudeOuverte, setEtudeOuverte] = useState(null);
+  // Ouverture depuis la fiche d'un bien (« Étudier la découpe dans Profero Plan ») : lue une fois, puis effacée.
+  const [bienDemande] = useState(() => lireDemandePlanBien(stockageSession()));
+  useEffect(() => { effacerDemandePlanBien(stockageSession()); }, []);
+  const [mode, setMode] = useState(bienDemande ? "bien" : "chantier"); // « chantier » | « bien » (avant achat)
+  const [bien, setBien] = useState(null);
+  // Colonne invest_bien_id présente en base ? (absente tant que la migration n'est pas appliquée)
+  const [colonne, setColonne] = useState({ charge: false, absente: false, erreur: null });
+  useEffect(() => {
+    let actif = true;
+    colonneBienDisponible(supabase).then((r) => {
+      if (actif) setColonne({ charge: true, absente: !r.disponible && colonneBienAbsente(r), erreur: r.disponible ? null : r.erreur });
+    });
+    return () => { actif = false; };
+  }, []);
+  const colonneOk = colonne.charge && !colonne.erreur;
 
   const chantiersTries = useMemo(
     () => (chantiers || []).slice().sort((a, b) => String(a.nom || "").localeCompare(String(b.nom || ""), "fr")),
     [chantiers]);
   const chantier = chantiersTries.find((c) => String(c.id) === String(chantierId)) || null;
 
+  const cibleId = mode === "bien" ? bien?.id || "" : chantierId;
   const charger = useCallback(async () => {
-    if (!chantierId) { setEtudes({ charge: false, liste: [], erreur: null }); return; }
+    if (!cibleId || (mode === "bien" && !colonneOk)) { setEtudes({ charge: false, liste: [], erreur: null }); return; }
     setEtudes((e) => ({ ...e, charge: false }));
-    const r = await listerEtudesChantier(supabase, chantierId, { avecArchivees });
-    setEtudes({ charge: true, liste: r.etudes, erreur: r.erreur });
-  }, [chantierId, avecArchivees]);
+    if (mode === "bien") {
+      const r = await listerEtudesBien(supabase, cibleId, { avecArchivees });
+      setEtudes({ charge: true, liste: r.etudes, erreur: r.erreur });
+      return;
+    }
+    const r = await listerEtudesChantier(supabase, cibleId, { avecArchivees });
+    // Chantier issu d'un bien (opération → invest_bien_id) : ses études d'avant l'achat s'affichent aussi.
+    let liste = r.etudes;
+    if (!r.erreur && colonneOk && chantier?.operation_id) {
+      const o = await bienDeOperation(supabase, chantier.operation_id);
+      if (o.bienId) {
+        const rb = await listerEtudesBien(supabase, o.bienId, { avecArchivees });
+        if (!rb.erreur) liste = fusionnerEtudes(r.etudes, rb.etudes);
+      }
+    }
+    setEtudes({ charge: true, liste, erreur: r.erreur });
+  }, [mode, cibleId, avecArchivees, colonneOk, chantier?.operation_id]);
   useEffect(() => { charger(); }, [charger]);
 
   const choisirChantier = (id) => { setChantierId(id); setForm(null); setEtudeOuverte(null); setEnvoi({ enCours: false, erreur: null }); };
+  const choisirBien = (b) => { setBien(b); setForm(null); setEtudeOuverte(null); setEnvoi({ enCours: false, erreur: null }); };
+  const choisirMode = (m) => { setMode(m); setForm(null); setEtudeOuverte(null); setEnvoi({ enCours: false, erreur: null }); };
+  const nouvelleEtude = () => {
+    setForm(mode === "bien" && bien ? { nom: nomEtudeBien(bien), adresse: adresseBien(bien), notes: "" } : FORM_VIDE);
+    setEnvoi({ enCours: false, erreur: null });
+  };
 
   const enregistrer = async () => {
     if (!String(form?.nom || "").trim()) { setEnvoi({ enCours: false, erreur: "Le nom de l'étude est obligatoire." }); return; }
     setEnvoi({ enCours: true, erreur: null });
     const vide = (t) => (String(t || "").trim() ? String(t).trim() : null);
-    const r = await creerEtude(supabase, { chantierId, nom: form.nom, adresse: vide(form.adresse), notes: vide(form.notes) });
-    if (r.erreur) { setEnvoi({ enCours: false, erreur: `Création impossible : ${r.erreur}` }); return; }
+    const champs = { nom: form.nom, adresse: vide(form.adresse), notes: vide(form.notes) };
+    const r = mode === "bien"
+      ? await creerEtudeBien(supabase, { bienId: bien?.id, ...champs })
+      : await creerEtude(supabase, { chantierId, ...champs });
+    if (r.erreur) { setEnvoi({ enCours: false, erreur: colonneBienAbsente(r) ? MSG_BASE_A_METTRE_A_JOUR : `Création impossible : ${r.erreur}` }); return; }
     setEnvoi({ enCours: false, erreur: null });
     setForm(null);
     await charger();
@@ -69,7 +120,7 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
   if (etudeOuverte) {
     return (
       <div style={s.page}>
-        <EcranEtude T={T} acc={acc} role={role} etudeInitiale={etudeOuverte} chantier={chantier}
+        <EcranEtude T={T} acc={acc} role={role} etudeInitiale={etudeOuverte} chantier={mode === "chantier" ? chantier : null} bien={mode === "bien" ? bien : null}
           onRetour={() => { setEtudeOuverte(null); charger(); }}/>
       </div>
     );
@@ -82,14 +133,30 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
           eyebrow={<span style={{ textTransform: "none" }}>Division de bâtiments · étude de préfaisabilité</span>}
           title="Profero Plan">
           <div data-profero-plan-bandeau style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: HERO.sous }}>
-            Étudier la division d'un bâtiment existant en logements. Chaque étude est rattachée à un chantier.
+            Étudier la division d'un bâtiment existant en logements. Chaque étude est rattachée à un chantier, ou à un bien avant son achat.
             Elle ne remplace pas un plan d'exécution. Tout est en ligne : import du relevé iMapper, bâtiments et niveaux,
             contraintes, relevé technique, découpes (modes A et B), usages des pièces, assistant IA et exports.
           </div>
         </MobileHero>
       </div>
 
-      <div style={s.card}>
+      <div style={{ ...s.card, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }} data-plan-v2-mode={mode}>
+        <span style={{ ...s.label, marginBottom: 0 }}>Étudier</span>
+        <button onClick={() => choisirMode("chantier")} style={s.bouton(mode === "chantier")} aria-pressed={mode === "chantier"}>Un chantier</button>
+        <button onClick={() => choisirMode("bien")} style={s.bouton(mode === "bien")} aria-pressed={mode === "bien"} data-plan-v2-mode-bien="">Un bien (avant achat)</button>
+      </div>
+
+      {mode === "bien" && (
+        <div style={s.card}>
+          <label style={s.label}>Bien du Stock de biens (Profero Invest)</label>
+          {!colonne.charge ? <div style={s.vide}>Chargement…</div>
+            : colonne.absente ? <div style={s.erreur} data-plan-v2-base-a-jour="">{MSG_BASE_A_METTRE_A_JOUR}.</div>
+            : colonne.erreur ? <div style={s.erreur}>Études avant achat illisibles ({colonne.erreur}).</div>
+            : <ChoixBien T={T} s={s} valeur={bien} bienIdInitial={bienDemande} onChoisir={choisirBien}/>}
+        </div>
+      )}
+
+      {mode === "chantier" && <div style={s.card}>
         <label style={s.label}>Chantier</label>
         {chantiersTries.length === 0 ? (
           <div style={s.vide}>Aucun chantier disponible : la liste des chantiers n'a pas été reçue ou est vide.</div>
@@ -99,18 +166,18 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
             {chantiersTries.map((c) => <option key={c.id} value={c.id}>{c.nom || c.id}</option>)}
           </select>
         )}
-      </div>
+      </div>}
 
-      {chantierId && (
+      {cibleId && (mode === "chantier" || colonneOk) && (
         <div style={s.card}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-            <div style={s.titre}>Études du chantier {chantier?.nom ? `« ${chantier.nom} »` : ""}</div>
+            <div style={s.titre}>{mode === "bien" ? `Études du bien « ${libelleBien(bien)} » (avant achat)` : `Études du chantier ${chantier?.nom ? `« ${chantier.nom} »` : ""}`}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <label style={{ fontSize: 12.5, color: T.textSub, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                 <input type="checkbox" checked={avecArchivees} onChange={(e) => setAvecArchivees(e.target.checked)}/> Afficher les études archivées
               </label>
               {!form && etudes.charge && !etudes.erreur && (
-                <button onClick={() => { setForm(FORM_VIDE); setEnvoi({ enCours: false, erreur: null }); }} style={s.bouton()}>
+                <button onClick={nouvelleEtude} style={s.bouton()}>
                   <Icon as={Plus} size={14}/> Nouvelle étude
                 </button>
               )}
@@ -144,7 +211,7 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
             <div style={s.erreur}>Études illisibles ({etudes.erreur}) : la liste ne peut pas être affichée.
               <button onClick={charger} style={{ ...s.bouton(), marginLeft: 8 }}>Réessayer</button></div>
           ) : etudes.liste.length === 0 ? (
-            <div style={s.vide}>{avecArchivees ? "Aucune étude pour ce chantier." : "Aucune étude en cours pour ce chantier."}</div>
+            <div style={s.vide}>{avecArchivees ? `Aucune étude pour ce ${mode === "bien" ? "bien" : "chantier"}.` : `Aucune étude en cours pour ce ${mode === "bien" ? "bien" : "chantier"}.`}</div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {etudes.liste.map((e) => (
@@ -155,6 +222,7 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
                     </div>
                     <div style={{ fontSize: 12, color: T.textMuted }}>
                       Créée le {dateFr(e.created_at)}{e.adresse ? ` · ${e.adresse}` : ""}
+                      {mode === "chantier" && e.invest_bien_id && !e.chantier_id ? " · étude du bien, avant achat" : ""}
                     </div>
                   </div>
                   <button onClick={() => setEtudeOuverte(e)} style={s.bouton()}><Icon as={FolderOpen} size={14}/> Ouvrir</button>
