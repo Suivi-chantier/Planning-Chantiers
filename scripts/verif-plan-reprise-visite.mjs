@@ -290,23 +290,23 @@ await test("App.jsx : l'événement ouvre Profero Plan seulement si le rôle y d
   assert.ok(/const ouvrir = \(\) => \{ if \(aAccesProferoPlan\(profil\)\) setAuthState\(BRANCHE_PLAN\); \};/.test(A));
   assert.ok(/window\.addEventListener\(EVT_OUVRIR_PLAN_BIEN, ouvrir\)/.test(A) && /window\.removeEventListener\(EVT_OUVRIR_PLAN_BIEN, ouvrir\)/.test(A));
 });
-await test("Profero Plan : choix « Un bien (avant achat) », message d'attente de la base, chemin chantier conservé", () => {
+await test("Profero Plan : une seule liste « Bien ou opération » (tâche 5a), étude d'un bien proposée avec son nom et son adresse", () => {
   const P = lire("src/Division/ecrans/PagePlanV2.jsx");
-  assert.ok(/Un bien \(avant achat\)/.test(P) && /Un chantier/.test(P));
-  assert.ok(/colonne\.absente \? <div[^>]*>\{MSG_BASE_A_METTRE_A_JOUR\}/.test(P), "colonne absente → message, pas d'écran cassé");
-  assert.ok(/colonneBienAbsente\(r\) \? MSG_BASE_A_METTRE_A_JOUR/.test(P), "création refusée faute de colonne → même message");
-  assert.ok(/creerEtude\(supabase, \{ chantierId, \.\.\.champs \}\)/.test(P) && /listerEtudesChantier\(supabase, cibleId/.test(P), "chemin chantier inchangé");
+  assert.ok(/>Bien ou opération</.test(P) && /— Choisir un bien ou une opération —/.test(P) && /<optgroup key=\{g\.type\} label=\{g\.groupe\}>/.test(P));
+  assert.ok(!/Un chantier|Choisir un chantier|creerEtude\(|listerEtudesChantier/.test(P), "plus aucun choix ni création d'étude sur un chantier");
+  assert.ok(/creerEtudeBien\(supabase, \{ bienId: cible\.id/.test(P) && /creerEtudeOperation\(supabase, \{ operationId: cible\?\.id/.test(P));
   assert.ok(/nomEtudeBien\(bien\)/.test(P) && /adresseBien\(bien\)/.test(P));
   const E = lire("src/Division/donnees/etudesDonnees.js");
-  assert.ok(/const COLS_ETUDE = "id, chantier_id, nom,/.test(E) && !/COLS_ETUDE = "[^"]*invest_bien_id/.test(E), "lecture des études de chantier sans la nouvelle colonne (marche avant la migration)");
+  assert.ok(/const COLS_ETUDE = "id, invest_bien_id, operation_id, chantier_id, nom,/.test(E), "les études sont lues avec leur bien et leur opération");
+  assert.ok(!/export async function creerEtude\(/.test(E) && !/chantier_id: String/.test(E), "aucune création d'étude sur un chantier");
 });
 await test("import du DXF de la visite : chemin existant, fichier présélectionné, aucun lancement automatique", () => {
   const BI = lire("src/Division/ecrans/plan/BlocImport.jsx");
   const effet = BI.slice(BI.indexOf("useEffect(() => { if (fichierPropose)"), BI.indexOf("const choisirFichier"));
   assert.ok(/choisirFichier\(fichierPropose\)/.test(effet) && !/lancer\(/.test(effet));
-  assert.ok(/enregistrerFichierSource\(supabase, \{ etudeId: etude\.id, chantierId: etude\.chantier_id, bienId: etude\.invest_bien_id \|\| null/.test(BI));
+  assert.ok(/enregistrerFichierSource\(supabase, \{ etudeId: etude\.id, niveauId: niveau\.id, fichier \}\)/.test(BI));
   const PD = lire("src/Division/donnees/planDonnees.js");
-  assert.ok(/if \(!chantierId && bienId\) chantierId = `bien-\$\{bienId\}`;/.test(PD), "dépôt sous division/bien-<id>/<étude>/, jamais « null »");
+  assert.ok(/export const dossierEtude = \(etudeId\) => `division\/etudes\/\$\{etudeId\}`;/.test(PD), "dépôt dans un dossier par étude (division/etudes/<étude>/), sans chantier ni bien");
   const L = lire("src/Division/visite/lectureVisiteBien.js");
   assert.ok(/cheminReleveDuBien\(bienId, chemin\)/.test(L) && /\.download\(chemin\)/.test(L));
   assert.ok(!/\.(insert|update|upsert|delete|remove|upload|rpc)\(/.test(L), "lecture seule côté Invest");

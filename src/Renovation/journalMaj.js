@@ -65,6 +65,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : une étude de découpe se rattache à un bien ou à une opération, plus à un chantier",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Une découpe se fait sur l'immeuble entier, pas sur un logement : une étude de découpe se rattache désormais à un bien du Stock de biens (avant l'achat) ou à une opération de Rénovation, et plus jamais à un chantier. Quand un bien devient une opération, son étude suit : elle s'affiche aussi depuis l'opération, sans rien ressaisir ni recopier. L'étude existante « TEST » est passée du chantier DÉPOT à l'opération DÉPOT.",
+    comment: "Profero Plan → liste « Bien ou opération » en haut de l'écran : une seule liste en deux groupes, « Biens Invest » et « Opérations Réno » (opérations non archivées), avec le nom et l'adresse. On choisit, puis « Nouvelle étude ». Dans la liste des études, une étude faite sur le bien avant l'achat est signalée « bien … (avant achat) » quand on la voit depuis l'opération, et inversement. Les droits d'accès ne changent pas.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan : le logo passe en gris",
     pages: [],
     quoi: "Le logo « Profero Plan — Plan & Découpe » est désormais gris au lieu d'orange, à la demande de François.",

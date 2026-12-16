@@ -6,7 +6,9 @@
 // Rendue par App.jsx (authState « plan »), chargée à la demande avec tout le
 // code de src/Division/. Elle fournit à la page (ecrans/PagePlanV2) ce que le
 // menu de Rénovation lui donnait : le thème (clair / sombre, même réglage que
-// Rénovation), la liste des chantiers (lue ici, jamais modifiée), le rôle (pour
+// Rénovation), la liste des opérations non archivées (lue ici par la fonction
+// de chargement de Rénovation, jamais modifiée ; depuis le 16/12/2026 une étude
+// se rattache à une opération ou à un bien, plus à un chantier), le rôle (pour
 // l'assistant IA) et les couleurs de l'espace. En-tête : logo Profero Plan,
 // nom de l'utilisateur, « Portail » (retour au choix de l'espace) et
 // « Déconnexion ».
@@ -15,8 +17,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { LayoutGrid, LogOut, Sun, Moon } from "lucide-react";
 import { THEMES, LOGO_PLAN_H, LOGO_PLAN_V, BRANCHE_PLAN, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
-import { chargerChantiers } from "../Renovation/chantiersDonnees";
-import { filtrerChantiersActifs } from "../Renovation/chantierActif";
+import { chargerOperations } from "../Renovation/chantiersDonnees";
 import PagePlanV2 from "./ecrans/PagePlanV2.jsx";
 
 const ROLE_LABELS = { admin: "Administrateur", conducteur: "Conducteur de travaux", commercial: "Commercial", comptable: "Comptable", charge_affaires: "Chargé d'affaires" };
@@ -37,15 +38,14 @@ export default function EspaceProferoPlan({ user, profil, onRetourPortail, onLog
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem("theme") || "dark"; } catch { return "dark"; } });
   const T = THEMES[theme] || THEMES.dark;
   const acc = useMemo(() => accentProferoPlan(theme), [theme]);
-  const [chantiers, setChantiers] = useState({ charge: false, liste: [] });
+  const [operations, setOperations] = useState({ charge: false, liste: [] });
 
   useEffect(() => {
     let actif = true;
-    // Même liste que la page recevait dans Rénovation : chantiers non archivés,
-    // règle unique estChantierActif() (terminés compris).
-    chargerChantiers()
-      .then((liste) => { if (actif) setChantiers({ charge: true, liste: filtrerChantiersActifs(liste || [], { inclureTermines: true }) }); })
-      .catch(() => { if (actif) setChantiers({ charge: true, liste: [] }); });
+    // Opérations non archivées : même fonction de chargement que les pages de Rénovation.
+    chargerOperations()
+      .then((liste) => { if (actif) setOperations({ charge: true, liste: liste || [] }); })
+      .catch(() => { if (actif) setOperations({ charge: true, liste: [] }); });
     return () => { actif = false; };
   }, []);
 
@@ -99,9 +99,9 @@ export default function EspaceProferoPlan({ user, profil, onRetourPortail, onLog
         </div>
       </header>
       <main style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-        {chantiers.charge
-          ? <PagePlanV2 T={T} branch={BRANCHE_PLAN} acc={acc} chantiers={chantiers.liste} role={profil?.role || null}/>
-          : <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: T.textMuted, fontSize: 13, letterSpacing: 2 }}>CHARGEMENT DES CHANTIERS…</div>}
+        {operations.charge
+          ? <PagePlanV2 T={T} branch={BRANCHE_PLAN} acc={acc} operations={operations.liste} role={profil?.role || null}/>
+          : <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: T.textMuted, fontSize: 13, letterSpacing: 2 }}>CHARGEMENT DES OPÉRATIONS…</div>}
       </main>
     </div>
   );

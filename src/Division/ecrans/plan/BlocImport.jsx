@@ -50,7 +50,7 @@ function Progression({ T, etape, debut }) {
 }
 
 /**
- * etude : ligne division_etudes (chantier_id) ; niveau : ligne division_niveaux ;
+ * etude : ligne division_etudes ; niveau : ligne division_niveaux ;
  * versionCourante : version courante du niveau (null = aucun plan) ;
  * importCourant : ligne division_imports de ce plan (options et calques repris) ;
  * onImporte({ version, etat, importLigne, fichier, message }) : nouveau plan à afficher.
@@ -102,7 +102,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
     let src = source, infoFichier = null;
     if (!src) {
       setEtat({ etape: "depot", debut });
-      const f = await enregistrerFichierSource(supabase, { etudeId: etude.id, chantierId: etude.chantier_id, bienId: etude.invest_bien_id || null, niveauId: niveau.id, fichier });
+      const f = await enregistrerFichierSource(supabase, { etudeId: etude.id, niveauId: niveau.id, fichier });
       if (f.erreur || !f.fichier) { setEtat({ etape: "erreur", message: `Dépôt du fichier impossible : ${f.erreur || "réponse vide"}` }); return; }
       src = f.fichier;
       setSource(src);

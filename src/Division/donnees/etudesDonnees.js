@@ -1,75 +1,60 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Division de bâtiments — études, bâtiments, niveaux.
-// Tables : division_etudes (rattachée à public.chantiers, ou — avant l'achat —
-// directement à un bien Invest : invest_bien_id, tâche 5 du projet
-// visite-terrain-plan-decoupe), division_batiments, division_niveaux. Aucune
-// écriture dans les tables existantes (chantiers et invest_biens sont
-// seulement référencés).
+// Tables : division_etudes (rattachée à un bien Invest — invest_bien_id — OU à
+// une opération Réno — operation_id —, exactement l'un des deux : projet
+// visite-terrain-plan-decoupe, tâche 5a ; chantier_id ne sert plus qu'à
+// l'historique), division_batiments, division_niveaux. Aucune écriture dans
+// les tables existantes (invest_biens et operations sont seulement référencées).
 // ─────────────────────────────────────────────────────────────────────────────
 import { executer } from "./commun.js";
 
-const COLS_ETUDE = "id, chantier_id, nom, juridiction, adresse, notes, version_regles, archivee_le, cree_par, created_at, updated_at";
+const COLS_ETUDE = "id, invest_bien_id, operation_id, chantier_id, nom, juridiction, adresse, notes, version_regles, archivee_le, cree_par, created_at, updated_at";
 const COLS_BATIMENT = "id, etude_id, libelle, usage, notes, created_at";
 const COLS_NIVEAU = "id, etude_id, batiment_id, libelle, altitude_m, epaisseur_plancher_m, hsp_m, ordre, created_at, updated_at";
 
-/** Études d'un chantier (les plus récentes d'abord) → { etudes, erreur }. */
-export async function listerEtudesChantier(client, chantierId, { avecArchivees = false } = {}) {
-  if (!chantierId) return { etudes: [], erreur: "chantier inconnu" };
-  let q = client.from("division_etudes").select(COLS_ETUDE).eq("chantier_id", String(chantierId));
-  if (!avecArchivees) q = q.is("archivee_le", null);
-  const { data, erreur } = await executer(q.order("created_at", { ascending: false }));
-  return { etudes: data || [], erreur };
-}
-
-// ── Études d'un bien (avant l'achat) ─────────────────────────────────────────
-// La colonne invest_bien_id n'existe qu'une fois la migration
-// 20261216125301_division_etudes_bien_invest.sql appliquée : tant qu'elle
-// manque, ces fonctions renvoient l'erreur telle quelle (avec son code) et
-// l'écran affiche « en attente de mise à jour de la base ». Les fonctions des
-// études de chantier ci-dessus ne lisent PAS cette colonne : elles marchent
-// avant comme après la migration.
-const COLS_ETUDE_BIEN = `${COLS_ETUDE}, invest_bien_id`;
-
-/** La base connaît-elle invest_bien_id ? → { disponible (true / false / null = inconnu), code, erreur }. */
-export async function colonneBienDisponible(client) {
-  const { erreur, code } = await executer(client.from("division_etudes").select("id, invest_bien_id").limit(1));
-  if (!erreur) return { disponible: true, code: null, erreur: null };
-  return { disponible: null, code, erreur };
-}
-
-/** Études rattachées à un bien (les plus récentes d'abord) → { etudes, code, erreur }. */
-export async function listerEtudesBien(client, bienId, { avecArchivees = false } = {}) {
-  if (!bienId) return { etudes: [], code: null, erreur: "bien inconnu" };
-  let q = client.from("division_etudes").select(COLS_ETUDE_BIEN).eq("invest_bien_id", String(bienId));
+async function listerPar(client, { colonne, id }, avecArchivees) {
+  let q = client.from("division_etudes").select(COLS_ETUDE).eq(colonne, String(id));
   if (!avecArchivees) q = q.is("archivee_le", null);
   const { data, erreur, code } = await executer(q.order("created_at", { ascending: false }));
   return { etudes: data || [], code, erreur };
 }
 
-/** Crée une étude rattachée à un bien, avant l'achat (sans chantier) → { etude, code, erreur }. */
-export async function creerEtudeBien(client, { bienId, nom, adresse = null, notes = null, juridiction = "FR" }) {
-  if (!bienId) return { etude: null, code: null, erreur: "Choisissez un bien." };
+/** Études rattachées à un bien Invest (les plus récentes d'abord) → { etudes, code, erreur }. */
+export async function listerEtudesBien(client, bienId, { avecArchivees = false } = {}) {
+  if (!bienId) return { etudes: [], code: null, erreur: "bien inconnu" };
+  return listerPar(client, { colonne: "invest_bien_id", id: bienId }, avecArchivees);
+}
+
+/** Études rattachées à une opération (les plus récentes d'abord) → { etudes, code, erreur }. */
+export async function listerEtudesOperation(client, operationId, { avecArchivees = false } = {}) {
+  if (!operationId) return { etudes: [], code: null, erreur: "opération inconnue" };
+  return listerPar(client, { colonne: "operation_id", id: operationId }, avecArchivees);
+}
+
+async function creerRattachee(client, champs, { nom, adresse, notes, juridiction }) {
   if (!String(nom || "").trim()) return { etude: null, code: null, erreur: "Le nom de l'étude est obligatoire." };
   const { data, erreur, code } = await executer(client.from("division_etudes")
-    .insert({ invest_bien_id: String(bienId), nom: String(nom).trim(), adresse, notes, juridiction })
-    .select(COLS_ETUDE_BIEN).single());
+    .insert({ ...champs, nom: String(nom).trim(), adresse, notes, juridiction })
+    .select(COLS_ETUDE).single());
   return { etude: data, code, erreur };
+}
+
+/** Crée une étude rattachée à un bien, avant l'achat → { etude, code, erreur }. */
+export async function creerEtudeBien(client, { bienId, nom, adresse = null, notes = null, juridiction = "FR" }) {
+  if (!bienId) return { etude: null, code: null, erreur: "Choisissez un bien ou une opération." };
+  return creerRattachee(client, { invest_bien_id: String(bienId) }, { nom, adresse, notes, juridiction });
+}
+
+/** Crée une étude rattachée à une opération Réno → { etude, code, erreur }. */
+export async function creerEtudeOperation(client, { operationId, nom, adresse = null, notes = null, juridiction = "FR" }) {
+  if (!operationId) return { etude: null, code: null, erreur: "Choisissez un bien ou une opération." };
+  return creerRattachee(client, { operation_id: String(operationId) }, { nom, adresse, notes, juridiction });
 }
 
 /** Une étude → { etude (null = introuvable), erreur }. */
 export async function lireEtude(client, etudeId) {
   const { data, erreur } = await executer(client.from("division_etudes").select(COLS_ETUDE).eq("id", etudeId).maybeSingle());
   return { etude: data || null, erreur };
-}
-
-/** Crée une étude rattachée à un chantier existant → { etude, erreur }. */
-export async function creerEtude(client, { chantierId, nom, adresse = null, notes = null, juridiction = "FR" }) {
-  if (!chantierId) return { etude: null, erreur: "Choisissez un chantier." };
-  if (!String(nom || "").trim()) return { etude: null, erreur: "Le nom de l'étude est obligatoire." };
-  const { data, erreur } = await executer(client.from("division_etudes")
-    .insert({ chantier_id: String(chantierId), nom: String(nom).trim(), adresse, notes, juridiction })
-    .select(COLS_ETUDE).single());
-  return { etude: data, erreur };
 }
 
 /** Modifie le nom / l'adresse / les notes d'une étude → { etude, erreur }. */
