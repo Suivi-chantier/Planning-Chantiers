@@ -255,7 +255,7 @@ class ErrorBoundary extends React.Component {
 // jamais deux fois). Voile sombre en haut et en bas pour la lisibilité des logos
 // et des textes ; le dégradé bleu nuit de www.groupe-profero.com reste dessous,
 // visible tant que la photo n'est pas chargée (elle n'est pas mise en cache hors ligne).
-const FOND_PHOTO = "/fonds/profero-angers-nuit.webp";
+const FOND_PHOTO = "/fonds/profero-angers-nuit-v2.webp";
 const FOND_MARQUE = [
   "linear-gradient(180deg, rgba(3,7,18,0.72) 0%, rgba(3,7,18,0.38) 38%, rgba(3,7,18,0.45) 62%, rgba(3,7,18,0.85) 100%)",
   `url(${FOND_PHOTO}) 62% center / cover no-repeat`,
