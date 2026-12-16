@@ -1,0 +1,120 @@
+# Projet : Compléter l'avancement d'un dossier en un geste
+
+Demande de Matthieu du 16/12/2026 : « Je veux que l'on travaille sur la
+complétion de l'avancement d'un dossier. J'ai voulu mettre à jour les données
+dans le CRM client mais cela n'est pas intuitif du tout. » Plan en 4 étapes
+proposé par Claude et validé par Matthieu le 16/12/2026 (« Oui, lance le projet
+en 4 étapes »).
+
+> Les sections de François ci-dessous ont été rédigées par Claude à partir de
+> la demande et du plan validé par Matthieu le 16/12/2026.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Aujourd'hui, mettre à jour une étape de mission depuis le CRM Clients demande
+un bouton par information : jusqu'à 7 boutons sur une étape en cours
+(Mettre en attente, Bloquer, Terminer, Non applicable, Changer la balle,
+Prochaine action, Échéance), chacun avec son petit formulaire qui n'enregistre
+qu'une chose. Faire le point après un appel = 3 allers-retours. Les tâches de
+l'étape s'affichent sans pouvoir être cochées, terminer une étape ne propose
+pas la suivante, et la fiche client garde d'anciens champs (étape, prochaine
+action, date) qui ne suivent pas les étapes de la mission.
+
+Objectif : **un conseiller fait le point d'un dossier en un seul geste, sur
+place, avec ses mots.**
+
+- Un formulaire « Faire le point » : où en est l'étape, qui doit agir,
+  prochaine action et pour quand, ce qui a été fait (tâches cochées), une
+  note — un seul « Enregistrer ».
+- Terminer une étape propose de démarrer la suivante dans la foulée.
+- Une seule réponse à « où en est ce client » : celle des étapes de la mission.
+
+## Règles et invariants
+
+- Rien n'avance sans geste d'un conseiller : la proposition de démarrer
+  l'étape suivante est un choix explicite, jamais automatique.
+- Les règles de pilotage de la base (`invest_etapes_regles_pilotage`,
+  enchaînements de statuts autorisés) restent la référence : le formulaire
+  n'écrit que ce qu'elles acceptent, et un refus s'affiche tel quel.
+- Mêmes écritures que les gestes actuels (mêmes colonnes de
+  `invest_dossier_etapes`, motif ajouté au commentaire sans écraser, tâches
+  passées faites ou « non concerné », jamais supprimées). Le journal de
+  l'étape continue de tout tracer.
+- Aucun droit d'accès modifié, aucune fonction SECURITY DEFINER nouvelle.
+- Une impossibilité reste visible : une écriture refusée ou à moitié faite
+  (étape terminée mais suivante non démarrée) est dite clairement.
+- Aucune donnée existante réécrite sans accord : si l'étape 4 demande de
+  reprendre les anciens champs de la fiche client, on s'arrête et on demande.
+- Les gestes rares (Non applicable, Rouvrir, Confirmer la reprise) restent
+  accessibles.
+
+## Hors périmètre
+
+- Le contenu et l'ordre des étapes du parcours, les tâches modèles.
+- Le portail client (`/espace-client`).
+- La nouvelle disposition en cartes du tableau CRM (maquettes du 16/12/2026,
+  décision de Matthieu en attente).
+- Les missions Rénovation / opérations travaux (étapes liées à une opération).
+
+## Description des étapes
+
+1. **« Faire le point » en un seul formulaire.** Dans la ligne dépliée du
+   tableau CRM, sur la fiche client et dans la mission, l'étape ouverte
+   propose un bouton principal « Faire le point » : où en est l'étape
+   (En cours · On attend quelqu'un · Bloquée · Terminée), qui doit agir,
+   prochaine action, pour quand, note. Un seul « Enregistrer ». Mots du
+   conseiller à la place de « balle ». Les gestes rares restent dans
+   « Autres actions ».
+2. **Tâches cochables sur place.** Dans l'étape ouverte et dans « Faire le
+   point », les tâches de l'étape se cochent (faite) ou passent « non
+   concerné » sans quitter l'écran.
+3. **Terminer et démarrer la suivante.** Quand l'étape est déclarée
+   « Terminée », le formulaire propose de démarrer l'étape suivante (qui
+   agit, prochaine action, pour quand). Si la seconde écriture échoue, on le
+   dit.
+4. **Une seule source pour « où en est le client ».** La fiche client et le
+   bandeau lisent l'étape, la prochaine action et l'échéance dans les étapes
+   de la mission ; les anciens champs de la fiche ne sont plus présentés
+   comme l'avancement. Si des valeurs anciennes doivent être reprises dans
+   les étapes : arrêt et question à Matthieu.
+
+## Validation automatique
+
+Règle par défaut de `CLAUDE.md` : mise en ligne seule si tous les contrôles
+GitHub sont verts (accord de Matthieu pour fusionner chaque étape). Aucune
+migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | « Faire le point » : formulaire unique (statut, qui agit, prochaine action, échéance, note) dans le panneau d'étape partagé ; gestes rares dans « Autres actions » ; vocabulaire conseiller | en cours | contrôles verts | `verif-crm-faire-le-point` : un seul Enregistrer écrit statut + balle + action + échéance en une mise à jour ; transitions refusées non proposées ; module pur testé | — |
+| 2 | Tâches de l'étape cochables sur place (faite / non concerné / rouvrir), dans le panneau et dans « Faire le point » | à faire | contrôles verts | `verif-crm-taches-sur-place` : mêmes écritures que la mission complète, aucune suppression | — |
+| 3 | « Terminée » propose de démarrer l'étape suivante (choix explicite) ; échec de la seconde écriture affiché | à faire | contrôles verts | `verif-crm-terminer-suivante` : suivante = prochaine étape « à venir » du parcours ; jamais sans choix | — |
+| 4 | Fiche client et bandeau lisent l'avancement dans les étapes de mission ; anciens champs plus présentés comme avancement ; mesure des écarts sur la base ; journal des mises à jour | à faire | contrôles verts ; arrêt si reprise de données | `verif-crm-avancement-source-unique` + tableau des écarts sur les vrais dossiers | — |
+
+## Journal des décisions
+
+- 16/12/2026 — Projet lancé sur accord de Matthieu (« Oui, lance le projet en
+  4 étapes »). Accord déjà donné de fusionner chaque étape une fois les
+  contrôles verts.
+- 16/12/2026 — Constat de départ vérifié dans le code : `PanneauEtape`
+  (`src/Invest/dossiers/DossierInvestCard.jsx`) propose un bouton par geste
+  (`GESTES`, `src/Invest/dossiers/transitions.mjs`), chaque geste écrit une
+  seule chose ; la liste des tâches y est en lecture seule. Exemple réel :
+  LANDAIS Jules (INV-2026-0014) a « 6 Offre d'achat » dans la fiche client et
+  l'étape « Acquisition » en cours dans sa mission.
+- 16/12/2026 — Choix : « Terminer et démarrer la suivante » = deux mises à
+  jour successives depuis l'application, pas de fonction serveur nouvelle
+  (une fonction SECURITY DEFINER serait un arrêt obligatoire). L'échec de la
+  seconde est affiché.
+
+## Comptes rendus
