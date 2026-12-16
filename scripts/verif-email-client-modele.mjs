@@ -124,7 +124,7 @@ for (const l of refuses) {
 }
 const acceptes = [LIEN_OK, "https://planning-chantiers.vercel.app/o/abc123", "https://PLANNING-CHANTIERS.vercel.app/espace-client", "https://calendar.app.google/abc", "https://calendar.google.com/calendar/appointments/schedules/abc"];
 for (const l of acceptes) verifier(M.lienBoutonAutorise(l) !== null, `lien accepté : ${l}`);
-verifier(JSON.stringify(M.DOMAINES_BOUTON) === JSON.stringify(["planning-chantiers.vercel.app", "calendar.app.google", "calendar.google.com"]), "liste des domaines autorisés inchangée (tout ajout = décision explicite)");
+verifier(JSON.stringify(M.DOMAINES_BOUTON) === JSON.stringify(["app.groupe-profero.com", "planning-chantiers.vercel.app", "calendar.app.google", "calendar.google.com"]), "liste des domaines autorisés inchangée (tout ajout = décision explicite)");
 {
   const e = M.construireEmailClient(base());
   verifier(e.html.includes('href="https://planning-chantiers.vercel.app/espace-client?token_hash=abc&amp;type=invite"'), "lien du bouton échappé dans l'attribut (&amp;)");

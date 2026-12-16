@@ -47,17 +47,20 @@ export const COULEURS_EMAIL = Object.freeze({
 
 /**
  * Domaines acceptés pour le lien d'un bouton (https seulement, nom exact) :
- *  - planning-chantiers.vercel.app : l'application, seule adresse des liens
- *    déjà envoyés aux clients — espace client /espace-client (invitation,
+ *  - app.groupe-profero.com : adresse de l'application depuis le 16/12/2026
+ *    (décision de François) — espace client /espace-client (invitation,
  *    PORTAIL_SITE_URL par défaut de portail-inviter-client) et page publique
  *    d'une opportunité /o/<jeton> (APP_BASE_URL par défaut de
  *    api/_lib/opportuniteEmails.js) ;
+ *  - planning-chantiers.vercel.app : ancienne adresse de l'application,
+ *    toujours active, gardée pour les liens déjà envoyés et tant qu'un réglage
+ *    (PORTAIL_SITE_URL, APP_BASE_URL) la désigne encore ;
  *  - calendar.app.google et calendar.google.com : page de réservation Google
  *    Agenda du conseiller (seuls liens de rendez-vous acceptés par la base et
  *    par src/Portail/conseillerVue.mjs).
  * Ajouter un domaine = une décision explicite, dans ce fichier.
  */
-export const DOMAINES_BOUTON = Object.freeze(["planning-chantiers.vercel.app", "calendar.app.google", "calendar.google.com"]);
+export const DOMAINES_BOUTON = Object.freeze(["app.groupe-profero.com", "planning-chantiers.vercel.app", "calendar.app.google", "calendar.google.com"]);
 
 export const LARGEUR_EMAIL = 600;
 /** Gmail coupe un message au-delà de 102 Ko : on reste très en dessous. */

@@ -91,7 +91,7 @@ function buildMailHtml(prenom, dateFr) {
         Merci de remplir votre compte rendu du <strong>${escapeHtml(dateFr)}</strong> avant la fin de journée.
       </p>
       <div style="text-align:center;margin:22px 0">
-        <a href="https://planning-chantiers.vercel.app/rapport#rapport"
+        <a href="https://app.groupe-profero.com/rapport#rapport"
            style="background:#FFC200;color:#1a1f2e;font-weight:800;text-decoration:none;padding:12px 28px;border-radius:8px;display:inline-block;font-size:14px">
           Remplir mon compte rendu →
         </a>
@@ -128,7 +128,7 @@ function buildTodoRetardHtml(todo, joursRetard) {
         <div style="margin-top:10px;font-size:12px;color:#666">Priorité : ${prioLabel}</div>
       </div>
       <p style="margin:18px 0 0;font-size:13px;color:#666">
-        Connectez-vous à <a href="https://planning-chantiers.vercel.app" style="color:#FFC200;font-weight:700;text-decoration:none">Profero App</a>
+        Connectez-vous à <a href="https://app.groupe-profero.com" style="color:#FFC200;font-weight:700;text-decoration:none">Profero App</a>
         → onglet <strong>Notes &amp; To-do</strong> pour mettre à jour cette tâche.
       </p>
       <p style="margin:14px 0 0;font-size:11px;color:#999">

@@ -426,7 +426,7 @@ verifie("une action d'équipe rattachée à un client ouvre son action",
 // l'air d'un lien et n'ouvre rien.
 const lienEquipeSeule = lienDossier({ type: "team", id: "a1", raw: {} });
 verifie("une action d'équipe sans client renvoie à l'application, sans lien mort",
-  lienEquipeSeule === "https://planning-chantiers.vercel.app" &&
+  lienEquipeSeule === "https://app.groupe-profero.com" &&
   !/undefined|null|\?\w+=$/.test(lienEquipeSeule), lienEquipeSeule);
 
 // ════════════════════════════════════════════════════════════════════════════

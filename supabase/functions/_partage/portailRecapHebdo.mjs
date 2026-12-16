@@ -60,7 +60,7 @@ export const COLONNES_RECAP = Object.freeze({
   pieces_demandees: ["id"],
   depots: ["piece_cle", "statut"],
 });
-export const LIEN_ESPACE_DEFAUT = "https://planning-chantiers.vercel.app/espace-client";
+export const LIEN_ESPACE_DEFAUT = "https://app.groupe-profero.com/espace-client";
 
 // ─── Noms des étapes : mêmes que src/Portail/portailVue.mjs (vérifié par le contrôle) ───
 export const ETAPES_RECAP = Object.freeze([
@@ -336,7 +336,7 @@ export function construireEmailRecap({ contenu, lienEspace = LIEN_ESPACE_DEFAUT,
 }
 
 /** Lien de l'espace client à partir de l'adresse du site (PORTAIL_SITE_URL), même règle que l'invitation. */
-export const lienEspaceClient = (site) => `${String(site || "https://planning-chantiers.vercel.app").replace(/\/+$/, "")}/espace-client`;
+export const lienEspaceClient = (site) => `${String(site || "https://app.groupe-profero.com").replace(/\/+$/, "")}/espace-client`;
 
 // ─── Aperçu : jamais au client ───────────────────────────────────────────────
 /**

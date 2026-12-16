@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "amelioration",
+    titre: "Nouvelle adresse : app.groupe-profero.com",
+    pages: [],
+    quoi: "L'application est désormais accessible à l'adresse app.groupe-profero.com, sur le domaine du Groupe. Les liens des e-mails automatiques (rappels de compte rendu, récap commandes, encours fournisseurs, tableau de bord et échéances Invest, confirmations des demandes sur une opportunité) et des invitations d'agenda pointent vers cette adresse. L'ancienne adresse planning-chantiers.vercel.app reste active : les liens déjà envoyés continuent de fonctionner.",
+    comment: "Ouvrir app.groupe-profero.com et se connecter avec ses identifiants habituels (une seule fois : la connexion est mémorisée par adresse). Pour garder l'application sur l'écran d'accueil du téléphone avec la nouvelle adresse, l'installer à nouveau depuis app.groupe-profero.com, puis réactiver les notifications si on les utilisait.",
+  },
+  {
+    date: "2026-12-16",
     type: "nouveaute",
     titre: "Profero Invest sur téléphone : un bouton « + » pour saisir en quelques secondes, et une fiche prospect qui va à l'essentiel",
     pages: [{ id: "prospection", label: "Prospection" }],
