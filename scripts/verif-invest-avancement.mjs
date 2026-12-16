@@ -176,7 +176,7 @@ test("14. module pur : ni base, ni horloge, ni écriture", () => {
 
 test("15. câblage : Synthèse par défaut, les trois vues partagent les mêmes lignes, seule l'édition d'étape écrit", () => {
   const V2 = lire("src/Invest/crm/CrmV2.jsx"), SY = lire("src/Invest/crm/CrmSynthese.jsx"), AV = lire("src/Invest/crm/CrmAvancement.jsx"), PA = lire("src/Invest/crm/CrmEtapePanneau.jsx");
-  assert.match(V2, /useState\(VUE_PAR_DEFAUT\)/);
+  assert.match(V2, /useState\(\(\) => vueInitiale\(/); // vue d'arrivée : crm-frise-cartes tâche 3 (verif-crm-frise-par-defaut)
   assert.match(V2, /lignesAvancement\(/); assert.match(V2, /syntheseClients\(/); assert.match(V2, /<CrmSynthese /); assert.match(V2, /<CrmAvancement /);
   // Tâche 8 simplification-crm : l'étape s'ouvre en ligne sous le dossier déplié (CrmAvancement), plus en panneau latéral.
   // Tâche 9 : ce chemin + étape en ligne est le composant partagé MissionSurPlace (aussi utilisé par la fiche client).

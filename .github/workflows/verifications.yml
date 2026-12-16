@@ -992,6 +992,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-carte-faire-le-point.mjs
 
+      # --- CRM : « Frise & cartes » vue d'arrivée + téléphone (projet crm-frise-cartes, tâche 3)
+      - name: 'CRM Clients — « Frise & cartes » s''ouvre par défaut et en premier dans la barre (dernier choix de vue du conseiller retenu dans le navigateur, valeur inconnue → la frise, une vue demandée par un lien l''emporte, liens existants intacts) ; téléphone : frise qui défile, cartes en une colonne, boutons de 40 px, panneau « Faire le point » pleine largeur ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-frise-par-defaut.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

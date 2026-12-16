@@ -12,7 +12,7 @@
 //   - un dossier « bloqué » ou « en retard » sur la carte l'est aussi dans l'Avancement (mêmes signaux) ;
 //   - badges, budget absent et numéro absent dits ; dossiers clos jamais en carte ;
 //   - composant sans lecture ni écriture en base, branché dans CrmV2 sur les lignes filtrées de l'Avancement ;
-//   - vue ajoutée à VUES_CRM sans changer la vue par défaut ; étape branchée dans le workflow.
+//   - vue ajoutée à VUES_CRM (devenue la vue par défaut à la tâche 3 : verif-crm-frise-par-defaut) ; étape branchée dans le workflow.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -216,9 +216,9 @@ test("composant : aucun calcul ni accès base, boutons Faire le point / Appeler 
   assert.match(COMP, /les plus urgentes d'abord/);
 });
 
-test("CrmV2 : vue « Frise & cartes » ajoutée, lignes filtrées de l'Avancement, fiche client avec la mission en avant ; vue par défaut inchangée", () => {
+test("CrmV2 : vue « Frise & cartes » ajoutée, lignes filtrées de l'Avancement, fiche client avec la mission en avant ; vue par défaut = la frise (tâche 3)", () => {
   assert.deepEqual(VUES_CRM.find((v) => v.cle === "frise"), { cle: "frise", libelle: "Frise & cartes" });
-  assert.equal(VUE_PAR_DEFAUT, "avancement");
+  assert.equal(VUE_PAR_DEFAUT, "frise");
   assert.match(V2, /import CrmFriseCartes from "\.\/CrmFriseCartes"/);
   assert.match(V2, /vue === "frise" && <CrmFriseCartes T=\{T\} lignes=\{visiblesAvancement\} clients=\{donnees\.clients\}/);
   // Tâche 2 : « Faire le point » s'ouvre sur place (verif-crm-carte-faire-le-point) ; « Fiche → » ouvre toujours la fiche.
