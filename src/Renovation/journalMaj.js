@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Profero Invest sur téléphone : un bouton « + » pour saisir en quelques secondes, et une fiche prospect qui va à l'essentiel",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Sur téléphone, entre deux rendez-vous, un commercial peut créer un prospect, noter un appel ou planifier une relance sans chercher la bonne page. La fiche d'un prospect montre d'abord ce qui sert tout de suite : son étape, la prochaine action et sa date, et les boutons Appeler, SMS, E-mail et Appelé. Rien ne change sur ordinateur, et tout s'enregistre dans les mêmes fiches et le même historique qu'avant.",
+    comment: "Un bouton rond « + » apparaît en bas à droite de toutes les pages de Profero Invest, pour les personnes qui ont déjà accès à Prospection. Il propose « Nouveau prospect », « Noter un appel » et « Planifier une relance ». Si la personne saisie est déjà connue (même téléphone ou même e-mail), rien n'est créé et l'application le dit ; pour un simple homonyme, elle demande confirmation. Dans la fiche d'un prospect, « Ajouter un échange » et les derniers échanges suivent juste après l'essentiel ; les autres blocs sont repliés et s'ouvrent d'un toucher. Le bas de la fiche tient sur une ligne : Sauvegarder et Fermer.",
+  },
+  {
+    date: "2026-12-16",
     type: "amelioration",
     titre: "L'application s'appelle désormais « Profero App », avec le logo du Groupe",
     pages: [],

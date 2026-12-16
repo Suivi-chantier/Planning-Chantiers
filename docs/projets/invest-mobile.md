@@ -100,9 +100,9 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
 | 4a | Prospects : « Appelé » depuis la fiche et le pipeline, lien SMS (menée avec 7a) | en ligne | automatique | L'échange noté apparaît dans l'historique existant | #750 |
 | 3 | Accueil « ma journée » = vue téléphone du Tableau de bord | à faire | automatique ; arrêt si nouvelle page à déclarer dans les accès | Rendez-vous, relances et actions du jour depuis les données existantes | |
 | 7a | Prospection : listes repensées (en-tête compact, cartes) (menée avec 4a) | en ligne | automatique | Première fiche visible dès le premier écran | #750 |
-| 5a | Regrouper les enregistrements création / appel / relance de Prospection dans un module commun (préalable au « + ») | en cours | automatique | Contrôles verts ; aucun changement visible | |
-| 7b | Prospection : fiche prospect repensée | à faire | automatique | Bloquant n° 4 levé | |
-| 5b | Bouton « + » en bas à droite : prospect, compte rendu d'appel, relance ; le bouton Profero AI lui laisse la place (barre du haut) | à faire | automatique | Chaque saisie retrouvée dans la page classique | |
+| 5a | Regrouper les enregistrements création / appel / relance de Prospection dans un module commun (préalable au « + ») | en ligne | automatique | Contrôles verts ; aucun changement visible | #756 |
+| 7b | Prospection : fiche prospect repensée (lot 1, avec 5b) | en cours | automatique | Bloquant n° 4 levé | |
+| 5b | Bouton « + » en bas à droite : prospect, compte rendu d'appel, relance ; le bouton Profero AI lui laisse la place (barre du haut) | en cours (lot 1) | automatique | Chaque saisie retrouvée dans la page classique | |
 | 4b | Clients : appel depuis la liste, puis note | à faire | automatique | Idem 4a | |
 | 4c | Relance datée directement sur la fiche client | à faire | automatique ; migration additive seulement si aucun rangement existant ne convient | Relance visible dans « ma journée » et dans les actions du CRM | |
 | 8 | CRM Clients : finitions | à faire | automatique | Défauts du relevé levés | |
@@ -322,3 +322,19 @@ Vérifié pour de vrai : 18 contrôles verts, fusion, déploiement terminé. Non
 vérifié : enregistrement réel d'un appel (chemin existant inchangé), vrai
 téléphone, vraies données, rôle commercial, vues Planning et Par conseiller à
 l'écran.
+
+### Tâche 5a — Enregistrements de Prospection regroupés (16/12/2026) — en ligne, demande de fusion #756
+
+Rien de visible. Création d'un prospect, compte rendu d'appel, relance,
+changement d'étape, classement perdu et historique sortis de `Prospection.jsx`
+vers `prospectionSaisie.mjs` (règles) et `prospectionEnregistrements.js`
+(écritures). Preuve : contrôle de 22 vérifications ; comparaison avant / après
+de 23 gestes sur ordinateur en affichage fictif, mêmes écritures dans le même
+ordre (exemple issu des tests, données fictives). Non comparés au format
+téléphone : création et « Appelé ». 18 contrôles verts, déploiement terminé.
+
+Pour 5b : `enregistrerFicheProspect`, `enregistrerAppelProspect`,
+`planifierRelanceProspect`, `classerPerduProspect` (contexte `{ supabase,
+profil }`), composants `FenetreAppel` et `FenetrePerte`. Points laissés tels
+quels : messages d'erreur qui citent des « blocs de la fiche » ; une relance
+réécrit toute la fiche à partir de la ligne affichée (comportement existant).

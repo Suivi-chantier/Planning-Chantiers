@@ -500,6 +500,13 @@ input:checked+.inv-toggle-sl:before{transform:translateX(18px);background:white;
   /* Filet : une fenêtre ouverte n'a jamais la barre du bas par-dessus ses
      boutons, même si un parent l'enferme dans un autre plan d'empilement. */
   .inv:has(.inv-fenetre-fond) .inv-bottom-nav{display:none!important}
+  /* Bouton « + » de saisie rapide (invest-mobile, 5b) : caché lui aussi dès
+     qu'une fenêtre est ouverte. Tant qu'il est là, la fin de page réserve sa
+     hauteur en plus de celle de la barre du bas (le dernier élément reste
+     lisible). Sur Prospection (bouton relevé au-dessus de la barre des vues),
+     c'est la page qui porte sa propre réserve. */
+  .inv:has(.inv-fenetre-fond) .inv-saisie-rapide{display:none!important}
+  .inv:has(.inv-saisie-rapide:not(.inv-saisie-rapide-haut)) .inv-content{padding-bottom:calc(140px + env(safe-area-inset-bottom))!important}
 
   /* ── Débordements sur téléphone (projet invest-mobile, tâche 2c) ─────────
      Plus rien ne sort de l'écran sur le côté. Toutes ces classes ne sont

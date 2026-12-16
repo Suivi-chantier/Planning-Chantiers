@@ -21,6 +21,7 @@ import {
 } from "./_shared";
 import TableauBord from "./Dashboard";
 import Prospection from "./Prospection";
+import SaisieRapide from "./SaisieRapide";
 import CRM from "./CRM";
 import StockBiens from "./Biens";
 import DashboardFinancier from "./Finance";
@@ -588,6 +589,9 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
   const [aiOuvert, setAiOuvert] = useState(false);
   // Panneau « Notifications sur ce téléphone » (tâche 5b) : ce n'est pas une page.
   const [notifOuvert, setNotifOuvert] = useState(false);
+  // Bouton « + » de saisie rapide (téléphone, invest-mobile 5b) : après une
+  // saisie, les pages Prospection ouvertes relisent leur liste.
+  const [rechargementProspection, setRechargementProspection] = useState(0);
 
   // Config d'accès Invest (chargée depuis planning_config, fallback hardcodé)
   const role = profil?.role || "admin";
@@ -875,7 +879,7 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
           return (
           <div key={o.id} style={{ display: actif ? "block" : "none" }}>
         {p === "dashboard"  && (canSee("dashboard")  ? <TableauBord profil={profil} T={T} onNavigate={naviguer} />                                      : <AccesRefuseInvest T={T} page="dashboard"/>)}
-        {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} initialFilter={actif ? prospectionInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} {...propsBlocage} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
+        {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} rechargement={rechargementProspection} initialFilter={actif ? prospectionInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} {...propsBlocage} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
         {p === "crm"        && (canSee("crm")        ? <CRM profil={profil} T={T} onNavigate={naviguer} initialFilter={actif ? crmInitialFilter : null} onOpenStructuration={ouvrirStructurationDepuisClient} onOpenBien={ouvrirBienDepuisClient} peutOpportunites={canSee("opportunites")} />        : <AccesRefuseInvest T={T} page="crm"/>)}
         {p === "sourcing"   && (canSee("sourcing")   ? <Sourcing profil={profil} T={T} /> : <AccesRefuseInvest T={T} page="sourcing"/>)}
         {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} initialFilter={actif ? biensInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
@@ -902,6 +906,14 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
           .inv pour être au-dessus du contenu dans l'ordre de peinture. */}
       {estMobile && navItems.length > 0 && (
         <BarreBasInvest nav={navItems} page={page} setPage={changerPage} T={T}/>
+      )}
+      {/* Bouton « + » de saisie rapide, téléphone uniquement. Réservé à qui a
+          déjà la page Prospection dans sa liste (celle de la barre du bas, déjà
+          filtrée par les droits) : aucun droit n'est ajouté. Jamais affiché sur
+          l'écran de blocage des commerciaux (rendu plus haut, sans ce bouton). */}
+      {estMobile && navItems.some(n => n.id === "prospection") && canSee("prospection") && (
+        <SaisieRapide profil={profil} T={T} surBarreVues={page === "prospection"}
+          onEnregistre={() => setRechargementProspection(n => n + 1)} />
       )}
       {/* Profero AI. Rendu en dernier : le volet passe au-dessus du contenu et
           de la barre du bas, et la page reste montée derrière — on ne perd ni
