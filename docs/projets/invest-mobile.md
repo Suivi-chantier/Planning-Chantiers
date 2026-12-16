@@ -97,10 +97,10 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
 | 2b | Règle unique « fenêtre plein écran sur téléphone » pour la trentaine de fenêtres Invest, tiroir « Traiter » du Tableau de bord ; + nouvel ordre de la barre du bas (2d) | en ligne | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | #737 |
 | 2c | Débordements : Suivi financier (onglets inatteignables), Urbanisme (en-tête), Admin, Finance, fiche bien | en ligne | automatique | Bloquant n° 5 levé | #744 |
 | 2d | Ordre de la barre du bas : Accueil, Prospection, CRM, Biens, Plus (État des lieux dans « Plus ») | en ligne (avec 2b) | automatique | Prospection accessible sans passer par « Plus » | |
-| 4a | Prospects : « Appelé » depuis la fiche et le pipeline, lien SMS (menée avec 7a) | en cours | automatique | L'échange noté apparaît dans l'historique existant | |
+| 4a | Prospects : « Appelé » depuis la fiche et le pipeline, lien SMS (menée avec 7a) | en ligne | automatique | L'échange noté apparaît dans l'historique existant | #750 |
 | 3 | Accueil « ma journée » = vue téléphone du Tableau de bord | à faire | automatique ; arrêt si nouvelle page à déclarer dans les accès | Rendez-vous, relances et actions du jour depuis les données existantes | |
-| 7a | Prospection : listes repensées (en-tête compact, cartes) (menée avec 4a) | en cours | automatique | Première fiche visible dès le premier écran | |
-| 5a | Regrouper les enregistrements création / appel / relance de Prospection dans un module commun (préalable au « + ») | à faire | automatique | Contrôles verts ; aucun changement visible | |
+| 7a | Prospection : listes repensées (en-tête compact, cartes) (menée avec 4a) | en ligne | automatique | Première fiche visible dès le premier écran | #750 |
+| 5a | Regrouper les enregistrements création / appel / relance de Prospection dans un module commun (préalable au « + ») | en cours | automatique | Contrôles verts ; aucun changement visible | |
 | 7b | Prospection : fiche prospect repensée | à faire | automatique | Bloquant n° 4 levé | |
 | 5b | Bouton « + » en bas à droite : prospect, compte rendu d'appel, relance ; le bouton Profero AI lui laisse la place (barre du haut) | à faire | automatique | Chaque saisie retrouvée dans la page classique | |
 | 4b | Clients : appel depuis la liste, puis note | à faire | automatique | Idem 4a | |
@@ -110,14 +110,14 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
 | 9b | Biens : fiche et Visite terrain | à faire | automatique | Bloquant n° 2 levé | |
 | 5c | Bouton « + » : bien repéré | à faire | automatique | Bien retrouvé dans la page Biens | |
 | 6a | Photo dans une fiche bien (rangement existant) | à faire | automatique | Photo retrouvée dans la fiche | |
-| 6c | Photo dans une fiche prospect et client : nouveau rangement de photos | à faire | migration additive + `profero_collaborateurs_seulement` vérifiée ; ARRÊT si une autre règle d'accès est nécessaire | Photo retrouvée dans la fiche |  |
-| 9c | Dossier investisseur | à faire | automatique | Page tenant dans l'écran | |
-| 9d | Sourcing et Opportunités | à faire | automatique | Défauts du relevé levés | |
-| 10a | État des lieux : finitions | à faire | automatique | Idem | |
-| 10b | Urbanisme | à faire | automatique | Idem | |
-| 6b | Dictée vocale (repli : dictée du clavier si non fiable sur iPhone) | à faire | automatique | Note dictée enregistrée dans la fiche | |
-| 11a | Tableau de bord, Actualités, Simulateur, Admin | à faire | automatique (Admin : lisibilité seulement, aucun droit modifié) | Plus aucun bloquant | |
-| 11b | Finance et Suivi financier | à faire | automatique | Idem | |
+| 6c | Photo dans une fiche prospect et client : nouveau rangement de photos | en attente de Matthieu (arrêt après le lot 3) | migration additive + `profero_collaborateurs_seulement` vérifiée ; ARRÊT si une autre règle d'accès est nécessaire | Photo retrouvée dans la fiche |  |
+| 9c | Dossier investisseur | en attente de Matthieu (arrêt après le lot 3) | automatique | Page tenant dans l'écran | |
+| 9d | Sourcing et Opportunités | en attente de Matthieu (arrêt après le lot 3) | automatique | Défauts du relevé levés | |
+| 10a | État des lieux : finitions | en attente de Matthieu (arrêt après le lot 3) | automatique | Idem | |
+| 10b | Urbanisme | en attente de Matthieu (arrêt après le lot 3) | automatique | Idem | |
+| 6b | Dictée vocale (repli : dictée du clavier si non fiable sur iPhone) | en attente de Matthieu (arrêt après le lot 3) | automatique | Note dictée enregistrée dans la fiche | |
+| 11a | Tableau de bord, Actualités, Simulateur, Admin | en attente de Matthieu (arrêt après le lot 3) | automatique (Admin : lisibilité seulement, aucun droit modifié) | Plus aucun bloquant | |
+| 11b | Finance et Suivi financier | en attente de Matthieu (arrêt après le lot 3) | automatique | Idem | |
 | 12 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
 
 ## Journal des décisions
@@ -197,6 +197,39 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
   large » affichée même quand le tableau tient dans l'écran → 11b ; ligne
   d'une offre dans Finance corrigée à la lecture du code, non affichée (aucune
   offre fictive) → à regarder en 11b ; grille des simulations d'un bien → 9b.
+- **16/12/2026** — Coupure technique pendant 4a + 7a (exécution du
+  sous-agent interrompue au milieu des modifications). État réel vérifié :
+  rien de commité ni poussé, modifications intactes ; tâche reprise par le
+  même sous-agent et menée à terme.
+- **16/12/2026** — Reports issus de 4a + 7a : pied collant de la fiche
+  prospect trop haut (~200 px) et message « Fiche modifiée » → 7b ; barre des
+  vues flottante qui recouvre le bas d'une carte, titre « Prospection » collé
+  au bouton « Actions » (constatés sur les captures fictives) → 7b ; bouton
+  « + » à coordonner avec la barre des vues et le bandeau « noter l'appel »
+  → 5b. Question ouverte pour Matthieu, non bloquante : « Remise à plat » est
+  derrière « Actions » sur téléphone, à laisser ainsi ?
+- **16/12/2026** — Réponse de Matthieu : « Remise à plat » rangé derrière
+  « Actions » sur téléphone, « Oui ça me convient, continue ». Question close.
+- **16/12/2026** — Décision de Matthieu : « Raccourcis le travail sur
+  sous-agent, je n'aurai pas assez de limite de travail sinon ». Dérogation,
+  pour ce projet, à la règle « la session principale pilote et ne code pas » :
+  - les tâches restantes sont regroupées en lots plus gros (moins de cycles) ;
+  - consignes courtes, pas de rendu fictif systématique : seulement quand une
+    page est repensée et qu'une capture est utile à Matthieu ;
+  - rapports courts ; les petites tâches sont faites directement par la
+    session principale ;
+  - la tâche 5a en cours est terminée au plus court (sans composants
+    réutilisables si ce n'est pas déjà fait).
+  Contrepartie assumée : moins de vérification à l'écran avant mise en ligne ;
+  les contrôles GitHub restent la règle, et le retour de Matthieu sur un vrai
+  téléphone compte davantage.
+- **16/12/2026** — Décision de Matthieu : « Arrête-toi après le lot 3 ».
+  Lots restants : lot 1 = 7b + 5b (fiche prospect, bouton « + ») ; lot 2 =
+  3 + 4b + 4c + 8 (accueil « ma journée », appel et relance datée client,
+  finitions CRM) ; lot 3 = 9a + 9b + 5c + 6a (Biens : liste, fiche, Visite
+  terrain, « + » bien repéré, photos sur un bien). ARRÊT après le lot 3 :
+  les tâches 6b, 6c, 9c, 9d, 10a, 10b, 11a, 11b passent « en attente de
+  Matthieu » et ne sont pas commencées sans nouvelle demande de sa part.
 
 ## Comptes rendus
 
@@ -264,3 +297,28 @@ fictives) : Admin 492 px → 390, fiche bien 416 px → 390, onglets du Suivi
 financier cliqués un par un. Non vérifié : vrai téléphone, vraies données
 (noms longs, nombreuses offres), autres rôles qu'admin, Simulateur avec un
 projet ouvert, ligne d'une offre dans Finance.
+
+### Tâches 4a + 7a — Prospection : appel, SMS, listes (16/12/2026) — en ligne, demande de fusion #750
+
+Sur téléphone seulement : sous chaque prospect de toutes les vues, boutons
+Appeler, SMS, E-mail, Appelé (44 px) ; « Appelé » ouvre la fenêtre existante
+et enregistre par la fonction existante (aucun nouveau chemin d'écriture) ;
+sans numéro, case inactive « Pas de numéro » ; bandeau facultatif « noter le
+résultat ? » après un appel ; en-tête compact (4 chiffres sur une ligne,
+explication dépliable, « non dispo. » pour une valeur absente) ; recherche
+toujours visible, bouton « Filtres (n) » ; vue Liste en cartes ; barre des
+vues en bas (Ma journée, Pipeline, Liste, Planning, Autres). Aucun calcul,
+donnée, droit ni migration.
+
+Étapes : appeler un prospect 2 → 1 depuis n'importe quelle carte ; noter un
+appel 6 + trois écrans de défilement → 5 ; SMS impossible → 1.
+
+Rendu fictif 390 × 844 (exemple issu des tests, données fictives) : distance
+du haut de page au premier prospect, Pipeline 988 px → 276 px, Ma journée
+860 px → 265 px, Liste 172 px ; boutons de moins de 40 px, 13 sur 28 → 0 sur
+45. Captures : `captures/invest-mobile/prospection-*-fictif.png`.
+
+Vérifié pour de vrai : 18 contrôles verts, fusion, déploiement terminé. Non
+vérifié : enregistrement réel d'un appel (chemin existant inchangé), vrai
+téléphone, vraies données, rôle commercial, vues Planning et Par conseiller à
+l'écran.

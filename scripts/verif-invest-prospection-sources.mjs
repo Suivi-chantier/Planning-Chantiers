@@ -65,19 +65,39 @@ ok("module pur : ni base, ni horloge ; façade .js", () => {
 });
 
 ok("page : la liste de la fiche vient du module, plus de liste locale contenant Fluidify", () => {
-  assert.match(jsx, /import \{ sourcesPourFiche, validerCreation \} from "\.\/prospectionSources\.mjs";/);
+  assert.match(jsx, /import \{ sourcesPourFiche \} from "\.\/prospectionSources\.mjs";/);
+  // validerCreation est appelé par le module des enregistrements (projet invest-mobile, tâche 5a).
+  assert.match(lire("src/Invest/prospectionSaisie.mjs"), /import \{ validerCreation \} from "\.\/prospectionSources\.mjs";/);
   assert.match(jsx, /<Select value=\{form\.source\} onChange=\{\(v\) => setField\("source", v\)\} options=\{sourcesPourFiche\(form\.source\)\} \/>/);
   assert.ok(!/const SOURCES = \[/.test(jsx));
   assert.ok(!/"Fluidify",/.test(jsx));
 });
 
 ok("page : contrôle seulement à la création manuelle (pas à la modification, pas à l'import)", () => {
+  // Depuis la tâche 5a du projet invest-mobile, l'enregistrement de la fiche est
+  // dans prospectionEnregistrements.js (écritures) et prospectionSaisie.mjs
+  // (contrôles) : le même contrôle, au même moment (avant la lecture des
+  // doublons et avant toute écriture), vérifié à ce nouvel endroit.
+  const saisie = lire("src/Invest/prospectionSaisie.mjs");
+  const enreg = lire("src/Invest/prospectionEnregistrements.js");
+  const debutControle = saisie.indexOf("export function controlerFiche(");
+  const controle = saisie.slice(debutControle, saisie.indexOf("\n}\n", debutControle));
+  assert.match(controle, /if \(isNew\) \{\s*const c = validerCreation\(payload\);\s*if \(!c\.ok\) return \{ ok: false, erreur: c\.erreur \};/);
+  assert.equal((saisie.match(/validerCreation\(/g) || []).length, 1, "un seul appel, dans le contrôle de la fiche");
+  assert.equal((jsx.match(/validerCreation/g) || []).length, 0, "la page ne refait pas le contrôle à part");
+  assert.equal((enreg.match(/validerCreation/g) || []).length, 0, "ni le module des écritures");
+  const debutFiche = enreg.indexOf("export async function enregistrerFicheProspect(");
+  const fiche = enreg.slice(debutFiche, enreg.indexOf("\n}\n", debutFiche));
+  const iControle = fiche.indexOf("const controle = controlerFiche({ form, payload, isNew, jour: jourDe(ctx) });");
+  assert.ok(iControle > 0 && iControle < fiche.indexOf("lireConnusProspection(") && iControle < fiche.indexOf(".insert(payload)"), "contrôle avant les doublons et avant l'écriture");
+  assert.match(fiche, /if \(!controle\.ok\) return \{ erreur: controle\.erreur \};/);
+  // La page affiche l'erreur renvoyée, comme avant.
   const debut = jsx.indexOf("const saveProspect = async () => {");
-  const corps = jsx.slice(debut, jsx.indexOf("if (isNew) {\n      // Jamais deux lignes", debut));
-  assert.match(corps, /if \(isNew\) \{\s*const c = validerCreation\(payload\);\s*if \(!c\.ok\) \{\s*setError\(c\.erreur\);/);
-  assert.equal((jsx.match(/validerCreation\(/g) || []).length, 1, "un seul appel, dans saveProspect");
-  const imp = jsx.slice(jsx.indexOf("const importParsedProspects"), jsx.indexOf("const saveProspect"));
-  assert.ok(!/validerCreation/.test(imp), "l'import en masse n'est pas bloqué");
+  const corps = jsx.slice(debut, jsx.indexOf("const updateProspectStatus", debut));
+  assert.match(corps, /const r = await enregistrerFicheProspect\(\{ supabase, profil \}, \{ form, fiche: selected \}, \{/);
+  assert.match(corps, /if \(r\.erreur\) \{\s*setError\(r\.erreur\);\s*setSaving\(false\);\s*return;/);
+  const imp = jsx.slice(jsx.indexOf("const importParsedProspects"), jsx.indexOf("  // Enregistrement de la fiche (création ou modification)"));
+  assert.ok(imp.length > 500 && !/validerCreation|enregistrerFicheProspect|controlerFiche/.test(imp), "l'import en masse n'est pas bloqué");
 });
 
 ok("analyse Fluidify existante conservée", () => {

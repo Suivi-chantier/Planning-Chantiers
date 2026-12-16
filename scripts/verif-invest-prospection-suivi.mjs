@@ -15,6 +15,12 @@ const racine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lire = (rel) => readFileSync(path.join(racine, rel), "utf8");
 const S = await import("../src/Invest/prospectionSuivi.mjs");
 const jsx = lire("src/Invest/Prospection.jsx");
+// Depuis la tâche 5a du projet invest-mobile, les enregistrements (fiche, appel,
+// changement d'étape) ne sont plus écrits dans la page : règles dans le module
+// pur prospectionSaisie.mjs, écritures dans prospectionEnregistrements.js. Les
+// mêmes vérifications se font donc à ce nouvel endroit, et la page doit y passer.
+const saisie = lire("src/Invest/prospectionSaisie.mjs");
+const enreg = lire("src/Invest/prospectionEnregistrements.js");
 const JOUR = "2026-12-15";
 
 let n = 0;
@@ -85,13 +91,23 @@ ok("page : « Perdu » passe par la fenêtre du motif, une étape active par « 
   assert.match(jsx, /if \(newStatus === "perdu"\) \{ setDemandePerte\(\{ prospect \}\); return; \}/);
   assert.match(jsx, /if \(estActif\(newStatus\)\) \{ setDemandeSuite\(\{ prospect, nouveauStatut: newStatus \}\); return; \}/);
   assert.match(jsx, /raison_perte: raison, date_perte: jourSuivi, prochaine_action: null, date_prochaine_action: null/);
+  // Fenêtre du motif : la page passe par classerPerduProspect, qui écrit les mêmes champs.
+  assert.match(jsx, /const r = await classerPerduProspect\(contexteSuivi\(\),\s*\{ prospect: prospects\.find\(\(p\) => p\.id === d\.prospect\.id\), raison, apresAppel: d\.apresAppel \|\| null \}/);
+  assert.match(jsx, /const contexteSuivi = \(\) => \(\{ supabase, profil, jour: jourSuivi, /);
+  assert.match(saisie, /extra: \{ raison_perte: raison, date_perte: jour, prochaine_action: null, date_prochaine_action: null \}/);
+  assert.match(enreg, /const c = classementPerdu\(\{ raison, jour: jourDe\(ctx\), apresAppel \}\);\s*return appliquerStatutProspect\(ctx, \{ prospect, nouveauStatut: "perdu", extra: c\.extra, resumeExtra: c\.resumeExtra, options: c\.options \}, ui\);/);
   assert.match(jsx, /<FenetrePerte /);
   assert.match(jsx, /<FenetreEtEnsuite /);
 });
 
 ok("page : un échange avec un prospect actif exige une suite à jour ; un nouveau prospect actif aussi", () => {
   assert.match(jsx, /!isAssignedTask && !selected\._depuisCrm && estActif\(selected\.statut\)/);
-  assert.match(jsx, /if \(isNew && estActif\(payload\.statut\)\)/);
+  // Nouveau prospect : contrôle dans controlerFiche (module pur), appelé par
+  // enregistrerFicheProspect, seul chemin d'enregistrement de la fiche.
+  assert.match(saisie, /if \(isNew && estActif\(payload\.statut\)\)/);
+  assert.match(enreg, /const controle = controlerFiche\(\{ form, payload, isNew, jour: jourDe\(ctx\) \}\);\s*if \(!controle\.ok\) return \{ erreur: controle\.erreur \};/);
+  assert.match(jsx, /const r = await enregistrerFicheProspect\(\{ supabase, profil \}, \{ form, fiche: selected \}, \{/);
+  assert.ok(!/\.from\("invest_prospects"\)\s*\.insert\(payload\)/.test(jsx), "la page ne crée plus de prospect elle-même");
 });
 
 ok("page : bouton « Remise à plat » avec le nombre de prospects, file figée à l'ouverture, fiches CRM signalées", () => {
@@ -207,22 +223,29 @@ ok("page : garde-fous branchés (reports, 31 jours, long terme, résultat, donne
   // « Fait » : résultat obligatoire, « Pas intéressé » propose « Classer perdu ».
   assert.match(jsx, /RESULTATS_FAIT\.map/);
   assert.match(jsx, /resultat === "pas_interesse"/);
-  assert.match(jsx, /validerFait\(\{ resultat: resultatId, changementEtape: changement \}, lu\.donnees\)/);
-  assert.match(jsx, /resultat: f\.resultat,/);
+  assert.match(enreg, /validerFait\(\{ resultat: resultatId, changementEtape: changement \}, lu\.donnees\)/);
+  assert.match(enreg, /historiqueSuiteFaite\(\{ prospect, champs, appel, resultat: f\.resultat, resultatId, reports: f\.reports \}\)/);
+  assert.match(saisie, /\n    resultat,\n    \.\.\.champs,/, "le résultat est écrit dans l'historique");
   // Champs date bornés à 31 jours (attribut max) et case « Prospect long terme ».
   assert.match(jsx, /max=\{valeur\.long_terme \? undefined : dateMaxSuite\(jour\)\}/);
   assert.match(jsx, /max=\{form\.long_terme \? undefined : dateMaxSuite\(todayIso\(\)\)\}/);
   assert.match(jsx, /Prospect long terme \(prochaine action à plus de 31 jours\)/);
   assert.match(jsx, /validerSuiteEtLongTerme\(suite, jour\)/);
+  assert.match(enreg, /const v = validerSuiteEtLongTerme\(suite, jour\);\s*if \(!v\.ok\) return \{ erreur: v\.erreur \};/);
   // Compteur : +1 au report (remise à plat, fiche) ; 0 à l'échange et au changement d'étape.
-  assert.match(jsx, /reportsSansEchange\(lu\.donnees\) \+ 1/);
-  assert.match(jsx, /estUnReport\(selected, payload\)/);
-  assert.match(jsx, /Date de la prochaine action non repoussée : \$\{autorise\.raison\}/);
-  assert.match(jsx, /\{ \.\.\.\(options\.suivi \|\| \{\}\), reports_sans_echange: 0 \}/);
-  assert.equal((jsx.match(/reports_sans_echange: 0/g) || []).length, 2, "échange noté + changement d'étape");
+  assert.match(jsx, /reportsSansEchange\(lu\.donnees\) \+ 1/, "remise à plat");
+  assert.match(saisie, /patchSuivi\.reports_sans_echange = reportsSansEchange\(donneesLues\) \+ 1;/, "fiche");
+  assert.match(saisie, /estUnReport\(fiche, payload\)/);
+  assert.match(saisie, /Date de la prochaine action non repoussée : \$\{autorise\.raison\}/);
+  assert.match(jsx, /\{ \.\.\.\(options\.suivi \|\| \{\}\), reports_sans_echange: 0 \}/, "échange noté");
+  assert.match(enreg, /\{ \.\.\.\(options\.suivi \|\| \{\}\), reports_sans_echange: 0 \}/, "changement d'étape");
+  assert.equal((jsx.match(/reports_sans_echange: 0/g) || []).length, 1, "page : échange noté");
+  assert.equal((enreg.match(/reports_sans_echange: 0/g) || []).length, 1, "enregistrements : changement d'étape");
   // donnees relu en base avant chaque écriture du suivi.
-  assert.match(jsx, /select\("donnees"\)\.eq\("id", prospectId\)\.single\(\)/);
-  assert.ok((jsx.match(/await lireDonnees\(/g) || []).length >= 5);
+  assert.match(enreg, /select\("donnees"\)\.eq\("id", prospectId\)\.single\(\)/);
+  assert.match(jsx, /const lireDonnees = \(prospectId\) => lireDonneesProspect\(\{ supabase \}, prospectId\);/);
+  assert.equal((jsx.match(/await lireDonnees\(/g) || []).length, 2, "page : report de la remise à plat, échange de la fiche");
+  assert.equal((enreg.match(/await lireDonneesProspect\(/g) || []).length, 3, "enregistrements : fiche, changement d'étape, suite faite");
 });
 
 // ── Écran « À mettre à jour » des commerciaux (exemples issus des tests, données fictives) ──
@@ -441,16 +464,23 @@ ok("Appelé : résultat obligatoire, suite datée (31 jours max sauf long terme)
 
 ok("Appelé : enregistrement par le chemin existant (faitSuite → compteur de reports, appliquerStatut pour l'étape), historique « appel », erreur affichée", () => {
   assert.match(jsx, /const faitSuite = async \(prospect, suite, nouveauStatut, resultatId, options = \{\}\) => \{/);
-  assert.match(jsx, /const r = await faitSuite\(p, suite, nouveauStatut, resultat, \{ appel: \{ note \} \}\);/);
-  assert.match(jsx, /type_action: appel \? "appel" : "note"/);
-  assert.match(jsx, /typeHistorique: "appel"/);
-  assert.match(jsx, /type_action: options\.typeHistorique \|\| "changement statut"/);
+  // faitSuite et « Appelé » passent tous deux par enregistrerSuiteFaite (une seule écriture).
+  assert.match(jsx, /return retourSuite\(await enregistrerSuiteFaite\(contexteSuivi\(\), \{ prospect, suite, nouveauStatut, resultatId, options \}, ecranSuite\(prospect\)\)\);/);
+  assert.match(jsx, /const r = retourSuite\(await enregistrerAppelProspect\(contexteSuivi\(\), \{ prospect: p, resultat, note, suite, nouveauStatut \}, ecranSuite\(p\)\)\);/);
+  assert.match(enreg, /return enregistrerSuiteFaite\(ctx, \{ prospect, suite, nouveauStatut, resultatId: resultat, options: \{ appel: \{ note \} \} \}, ui\);/);
+  assert.match(saisie, /type_action: appel \? "appel" : "note"/);
+  assert.match(saisie, /typeHistorique: "appel"/);
+  assert.match(saisie, /type_action: options\.typeHistorique \|\| "changement statut"/);
+  // Changement d'étape pendant un appel : par appliquerStatutProspect, sur la ligne à jour de l'écran.
+  assert.match(enreg, /return appliquerStatutProspect\(ctx, \{\s*prospect: ctx\.trouverProspect \? ctx\.trouverProspect\(prospect\.id\) : prospect,/);
+  assert.match(jsx, /trouverProspect: \(id\) => prospects\.find\(\(p\) => p\.id === id\)/);
   assert.match(jsx, /nouveauStatut: changement \? "rdv" : null/);
   assert.match(jsx, /setDemandePerte\(\{ prospect: p, apresAppel: \{ resultat, note \} \}\)/);
   assert.match(jsx, /validerAppel\(\{ resultat, suite, changementEtape: changement \}, p\.donnees, jour\)/);
   assert.match(jsx, /if \(r && r\.erreur\) setErreur\(r\.erreur\);\s*\};\s*const gros/);
   // Une seule écriture du compteur pour « Fait » : pas de chemin parallèle.
-  assert.equal((jsx.match(/validerFait\(\{ resultat: resultatId/g) || []).length, 1);
+  assert.equal((enreg.match(/validerFait\(\{ resultat: resultatId/g) || []).length, 1);
+  assert.equal((jsx.match(/validerFait\(\{ resultat: resultatId/g) || []).length, 0, "la page ne refait pas le contrôle à part");
 });
 
 ok("entrée dans le journal des mises à jour (Ma journée), en tête, en langage métier", () => {
