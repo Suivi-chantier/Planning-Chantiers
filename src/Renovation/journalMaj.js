@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Fiche chantier : nouvelle case « Chantier clim — Profero Énergie »",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Première étape de Profero Énergie, la branche de Profero Rénovation réservée à la pose et à la mise en service de climatisations. Chaque chantier peut désormais être marqué « clim » : c'est ce marquage qui, plus tard, fera passer le chantier dans l'espace Profero Énergie. Pour l'instant rien d'autre ne change : un chantier coché reste visible partout dans Rénovation, avec les mêmes chiffres. Aucun chantier existant n'a été coché.",
+    comment: "Ouvrez un chantier (page Chantiers), restez sur la fiche : sous les blocs « Devis classique ou avenant » et « Exécution », un bloc « Profero Énergie » contient la case « Chantier clim — Profero Énergie ». Cochez-la ou décochez-la : l'enregistrement est immédiat et un message vert le confirme.",
+  },
+  {
+    date: "2026-12-16",
     type: "amelioration",
     titre: "Profero Plan : poser une chute, une arrivée d'eau ou un compteur au viseur, depuis un téléphone",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],

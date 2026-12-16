@@ -1051,6 +1051,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-frise-par-defaut.mjs
 
+      # --- Profero Énergie : chantier clim (projet profero-energie, tâche 1)
+      - name: 'Profero Énergie — case « Chantier clim » de la fiche chantier : migration purement additive (une colonne, non cochée par défaut), colonne lue et écrite seulement quand la case est touchée, jamais rangée ailleurs, aucun droit d''accès ni filtrage de liste ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-chantier-clim.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
