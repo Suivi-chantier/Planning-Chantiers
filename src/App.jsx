@@ -6,6 +6,7 @@ import { markDirty, markClean } from "./pwa";
 import { chargerChantiers, sauverChantiers, sauverOperations, abonnerChantiersOperations } from "./Renovation/chantiersDonnees";
 import { filtrerChantiersActifs } from "./Renovation/chantierActif";
 import { THEMES, DEFAULT_OUVRIERS, getWeekId, getCurrentWeek, LOGO_GROUPE_H, LOGO_RENO_H, LOGO_INVEST_H, LOGO_PLAN_H, getBranchAccent, loginEmailFromIdentifiant, normalizeBranches, branchesEffectives, aAccesProferoPlan, BRANCHE_PLAN } from "./constants";
+import { EVT_OUVRIR_PLAN_BIEN } from "./espacesPortail.mjs";
 import { LayoutGrid, Sun, Moon, LogOut, Lock, Smartphone } from "lucide-react";
 import { Icon } from "./ui";
 // Comptes externes (clients du portail, sous-traitants) : jamais d'écran collaborateur
@@ -1387,6 +1388,14 @@ export default function App() {
   // Seulement un espace ouvert au profil (une carte grisée ne mène nulle part).
   const handleSelectBranche = (b) => { if (branchesEffectives(profil).includes(b)) setAuthState(b); };
   const handleRetourPortail  = () => setAuthState("portail");
+  // Fiche d'un bien Invest → « Étudier la découpe dans Profero Plan » (projet
+  // visite-terrain-plan-decoupe, tâche 5) : ouvre l'espace Profero Plan si le
+  // rôle y donne droit ; la page lit le bien demandé dans sessionStorage.
+  useEffect(() => {
+    const ouvrir = () => { if (aAccesProferoPlan(profil)) setAuthState(BRANCHE_PLAN); };
+    window.addEventListener(EVT_OUVRIR_PLAN_BIEN, ouvrir);
+    return () => window.removeEventListener(EVT_OUVRIR_PLAN_BIEN, ouvrir);
+  }, [profil]);
 
   // Page rapport mobile : tolère plusieurs formats d'URL pour survivre aux
   // parseurs d'URL parfois capricieux (apps mobiles, Google Calendar, etc.)

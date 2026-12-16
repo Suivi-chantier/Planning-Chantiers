@@ -1,8 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Division de bâtiments — études, bâtiments, niveaux.
-// Tables : division_etudes (rattachée à public.chantiers), division_batiments,
-// division_niveaux. Aucune écriture dans les tables existantes (chantiers est
-// seulement référencé).
+// Tables : division_etudes (rattachée à public.chantiers, ou — avant l'achat —
+// directement à un bien Invest : invest_bien_id, tâche 5 du projet
+// visite-terrain-plan-decoupe), division_batiments, division_niveaux. Aucune
+// écriture dans les tables existantes (chantiers et invest_biens sont
+// seulement référencés).
 // ─────────────────────────────────────────────────────────────────────────────
 import { executer } from "./commun.js";
 
@@ -17,6 +19,41 @@ export async function listerEtudesChantier(client, chantierId, { avecArchivees =
   if (!avecArchivees) q = q.is("archivee_le", null);
   const { data, erreur } = await executer(q.order("created_at", { ascending: false }));
   return { etudes: data || [], erreur };
+}
+
+// ── Études d'un bien (avant l'achat) ─────────────────────────────────────────
+// La colonne invest_bien_id n'existe qu'une fois la migration
+// 20261216120000_division_etudes_bien_invest.sql appliquée : tant qu'elle
+// manque, ces fonctions renvoient l'erreur telle quelle (avec son code) et
+// l'écran affiche « en attente de mise à jour de la base ». Les fonctions des
+// études de chantier ci-dessus ne lisent PAS cette colonne : elles marchent
+// avant comme après la migration.
+const COLS_ETUDE_BIEN = `${COLS_ETUDE}, invest_bien_id`;
+
+/** La base connaît-elle invest_bien_id ? → { disponible (true / false / null = inconnu), code, erreur }. */
+export async function colonneBienDisponible(client) {
+  const { erreur, code } = await executer(client.from("division_etudes").select("id, invest_bien_id").limit(1));
+  if (!erreur) return { disponible: true, code: null, erreur: null };
+  return { disponible: null, code, erreur };
+}
+
+/** Études rattachées à un bien (les plus récentes d'abord) → { etudes, code, erreur }. */
+export async function listerEtudesBien(client, bienId, { avecArchivees = false } = {}) {
+  if (!bienId) return { etudes: [], code: null, erreur: "bien inconnu" };
+  let q = client.from("division_etudes").select(COLS_ETUDE_BIEN).eq("invest_bien_id", String(bienId));
+  if (!avecArchivees) q = q.is("archivee_le", null);
+  const { data, erreur, code } = await executer(q.order("created_at", { ascending: false }));
+  return { etudes: data || [], code, erreur };
+}
+
+/** Crée une étude rattachée à un bien, avant l'achat (sans chantier) → { etude, code, erreur }. */
+export async function creerEtudeBien(client, { bienId, nom, adresse = null, notes = null, juridiction = "FR" }) {
+  if (!bienId) return { etude: null, code: null, erreur: "Choisissez un bien." };
+  if (!String(nom || "").trim()) return { etude: null, code: null, erreur: "Le nom de l'étude est obligatoire." };
+  const { data, erreur, code } = await executer(client.from("division_etudes")
+    .insert({ invest_bien_id: String(bienId), nom: String(nom).trim(), adresse, notes, juridiction })
+    .select(COLS_ETUDE_BIEN).single());
+  return { etude: data, code, erreur };
 }
 
 /** Une étude → { etude (null = introuvable), erreur }. */

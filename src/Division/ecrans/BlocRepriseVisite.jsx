@@ -1,0 +1,128 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Profero Plan — carte « Visite terrain du bien » d'une étude (tâche 5 du
+// projet visite-terrain-plan-decoupe).
+//
+// Affichée quand l'étude est rattachée à un bien (avant l'achat), ou à un
+// chantier dont l'opération vient d'un bien (operations.invest_bien_id).
+// « Reprendre la visite terrain » pré-remplit la fiche du bâtiment, crée les
+// niveaux du relevé laser et propose d'importer le DXF de chaque niveau par
+// l'import existant (le fichier est présélectionné, l'import part au clic sur
+// « Lancer l'import »). Rien de ce qui est déjà saisi dans l'étude n'est
+// remplacé ; un résumé dit ce qui a été repris.
+// Lectures côté Invest : ../visite/lectureVisiteBien.js (lecture seule) ;
+// écritures : ../donnees/repriseDonnees.js (chemins existants de Profero Plan).
+// ─────────────────────────────────────────────────────────────────────────────
+import React, { useCallback, useEffect, useState } from "react";
+import { ClipboardList, Download } from "lucide-react";
+import { Icon } from "../../ui";
+import { supabase } from "../../supabase";
+import { lireApercuReprise, reprendreVisite } from "../donnees/repriseDonnees.js";
+import { lireBienAvecVisite, bienDeOperation, telechargerFichierVisite } from "../visite/lectureVisiteBien.js";
+import { libelleBien, resumeReprise } from "../visite/repriseVisite.js";
+
+const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+export default function BlocRepriseVisite({ T, s, etude, chantier = null, lectureSeule = false, revision = "", onRepris, onImporterPlan }) {
+  const [bien, setBien] = useState({ charge: false, bien: null, erreur: null, absent: false });
+  const [apercu, setApercu] = useState({ charge: false, apercu: null, erreur: null });
+  const [reprise, setReprise] = useState({ enCours: false, lignes: null, erreur: null });
+  const [import_, setImport] = useState({ cle: null, erreur: null });
+
+  // Bien de l'étude : rattachement direct, sinon bien de l'opération du chantier.
+  useEffect(() => {
+    let actif = true;
+    (async () => {
+      let bienId = etude.invest_bien_id || null;
+      if (!bienId && chantier?.operation_id) {
+        const o = await bienDeOperation(supabase, chantier.operation_id);
+        if (o.erreur) { if (actif) setBien({ charge: true, bien: null, erreur: o.erreur, absent: false }); return; }
+        bienId = o.bienId;
+      }
+      if (!bienId) { if (actif) setBien({ charge: true, bien: null, erreur: null, absent: true }); return; }
+      const r = await lireBienAvecVisite(supabase, bienId);
+      if (actif) setBien({ charge: true, bien: r.bien, erreur: r.erreur || (r.bien ? null : "bien introuvable ou non autorisé (accès au Stock de biens de Profero Invest nécessaire)"), absent: false });
+    })();
+    return () => { actif = false; };
+  }, [etude.invest_bien_id, chantier?.operation_id]);
+
+  const chargerApercu = useCallback(async () => {
+    if (!bien.bien) return;
+    const r = await lireApercuReprise(supabase, { etude, bien: bien.bien });
+    setApercu({ charge: true, apercu: r.apercu, erreur: r.erreur });
+  }, [bien.bien, etude]);
+  useEffect(() => { chargerApercu(); }, [chargerApercu, revision]);
+
+  if (!bien.charge || bien.absent) return null;
+
+  const reprendre = async () => {
+    setReprise({ enCours: true, lignes: null, erreur: null });
+    const r = await reprendreVisite(supabase, { etude, bien: bien.bien });
+    if (r.erreur) { setReprise({ enCours: false, lignes: null, erreur: r.erreur }); return; }
+    setReprise({ enCours: false, lignes: resumeReprise(r.bilan), erreur: null });
+    onRepris?.();
+    await chargerApercu();
+  };
+
+  const importer = async (n) => {
+    setImport({ cle: n.cle, erreur: null });
+    const r = await telechargerFichierVisite(supabase, { bienId: bien.bien.id, chemin: n.dxf.chemin, nom: n.dxf.nom });
+    if (r.erreur || !r.fichier) { setImport({ cle: null, erreur: `Plan de la visite non téléchargé : ${r.erreur || "réponse vide"}` }); return; }
+    setImport({ cle: null, erreur: null });
+    onImporterPlan?.(n.niveauId, r.fichier);
+  };
+
+  const a = apercu.apercu;
+  const aImporter = a ? a.niveaux.filter((n) => n.importPropose && n.niveauId) : [];
+  return (
+    <div style={s.card} data-plan-v2-reprise-visite="">
+      <div style={s.titre}><Icon as={ClipboardList} size={15}/> Visite terrain du bien{bien.bien ? ` « ${libelleBien(bien.bien)} »` : ""}</div>
+      {bien.erreur ? (
+        <div style={s.erreur}>Visite du bien illisible : {bien.erreur}.</div>
+      ) : !apercu.charge ? (
+        <div style={s.vide}>Lecture de la visite…</div>
+      ) : apercu.erreur ? (
+        <div style={s.erreur}>État de l'étude illisible ({apercu.erreur}) : la reprise n'est pas proposée.</div>
+      ) : (
+        <>
+          <div style={{ fontSize: 13, color: T.textSub, marginBottom: 8 }} data-plan-v2-reprise-apercu="">
+            {a.vide ? "La visite terrain de ce bien ne contient encore ni relevé technique ni relevé laser." : (
+              <>À reprendre : {pl(a.ficheBatiment.repris.length, "réponse")} de la fiche du bâtiment
+                {a.ficheBatiment.conserves.length ? ` (${a.ficheBatiment.conserves.length} déjà saisie${a.ficheBatiment.conserves.length > 1 ? "s" : ""} dans l'étude, conservée${a.ficheBatiment.conserves.length > 1 ? "s" : ""})` : ""}
+                {" · "}{pl(a.niveaux.filter((n) => n.action === "creer").length, "niveau")} à créer
+                {a.niveaux.some((n) => n.action === "existant") ? ` · ${a.niveaux.filter((n) => n.action === "existant").length} déjà présent(s)` : ""}
+                {" · "}{pl(a.niveaux.filter((n) => n.dxf).length, "plan DXF")} dans la visite.
+                {" "}Rien de ce qui est déjà saisi dans l'étude n'est remplacé ; une hauteur sous plafond non mesurée reste inconnue.</>
+            )}
+          </div>
+          {!lectureSeule && !a.vide && (
+            <button onClick={reprendre} disabled={reprise.enCours} style={s.bouton(!reprise.enCours)} data-plan-v2-reprendre-visite="">
+              {reprise.enCours ? "Reprise en cours…" : "Reprendre la visite terrain"}
+            </button>
+          )}
+          {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub }}>Étude archivée : consultation seule.</div>}
+          {reprise.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>Reprise impossible : {reprise.erreur}</div>}
+          {reprise.lignes && (
+            <div data-plan-v2-reprise-resume="" style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12, fontSize: 13 }}>
+              <div style={{ fontWeight: 700, marginBottom: 4 }}>Ce qui a été repris de la visite</div>
+              {reprise.lignes.map((l, i) => <div key={i}>• {l}</div>)}
+            </div>
+          )}
+          {!lectureSeule && aImporter.length > 0 && (
+            <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-reprise-plans="">
+              {aImporter.map((n) => (
+                <div key={n.cle} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13 }}>
+                  <span>Niveau « {n.libelle} » : {n.dxf.nom}</span>
+                  <button onClick={() => importer(n)} disabled={!!import_.cle} style={s.bouton(!import_.cle)} data-plan-v2-importer-plan-visite={n.niveauId}>
+                    <Icon as={Download} size={14}/> {import_.cle === n.cle ? "Téléchargement…" : "Importer le plan de la visite"}
+                  </button>
+                </div>
+              ))}
+              <div style={{ fontSize: 11.5, color: T.textMuted }}>Le plan du niveau s'ouvre avec le fichier de la visite présélectionné : vérifiez, puis « Lancer l'import ».</div>
+            </div>
+          )}
+          {import_.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{import_.erreur}</div>}
+        </>
+      )}
+    </div>
+  );
+}
