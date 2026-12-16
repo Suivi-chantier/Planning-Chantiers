@@ -85,8 +85,8 @@ GitHub sont verts. Aucune migration attendue.
 | 3 | **Colonne de droite permanente « À faire & activité »** (saisie rapide de note / appel / RDV, prochaines actions, fil récent) + Compléter / Demander / tuiles ouverts en panneau sur place (`FicheEnsemble.jsx`) | en ligne | contrôles verts | plus aucun `onOnglet(...)` dans la vue Suivi | n° 723 — en ligne |
 | 4 | Mission 9 → 5 onglets regroupés + **chemin d'étapes** (pastilles horizontales, étape en cours en évidence, clic = panneau d'étape) en tête de mission (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | en ligne | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | n° 724 — en ligne |
 | 5 | Entrée `journalMaj.js` + synthèse de fin | en ligne | contrôles verts | entrée en langage métier | n° 725 — en ligne |
-| 6 | Écran mission : un clic sur une étape du chemin ouvre une **sous-section dépliée sous le chemin** (statut, balle, prochaine action, informations clés de l'étape, boutons pour agir) au lieu de changer d'onglet ou de page ; second clic = refermer | en cours | contrôles verts | plus aucun clic du chemin ne change d'onglet ; chaque étape a son contenu déplié | — |
-| 7 | Vue d'ensemble de la mission allégée : suppression de la grille « Avancement » (doublon du chemin), regroupement des blocs Projet / Recherche / État du dossier qui répètent le chemin ; garder « À faire maintenant » et les alertes | à faire | contrôles verts | un seul affichage de l'avancement ; aucune information perdue | — |
+| 6 | Écran mission : un clic sur une étape du chemin ouvre une **sous-section dépliée sous le chemin** (statut, balle, prochaine action, informations clés de l'étape, boutons pour agir) au lieu de changer d'onglet ou de page ; second clic = refermer | en ligne | contrôles verts | plus aucun clic du chemin ne change d'onglet ; chaque étape a son contenu déplié | n° 733 — en ligne |
+| 7 | Vue d'ensemble de la mission allégée : suppression de la grille « Avancement » (doublon du chemin), regroupement des blocs Projet / Recherche / État du dossier qui répètent le chemin ; garder « À faire maintenant » et les alertes | en cours | contrôles verts | un seul affichage de l'avancement ; aucune information perdue | — |
 
 ## Journal des décisions
 
@@ -126,6 +126,11 @@ GitHub sont verts. Aucune migration attendue.
   a besoin de simplification. Projet rouvert avec les tâches 6 et 7, validées
   par Matthieu (« mène les deux étapes »). Même objectif : « arriver au
   travail en un clic, et le faire sur place ».
+- 16/12/2026 — Claude : tâche 7 élargie, sans changer l'objectif : les
+  autres entrées vers une étape (« À faire maintenant », « Définir la
+  prochaine action », phases de l'offre…) ouvrent aussi l'étape sur place
+  sous le chemin au lieu du panneau latéral, pour un seul geste partout.
+  L'entrée du journal des mises à jour couvre les tâches 6 et 7.
 
 ## Comptes rendus
 
@@ -234,4 +239,16 @@ migration.
 
 **Journal des mises à jour** : 1 entrée (« CRM Clients simplifié : tout le
 suivi d'un client à portée de main »).
+
+### Tâche 6 — Étape dépliée sur place (en ligne, n° 733, 16/12/2026)
+
+- Un clic sur une étape du chemin (et sur une carte de la grille Avancement)
+  ouvre une sous-section sous le chemin : statut, balle, prochaine action et
+  échéance (rouge si dépassée), blocage, gestes de l'étape (même panneau
+  qu'avant, affiché sur place), informations clés de l'étape. Second clic ou
+  « Fermer » pour refermer ; une seule ouverte à la fois.
+- Offre, Travaux, Transmission (sans étape de parcours) : leurs informations
+  s'affichent au lieu de changer d'onglet. Étape absente : « Étape absente ».
+- Aucune donnée, aucun droit, aucune migration, aucun calcul modifié.
+- Contrôles : 18/18 verts. Déploiement réussi, l'application répond.
 
