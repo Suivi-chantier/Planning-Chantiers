@@ -12,6 +12,8 @@
 // (QuePlacer.jsx) ; outil « mur » = désigner un mur (onDesigner) ; hauteur
 // adaptée à la fenêtre et recadrage automatique (useVuePlan.js) ; fond sombre
 // en thème sombre (fondPlan) ; légende des abréviations sous le plan.
+// Tâche 10b (téléphone) : `viseur` = pose au viseur (ViseurPlan.jsx) ; un toucher
+// ne pose rien, « Placer ici » pose au centre du plan comme un clic à cet endroit.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Group, Layer, Line, Rect, Stage, Text } from "react-konva";
@@ -30,6 +32,8 @@ import { useMesure } from "../plan/useMesure.js";
 import CoucheMesure from "../plan/CoucheMesure.jsx";
 import { CoucheContraintes, CoucheMurs, CoucheSaisie, EtiquettesContraintes } from "./CoucheContraintes.jsx";
 import { DESSIN, LIEN, fondPlan } from "../couleursPlan.js";
+import { pointViseur } from "./viseur.js";
+import ViseurPlan from "./ViseurPlan.jsx";
 
 const TOL_DESIGNATION_PX = 6, SEUIL_GLISSER_PX = 3, ZOOM_FOCUS_MAX = 160;
 const MASQUES = ["releve", "stations", "faces"];
@@ -43,7 +47,7 @@ function Bouton({ T, titre, onClick, children }) {
 }
 
 export default function PlanSaisie({ T, objets, contraintes, selection, onSelection, outil = "select", onGeometrie, onDeplacer, onDesigner = null, statuts = {},
-  cleCadrage = "", focus = null, barreOutils = null, hauteur: hauteurImposee = null }) {
+  cleCadrage = "", focus = null, barreOutils = null, hauteur: hauteurImposee = null, viseur = null }) {
   const boite = useRef(null);
   const hauteur = useHauteurPlan(hauteurImposee);
   const [brouillon, setBrouillon] = useState([]);
@@ -89,6 +93,7 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
   const accroche = (ecran) => accrocher(versMonde(vue, ecran), sommets, TOL_ACCROCHE_PX / vue.echelle);
   const position = (e) => { const p = e.target.getStage()?.getPointerPosition(); return p ? [p.x, p.y] : [0, 0]; };
   const cliquer = (ecran, double) => {
+    if (viseur) return; // pose au viseur : un toucher (ou un clic) sur le plan ne pose rien
     if (outil === "select") { onSelection?.(elementSous(designables, versMonde(vue, ecran), TOL_DESIGNATION_PX, vue.echelle)); return; }
     if (outil === "mur") { onDesigner?.(elementSous(designables, versMonde(vue, ecran), TOL_DESIGNATION_PX, vue.echelle)); return; }
     if (outil === "measure") { mesureOutil.cliquer(ecran); return; }
@@ -176,6 +181,7 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
           <Bouton T={T} titre="Ajuster à l'écran" onClick={ajuster}><Icon as={Maximize} size={14}/></Bouton>
         </span>
       </div>
+      <div style={{ position: "relative" }}>
       <div ref={boite} data-plan-v2-canvas-saisie="" data-outil={outil} data-contraintes={dessinees.length}
         style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`,
           background: fond.fond, filter: fond.filtre, touchAction: "none", cursor: saisie ? "crosshair" : "default" }}>
@@ -206,6 +212,8 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
             <Text x={16} y={taille.h - 22} fontSize={11} fill={DESSIN.echelle} text={barre.libelle}/>
           </Layer>
         </Stage>
+      </div>
+      {viseur && <ViseurPlan T={T} taille={taille} {...viseur} onPlacer={() => terminer([pointViseur(vue, taille, sommets)])}/>}
       </div>
       <LegendeSymboles T={T} contraintes={dessinees}/>
     </div>

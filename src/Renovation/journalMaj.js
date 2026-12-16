@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : poser une chute, une arrivée d'eau ou un compteur au viseur, depuis un téléphone",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Sur place, téléphone en main, un conseiller peut maintenant noter sur le plan les éléments qui se posent en un point : chute EU/EV, arrivée d'eau, compteur d'eau, entrée, électricité, gaine technique, poteau, vanne… et désigner un mur porteur. Pour être précis au doigt, la pose se fait au viseur : une croix fixe au centre du plan, on fait glisser le plan dessous (et on pince pour zoomer), puis on touche le gros bouton « Placer ici ». Un simple toucher sur le plan ne pose rien : on ne peut pas poser un élément par erreur en déplaçant le plan. L'élément enregistré est exactement le même que celui posé à l'ordinateur au même endroit. Rien ne change sur ordinateur.",
+    comment: "Onglet Plan › Contraintes, sur le téléphone : dans « Que voulez-vous placer ? », touchez par exemple « Chute EU/EV » (les autres éléments ponctuels sont dans « Autre… »). Faites glisser le plan pour amener l'emplacement sous la croix, puis « Placer ici » : « ✓ Contrainte ajoutée » s'affiche au bas du plan, avec « Annuler la pose » (la même annulation que le bouton « Annuler » des versions ou Ctrl+Z à l'ordinateur). « Annuler » ou « Terminer » sort du mode. Pour un mur porteur : touchez « Mur porteur », puis le mur. Le tracé des zones et des lignes (couloir, zone interdite, porte, fenêtre…) reste sur ordinateur.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Nouvelle photo d'Angers de nuit en fond de connexion et du portail",
     pages: [],
     quoi: "La vue d'Angers de nuit en fond de l'écran de connexion et du portail a été remplacée par une nouvelle image, plus nette, avec le château, la cathédrale et le pont sur la Maine.",

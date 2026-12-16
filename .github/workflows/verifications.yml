@@ -176,6 +176,10 @@ jobs:
       - name: 'Profero Plan — téléphone, consultation et relevé (écran étroit ≤ 600 px par média-requête sans détection d''appareil, cibles tactiles ≥ 44 px, onglets et étapes visibles en entier, fiches A–F une question par ligne avec « à confirmer » et état écrit, « Enregistrer la rubrique » collé en bas, outils de tracé remplacés par « Le tracé des zones et des lignes se fait sur ordinateur », plan au doigt sans défilement de la page, aucune largeur fixe > 390 px, ordinateur inchangé ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-telephone.mjs
+      # --- Profero Plan : téléphone, pose au viseur (projet design-profero-plan, tâche 10b)
+      - name: 'Profero Plan — téléphone, pose au viseur (« Que voulez-vous placer ? » limité aux types ponctuels du référentiel et au mur porteur, viseur au centre du plan juste à tous les zooms, « Placer ici » = même opération qu''à l''ordinateur, un toucher ne pose rien, pose confirmée et annulable, ordinateur inchangé ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-viseur.mjs
 
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'

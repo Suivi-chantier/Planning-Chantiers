@@ -12,6 +12,9 @@
 // Tâche 10a : sur téléphone (écran étroit), le plan des contraintes se consulte ;
 // « Que voulez-vous placer ? » est remplacé par l'indication que le tracé se
 // fait sur ordinateur (AvisOrdinateur). Sélection et Mesure restent.
+// Tâche 10b : sur téléphone, « Que voulez-vous placer ? » revient, limité aux
+// éléments posés en un point (pose au viseur, « Placer ici ») et au mur porteur
+// (toucher un mur) ; même opération qu'à l'ordinateur (opAjout, opNatureMur).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -23,7 +26,8 @@ import { BY_TYPE } from "../../regles/catalogue.js";
 import { GAMME_PAR_DEFAUT, LIBELLE_GAMME, analyserContraintes } from "../../contraintes/analyseContraintes.js";
 import { derniereValidation } from "../../contraintes/validationNiveau.js";
 import { OUTILS, opAjout, opDeplacer, opNatureMur, statutsMurs } from "../../contraintes/outilsSaisie.js";
-import { MUR_PORTEUR, aidePlacer, outilPourChoix } from "./placer.js";
+import { MUR_PORTEUR, aidePlacer, nomChoix, outilPourChoix } from "./placer.js";
+import { aideTelephone, outilTelephone } from "./viseur.js";
 import QuePlacer from "./QuePlacer.jsx";
 import PlanSaisie from "./PlanSaisie.jsx";
 import InspecteurElement from "./InspecteurElement.jsx";
@@ -101,7 +105,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
     }
     const texte = { annuler: "Modification annulée.", retablir: "Modification rétablie.", jalon: `Jalon « ${libelle} » enregistré.` }[action]
       || (r.creees.length ? `Contrainte ajoutée : ${BY_TYPE[r.etat.constraints[r.creees[0]]?.type]?.label ?? ""}.` : "Modification enregistrée.");
-    setMessage({ genre: "ok", texte: `${texte} Version ${r.version.version}.` });
+    setMessage({ genre: "ok", texte: `${texte} Version ${r.version.version}.`, pose: action === "edition" && r.creees.length > 0 });
     if (r.creees.length) setSelection(r.creees[0]);
     else if (selection && !r.etat.objects[selection] && !r.etat.constraints[selection]) setSelection(null);
     onVersion?.({ ...r.version, etat: r.etat });
@@ -150,7 +154,8 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   });
 
   // « Que voulez-vous placer ? » : le choix règle l'outil (point, ligne, zone, désigner un mur).
-  const choisir = (c) => { setChoix(c); setOutil(c ? outilPourChoix(c) || "select" : "select"); };
+  const outilDe = (c) => (etroit ? outilTelephone(c) : outilPourChoix(c));
+  const choisir = (c) => { setChoix(c); setOutil(c ? outilDe(c) || "select" : "select"); };
   const choisirOutil = (o) => { setOutil(o); if (o === "select" || o === "measure") setChoix(null); };
   useEffect(() => { if (etroit && choix) choisir(null); }, [etroit]); // eslint-disable-line react-hooks/exhaustive-deps
   const designerMur = (id) => {
@@ -166,7 +171,9 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   const barreOutils = ["select", "measure"].map((o) => (
     <button key={o} type="button" title={OUTILS[o].aide} aria-pressed={outil === o} data-plan-v2-outil={o} onClick={() => choisirOutil(o)} style={s.choix(outil === o, true)}>{OUTILS[o].libelle}</button>
   ));
-  const aide = choix && outil !== "select" && outil !== "measure" ? aidePlacer(choix, outil) : OUTILS[outil].aide;
+  const aide = choix && outil !== "select" && outil !== "measure" ? (etroit ? aideTelephone(choix) : aidePlacer(choix, outil)) : OUTILS[outil].aide;
+  const viseur = etroit && choix && outil === "point" && !ecritureBloquee ? { s, nom: nomChoix(choix), message, desactive: enCours, peutAnnulerPose: peutAnnuler,
+    onAnnulerPose: () => executer("annuler"), onSortir: () => { choisir(null); setMessage(null); } } : null;
 
   return (
     <div data-plan-v2-ecran-contraintes={niveau.id}>
@@ -176,9 +183,9 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
       {histo.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Historique illisible ({histo.erreur}).</div>}
       {reglages.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Réglages de l'étude illisibles ({reglages.erreur}) : valeurs par défaut.</div>}
       <Message T={T} s={s} m={message} onFermer={() => setMessage(null)} onRecharger={recharger}/>
-      {!lectureSeule && !consultee && (etroit
-        ? <AvisOrdinateur T={T} complement="Sur téléphone, ce plan se consulte : touchez un élément pour voir sa fiche ; la pose des éléments se fait aussi sur ordinateur pour l'instant."/>
-        : <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)} desactive={enCours}/>)}
+      {!lectureSeule && !consultee && etroit && <AvisOrdinateur T={T} complement="Sur téléphone : les éléments posés en un point (au viseur) et le mur porteur."/>}
+      {!lectureSeule && !consultee && <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)}
+        desactive={enCours} etroit={etroit}/>}
       <div data-plan-v2-aide-outil={outil} style={{ fontSize: 12, color: T.textSub, marginBottom: 8 }}>{aide}
         <label style={{ marginLeft: 12 }}>Gamme des règles :{" "}
           <select aria-label="Gamme" value={gamme} onChange={(e) => setGamme(e.target.value)} style={{ ...champStyle(T), width: "auto", padding: "2px 8px" }}>
@@ -190,7 +197,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
           <PlanSaisie T={T} objets={objets} contraintes={contraintes} selection={selection} onSelection={setSelection} outil={outil}
             onGeometrie={(g) => choix && choix !== MUR_PORTEUR && onOps([opAjout(choix, g)])} onDesigner={designerMur}
             onDeplacer={ecritureBloquee ? null : (id, p) => onOps([opDeplacer(id, p[0], p[1])])}
-            statuts={statuts} cleCadrage={`${niveau.id}`} focus={focus} barreOutils={barreOutils}/>
+            statuts={statuts} cleCadrage={`${niveau.id}`} focus={focus} barreOutils={barreOutils} viseur={viseur}/>
         </div>
         <div data-plan-v2-panneau-droite="" style={{ flex: "0 1 400px", minWidth: 300 }}>
           {selection ? (
