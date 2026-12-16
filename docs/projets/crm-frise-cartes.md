@@ -80,8 +80,8 @@ migration attendue.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Vue « Frise & cartes » : module pur (regroupement en grandes étapes, urgence, tri) construit sur `lignesAvancement` ; frise cliquable + cartes + « Fiche → » | en cours | contrôles verts | `verif-crm-frise-cartes` : comptes de la frise = cartes ; urgence identique à Avancement ; budget absent / sans étape visibles || #773 |
-| 2 | « Faire le point » et « Appeler » depuis la carte | à faire | contrôles verts | `verif-crm-carte-faire-le-point` : même panneau d'étape, aucun autre chemin d'écriture | — |
+| 1 | Vue « Frise & cartes » : module pur (regroupement en grandes étapes, urgence, tri) construit sur `lignesAvancement` ; frise cliquable + cartes + « Fiche → » | en ligne | contrôles verts | `verif-crm-frise-cartes` : comptes de la frise = cartes ; urgence identique à Avancement ; budget absent / sans étape visibles || #773 |
+| 2 | « Faire le point » et « Appeler » depuis la carte | en cours | contrôles verts | `verif-crm-carte-faire-le-point` : même panneau d'étape, aucun autre chemin d'écriture | — |
 | 3 | Vue par défaut à l'arrivée (choix retenu) + mise en page téléphone | à faire | contrôles verts | verif : vue par défaut, choix mémorisé, lien direct vers les autres vues intact | — |
 | 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide mis à jour | — |
 
@@ -126,3 +126,25 @@ migration attendue.
   signature 0, Étape non renseignée 1.
 
 ## Comptes rendus
+
+### Tâche 1 — vue « Frise & cartes » (en ligne, #773, 16/12/2026)
+
+- Ce qui change pour le conseiller : 4e vue du tableau CRM. Frise de 7
+  grandes étapes (Collecte, Stratégie, Recherche, Opportunités, Financement,
+  Acquisition, Après signature) + « Étape non renseignée » si nécessaire ;
+  cartes triées par urgence (bloqué, en retard, sans date / sans action, sans
+  étape en cours, dans les temps), avec badge, mini-frise, étape, qui doit
+  agir, prochaine action, « Faire le point » (ouvre pour l'instant la fiche
+  client, mission dépliée), « Appeler » (ou « Pas de numéro ») et « Fiche → ».
+  Les filtres de la barre s'appliquent ; dossiers clos jamais affichés.
+- Même source que la vue Avancement (`lignesAvancement`) ; seul ajout à la
+  fonction partagée : `retardJours`, recopie du chiffre déjà calculé par le
+  pilotage.
+- Comptes réels (lecture seule, 16/12/2026, 19 dossiers hors clients test) :
+  Collecte 1, Stratégie 3, Recherche 7, Opportunités 0, Financement 3,
+  Acquisition 4, Après signature 0, Étape non renseignée 1.
+- Vérifié : 18 contrôles GitHub verts, fusion, déploiement Vercel terminé,
+  application répond. Écran non ouvert dans un navigateur connecté.
+- Points ouverts : « Inclure les projets clos » sans effet sur cette vue ;
+  le panneau Filtres de cette vue n'a que le seuil d'inactivité.
+
