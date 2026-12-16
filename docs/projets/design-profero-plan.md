@@ -74,7 +74,7 @@ Repères C1, B3, A6… : constats de l'audit.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Correctifs immédiats : barres de complétude pleines à 0 % (C1), texte « Renseigner :e » (B3), bouton « Confirmer les 0 usage(s) » masqué et copies de travail distinguées (A6), « inconnu » en double dans les fiches A–F, sélecteur de fichier en français (B7) | en ligne | défaut | vérification : barre à 0 % = largeur nulle, libellés corrects ; réponses de référence inchangées | #781 |
 | 2 | Boutons et couleurs : style « principal plein » / « secondaire », onglet actif marqué, bleu vif et couleurs codées en dur remplacés, couleurs d'état centralisées et lisibles en sombre (D1–D3) | en ligne | défaut | vérification : plus de couleur codée en dur dans `src/Division/ecrans` ; contraste ≥ 4,5:1 sur les pastilles | #784 |
-| 3 | Une étude en onglets en haut de page (Niveaux, Plan, Relevé technique, Découpe, Usages, Export), assistant en panneau latéral (A3) | à faire | défaut + captures dans le compte rendu | hauteur de page d'une étude divisée par ~3 ; chaque onglet en 1 geste | — |
+| 3 | Une étude en onglets en haut de page (Niveaux, Plan, Relevé technique, Découpe, Usages, Export), assistant en panneau latéral (A3) | en ligne | défaut + captures dans le compte rendu | hauteur de page d'une étude divisée par ~3 ; chaque onglet en 1 geste | #785 |
 | 4 | Avancement de l'étude et bouton « Étape suivante », message d'accueil sur étude vide (A1) | à faire | défaut | parcours de test : étude vide → « Importer le plan » ; une étape bloquée s'affiche « bloqué : raison », jamais « fait » | — |
 | 5 | Niveaux en cartes avec gros bouton « Importer le relevé / Ouvrir le plan » (A2, F2) | à faire | défaut | capture 390 px : toutes les actions visibles sans défilement horizontal | — |
 | 6 | Vocabulaire : codes 3A/3B/PRO/BEDROOM/UNKNOWN remplacés ou repliés dans « Détails techniques », une seule commande par question dans les fiches A–F (B1–B6) | à faire | défaut + liste avant / après dans le compte rendu | vérification : codes listés absents hors « Détails techniques » | — |
@@ -115,6 +115,16 @@ Repères C1, B3, A6… : constats de l'audit.
   (affichagePlan, decoupes, modeB, usagesEcran). « Réimporter un relevé »
   reste secondaire quand un plan existe ; « Retenir pour édition » devient
   le bouton principal d'une carte de scénario (la tâche 7 reverra la carte).
+- 16/12/2026 — Tâche 3 : libellés des onglets repris de l'existant
+  (« Découpes », « Exports » au pluriel, comme les sous-onglets d'avant) ; la
+  visite terrain du bien va dans l'onglet Niveaux. Le message « faire d'abord »
+  renvoie à l'onglet Plan (c'est là qu'on importe le relevé), et à l'onglet
+  Niveaux quand l'étude n'a aucun niveau. Le relevé technique reste accessible
+  sans plan (les fiches A–F se remplissent avant l'import). Position (onglet,
+  sous-onglet, niveau) mémorisée pour la session du navigateur, par étude :
+  l'URL n'est pas utilisée (l'étude ouverte elle-même n'y figure pas). Assistant
+  monté au premier clic, replié sans être démonté ; sur grand écran l'étude se
+  décale pour rester lisible à côté.
 
 ## Comptes rendus
 
@@ -169,3 +179,51 @@ d'état ≥ 5,3:1 (clair) et ≥ 6,5:1 (sombre), bouton principal 7,6:1 (clair) 
 `/tmp/claude-0/s/035559896740/scratchpad/design-t2/` (liste des études,
 étude avec niveaux, plan et import, bilan du relevé, onglets du relevé,
 découpes paramètres et résultats, usages).
+
+### Tâche 3 — Une étude en onglets (demande de fusion #785)
+
+Ce qui change à l'écran (Profero Plan) :
+- en-tête d'étude compact (retour, nom, bien ou opération, adresse, archiver),
+  puis une barre d'onglets : Niveaux, Plan, Relevé technique, Découpes, Usages,
+  Exports ; un seul contenu affiché à la fois ; la barre reste en haut quand on
+  fait défiler, et défile de côté sur téléphone (390 px : aucun débordement de
+  la page) ;
+- Niveaux : visite terrain du bien et tableau des bâtiments et niveaux ; sur un
+  niveau sans plan, « Importer le relevé » est un bouton plein qui ouvre
+  l'onglet Plan de ce niveau ;
+- Plan : sous-onglets « Plan et import » et « Contraintes » ; Découpes, Usages,
+  Exports : la vue du plan correspondante, sans sous-onglets ;
+- sélecteur de niveau en tête des onglets d'un niveau (« RDC — plan version 2 »,
+  « R+1 — aucun plan »), le même d'un onglet à l'autre ;
+- sans niveau : « Aucun niveau dans cette étude. Ajoutez d'abord un bâtiment et
+  ses niveaux dans l'onglet Niveaux » + bouton « Aller à l'onglet Niveaux » ;
+  niveau sans plan (Découpes, Usages, Exports) : « Ce niveau n'a pas encore de
+  plan. Importez d'abord le relevé du niveau dans l'onglet Plan » + bouton
+  « Aller à l'onglet Plan » ; plans pas encore lus ou illisibles : jamais
+  « aucun plan » affirmé ;
+- bouton « Assistant » dans la barre d'onglets : panneau à droite (plein écran
+  sur téléphone), « Replier » garde la conversation ; contexte = niveau courant ;
+- rouvrir une étude (même session du navigateur) ramène à l'onglet et au niveau
+  où on l'avait laissée.
+
+Hauteur de page d'une étude (exemple issu des tests, données fictives, banc
+local, hauteur de défilement mesurée) :
+
+| Écran | Avant | Après |
+|-------|-------|-------|
+| 1 440 px, sombre | 3 418 px (étude ouverte, plan et import ; 2 526 à 3 493 selon le sous-onglet) | Niveaux 834 · Plan 1 697 · Relevé technique 1 328 · Découpes 1 191 · Usages 1 203 · Exports 834 (moyenne 1 181, ÷ 2,9) |
+| 390 px, sombre | 5 843 px (4 032 à 5 843) | Niveaux 819 · Plan 3 101 · Découpes 1 861 |
+
+834 et 819 px = hauteur de l'écran : l'onglet tient sans défiler.
+
+Aucune migration, aucun droit d'accès, aucun chiffre financier, aucun calcul
+modifié (blocs déplacés tels quels). Vérification
+`scripts/verif-plan-design-onglets.mjs` (lot rapides-2) ; scripts existants mis
+à jour pour la nouvelle place de l'assistant, du relevé et de l'import
+(verif-division-assistant, -ecran-releve, -ecran-import). Entrée au journal des
+mises à jour. Captures avant / après (exemple issu des tests, données
+fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-t3/` (chaque onglet
+en sombre 1 440 px, Niveaux et Découpes en clair, Niveaux / Plan / Découpes en
+390 px, assistant ouvert en 1 440 et 390 px, étude vide, niveau sans plan).
+Point en suspens : la remise en état automatique du banc local a été refusée
+par le mode automatique ; sa sauvegarde est dans `design-t3/sauvegarde-banc/src`.
