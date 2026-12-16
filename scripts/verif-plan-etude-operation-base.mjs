@@ -100,7 +100,7 @@ const R = await import(pathToFileURL(join(racine, "src/Division/ecrans/rattachem
   const t = sansCommentaires(MIGRATION).toLowerCase();
   ok(!/security definer/.test(t) && !/create\s+(or\s+replace\s+)?function/.test(t) && !/\btrigger\b/.test(t) && !t.includes("storage."),
     "migration : aucune fonction, aucun déclencheur, aucun security definer, aucun stockage");
-  const policies = [...t.matchAll(/create policy\s+([a-z_]+)\s+on\s+([a-z_.]+)/g)].map((m) => `${m[1]} ${m[2]}`);
+  const policies = [...t.matchAll(/create policy\s+([a-z0-9_]+)\s+on\s+([a-z0-9_.]+)/g)].map((m) => `${m[1]} ${m[2]}`);
   ok(policies.length === 1 && policies[0] === "profero_collaborateurs_seulement public.division_etudes_sauvegarde_20261216",
     "migration : une seule policy, profero_collaborateurs_seulement sur la table de sauvegarde");
   ok(!/\bgrant\b/.test(t) && /revoke all on public\.division_etudes_sauvegarde_20261216 from public, anon, authenticated/.test(t), "migration : aucun grant, sauvegarde fermée à anon / authenticated");

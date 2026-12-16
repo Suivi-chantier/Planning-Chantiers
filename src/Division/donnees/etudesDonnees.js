@@ -12,7 +12,7 @@ const COLS_ETUDE = "id, invest_bien_id, operation_id, chantier_id, nom, juridict
 const COLS_BATIMENT = "id, etude_id, libelle, usage, notes, created_at";
 const COLS_NIVEAU = "id, etude_id, batiment_id, libelle, altitude_m, epaisseur_plancher_m, hsp_m, ordre, created_at, updated_at";
 
-async function listerPar(client, colonne, id, avecArchivees) {
+async function listerPar(client, { colonne, id }, avecArchivees) {
   let q = client.from("division_etudes").select(COLS_ETUDE).eq(colonne, String(id));
   if (!avecArchivees) q = q.is("archivee_le", null);
   const { data, erreur, code } = await executer(q.order("created_at", { ascending: false }));
@@ -22,13 +22,13 @@ async function listerPar(client, colonne, id, avecArchivees) {
 /** Études rattachées à un bien Invest (les plus récentes d'abord) → { etudes, code, erreur }. */
 export async function listerEtudesBien(client, bienId, { avecArchivees = false } = {}) {
   if (!bienId) return { etudes: [], code: null, erreur: "bien inconnu" };
-  return listerPar(client, "invest_bien_id", bienId, avecArchivees);
+  return listerPar(client, { colonne: "invest_bien_id", id: bienId }, avecArchivees);
 }
 
 /** Études rattachées à une opération (les plus récentes d'abord) → { etudes, code, erreur }. */
 export async function listerEtudesOperation(client, operationId, { avecArchivees = false } = {}) {
   if (!operationId) return { etudes: [], code: null, erreur: "opération inconnue" };
-  return listerPar(client, "operation_id", operationId, avecArchivees);
+  return listerPar(client, { colonne: "operation_id", id: operationId }, avecArchivees);
 }
 
 async function creerRattachee(client, champs, { nom, adresse, notes, juridiction }) {
