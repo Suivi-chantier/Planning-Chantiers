@@ -63,3 +63,33 @@ export function branchesEffectives(profil) {
   if (aAccesProferoPlan(profil)) return [...base, BRANCHE_PLAN];
   return base.length ? base : ["renovation"]; // même repli que normalizeBranches
 }
+
+// ─── OUVRIR PROFERO PLAN SUR UN BIEN (avant l'achat) ─────────────────────────
+// Projet visite-terrain-plan-decoupe, tâche 5 : depuis la fiche d'un bien
+// (onglet Visite terrain), « Étudier la découpe dans Profero Plan » range
+// l'identifiant du bien dans sessionStorage sous CLE_PLAN_BIEN puis émet
+// l'événement EVT_OUVRIR_PLAN_BIEN ; App.jsx ouvre l'espace Profero Plan si
+// aAccesProferoPlan(profil), et la page lit (puis efface) l'identifiant.
+export const EVT_OUVRIR_PLAN_BIEN = "profero:ouvrir-plan-bien";
+export const CLE_PLAN_BIEN = "profero-plan-bien";
+const RE_UUID_BIEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Range la demande d'ouverture (stockage fourni par l'appelant : sessionStorage). Faux si l'identifiant est invalide. */
+export function demanderPlanPourBien(stockage, bienId) {
+  if (!stockage || !RE_UUID_BIEN.test(String(bienId ?? ""))) return false;
+  try { stockage.setItem(CLE_PLAN_BIEN, String(bienId)); return true; } catch { return false; }
+}
+
+/** Lit la demande (sans l'effacer) → identifiant du bien ou null. */
+export function lireDemandePlanBien(stockage) {
+  if (!stockage) return null;
+  try {
+    const v = stockage.getItem(CLE_PLAN_BIEN);
+    return RE_UUID_BIEN.test(String(v ?? "")) ? String(v) : null;
+  } catch { return null; }
+}
+
+/** Efface la demande une fois lue (une seule ouverture sur ce bien). */
+export function effacerDemandePlanBien(stockage) {
+  try { stockage?.removeItem(CLE_PLAN_BIEN); } catch { /* rien à effacer */ }
+}

@@ -6,6 +6,8 @@
 // assistant IA (assistant/PanneauAssistant), étapes à venir.
 // À l'ouverture, la version courante du plan de chaque niveau est relue ; le
 // premier niveau qui a un plan s'affiche directement.
+// Étude d'un bien (avant l'achat) ou d'un chantier issu d'un bien : carte
+// « Visite terrain du bien » (BlocRepriseVisite) pour reprendre la visite.
 // On n'efface jamais une étude : on l'archive (elle reste consultable avec
 // « Afficher les études archivées »).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -23,10 +25,12 @@ import PanneauPlan from "./plan/PanneauPlan.jsx";
 import PanneauAssistant from "./assistant/PanneauAssistant.jsx";
 import { peutUtiliserAssistant } from "../assistant/protocole.mjs";
 import PanneauReleve from "./releve/PanneauReleve.jsx";
+import BlocRepriseVisite from "./BlocRepriseVisite.jsx";
+import { libelleBien } from "../visite/repriseVisite.js";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 
-export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantier, onRetour }) {
+export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantier, bien = null, onRetour }) {
   const s = stylesPlanV2(T, acc);
   const [etude, setEtude] = useState(etudeInitiale);
   const [archivage, setArchivage] = useState({ enCours: false, erreur: null });
@@ -37,6 +41,7 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantie
   const [rafraichir, setRafraichir] = useState(0);
   const [appliquees, setAppliquees] = useState(0); // actions de l'assistant appliquées : plan relu
   const [revisionPlan, setRevisionPlan] = useState(0); // plan modifié depuis le relevé technique : il est relu
+  const [fichierPropose, setFichierPropose] = useState(null); // { niveauId, fichier } : DXF de la visite à importer
   const niveaux = useRef(null);
   const plansRef = useRef(plans);
   const auto = useRef(false);
@@ -74,6 +79,15 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantie
     setPlans(plansRef.current);
   };
 
+  // « Importer le plan de la visite » : ouvre le plan du niveau avec le DXF présélectionné.
+  const importerPlanVisite = useCallback((niveauId, fichier) => {
+    const n = (niveaux.current || []).find((x) => x.id === niveauId);
+    if (!n) return;
+    setFichierPropose({ niveauId, fichier });
+    setNiveauOuvert(n);
+  }, []);
+  const cible = chantier?.nom ? ` · chantier « ${chantier.nom} »` : bien ? ` · bien « ${libelleBien(bien)} » (avant achat)` : "";
+
   const versionReleve = (niveauId, version) => { versionEnregistree(niveauId, version); setRevisionPlan((r) => r + 1); };
 
   const basculerArchive = async () => {
@@ -91,14 +105,14 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantie
   return (
     <>
       <div style={{ marginBottom: 10 }}>
-        <button onClick={onRetour} style={s.bouton()}><Icon as={ArrowLeft} size={14}/> Toutes les études{chantier?.nom ? ` de « ${chantier.nom} »` : ""}</button>
+        <button onClick={onRetour} style={s.bouton()}><Icon as={ArrowLeft} size={14}/> Toutes les études{chantier?.nom ? ` de « ${chantier.nom} »` : bien ? ` du bien « ${libelleBien(bien)} »` : ""}</button>
       </div>
 
       <div style={s.card}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 12, color: T.textMuted, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>
-              Étude{chantier?.nom ? ` · chantier « ${chantier.nom} »` : ""}
+              Étude{cible}
             </div>
             <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>{etude.nom}</div>
             <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 4 }}>
@@ -118,6 +132,9 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantie
         {archivage.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{archivage.erreur}</div>}
       </div>
 
+      <BlocRepriseVisite T={T} s={s} etude={etude} chantier={chantier} lectureSeule={archivee} revision={`${rafraichir}:${Object.keys(plans.parNiveau).length}`}
+        onRepris={() => { setNiveauOuvert(null); setRafraichir((x) => x + 1); }} onImporterPlan={importerPlanVisite}/>
+
       <BlocBatiments T={T} acc={acc} etudeId={etude.id} lectureSeule={archivee} plans={plans} statuts={statuts} rafraichir={rafraichir}
         niveauOuvertId={niveauOuvert?.id || null} onOuvrirPlan={setNiveauOuvert} onNiveauxCharges={niveauxCharges}/>
 
@@ -130,7 +147,8 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantie
             <button onClick={() => setNiveauOuvert(null)} style={s.boutonDiscret}>Fermer le plan</button>
           </div>
           <PanneauPlan key={`${niveauOuvert.id}:${revisionPlan}:${appliquees}`} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersion={versionEnregistree}
-            onNiveauModifie={niveauModifie} onStatut={statutNiveau}/>
+            onNiveauModifie={niveauModifie} onStatut={statutNiveau}
+            fichierPropose={fichierPropose?.niveauId === niveauOuvert.id ? fichierPropose.fichier : null}/>
         </div>
       )}
 
