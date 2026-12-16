@@ -72,7 +72,7 @@ Repères C1, B3, A6… : constats de l'audit.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Correctifs immédiats : barres de complétude pleines à 0 % (C1), texte « Renseigner :e » (B3), bouton « Confirmer les 0 usage(s) » masqué et copies de travail distinguées (A6), « inconnu » en double dans les fiches A–F, sélecteur de fichier en français (B7) | en cours | défaut | vérification : barre à 0 % = largeur nulle, libellés corrects ; réponses de référence inchangées | — |
+| 1 | Correctifs immédiats : barres de complétude pleines à 0 % (C1), texte « Renseigner :e » (B3), bouton « Confirmer les 0 usage(s) » masqué et copies de travail distinguées (A6), « inconnu » en double dans les fiches A–F, sélecteur de fichier en français (B7) | en ligne | défaut | vérification : barre à 0 % = largeur nulle, libellés corrects ; réponses de référence inchangées | #781 |
 | 2 | Boutons et couleurs : style « principal plein » / « secondaire », onglet actif marqué, bleu vif et couleurs codées en dur remplacés, couleurs d'état centralisées et lisibles en sombre (D1–D3) | à faire | défaut | vérification : plus de couleur codée en dur dans `src/Division/ecrans` ; contraste ≥ 4,5:1 sur les pastilles | — |
 | 3 | Une étude en onglets en haut de page (Niveaux, Plan, Relevé technique, Découpe, Usages, Export), assistant en panneau latéral (A3) | à faire | défaut + captures dans le compte rendu | hauteur de page d'une étude divisée par ~3 ; chaque onglet en 1 geste | — |
 | 4 | Avancement de l'étude et bouton « Étape suivante », message d'accueil sur étude vide (A1) | à faire | défaut | parcours de test : étude vide → « Importer le plan » ; une étape bloquée s'affiche « bloqué : raison », jamais « fait » | — |
@@ -96,5 +96,35 @@ Repères C1, B3, A6… : constats de l'audit.
 - 16/12/2026 — Question encore ouverte (tâche 10) : sur téléphone, les
   conseillers doivent-ils seulement consulter et remplir le relevé, ou aussi
   dessiner les contraintes sur le plan ?
+- 16/12/2026 — Tâche 1 : « Renseigner :e chute EU/EV confirmée » figure tel
+  quel dans les réponses de référence de Profero Plan
+  (`tests/division/releve/cas-releve.json`). Le bilan (`bilan.mjs`) n'est donc
+  pas modifié ; le texte est corrigé à l'affichage (`libelleSuggestion`).
+  Conséquence acceptée : « Renseigner : chute EU/EV confirmée » et
+  « Renseigner : Chute EU/EV confirmée » peuvent apparaître tous deux (deux
+  compléments distincts pour le bilan) ; le regroupement relèvera de la
+  tâche 6 (vocabulaire).
 
 ## Comptes rendus
+
+### Tâche 1 — Correctifs immédiats (demande de fusion #781)
+
+Ce qui change à l'écran (Profero Plan) :
+- bilan du relevé : la barre d'une rubrique à 0 % est vide (elle était
+  pleine) et suit le pourcentage ;
+- « Renseigner : chute EU/EV confirmée » et « Renseigner : fenêtre
+  confirmée » au lieu de « Renseigner :e … » ;
+- Usages : « Confirmer les 0 usage(s) proposé(s) » n'apparaît plus quand il
+  n'y a rien à confirmer ; deux copies de travail au même nom portent un
+  numéro et leur date et heure de création dans la liste « Découpe » ;
+- fiches A–F : « — choisir — » à côté de l'état « Inconnu » (au lieu de
+  « inconnu » deux fois) ; si l'état dit autre chose alors que la réponse
+  est vide, la réponse reste « inconnu » ;
+- comparaison aux métrés : bouton « Choisir les métrés (PDF ou JSON) » en
+  français et « Aucun fichier choisi », au lieu du sélecteur anglais.
+
+Aucune migration, aucun droit d'accès, aucun chiffre financier. Réponses de
+référence de Profero Plan inchangées (bilan non modifié). Vérification
+`scripts/verif-plan-design-correctifs.mjs` (lot rapides-2). Entrée au
+journal des mises à jour. Captures avant / après (exemple issu des tests,
+données fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-t1/`.
