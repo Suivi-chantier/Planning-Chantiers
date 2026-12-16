@@ -15,6 +15,7 @@ import { calculerParcours, docsRequisRecus } from "../structurationParcours.mjs"
 import { avancementCollecte } from "../structurationCollecte.mjs";
 import { ETAPES_PARCOURS, etapeCourante } from "../dossiers/parcours.mjs";
 import { besoinClient } from "./avancementVue.mjs";
+import { avancementClient } from "./avancementClient.mjs";
 
 const jour = (v) => (v ? String(v).slice(0, 10) : null);
 const joursEntre = (de, a) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86400000);
@@ -446,15 +447,18 @@ export function lienEmail(email) {
  * Bandeau clés en tête de fiche (équivalent des « highlights » Salesforce). AUCUN calcul nouveau : il relit
  *   · l'en-tête de construireClient (statut, conseiller, téléphone, e-mail),
  *   · le budget de la fiche client par besoinClient (même source et même explication que la carte de mission),
- *   · l'étape de la première mission en cours (même carte que le Suivi),
- *   · la première action de actionsAFaire (même « Prochaine action » que le Suivi).
+ *   · l'avancement de la mission mise en avant (avancementClient : étape, qui doit agir, prochaine action, échéance de
+ *     la 1re carte de construireMissions, + « + N autre(s) mission(s) ») — projet completion-avancement, tâche 4 : une seule
+ *     réponse à « où en est ce client », celle des étapes de mission ; les anciens champs de la fiche n'y entrent jamais ;
+ *   · sans mission : « Pas encore de mission », et la première action de actionsAFaire (tâches, pièces…) si elle existe.
  * Donnée absente : `null` + un libellé explicite (« Non renseigné »), jamais 0. Missions illisibles : « illisible ».
  */
 export function bandeauClient({ entete = {}, client = null, missions = [], actions = null, illisible = false }) {
   const tel = plein(entete.telephone) ? String(entete.telephone).trim() : null;
   const mail = plein(entete.email) ? String(entete.email).trim() : null;
   const budget = besoinClient(client || {}).budget;
-  const principale = illisible ? null : missions[0] || null;
+  const av = avancementClient({ missions, illisible });
+  const principale = av.etat === "mission" ? missions[0] : null;
   const action = illisible || !actions ? null : actions.tout?.[0] || null;
   return {
     nom: entete.nom || null,
@@ -463,11 +467,15 @@ export function bandeauClient({ entete = {}, client = null, missions = [], actio
     telephone: { valeur: tel, lien: lienTelephone(tel), manque: tel ? (lienTelephone(tel) ? null : "Numéro de téléphone inutilisable") : "Téléphone non renseigné" },
     email: { valeur: mail, lien: lienEmail(mail), manque: mail ? (lienEmail(mail) ? null : "Adresse e-mail inutilisable") : "E-mail non renseigné" },
     budget: { valeur: budget ?? null, source: SOURCE_BUDGET },
-    etape: illisible ? { etat: "illisible", libelle: "Missions illisibles" }
-      : !principale ? { etat: "aucune", libelle: "Aucune mission en cours" }
-        : { etat: principale.etape ? "ok" : "inconnue", libelle: principale.etape || "Étape non renseignée", mission: principale.intitule || principale.offreLibelle || null },
+    etape: av.etat === "illisible" ? { etat: "illisible", libelle: av.libelle }
+      : av.etat === "sans_mission" ? { etat: "aucune", libelle: av.libelle }
+        : { etat: av.etapeInconnue ? "inconnue" : "ok", libelle: av.libelle, mission: av.mission, qui: av.qui, autres: av.autres, autresLibelle: av.autresLibelle },
+    // Avec mission : la prochaine action et l'échéance de l'étape (mêmes valeurs que la ligne « mission » du Suivi).
     prochaineAction: illisible ? { etat: "illisible", libelle: "Actions indisponibles" }
-      : !action ? { etat: "aucune", libelle: "Aucune action ouverte" }
-        : { etat: "ok", libelle: action.titre, echeance: action.echeance || null, retardJours: action.retardJours || 0, enRetard: (action.retardJours || 0) > 0 },
+      : principale ? (av.prochaineAction
+        ? { etat: "ok", libelle: av.prochaineAction, echeance: av.echeance, retardJours: principale.retardJours || 0, enRetard: (principale.retardJours || 0) > 0 }
+        : { etat: "aucune", libelle: "Aucune prochaine action sur l'étape" })
+        : !action ? { etat: "aucune", libelle: "Aucune action ouverte" }
+          : { etat: "ok", libelle: action.titre, echeance: action.echeance || null, retardJours: action.retardJours || 0, enRetard: (action.retardJours || 0) > 0 },
   };
 }
