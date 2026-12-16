@@ -8,6 +8,8 @@
 // état non lu est écrit en toutes lettres sous la barre, jamais seulement en
 // couleur. Une ligne sur ordinateur ; sur téléphone les étapes défilent de côté
 // et le bouton passe dessous. « Détail » déplie l'état de chaque niveau.
+// Écran étroit ≤ 600 px (tâche 10a) : les 6 étapes en grille de 3 × 2, toutes
+// visibles sans défilement de côté.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useMemo, useState } from "react";
 import { AlertOctagon, ArrowRight, Check, ChevronDown, ChevronUp, Circle, Clock, HelpCircle, Info } from "lucide-react";
@@ -15,20 +17,21 @@ import { Icon } from "../../../ui";
 import { avancementEtude, ETATS_ETAPE } from "./avancementEtude.js";
 import { useAvancementEtude } from "./useAvancementEtude.js";
 import { traduireTexte } from "../vocabulaire.js";
+import { useEcranEtroit } from "../useEcranEtroit.js";
 
 const ICONE = { fait: Check, en_cours: Clock, a_faire: Circle, bloque: AlertOctagon, inconnu: HelpCircle };
 
-function Etape({ s, x, onAller }) {
+function Etape({ s, x, onAller, grille = false }) {
   const c = s.etats[x.ton];
   const ecrit = x.etat === "bloque" || x.etat === "inconnu"; // écrit en toutes lettres (les autres : icône, couleur, compte)
   return (
-    <li style={{ flexShrink: 0 }}>
+    <li style={grille ? { minWidth: 0 } : { flexShrink: 0 }}>
       <button type="button" onClick={() => onAller(x.cible)} data-plan-avancement-etape={x.cle} data-etat={x.etat}
         title={`${x.numero}. ${x.libelle} — ${x.libelleEtat}${x.detail ? ` : ${traduireTexte(x.detail)}` : ""}`}
         aria-label={`Étape ${x.numero}, ${x.libelle} : ${x.libelleEtat}${x.detail ? `, ${traduireTexte(x.detail)}` : ""}`}
         style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", minHeight: 30, borderRadius: 999, cursor: "pointer",
           border: `1px solid ${x.etat === "a_faire" ? s.etats.info.bord : c.bord}`, background: x.etat === "a_faire" ? "transparent" : c.fond,
-          color: c.texte, fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
+          color: c.texte, fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", ...(grille ? { width: "100%", whiteSpace: "normal", flexWrap: "wrap", textAlign: "left" } : null) }}>
         <Icon as={ICONE[x.etat]} size={13}/>
         <span>{x.numero}. {x.court}</span>
         {x.total > 1 && x.faits > 0 && x.etat !== "fait" && <span style={{ fontWeight: 600 }}>{x.faits}/{x.total}</span>}
@@ -47,6 +50,7 @@ export function AvancementEtude({ T, s, etudeId, niveaux, plans, statuts, cle, o
 
 export default function BarreAvancement({ T, s, avancement, onAller, etroit = false }) {
   const [detail, setDetail] = useState(false);
+  const grille = useEcranEtroit();
   if (!avancement) return null;
   const { suivante } = avancement;
   const boutonSuivante = suivante && (
@@ -70,8 +74,8 @@ export default function BarreAvancement({ T, s, avancement, onAller, etroit = fa
     <div data-plan-avancement="" style={{ ...s.card, padding: "8px 12px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: etroit ? "wrap" : "nowrap" }}>
         <ol aria-label="Avancement de l'étude" style={{ display: "flex", gap: 4, listStyle: "none", margin: 0, padding: 0, flex: etroit ? "1 1 100%" : "1 1 auto", minWidth: 0,
-          overflowX: "auto", scrollbarWidth: "thin" }}>
-          {avancement.etapes.map((x) => <Etape key={x.cle} s={s} x={x} onAller={onAller}/>)}
+          overflowX: "auto", scrollbarWidth: "thin", ...(grille ? { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", overflowX: "visible" } : null) }}>
+          {avancement.etapes.map((x) => <Etape key={x.cle} s={s} x={x} onAller={onAller} grille={grille}/>)}
         </ol>
         <button type="button" onClick={() => setDetail((d) => !d)} aria-expanded={detail} data-plan-avancement-detail-bouton=""
           title={detail ? "Replier le détail" : "Détail de chaque étape"} style={{ ...s.boutonDiscret, flexShrink: 0 }}>

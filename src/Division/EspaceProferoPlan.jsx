@@ -12,6 +12,8 @@
 // l'assistant IA) et les couleurs de l'espace. En-tête : logo Profero Plan,
 // nom de l'utilisateur, « Portail » (retour au choix de l'espace) et
 // « Déconnexion ».
+// Téléphone (tâche 10a du projet design) : la feuille de style de l'écran
+// étroit (ecrans/telephone.mjs, cibles tactiles de 44 px) est posée ici.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useState } from "react";
 import { LayoutGrid, LogOut, Sun, Moon } from "lucide-react";
@@ -19,6 +21,7 @@ import { THEMES, LOGO_PLAN_H, LOGO_PLAN_V, BRANCHE_PLAN, getBranchAccent } from 
 import { Icon } from "../ui";
 import { chargerOperations } from "../Renovation/chantiersDonnees";
 import PagePlanV2 from "./ecrans/PagePlanV2.jsx";
+import { cssTelephone } from "./ecrans/telephone.js";
 
 const ROLE_LABELS = { admin: "Administrateur", conducteur: "Conducteur de travaux", commercial: "Commercial", comptable: "Comptable", charge_affaires: "Chargé d'affaires" };
 
@@ -73,6 +76,7 @@ export default function EspaceProferoPlan({ user, profil, onRetourPortail, onLog
           .pp-texte-bouton, .pp-utilisateur { display: none !important; }
           .pp-entete { padding: 10px 12px !important; }
         }
+        ${cssTelephone()}
       `}</style>
       <header className="pp-entete" style={{ flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 20px", background: T.surface, borderBottom: `1px solid ${T.border}`, borderTop: `3px solid ${acc.principal}` }}>
         <div style={{ display: "flex", alignItems: "center", minWidth: 0 }}>

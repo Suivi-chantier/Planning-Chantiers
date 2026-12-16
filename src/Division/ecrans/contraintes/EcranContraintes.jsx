@@ -9,6 +9,9 @@
 // recalculées sur l'état courant à chaque version (analyserContraintes).
 // Projet design, tâche 8 : « Que voulez-vous placer ? » (QuePlacer.jsx) choisit
 // l'outil de dessin ; plus de défilement imbriqué dans le panneau de droite.
+// Tâche 10a : sur téléphone (écran étroit), le plan des contraintes se consulte ;
+// « Que voulez-vous placer ? » est remplacé par l'indication que le tracé se
+// fait sur ordinateur (AvisOrdinateur). Sélection et Mesure restent.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -27,6 +30,8 @@ import InspecteurElement from "./InspecteurElement.jsx";
 import RevueGuidee from "./RevueGuidee.jsx";
 import BarreVersions from "./BarreVersions.jsx";
 import { champStyle } from "./uiContraintes.jsx";
+import AvisOrdinateur from "../AvisOrdinateur.jsx";
+import { useEcranEtroit } from "../useEcranEtroit.js";
 
 const liste = (dict) => Object.entries(dict || {}).map(([id, x]) => ({ id, ...x }));
 
@@ -57,6 +62,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   const [gamme, setGamme] = useState(GAMME_PAR_DEFAUT);
   const [consultee, setConsultee] = useState(null);
   const [difference, setDifference] = useState(null);
+  const etroit = useEcranEtroit();
 
   const chargerHisto = useCallback(async () => setHisto(await lireHistoriquePlan(supabase, niveau.id)), [niveau.id]);
   const chargerValidations = useCallback(async () => {
@@ -146,6 +152,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   // « Que voulez-vous placer ? » : le choix règle l'outil (point, ligne, zone, désigner un mur).
   const choisir = (c) => { setChoix(c); setOutil(c ? outilPourChoix(c) || "select" : "select"); };
   const choisirOutil = (o) => { setOutil(o); if (o === "select" || o === "measure") setChoix(null); };
+  useEffect(() => { if (etroit && choix) choisir(null); }, [etroit]); // eslint-disable-line react-hooks/exhaustive-deps
   const designerMur = (id) => {
     if (etatAffiche.objects[id]?.element_type === "WALL") onOps([opNatureMur(id, "BEARING")]);
     else setMessage({ genre: "refus", texte: "Aucun mur à cet endroit : cliquez sur un mur du plan pour le déclarer porteur." });
@@ -169,7 +176,9 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
       {histo.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Historique illisible ({histo.erreur}).</div>}
       {reglages.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Réglages de l'étude illisibles ({reglages.erreur}) : valeurs par défaut.</div>}
       <Message T={T} s={s} m={message} onFermer={() => setMessage(null)} onRecharger={recharger}/>
-      {!lectureSeule && !consultee && <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)} desactive={enCours}/>}
+      {!lectureSeule && !consultee && (etroit
+        ? <AvisOrdinateur T={T} complement="Sur téléphone, ce plan se consulte : touchez un élément pour voir sa fiche ; la pose des éléments se fait aussi sur ordinateur pour l'instant."/>
+        : <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)} desactive={enCours}/>)}
       <div data-plan-v2-aide-outil={outil} style={{ fontSize: 12, color: T.textSub, marginBottom: 8 }}>{aide}
         <label style={{ marginLeft: 12 }}>Gamme des règles :{" "}
           <select aria-label="Gamme" value={gamme} onChange={(e) => setGamme(e.target.value)} style={{ ...champStyle(T), width: "auto", padding: "2px 8px" }}>

@@ -172,6 +172,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-lisibilite.mjs
 
+      # --- Profero Plan : téléphone, consultation et relevé (projet design-profero-plan, tâche 10a)
+      - name: 'Profero Plan — téléphone, consultation et relevé (écran étroit ≤ 600 px par média-requête sans détection d''appareil, cibles tactiles ≥ 44 px, onglets et étapes visibles en entier, fiches A–F une question par ligne avec « à confirmer » et état écrit, « Enregistrer la rubrique » collé en bas, outils de tracé remplacés par « Le tracé des zones et des lignes se fait sur ordinateur », plan au doigt sans défilement de la page, aucune largeur fixe > 390 px, ordinateur inchangé ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-telephone.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest

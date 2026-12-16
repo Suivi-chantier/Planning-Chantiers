@@ -7,12 +7,18 @@
 // À confirmer / Inconnu restent atteignables et visibles (basculerAConfirmer).
 // Les champs « bâtiment » vont dans la fiche du bâtiment, les autres dans la
 // fiche du niveau (même découpage que l'original).
+// Téléphone (écran étroit ≤ 600 px, tâche 10a) : une question par ligne en
+// pleine largeur, la case « à confirmer » et l'état écrit en toutes lettres
+// (« État : Connu / À confirmer / Inconnu ») sous la valeur, et la barre
+// « Enregistrer la rubrique » collée en bas de l'écran tant que la rubrique
+// est ouverte. Les cibles font 44 px (feuille de style de telephone.mjs).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useMemo, useState } from "react";
 import { SECTIONS } from "../../releve/releve.js";
 import { afficherMetres } from "../saisieNiveau.js";
 import { STATUT_LIBELLE, basculerAConfirmer, libelleOption, libelleValeurVide, lireNombre, saisirValeur, valeurChamp } from "./ecranReleve.js";
 import RattachementNiveau from "./RattachementNiveau.jsx";
+import { useEcranEtroit } from "../useEcranEtroit.js";
 
 function Saisie({ f, d, onChange, s, T, desactive }) {
   const set = (v) => onChange(saisirValeur(d, v));
@@ -55,19 +61,25 @@ function SaisieNombre({ commun, d, set, vide }) {
   return <input {...commun} placeholder={vide} inputMode="decimal" value={affiche} onChange={(e) => { setTexte(e.target.value); set(lireNombre(e.target.value)); }}/>;
 }
 
-function Champ({ f, d, onChange, s, T, desactive }) {
+function Champ({ f, d, onChange, s, T, desactive, etroit = false }) {
+  const etat = STATUT_LIBELLE[d.status] ?? STATUT_LIBELLE.UNKNOWN;
+  const sansValeur = d.value == null || (Array.isArray(d.value) && !d.value.length);
+  const etatEcrit = d.status === "KNOWN" && sansValeur ? libelleValeurVide(d.status) : etat; // jamais « Connu » sans valeur
   return (
     <div data-releve-champ={f.key}>
       <div style={{ fontSize: 12, fontWeight: 700, color: T.textSub, marginBottom: 4 }}>
         {f.label}{f.unit ? ` (${f.unit})` : ""}{f.scope === "BUILDING" ? " · bâtiment" : ""}
       </div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <span style={{ flex: 1, minWidth: 0 }}><Saisie f={f} d={d} onChange={onChange} s={s} T={T} desactive={desactive}/></span>
-        <label title={`État : ${STATUT_LIBELLE[d.status] ?? STATUT_LIBELLE.UNKNOWN}`} data-releve-etat={d.status}
-          style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 13, whiteSpace: "nowrap", color: d.status === "TO_CONFIRM" ? T.text : T.textSub }}>
-          <input type="checkbox" aria-label={`À confirmer : ${f.label}`} checked={d.status === "TO_CONFIRM"} disabled={desactive}
-            onChange={(e) => onChange(basculerAConfirmer(d, e.target.checked))}/> à confirmer
-        </label>
+      <div style={{ display: "flex", gap: etroit ? 0 : 8, alignItems: etroit ? "stretch" : "center", flexDirection: etroit ? "column" : "row" }}>
+        <span style={{ flex: 1, minWidth: 0, ...(etroit ? { display: "flex", flexDirection: "column" } : null) }}><Saisie f={f} d={d} onChange={onChange} s={s} T={T} desactive={desactive}/></span>
+        <span style={{ display: "inline-flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+          <label title={`État : ${etat}`} data-releve-etat={d.status}
+            style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 13, whiteSpace: "nowrap", color: d.status === "TO_CONFIRM" ? T.text : T.textSub }}>
+            <input type="checkbox" aria-label={`À confirmer : ${f.label}`} checked={d.status === "TO_CONFIRM"} disabled={desactive}
+              onChange={(e) => onChange(basculerAConfirmer(d, e.target.checked))}/> à confirmer
+          </label>
+          {etroit && <span data-releve-etat-ecrit={d.status} style={{ fontSize: 12, color: T.textSub }}>État : <b style={{ color: d.status === "KNOWN" && !sansValeur ? T.text : T.textSub }}>{etatEcrit}</b></span>}
+        </span>
       </div>
       {f.help && <div style={{ fontSize: 12, color: T.textSub, marginTop: 2 }}>{f.help}</div>}
     </div>
@@ -91,6 +103,7 @@ function HauteursNiveau({ niveau, T }) {
 function Rubrique({ sec, enregistre, onEnregistrer, s, T, niveau, desactive }) {
   const [brouillon, setBrouillon] = useState({});
   const [envoi, setEnvoi] = useState(false);
+  const etroit = useEcranEtroit();
   const modifie = Object.keys(brouillon).length > 0;
   const enregistrer = async () => {
     setEnvoi(true);
@@ -101,10 +114,12 @@ function Rubrique({ sec, enregistre, onEnregistrer, s, T, niveau, desactive }) {
   return (
     <div data-releve-rubrique-form={sec.key} style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 8 }}>
       {sec.key === "B" && <HauteursNiveau niveau={niveau} T={T}/>}
-      {sec.fields.map((f) => <Champ key={f.key} f={f} d={valeurChamp(brouillon, enregistre, f.key)} s={s} T={T} desactive={desactive || envoi}
+      {sec.fields.map((f) => <Champ key={f.key} f={f} d={valeurChamp(brouillon, enregistre, f.key)} s={s} T={T} desactive={desactive || envoi} etroit={etroit}
         onChange={(v) => setBrouillon((b) => ({ ...b, [f.key]: v }))}/>)}
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <button type="button" onClick={enregistrer} disabled={!modifie || envoi || desactive} style={s.boutonPrincipal(modifie && !envoi && !desactive)}>
+      <div data-releve-enregistrer={etroit ? "colle" : ""} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap",
+        // Collée au bas de l'écran : la page garde une marge basse (s.page.paddingBottom) que le collage ne franchit pas sans ce décalage.
+        ...(etroit ? { position: "sticky", bottom: -(s.page?.paddingBottom ?? 0), zIndex: 2, background: T.bg, padding: "8px 0", borderTop: `1px solid ${T.border}` } : null) }}>
+        <button type="button" onClick={enregistrer} disabled={!modifie || envoi || desactive} style={{ ...s.boutonPrincipal(modifie && !envoi && !desactive), ...(etroit ? { flex: "1 1 auto", justifyContent: "center" } : null) }}>
           {envoi ? "Enregistrement…" : `Enregistrer la rubrique ${sec.key}`}</button>
         {modifie && <button type="button" onClick={() => setBrouillon({})} style={s.boutonDiscret}>Abandonner la saisie</button>}
       </div>

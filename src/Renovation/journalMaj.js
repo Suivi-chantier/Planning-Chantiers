@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan sur téléphone : consulter une étude et remplir les fiches A à F sur place, d'une main",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Un conseiller sur place, téléphone en main, peut ouvrir une étude et s'en servir sans zoomer la page ni la faire glisser de côté. Les 6 onglets de l'étude tiennent sur deux lignes en haut de l'écran (chacun s'ouvre en un toucher), les 6 étapes de l'avancement sont toutes visibles, et chaque bouton, liste, case et champ fait au moins 44 px de haut, la taille d'un doigt. Le plan du niveau s'affiche en entier et se zoome en pinçant, se déplace en glissant un doigt, sans que la page bouge pendant le geste. Les fiches A à F se remplissent une question par ligne, en pleine largeur : sous chaque réponse, la case « à confirmer » et l'état écrit en toutes lettres (Connu, À confirmer ou Inconnu), et le bouton « Enregistrer la rubrique » reste collé en bas de l'écran. Rien ne change sur ordinateur, ni dans les calculs, ni dans les données enregistrées.",
+    comment: "Ouvrez Profero Plan sur le téléphone, choisissez le bien ou l'opération puis l'étude. Onglet Plan : pincez pour zoomer, glissez un doigt pour déplacer, touchez un élément pour voir sa fiche. Onglet Relevé technique › Fiches A–F : touchez une rubrique, répondez question par question, puis « Enregistrer la rubrique ». Le tracé des zones et des lignes (contraintes, linéaires et surfaces des équipements, cloisons du redécoupage) reste sur ordinateur : sur téléphone, un message le dit à la place des outils de tracé. Dans « Équipements sur le plan », les éléments ponctuels et de paroi se posent toujours en les choisissant puis en touchant le plan.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan : des écrans plus lisibles, textes plus grands et moins de cadres dans les cadres",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Les écrans d'une étude se lisent mieux, au bureau comme sur le terrain, dans le même style que les pages de Rénovation. Le texte courant passe à 13 px au moins et les textes secondaires (aides, sous-titres, dates) à 12 px au moins : il n'y a plus de texte de 11 px. Les gris trop pâles (aides, versions, compteurs) sont remplacés par un gris plus foncé, lisible en thème clair comme en thème sombre. Il n'y a plus d'encadré dans un encadré dans un encadré : au plus deux niveaux, les sous-parties sont séparées par un trait et un titre. Rien ne change dans les calculs ni dans les données enregistrées.",

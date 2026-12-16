@@ -137,7 +137,8 @@ const PRINCIPAUX = [
   ["PagePlanV2.jsx", /onClick=\{nouvelleEtude\} style=\{s\.boutonPrincipal\(\)\}/, "Nouvelle étude"],
   ["BlocBatiments.jsx", /style=\{donnees\.batiments\.length === 0 \? s\.boutonPrincipal\(\) : s\.bouton\(\)\} data-plan-v2-ajouter-batiment=""><Icon as=\{Plus\} size=\{14\}\/> Ajouter un bâtiment/, "Ajouter un bâtiment (étude sans bâtiment)"],
   ["plan/FicheNiveau.jsx", /s\.boutonPrincipal\(!envoi\.enCours\)\} data-plan-v2-niveau-enregistrer/, "Enregistrer (niveau)"],
-  ["releve/FicheRubriques.jsx", /s\.boutonPrincipal\(modifie && !envoi && !desactive\)\}>\s*\{envoi \? "Enregistrement…" : `Enregistrer la rubrique/, "Enregistrer la rubrique"],
+  // Tâche 10a : sur téléphone, le bouton s'étire sur la largeur de la barre collée en bas (…(etroit ? … : null)).
+  ["releve/FicheRubriques.jsx", /s\.boutonPrincipal\(modifie && !envoi && !desactive\)(, \.\.\.\(etroit \? \{[^}]*\} : null\) \})?\}>\s*\{envoi \? "Enregistrement…" : `Enregistrer la rubrique/, "Enregistrer la rubrique"],
   ["usages/SaisieUsages.jsx", /s\.boutonPrincipal\(!enregistree && !occupe && !lectureSeule\)/, "Enregistrer cette variante (usages)"],
   ["usages/PropositionsUsages.jsx", /s\.boutonPrincipal\(!!typos\.length && !enCours && !occupe && !lectureSeule\)/, "Générer les affectations"],
   ["modeB/EditeurVariante.jsx", /s\.boutonPrincipal\([^)]*\)\)\} data-plan-v2-enregistrer-variante/, "Enregistrer (variante)"],

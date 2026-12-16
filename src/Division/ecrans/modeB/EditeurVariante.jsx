@@ -6,11 +6,14 @@
 // rétablir, nom, enregistrer), relevé modifié, puis le parcours guidé ou
 // tous les outils. Toute géométrie et toute surface viennent du moteur
 // (aperçu, opération, évaluation) ; l'écran désigne, prévisualise, valide.
+// Téléphone (écran étroit, tâche 10a) : les outils qui tracent une ligne
+// (cloison, porte) ou une zone (circulation) ne sont pas proposés ; une
+// indication dit que ce tracé se fait sur ordinateur.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useState } from "react";
 import { Alerte, Pastille, Repli } from "../decoupes/elements.jsx";
 import {
-  choisirElement, etapesParcours, operationDepuisDessin, outilsDuMode, sommetsEspaces, statutVariante, superpositionApercu,
+  choisirElement, etapesParcours, natureSaisie, operationDepuisDessin, outilsDuMode, sommetsEspaces, statutVariante, superpositionApercu,
   superpositionScenarioInitial, superpositionVariante, texteBandeau,
 } from "./modeB.js";
 import { useVariante } from "./useVariante.js";
@@ -19,6 +22,10 @@ import ReglesPro from "./ReglesPro.jsx";
 import { Alertes, Apercu, Circulations, Deplacement, Historique, Lots, Reaffectation, Scission, Surfaces } from "./PanneauxEdition.jsx";
 import { AffectationsAValider, AvisReleveModifie } from "./ActualisationVariante.jsx";
 import { DESSIN } from "../couleursPlan.js";
+import AvisOrdinateur from "../AvisOrdinateur.jsx";
+import { useEcranEtroit } from "../useEcranEtroit.js";
+
+const TRACES = ["ligne2", "polygone"]; // outils de tracé : ordinateur seulement
 
 function EnTete({ T, s, vue, act, lectureSeule }) {
   const [nom, setNom] = useState(vue.label);
@@ -119,6 +126,7 @@ export default function EditeurVariante({ T, s, etude, niveau, version, contexte
   const [affichage, setAffichage] = useState("variant");
   const [choix, setChoix] = useState(null);
   const [lot, setLot] = useState("A");
+  const etroit = useEcranEtroit();
   const vue = act.vue;
   const objets = useMemo(() => Object.entries(version.etat?.objects || {}).map(([id, o]) => ({ id, ...o })), [version]);
   const scenario = vue ? run?.scenarios.find((x) => x.id === vue.source_scenario_id) ?? null : null;
@@ -178,7 +186,9 @@ export default function EditeurVariante({ T, s, etude, niveau, version, contexte
   return (
     <div data-plan-v2-editeur-variante={vue.id} style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
       <div style={{ flex: "3 1 420px", minWidth: 0 }}>
-        <PlanVariante T={T} objets={objets} superposition={superposition} outils={outilsDuMode(lectureSeule ? "etude" : mode).filter((o) => !lectureSeule || !o.startsWith("rd_"))}
+        {etroit && mode === "expert" && !lectureSeule && <AvisOrdinateur T={T} complement="Cloisons, portes et circulations : sur ordinateur."/>}
+        <PlanVariante T={T} objets={objets} superposition={superposition}
+          outils={outilsDuMode(lectureSeule ? "etude" : mode).filter((o) => (!lectureSeule || !o.startsWith("rd_")) && !(etroit && TRACES.includes(natureSaisie(o))))}
           outil={outil} onOutil={(o) => { setOutil(o); if (o !== "rd_split" && o !== "rd_pick") setChoix(null); }} onDessin={surDessin} onPoint={surPoint}
           sommets={sommets} bandeau={bandeau} cleCadrage={`variante:${niveau.id}`} inactif={act.occupe || lectureSeule}/>
       </div>

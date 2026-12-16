@@ -31,6 +31,7 @@ import { useMesure } from "./useMesure.js";
 import { texteMesure } from "../../niveaux/niveaux.js";
 import { DESSIN, VAR, fondPlan } from "../couleursPlan.js";
 import { NATURES_MUR, TYPES_PLAN } from "../vocabulaire.js";
+import { useEcranEtroit } from "../useEcranEtroit.js";
 
 const SEUIL_GLISSER_PX = 3;
 const TOLERANCE_PX = 6;
@@ -92,6 +93,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
   const [selection, setSelection] = useState(null);
   const geste = useRef(null);
   const [outil, setOutil] = useState("selection"); // selection | mesure
+  const etroit = useEcranEtroit(); // téléphone : aide au doigt (le pincement et le glisser marchent déjà)
 
   const parCalque = useMemo(() => {
     const m = {};
@@ -195,6 +197,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
         {mesureOutil.mesure && <span data-plan-v2-mesure={mesureOutil.mesure.distance_m} style={{ fontSize: 13 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
         <span style={{ fontSize: 12, color: T.textSub, marginLeft: "auto" }}>{outil === "mesure"
           ? "Mesure : deux clics (accrochage aux sommets) · Échap : effacer"
+          : etroit ? `Pincer : zoom · glisser un doigt : déplacer · toucher : ${onClicMonde ? "poser l'élément choisi" : "détail"}`
           : onClicMonde ? "Molette ou pincement : zoom · glisser : déplacer · clic : poser l'élément choisi"
           : "Molette ou pincement : zoom · glisser : déplacer · clic : détail"}</span>
       </div>
