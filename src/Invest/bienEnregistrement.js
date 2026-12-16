@@ -35,17 +35,22 @@ export function formulaireDepuisBien(bien = null) {
   };
 }
 
-// Bien pas encore repris dont l'ancien statut portait une étape d'offre : rend
-// la visite relue en base, complétée de cette étape, quand la carte « Offre
-// d'achat » est vide. Rend {} quand il n'y a rien à garder.
-async function etapeOffreAGarder(supabase, bien) {
+// Bien pas encore repris dont l'ancien statut portait une étape d'offre
+// (ex. « En cours d'acquisition ») : l'avis le remplace, donc l'étape est
+// gardée dans la carte « Offre d'achat » si celle-ci est vide. visite_data
+// est relu en base juste avant (jamais écrasé par un objet partiel).
+// Complète `payload` ; rend un refus si la fiche n'a pas pu être relue.
+async function garderEtapeOffre(supabase, bien, payload) {
   const offreAncienne = offreDepuisAncienStatut(bien.statut);
-  if (!offreAncienne) return {};
-  const { data: frais, error: errLecture } = await supabase.from("invest_biens").select("visite_data").eq("id", bien.id).single();
-  if (errLecture) return { erreur: errLecture.message || "erreur inconnue" };
-  const vd = frais?.visite_data && typeof frais.visite_data === "object" ? frais.visite_data : {};
-  if (statutOffreDuBien({ visite_data: vd })) return {};
-  return { visite_data: { ...vd, offre_achat: { ...(vd.offre_achat || {}), statut: offreAncienne } } };
+  if (offreAncienne) {
+    const { data: frais, error: errLecture } = await supabase.from("invest_biens").select("visite_data").eq("id", bien.id).single();
+    if (errLecture) return { erreur: errLecture.message || "erreur inconnue", etape: "lecture" };
+    const vd = frais?.visite_data && typeof frais.visite_data === "object" ? frais.visite_data : {};
+    if (!statutOffreDuBien({ visite_data: vd })) {
+      payload.visite_data = { ...vd, offre_achat: { ...(vd.offre_achat || {}), statut: offreAncienne } };
+    }
+  }
+  return null;
 }
 
 /**
@@ -58,9 +63,8 @@ async function etapeOffreAGarder(supabase, bien) {
  */
 export async function changerStatutBien({ supabase }, { bien, statut }) {
   const payload = { statut: avisDuBien(statut) };
-  const garde = await etapeOffreAGarder(supabase, bien);
-  if (garde.erreur) return { erreur: garde.erreur, etape: "lecture" };
-  if (garde.visite_data) payload.visite_data = garde.visite_data;
+  const refus = await garderEtapeOffre(supabase, bien, payload);
+  if (refus) return refus;
   const { error } = await supabase.from("invest_biens").update(payload).eq("id", bien.id);
   if (error) { console.error("Erreur statut du bien:", error); return { erreur: error.message || "erreur inconnue", etape: "ecriture" }; }
   return { erreur: null, payload };
@@ -113,9 +117,8 @@ export async function enregistrerBien({ supabase, geocodage }, { bien = null, fo
   // gardée dans la carte « Offre d'achat » si celle-ci est vide. visite_data
   // est relu en base juste avant (jamais écrasé par un objet partiel).
   if (isEdit) {
-    const garde = await etapeOffreAGarder(supabase, bien);
-    if (garde.erreur) return { erreur: garde.erreur, etape: "lecture" };
-    if (garde.visite_data) payload.visite_data = garde.visite_data;
+    const refus = await garderEtapeOffre(supabase, bien, payload);
+    if (refus) return refus;
   }
   const write = async (p) => isEdit
     ? await supabase.from("invest_biens").update(p).eq("id", bien.id)
