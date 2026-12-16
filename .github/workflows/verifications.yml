@@ -855,6 +855,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-mobile-invest-debordements.mjs
 
+      # --- Profero Invest sur téléphone (projet invest-mobile, tâches 4a et 7a)
+      - name: 'Prospection sur téléphone (appel, SMS, e-mail et « Appelé » sur chaque prospect par l''enregistrement existant, « Pas de numéro » visible, en-tête compact, filtres repliés, liste en cartes, barre des vues sans vue retirée, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-invest-prospection.mjs
+
       # --- verify-passerelles-lot4.yml (14/12/2026 : l'étape « aucun fichier de calcul financier modifié »,
       # qui ne tournait que sur l'ancienne branche du lot 4, est retirée — elle ne se lançait plus jamais)
       - name: 'Passerelles lot 4 (budget Invest, devis et coût réel, même chargement que la page Opération, jamais de détail de coût, cas fictifs)'
