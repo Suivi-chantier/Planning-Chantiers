@@ -437,9 +437,9 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
     <>
       {contenu}
       {retour && (
-        <div role="dialog" aria-modal="true" aria-label={retour.geste.libelle} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 320, padding: 12 }}
+        <div className="inv-fenetre-fond" role="dialog" aria-modal="true" aria-label={retour.geste.libelle} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 320, padding: 12 }}
           onClick={(e) => { if (e.target === e.currentTarget) setRetour(null); }}>
-          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "18px 20px", width: "100%", maxWidth: 460 }}>
+          <div className="inv-fenetre" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "18px 20px", width: "100%", maxWidth: 460 }}>
             <div style={{ fontSize: 16, fontWeight: 900, color: T.text, marginBottom: 6 }}>{retour.geste.libelle}</div>
             <div style={{ fontSize: 13, color: T.textSub, marginBottom: 10 }}>
               L'opportunité repassera de « {LIBELLES_STATUTS[opp.statut]} » à « {LIBELLES_STATUTS[retour.geste.vers]} ».
@@ -465,9 +465,9 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
 
 function Fenetre(T, onClose, contenu) {
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-start", justifyContent: "center", zIndex: 300, overflowY: "auto", padding: "24px 12px" }}
+    <div className="inv-fenetre-fond" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-start", justifyContent: "center", zIndex: 300, overflowY: "auto", padding: "24px 12px" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "22px 24px", width: "100%", maxWidth: 900 }}>{contenu}</div>
+      <div className="inv-fenetre" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "22px 24px", width: "100%", maxWidth: 900 }}>{contenu}</div>
     </div>
   );
 }

@@ -213,9 +213,9 @@ function RelanceConseiller({ dossier, profil, annuaire, T = T_DEFAUT, onFermer }
   };
 
   return (
-    <div onClick={onFermer} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.55)", zIndex:1000,
+    <div className="inv-fenetre-fond" onClick={onFermer} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.55)", zIndex:1000,
       display:"flex", alignItems:"center", justifyContent:"center", padding:16 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background:T.card, border:`1px solid ${T.border}`,
+      <div className="inv-fenetre" onClick={e => e.stopPropagation()} style={{ background:T.card, border:`1px solid ${T.border}`,
         borderRadius:RADIUS.lg, padding:SPACING.lg, width:"100%", maxWidth:520 }}>
         <div style={{ fontSize:FONT.h3?.size || 18, fontWeight:800, color:T.text }}>Relancer {conseiller || "le conseiller"}</div>
         <div style={{ fontSize:FONT.sm.size + 1, color:T.textMuted, margin:"4px 0 12px" }}>Demande {dossier.reference}</div>

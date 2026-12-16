@@ -20,9 +20,9 @@ const DA = "#ef4444";
 
 function Fenetre({ titre, onFermer, children }) {
   return (
-    <div role="dialog" aria-modal="true"
+    <div className="inv-fenetre-fond" role="dialog" aria-modal="true"
       style={{ position: "fixed", inset: 0, zIndex: 10002, background: "rgba(2,6,23,.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}>
-      <div className="inv-card" style={{ width: "min(560px, 96vw)", maxHeight: "92vh", overflowY: "auto", padding: 0 }}>
+      <div className="inv-card inv-fenetre" style={{ width: "min(560px, 96vw)", maxHeight: "92vh", overflowY: "auto", padding: 0 }}>
         <div className="inv-card-hd blue" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <span style={{ fontWeight: 900 }}>{titre}</span>
           <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={onFermer} aria-label="Fermer">Fermer</button>

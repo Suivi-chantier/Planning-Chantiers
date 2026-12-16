@@ -72,8 +72,8 @@ export default function CrmEtapePanneau({ T, ligne, cellule, utilisateurs = [], 
 
   if (erreur && !etape) {
     return (
-      <div role="dialog" style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "flex-end", background: "rgba(15,23,42,.25)" }} onClick={onFermer}>
-        <div onClick={(e) => e.stopPropagation()} style={{ width: "min(520px,100%)", background: T.surface || "#fff", color: T.text, padding: 16 }}>
+      <div className="inv-fenetre-fond inv-fenetre-sur-barre" role="dialog" style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "flex-end", background: "rgba(15,23,42,.25)" }} onClick={onFermer}>
+        <div className="inv-fenetre" onClick={(e) => e.stopPropagation()} style={{ width: "min(520px,100%)", background: T.surface || "#fff", color: T.text, padding: 16 }}>
           <div style={{ color: "#be123c", fontSize: 13 }}>{erreur}</div>
           <button className="inv-btn inv-btn-sm" style={{ marginTop: 10 }} onClick={onFermer}>Fermer</button>
         </div>

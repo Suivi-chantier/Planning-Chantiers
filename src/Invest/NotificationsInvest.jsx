@@ -37,12 +37,12 @@ export function PanneauNotificationsInvest({ role, T, onClose }) {
   if (!boutonNotificationsVisible(role)) return null;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Notifications sur ce téléphone" onClick={onClose} style={{
+    <div className="inv-fenetre-fond" role="dialog" aria-modal="true" aria-label="Notifications sur ce téléphone" onClick={onClose} style={{
       position: "fixed", inset: 0, zIndex: 10050, background: "rgba(0,0,0,0.55)",
       display: "flex", alignItems: "flex-start", justifyContent: "center",
       padding: "max(16px, env(safe-area-inset-top)) 12px 16px", overflowY: "auto",
     }}>
-      <div onClick={(ev) => ev.stopPropagation()} style={{
+      <div className="inv-fenetre" onClick={(ev) => ev.stopPropagation()} style={{
         width: "100%", maxWidth: 520, background: T.card || T.surface, color: T.text,
         border: `1px solid ${T.border}`, borderRadius: 14, padding: 18, boxSizing: "border-box",
         display: "flex", flexDirection: "column", gap: 14, marginTop: 24,

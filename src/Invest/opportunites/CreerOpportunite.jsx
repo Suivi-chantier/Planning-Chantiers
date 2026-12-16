@@ -65,8 +65,8 @@ export default function CreerOpportunite({ bien, profil, T, onClose, onCree, onO
   const manquantsParCle = new Set((source?.manquants || []).map((m) => m.cle));
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-start", justifyContent: "center", zIndex: 300, overflowY: "auto", padding: "24px 12px" }}>
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "22px 24px", width: "100%", maxWidth: 860 }}>
+    <div className="inv-fenetre-fond" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-start", justifyContent: "center", zIndex: 300, overflowY: "auto", padding: "24px 12px" }}>
+      <div className="inv-fenetre" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "22px 24px", width: "100%", maxWidth: 860 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, gap: 8 }}>
           <div style={{ fontSize: 17, fontWeight: 800, color: T.text }}>Créer une opportunité investisseur</div>
           <button className="inv-btn inv-btn-out inv-btn-sm" onClick={onClose}>Fermer</button>

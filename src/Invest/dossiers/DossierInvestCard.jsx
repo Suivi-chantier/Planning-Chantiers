@@ -514,8 +514,8 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
   );
   if (enLigne) return <div data-etape-en-ligne={cle} style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>{contenu}</div>;
   return (
-    <div role="dialog" aria-label={`Étape ${ref.libelle}`} style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "flex-end", background: "rgba(15,23,42,.25)" }} onClick={onFermer}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: "min(520px,100%)", height: "100%", overflowY: "auto", background: T.surface || "#fff", color: T.text,
+    <div className="inv-fenetre-fond inv-fenetre-sur-barre" role="dialog" aria-label={`Étape ${ref.libelle}`} style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "flex-end", background: "rgba(15,23,42,.25)" }} onClick={onFermer}>
+      <div className="inv-fenetre" onClick={(e) => e.stopPropagation()} style={{ width: "min(520px,100%)", height: "100%", overflowY: "auto", background: T.surface || "#fff", color: T.text,
         borderLeft: `1px solid ${T.border}`, padding: 16, display: "flex", flexDirection: "column", gap: 10, boxShadow: "-12px 0 32px rgba(15,23,42,.15)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <div style={{ fontSize: 16, fontWeight: 900 }}>#{ref.numero} {ref.libelle}</div>

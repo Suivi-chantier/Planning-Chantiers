@@ -70,17 +70,26 @@ const INVEST_PAGES_FALLBACK = INVEST_PAGES_BASE.map(p => p.id);
 // Ordre de priorité pour la barre du bas sur téléphone.
 //
 // Volontairement DIFFÉRENT de l'ordre de la barre latérale, qui suit le
-// parcours métier de gauche à droite sur grand écran. Un téléphone sert
-// d'autres usages :
-//   • États des lieux — saisi sur place, photos prises avec l'appareil. C'est
-//     LE cas d'usage mobile du module.
-//   • Biens — consulter une fiche en déplacement.
-//   • CRM — appeler un client, retrouver une action.
-//   • Tableau de bord — voir ce qui est dû.
+// parcours métier de gauche à droite sur grand écran. Décision de Matthieu du
+// 16/12/2026 (projet invest-mobile, tâche 2d) — un téléphone sert d'abord,
+// entre deux rendez-vous, à :
+//   • Accueil (le Tableau de bord) — voir ce qui est à faire aujourd'hui ;
+//   • Prospection — appeler, noter un échange, relancer : priorité n° 1 du
+//     projet, elle n'est plus rangée derrière « Plus » ;
+//   • CRM — appeler un client, retrouver une action ;
+//   • Biens — consulter une fiche ou enregistrer un bien en visite.
+// L'État des lieux (logement loué, usage plus rare) passe dans « Plus ».
+//
+// Cet ordre ne donne aucun droit : la barre reçoit la liste déjà filtrée par
+// les accès du rôle, et une page non autorisée n'y apparaît jamais.
 //
 // Quatre entrées maximum : au-delà, les libellés deviennent illisibles sur un
 // écran de 375 px. Le reste passe dans la feuille « Plus ».
-const INVEST_PRIORITE_MOBILE = ["dashboard", "crm", "biens", "etat_des_lieux"];
+const INVEST_PRIORITE_MOBILE = ["dashboard", "prospection", "crm", "biens"];
+// Libellé propre à la barre du bas, sur téléphone uniquement : le Tableau de
+// bord s'y appelle « Accueil ». Partout ailleurs (menu latéral de
+// l'ordinateur, feuille « Plus », onglets) le nom de la page ne change pas.
+const INVEST_LIBELLE_BARRE_BAS = { dashboard: "Accueil" };
 const INVEST_MOBILE_MAX = 4;
 
 // Répartit les pages autorisées entre la barre du bas et la feuille « Plus ».
@@ -268,7 +277,7 @@ function BarreBasInvest({ nav, page, setPage, T }) {
       {contenu}
       {/* Libellé lisible et jamais coupé (projet invest-mobile, tâche 2a) :
           11 px, sans majuscules forcées, sur deux lignes si besoin
-          (« Tableau de bord », « État des lieux ») au lieu de « TABLEAU DE … ». */}
+          (« CRM Clients », « État des lieux ») au lieu d'un libellé coupé. */}
       <span className="inv-bottom-nav-libelle" style={{
         fontSize:11, lineHeight:1.15, fontWeight: actif ? 800 : 600,
         color: actif ? T.accent : T.textMuted,
@@ -283,7 +292,7 @@ function BarreBasInvest({ nav, page, setPage, T }) {
         {barre.map(n => bouton(
           <Icon as={n.icon} size={21} strokeWidth={page === n.id ? 2.2 : 1.75}
             color={page === n.id ? T.accent : T.textMuted}/>,
-          page === n.id, () => setPage(n.id), n.id, n.label
+          page === n.id, () => setPage(n.id), n.id, INVEST_LIBELLE_BARRE_BAS[n.id] || n.label
         ))}
         {reste.length > 0 && bouton(
           <Icon as={LayoutGrid} size={21} strokeWidth={resteActif ? 2.2 : 1.75}
