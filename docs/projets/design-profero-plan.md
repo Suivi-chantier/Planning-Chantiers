@@ -75,7 +75,7 @@ Repères C1, B3, A6… : constats de l'audit.
 | 1 | Correctifs immédiats : barres de complétude pleines à 0 % (C1), texte « Renseigner :e » (B3), bouton « Confirmer les 0 usage(s) » masqué et copies de travail distinguées (A6), « inconnu » en double dans les fiches A–F, sélecteur de fichier en français (B7) | en ligne | défaut | vérification : barre à 0 % = largeur nulle, libellés corrects ; réponses de référence inchangées | #781 |
 | 2 | Boutons et couleurs : style « principal plein » / « secondaire », onglet actif marqué, bleu vif et couleurs codées en dur remplacés, couleurs d'état centralisées et lisibles en sombre (D1–D3) | en ligne | défaut | vérification : plus de couleur codée en dur dans `src/Division/ecrans` ; contraste ≥ 4,5:1 sur les pastilles | #784 |
 | 3 | Une étude en onglets en haut de page (Niveaux, Plan, Relevé technique, Découpe, Usages, Export), assistant en panneau latéral (A3) | en ligne | défaut + captures dans le compte rendu | hauteur de page d'une étude divisée par ~3 ; chaque onglet en 1 geste | #785 |
-| 4 | Avancement de l'étude et bouton « Étape suivante », message d'accueil sur étude vide (A1) | à faire | défaut | parcours de test : étude vide → « Importer le plan » ; une étape bloquée s'affiche « bloqué : raison », jamais « fait » | — |
+| 4 | Avancement de l'étude et bouton « Étape suivante », message d'accueil sur étude vide (A1) | en cours | défaut | parcours de test : étude vide → « Importer le plan » ; une étape bloquée s'affiche « bloqué : raison », jamais « fait » | — |
 | 5 | Niveaux en cartes avec gros bouton « Importer le relevé / Ouvrir le plan » (A2, F2) | à faire | défaut | capture 390 px : toutes les actions visibles sans défilement horizontal | — |
 | 6 | Vocabulaire : codes 3A/3B/PRO/BEDROOM/UNKNOWN remplacés ou repliés dans « Détails techniques », une seule commande par question dans les fiches A–F (B1–B6) | à faire | défaut + liste avant / après dans le compte rendu | vérification : codes listés absents hors « Détails techniques » | — |
 | 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | à faire | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | — |
@@ -125,6 +125,22 @@ Repères C1, B3, A6… : constats de l'audit.
   l'URL n'est pas utilisée (l'étude ouverte elle-même n'y figure pas). Assistant
   monté au premier clic, replié sans être démonté ; sur grand écran l'étude se
   décale pour rester lisible à côté.
+- 16/12/2026 — Tâche 4 : 6 étapes (Niveaux et plan importé, Géométrie validée,
+  Contraintes et relevé technique, Découpe (scénario retenu), Usages des pièces,
+  Export), déduites sans nouveau calcul : statut du niveau (géométrie, validation
+  technique), bilan de préparation calculé par le même `calculerBilan` que
+  l'onglet Relevé technique (blocages de l'aptitude à la découpe, hors « plan
+  importé » / « géométrie validée » déjà portés par les étapes 1–2), scénario
+  retenu ou variante de redécoupage, saisie des usages de la dernière variante
+  (`bilanSaisie`, compteur de l'onglet Usages). Choix : l'étape 3 est « faite »
+  quand la validation technique vaut pour le plan courant (sans elle le
+  générateur marque ses résultats « provisoires ») ; « en cours » si la découpe
+  est possible sans elle. Une circulation sans statut enregistré ne compte pas
+  comme usage manquant (copie de travail). L'export n'est jamais « fait » (aucune
+  trace d'export en base) ; quand les étapes 1 à 5 sont faites, la barre dit
+  « Étude : au mieux préfaisable à confirmer ». L'avancement est relu à chaque
+  changement d'onglet (les actions faites dans un onglet s'y voient en changeant
+  d'onglet).
 
 ## Comptes rendus
 

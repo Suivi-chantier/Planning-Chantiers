@@ -142,6 +142,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-onglets.mjs
 
+      # --- Profero Plan : avancement de l'étude et « Étape suivante » (projet design-profero-plan, tâche 4)
+      - name: 'Profero Plan — avancement de l''étude et « Étape suivante » (6 étapes déduites des statuts existants, étude vide → accueil, géométrie validée → contraintes, scénario retenu → usages, donnée non lue → « non lu », blocage → « bloqué : raison », plusieurs niveaux ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-avancement.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest

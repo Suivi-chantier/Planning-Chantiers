@@ -1,8 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Espace « Profero Plan » — une étude ouverte. Depuis le 16/12/2026 (projet
 // design-profero-plan, tâche 3, décision de François : « en onglets ») :
-// en-tête compact (nom, bien ou opération, adresse, archivage), puis une barre
-// d'onglets (etude/BarreOngletsEtude.jsx) et un seul contenu à la fois
+// en-tête compact (nom, bien ou opération, adresse, archivage), barre
+// d'avancement et « Étape suivante » (etude/BarreAvancement.jsx, tâche 4),
+// puis une barre d'onglets (etude/BarreOngletsEtude.jsx) et un seul contenu à la fois
 // (etude/ContenuOngletEtude.jsx) : Niveaux (visite terrain du bien, bâtiments
 // et niveaux), Plan (plan et import, contraintes), Relevé technique, Découpes,
 // Usages, Exports. L'assistant IA est un panneau latéral repliable
@@ -32,6 +33,7 @@ import { useNiveauxEtude } from "./etude/useNiveauxEtude.js";
 import BarreOngletsEtude from "./etude/BarreOngletsEtude.jsx";
 import ContenuOngletEtude from "./etude/ContenuOngletEtude.jsx";
 import AssistantLateral, { LARGEUR_ASSISTANT } from "./etude/AssistantLateral.jsx";
+import { AvancementEtude } from "./etude/BarreAvancement.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 const stockageSession = () => { try { return window.sessionStorage; } catch { return null; } };
@@ -105,6 +107,9 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
     setPlans(plansRef.current);
   };
   const ouvrirPlan = (n) => { setNiveauOuvert(n); setVuePlan("plan"); setOnglet("plan"); };
+  // Barre d'avancement (« Étape suivante », étapes) : onglet, sous-onglet du plan et niveau où agir.
+  const allerA = ({ onglet: o, vuePlan: v = null, niveauId = null }) => {
+    const n = (niveaux.current || []).find((x) => x.id === niveauId); if (n) setNiveauOuvert(n); if (v) setVuePlan(v); setOnglet(o); };
 
   // « Importer le plan de la visite » : ouvre l'onglet Plan du niveau avec le DXF présélectionné.
   const importerPlanVisite = useCallback((niveauId, fichier) => {
@@ -116,7 +121,6 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
     setOnglet("plan");
   }, []);
   const cible = rattachement ? ` · ${rattachement}` : "";
-
   const versionReleve = (niveauId, version) => { versionEnregistree(niveauId, version); setRevisionPlan((r) => r + 1); };
 
   const basculerArchive = async () => {
@@ -155,6 +159,8 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
         {archivage.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{archivage.erreur}</div>}
       </div>
 
+      <AvancementEtude T={T} s={s} etudeId={etude.id} niveaux={niveauxEtude} plans={plans} statuts={statuts} etroit={pleinEcran}
+        cle={`${onglet}:${rafraichir}:${revisionPlan}:${appliquees}`} onAller={allerA}/>
       <BarreOngletsEtude T={T} s={s} onglet={onglet} onChoisir={setOnglet} assistantOuvert={assistant.ouvert}
         onAssistant={() => setAssistant((a) => ({ ouvert: !a.ouvert, monte: true }))}/>
 

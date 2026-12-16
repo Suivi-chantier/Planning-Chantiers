@@ -1,0 +1,102 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Profero Plan — barre d'avancement d'une étude, sous l'en-tête (projet
+// design-profero-plan, tâche 4, constat A1 de l'audit) : les 6 étapes du
+// parcours avec leur état (fait / en cours / à faire / bloqué / non lu) et le
+// bouton « Étape suivante : … » qui ouvre l'onglet (et le niveau) où agir.
+// Étude vide : message d'accueil qui dit par où commencer.
+// États déduits par avancementEtude.mjs (aucun calcul ici). Un blocage ou un
+// état non lu est écrit en toutes lettres sous la barre, jamais seulement en
+// couleur. Une ligne sur ordinateur ; sur téléphone les étapes défilent de côté
+// et le bouton passe dessous. « Détail » déplie l'état de chaque niveau.
+// ─────────────────────────────────────────────────────────────────────────────
+import React, { useMemo, useState } from "react";
+import { AlertOctagon, ArrowRight, Check, ChevronDown, ChevronUp, Circle, Clock, HelpCircle, Info } from "lucide-react";
+import { Icon } from "../../../ui";
+import { avancementEtude, ETATS_ETAPE } from "./avancementEtude.js";
+import { useAvancementEtude } from "./useAvancementEtude.js";
+
+const ICONE = { fait: Check, en_cours: Clock, a_faire: Circle, bloque: AlertOctagon, inconnu: HelpCircle };
+
+function Etape({ s, x, onAller }) {
+  const c = s.etats[x.ton];
+  const ecrit = x.etat === "bloque" || x.etat === "inconnu"; // écrit en toutes lettres (les autres : icône, couleur, compte)
+  return (
+    <li style={{ flexShrink: 0 }}>
+      <button type="button" onClick={() => onAller(x.cible)} data-plan-avancement-etape={x.cle} data-etat={x.etat}
+        title={`${x.numero}. ${x.libelle} — ${x.libelleEtat}${x.detail ? ` : ${x.detail}` : ""}`}
+        aria-label={`Étape ${x.numero}, ${x.libelle} : ${x.libelleEtat}${x.detail ? `, ${x.detail}` : ""}`}
+        style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 8px", minHeight: 30, borderRadius: 999, cursor: "pointer",
+          border: `1px solid ${x.etat === "a_faire" ? s.etats.info.bord : c.bord}`, background: x.etat === "a_faire" ? "transparent" : c.fond,
+          color: c.texte, fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
+        <Icon as={ICONE[x.etat]} size={13}/>
+        <span>{x.numero}. {x.court}</span>
+        {x.total > 1 && x.faits > 0 && x.etat !== "fait" && <span style={{ fontWeight: 600 }}>{x.faits}/{x.total}</span>}
+        {ecrit && <span style={{ fontWeight: 600 }}>· {x.libelleEtat}</span>}
+      </button>
+    </li>
+  );
+}
+
+// Lectures (useAvancementEtude) + déduction (avancementEtude.mjs) + affichage. cle : relecture (onglet, plan modifié…).
+export function AvancementEtude({ T, s, etudeId, niveaux, plans, statuts, cle, onAller, etroit = false }) {
+  const lectures = useAvancementEtude(etudeId, niveaux, plans, `${cle}:${JSON.stringify(statuts.parNiveau)}`);
+  const avancement = useMemo(() => avancementEtude({ niveaux, plans, statuts, lectures }), [niveaux, plans, statuts, lectures]);
+  return <BarreAvancement T={T} s={s} avancement={avancement} onAller={onAller} etroit={etroit}/>;
+}
+
+export default function BarreAvancement({ T, s, avancement, onAller, etroit = false }) {
+  const [detail, setDetail] = useState(false);
+  if (!avancement) return null;
+  const { suivante } = avancement;
+  const boutonSuivante = suivante && (
+    <button type="button" onClick={() => onAller(suivante.cible)} data-plan-avancement-suivante={suivante.cle}
+      style={{ ...(suivante.etat === "inconnu" ? s.bouton() : s.boutonPrincipal()), minHeight: 34, padding: "6px 12px", flexShrink: 0,
+        justifyContent: "center", ...(etroit ? { flex: "1 1 0", minWidth: 0, whiteSpace: "normal", textAlign: "left" } : {}) }}>
+      Étape suivante : {suivante.texte} <Icon as={ArrowRight} size={14}/>
+    </button>
+  );
+  if (avancement.vide) {
+    return (
+      <div data-plan-avancement="vide" style={{ ...s.card, padding: "10px 14px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <Icon as={Info} size={16} style={{ flexShrink: 0, color: T.textSub }}/>
+        <div style={{ flex: 1, minWidth: 200, fontSize: 13.5, fontWeight: 600 }} data-plan-avancement-accueil="">{avancement.accueil}</div>
+        {boutonSuivante}
+      </div>
+    );
+  }
+  const alerte = suivante && (suivante.etat === "bloque" || suivante.etat === "inconnu");
+  return (
+    <div data-plan-avancement="" style={{ ...s.card, padding: "8px 12px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: etroit ? "wrap" : "nowrap" }}>
+        <ol aria-label="Avancement de l'étude" style={{ display: "flex", gap: 4, listStyle: "none", margin: 0, padding: 0, flex: etroit ? "1 1 100%" : "1 1 auto", minWidth: 0,
+          overflowX: "auto", scrollbarWidth: "thin" }}>
+          {avancement.etapes.map((x) => <Etape key={x.cle} s={s} x={x} onAller={onAller}/>)}
+        </ol>
+        <button type="button" onClick={() => setDetail((d) => !d)} aria-expanded={detail} data-plan-avancement-detail-bouton=""
+          title={detail ? "Replier le détail" : "Détail de chaque étape"} style={{ ...s.boutonDiscret, flexShrink: 0 }}>
+          <Icon as={detail ? ChevronUp : ChevronDown} size={13}/> Détail
+        </button>
+        {boutonSuivante}
+      </div>
+      {(alerte || /préfaisable/.test(avancement.synthese)) && (
+        <div data-plan-avancement-message="" style={{ marginTop: 6, fontSize: 12.5, fontWeight: 600,
+          color: alerte ? s.etats[ETATS_ETAPE[suivante.etat].ton].texte : T.textSub }}>
+          {alerte ? `${suivante.numero}. ${suivante.libelle} — ${ETATS_ETAPE[suivante.etat].libelle} : ${suivante.detail}`
+            : `Étude : ${avancement.synthese} (vérifiez les réserves de chaque niveau avant toute décision).`}
+        </div>
+      )}
+      {detail && (
+        <ul data-plan-avancement-detail="" style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 4, fontSize: 12.5 }}>
+          {avancement.etapes.map((x) => (
+            <li key={x.cle} style={{ color: T.text }}>
+              <b>{x.numero}. {x.libelle}</b> — <span style={{ color: s.etats[x.ton].texte, fontWeight: 700 }}>{x.libelleEtat}</span>
+              {x.niveaux.length > 1
+                ? x.niveaux.map((n) => <div key={n.id} style={{ paddingLeft: 14, color: T.textSub }}>{n.libelle} : {ETATS_ETAPE[n.etat].libelle}{n.detail ? ` — ${n.detail}` : ""}</div>)
+                : x.detail ? <span style={{ color: T.textSub }}> : {x.detail}</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
