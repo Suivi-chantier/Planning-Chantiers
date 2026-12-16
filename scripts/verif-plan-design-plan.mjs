@@ -150,11 +150,15 @@ ok(dessinables.every((t) => P.outilsPourChoix(t.type).length === t.geometries.le
   "chaque type : uniquement les dessins admis par le référentiel");
 const REF = JSON.parse(lire("tests/division/contraintes/cas-contraintes.json"));
 const etapes = REF.scenarios.flatMap((s) => s.etapes || []).filter((e) => ["point", "line", "polygon"].includes(e.outil?.outil));
-ok(etapes.length > 0 && etapes.every((e) => P.outilsPourChoix(e.outil.type).includes(e.outil.outil)),
-  `les ${etapes.length} saisies des réponses de référence restent atteignables par « Que voulez-vous placer ? »`);
+const acceptees = etapes.filter((e) => !e.erreur), refusees = etapes.filter((e) => e.erreur);
+ok(acceptees.length > 0 && acceptees.every((e) => P.outilsPourChoix(e.outil.type).includes(e.outil.outil)),
+  `les ${acceptees.length} saisies acceptées des réponses de référence restent atteignables par « Que voulez-vous placer ? »`);
+ok(refusees.every((e) => !P.outilsPourChoix(e.outil.type).includes(e.outil.outil)),
+  `les ${refusees.length} saisies refusées par Profero Plan (ex. chute EU/EV tracée en ligne) ne peuvent plus être tentées : le dessin vient du type choisi`);
 const chute = etapes.find((e) => e.outil.type === "SOIL_STACK" && e.outil.outil === "point");
 const opNouvelle = OS.operationOutil({ outil: P.outilPourChoix("SOIL_STACK"), type: "SOIL_STACK", clics: chute.outil.clics });
-ok(JSON.stringify(opNouvelle) === JSON.stringify(chute.operations[0]),
+const trie = (x) => (Array.isArray(x) ? x.map(trie) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, trie(x[k])])) : x);
+ok(chute.operations.length === 1 && JSON.stringify(trie(opNouvelle)) === JSON.stringify(trie(chute.operations[0])),
   `chute EU/EV : même opération que la référence (${JSON.stringify(opNouvelle)})`);
 ok(P.clicsPourPoser("SOIL_STACK") === 2 && V.CHOIX_PLACER.filter((c) => ["point", "mur"].includes(P.outilPourChoix(c.cle))).every((c) => P.clicsPourPoser(c.cle) === 2),
   "chute EU/EV en 2 clics (« Chute EU/EV », puis le plan) ; de même arrivée d'eau, compteur, entrée, mur porteur");
