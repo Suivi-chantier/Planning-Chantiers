@@ -37,9 +37,9 @@ function dimensionsPng(chemin) {
 const fichierPublic = (src) => join(racine, "public", src.replace(/^\//, ""));
 const attribut = (html, motif) => (html.match(motif) || [])[1];
 
-// Manifeste du bureau tel qu'il est en ligne avant la tâche 4d (dist/manifest.webmanifest).
+// Manifeste du bureau attendu dans dist/manifest.webmanifest (nom « Profero App » depuis le 16/12/2026).
 const MANIFESTE_BUREAU = {
-  name: "Profero · Planning Chantiers", short_name: "Profero Planning",
+  name: "Profero App", short_name: "Profero App",
   description: "Planning et suivi des chantiers Profero", start_url: "/", display: "standalone",
   background_color: "#080a0d", theme_color: "#080a0d", lang: "fr", scope: "/", orientation: "portrait",
   icons: [
