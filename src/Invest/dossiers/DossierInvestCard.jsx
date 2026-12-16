@@ -14,17 +14,23 @@
 // Les calculs d'affichage sont dans dossierVue.mjs et transitions.mjs (purs).
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
-import { ETAPES_PARCOURS, BALLES, STATUTS_ETAPE } from "./parcours";
-import { gestesDisponibles, preparerGeste, BALLES_AVEC_COLLABORATEUR, BALLES_AVEC_TIERS } from "./transitions";
+import { ETAPES_PARCOURS, STATUTS_ETAPE, STATUTS_AVEC_BALLE } from "./parcours";
+import {
+  gestesDisponibles, preparerGeste, preparerPoint, statutsPoint, gestesRares, ouvertureDepuisGeste,
+  BALLES_AVEC_COLLABORATEUR, BALLES_AVEC_TIERS, LIBELLES_QUI_AGIT, LIBELLES_POINT,
+} from "./transitions";
 import {
   choisirDossier, listeDossiers, ruban, maintenant, anomalies, tachesParEtape,
   suggestions, journal, entete, libelleBalle, libelleEcheance, incoherenceStatutClient,
 } from "./dossierVue";
+import { gestesTache, preparerGesteTache, patchStatutTache, preparerTachesFaites, tachesNonCochees, GESTES_TACHE } from "../crm/tacheEtat";
 
 const COULEURS_STATUT = {
   a_venir: "#94a3b8", en_cours: "#2563eb", en_attente: "#d97706", bloquee: "#dc2626",
   terminee: "#16a34a", non_applicable: "#64748b",
 };
+// « Faire le point » : pseudo-geste du formulaire unique (projet completion-avancement, tâche 1).
+const POINT = Object.freeze({ cle: "point", libelle: "Faire le point" });
 const TABLE_ABSENTE = (e) => e && (e.code === "42P01" || e.code === "PGRST205");
 const aujourdhuiIso = () => new Date().toISOString().slice(0, 10);
 const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
@@ -357,22 +363,43 @@ export function DemarrerMission({ T, client, utilisateurs = [], monId = "", onCr
 // « Définir la prochaine action » ouvre l'étape sur place avec son formulaire). Sans lui, rien ne change (CRM, autres entrées).
 export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateurs, monId, journal: lignes, aujourdhui, onFermer, onEnregistre, extra = null, enLigne = false, gesteInitial = null }) {
   const ref = ETAPES_PARCOURS.find((e) => e.cle === cle);
+  // Projet completion-avancement, tâche 1 : un seul formulaire « Faire le point » (geste = POINT) ;
+  // les gestes rares (Non applicable, Rouvrir, Confirmer la reprise) restent derrière « Autres actions ».
   const [geste, setGeste] = useState(null);
   const [saisie, setSaisie] = useState({});
   const [erreurs, setErreurs] = useState([]);
   const [enCours, setEnCours] = useState(false);
   const [tachesAFermer, setTachesAFermer] = useState(null); // choix explicite au moment de « Terminer »
-  const ouvrirGeste = (g) => {
-    setErreurs([]); setGeste(g); setTachesAFermer(g.cle === "terminer" ? "laisser" : null);
-    setSaisie({
-      balle: etape.balle || "profero",
-      balle_utilisateur_id: etape.balle_utilisateur_id || (etape.balle ? "" : monId),
-      balle_tiers_libelle: etape.balle_tiers_libelle || "",
-      prochaine_action: etape.prochaine_action || "", prochaine_action_id: etape.prochaine_action_id || "",
-      echeance: etape.echeance ? String(etape.echeance).slice(0, 10) : "", motif: "",
-    });
+  const [autres, setAutres] = useState(false); // « Autres actions » dépliées
+  const [focus, setFocus] = useState(null); // champ mis en avant à l'ouverture (demande de la mission)
+  const [ouvertures, setOuvertures] = useState(0); // remonte le formulaire à chaque ouverture (focus)
+  // Tâche 2 : tâches cochables sur place. `cochees` = « Ce qui a été fait » dans « Faire le point ».
+  const [cochees, setCochees] = useState([]);
+  const [tacheOccupee, setTacheOccupee] = useState(null); // id de la tâche en cours d'écriture
+  const [erreursTache, setErreursTache] = useState({}); // refus de la base, affiché près de la tâche
+  const [alerteTaches, setAlerteTaches] = useState(""); // écriture à moitié faite (étape enregistrée, tâches non)
+  const saisieDepart = (statut) => ({
+    statut,
+    balle: etape.balle || "profero",
+    balle_utilisateur_id: etape.balle_utilisateur_id || (etape.balle ? "" : monId),
+    balle_tiers_libelle: etape.balle_tiers_libelle || "",
+    prochaine_action: etape.prochaine_action || "", prochaine_action_id: etape.prochaine_action_id || "",
+    echeance: etape.echeance ? String(etape.echeance).slice(0, 10) : "", motif: "", note: "",
+  });
+  const ouvrirPoint = (statut = etape.statut, champ = null) => {
+    setErreurs([]); setGeste(POINT); setFocus(champ); setOuvertures((n) => n + 1);
+    setTachesAFermer("laisser"); setSaisie(saisieDepart(statut)); setCochees([]); setAlerteTaches("");
   };
-  useEffect(() => { setGeste(null); setSaisie({}); setErreurs([]); setTachesAFermer(null); }, [cle, etape?.id]);
+  // Un geste rare ouvre son formulaire ; tout autre geste (demande de la mission) ouvre « Faire le point ».
+  const ouvrirGeste = (g) => {
+    const o = ouvertureDepuisGeste(etape, g.cle);
+    if (o?.mode === "point") { ouvrirPoint(o.statut, o.focus); return; }
+    setErreurs([]); setGeste(g); setFocus(null); setTachesAFermer(null);
+    setSaisie(saisieDepart(etape.statut));
+  };
+  useEffect(() => { setGeste(null); setSaisie({}); setErreurs([]); setTachesAFermer(null); setFocus(null);
+    setCochees([]); setErreursTache({}); setAlerteTaches(""); setTacheOccupee(null);
+    setAutres(["terminee", "non_applicable"].includes(etape?.statut)); }, [cle, etape?.id]);
   // Geste demandé à l'ouverture : seulement s'il est permis pour cette étape (mêmes règles que les boutons ci-dessous).
   useEffect(() => {
     if (!etape || clos || !gesteInitial?.geste) return;
@@ -381,11 +408,16 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
   }, [gesteInitial?.n, etape?.id]);
   if (!etape) return null;
 
-  const gestes = clos ? [] : gestesDisponibles(etape);
+  const choixStatut = clos ? [] : statutsPoint(etape);
+  const rares = clos ? [] : gestesRares(etape);
   const maj = (k, v) => setSaisie((p) => ({ ...p, [k]: v }));
+  const estPoint = geste?.cle === POINT.cle;
 
+  // UNE seule écriture : le patch du point (preparerPoint) ou celui du geste rare (preparerGeste).
   const valider = async () => {
-    const { patch, erreurs: errs } = preparerGeste(etape, geste.cle, saisie, aujourdhui);
+    let patch; let errs; let cleStatut = geste.cle;
+    if (estPoint) ({ patch, erreurs: errs, geste: cleStatut } = preparerPoint(etape, saisie, aujourdhui));
+    else ({ patch, erreurs: errs } = preparerGeste(etape, geste.cle, saisie, aujourdhui));
     if (errs.length) { setErreurs(errs); return; }
     setEnCours(true);
     const { data, error } = await supabase.from("invest_dossier_etapes").update(patch).eq("id", etape.id).select("id");
@@ -395,35 +427,116 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
       return;
     }
     let complement = "";
-    if (geste.cle === "terminer" && tachesAFermer === "non_concerne" && taches.ouvertes.length) {
-      const ids = taches.ouvertes.map((t) => t.id);
-      const { error: eT } = await supabase.from("invest_mission_actions")
-        .update({ status: "non_concerne", updated_at: new Date().toISOString() }).in("id", ids);
-      complement = eT ? ` Attention : les tâches ouvertes n'ont pas pu être passées « non concerné » (${eT.message}).`
-                      : ` ${ids.length} tâche(s) ouverte(s) passée(s) « non concerné ».`;
+    let alerte = "";
+    // « Ce qui a été fait » : SECONDE écriture, après celle de l'étape (déjà enregistrée à ce stade).
+    if (estPoint && cochees.length) {
+      const faites = preparerTachesFaites(taches.ouvertes, cochees, new Date().toISOString());
+      if (faites.erreur) alerte = `Étape enregistrée, mais les tâches cochées n'ont pas été passées « faites » : ${faites.erreur}`;
+      else if (faites.ids.length) {
+        const { data: dF, error: eF } = await supabase.from("invest_mission_actions").update(faites.patch).in("id", faites.ids).select("id");
+        const nF = dF?.length ?? 0;
+        if (eF || nF < faites.ids.length) {
+          alerte = eF
+            ? `Étape enregistrée, mais les ${faites.ids.length} tâche(s) cochée(s) n'ont pas pu être passées « faites » (${eF.message}).`
+            : `Étape enregistrée, mais ${faites.ids.length - nF} des ${faites.ids.length} tâche(s) cochée(s) n'ont pas pu être passées « faites » (modification refusée : droits insuffisants ou tâche introuvable).`;
+        } else complement += ` ${nF} tâche(s) passée(s) « faite ».`;
+      }
     }
-    setEnCours(false); setGeste(null);
-    onEnregistre(`${ref.libelle} : « ${geste.libelle} » enregistré.${complement}`);
+    if (cleStatut === "terminer" && tachesAFermer === "non_concerne" && taches.ouvertes.length) {
+      // Seules les tâches NON cochées passent « non concerné » (même règle de dates que la mission complète).
+      const ids = tachesNonCochees(taches.ouvertes, estPoint ? cochees : []).map((t) => t.id);
+      if (ids.length) {
+        const patchNC = patchStatutTache("a_faire", GESTES_TACHE.non_concerne.statut, new Date().toISOString());
+        const { error: eT } = await supabase.from("invest_mission_actions").update(patchNC).in("id", ids);
+        if (eT) alerte = `${alerte ? `${alerte} ` : ""}Étape enregistrée, mais les tâches ouvertes n'ont pas pu être passées « non concerné » (${eT.message}).`;
+        else complement += ` ${ids.length} tâche(s) ouverte(s) passée(s) « non concerné ».`;
+      }
+    }
+    if (alerte) complement += ` Attention : ${alerte}`;
+    setAlerteTaches(alerte);
+    setEnCours(false); setGeste(null); setCochees([]);
+    onEnregistre(estPoint
+      ? `${ref.libelle} : point enregistré (${LIBELLES_POINT[patch.statut ?? etape.statut] ?? STATUTS_ETAPE[etape.statut]}).${complement}`
+      : `${ref.libelle} : « ${geste.libelle} » enregistré.${complement}`);
   };
+
+  // Tâche cochée sur place : UNE écriture dans invest_mission_actions (patch de tacheEtat.mjs), jamais de suppression.
+  // Refus de la base (erreur ou 0 ligne) affiché près de la tâche ; sinon rechargement par l'appelant (onEnregistre).
+  const ecrireTache = async (t, cleGeste) => {
+    const { patch, erreur } = preparerGesteTache(t, cleGeste, new Date().toISOString());
+    if (erreur) { setErreursTache((p) => ({ ...p, [t.id]: erreur })); return; }
+    setTacheOccupee(t.id); setErreursTache((p) => ({ ...p, [t.id]: "" }));
+    const { data, error } = await supabase.from("invest_mission_actions").update(patch).eq("id", t.id).select("id");
+    setTacheOccupee(null);
+    if (error || !data?.length) {
+      setErreursTache((p) => ({ ...p, [t.id]: error ? error.message : "Modification refusée (droits insuffisants ou tâche introuvable)." }));
+      return;
+    }
+    onEnregistre(`${ref.libelle} : tâche « ${t.action_title} » ${GESTES_TACHE[cleGeste].message}.`);
+  };
+  const basculerCochee = (id) => setCochees((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   const exige = geste?.exige || [];
   const champBalle = exige.includes("balle");
-  const champMotif = exige.includes("motif") || ["demarrer", "reprendre", "mettre_en_attente", "debloquer", "terminer"].includes(geste?.cle);
-  const libelleMotif = geste?.cle === "bloquer" ? "Motif du blocage *" : geste?.cle === "non_applicable" ? "Pourquoi l'étape ne s'applique pas *"
+  const champMotif = exige.includes("motif");
+  const libelleMotif = geste?.cle === "non_applicable" ? "Pourquoi l'étape ne s'applique pas *"
     : geste?.cle === "rouvrir" ? "Motif de la réouverture *" : "Commentaire (facultatif)";
+  // « Faire le point » : ce que le statut choisi demande.
+  const cibleStatut = estPoint ? (saisie.statut || etape.statut) : null;
+  const gesteCible = estPoint ? (choixStatut.find((c) => c.statut === cibleStatut)?.geste ?? null) : null;
+  const quiAgit = estPoint && STATUTS_AVEC_BALLE.includes(cibleStatut);
+  const libelleNote = gesteCible === "bloquer" ? "Motif du blocage *" : "Note (facultative, ajoutée au commentaire)";
+  // Formulaire souligné en doré quand il a été ouvert par une demande de la mission (`gesteInitial`).
+  const demande = !clos && gesteInitial?.geste ? ouvertureDepuisGeste(etape, gesteInitial.geste) : null;
+  const surligne = !!demande && (demande.mode === "point" ? estPoint : geste?.cle === demande.cle);
 
   const echeance = libelleEcheance(etape.echeance, aujourdhui);
+  const blocQuiAgit = (
+    <>
+      <select className="inv-sel" value={saisie.balle} onChange={(e) => maj("balle", e.target.value)} aria-label="Qui doit agir ?" autoFocus={focus === "balle"}>
+        {Object.entries(LIBELLES_QUI_AGIT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
+      {BALLES_AVEC_COLLABORATEUR.includes(saisie.balle) && (
+        <select className="inv-sel" value={saisie.balle_utilisateur_id || ""} onChange={(e) => maj("balle_utilisateur_id", e.target.value)} aria-label="Collaborateur">
+          <option value="">Collaborateur : non précisé</option>
+          {utilisateurs.filter((u) => u.actif || u.id === saisie.balle_utilisateur_id).map((u) => <option key={u.id} value={u.id}>{u.nom || u.email}</option>)}
+        </select>
+      )}
+      {BALLES_AVEC_TIERS.includes(saisie.balle) && (
+        <input className="inv-inp" value={saisie.balle_tiers_libelle} onChange={(e) => maj("balle_tiers_libelle", e.target.value)} placeholder="Nom (banque, étude, interlocuteur…)" />
+      )}
+    </>
+  );
+  const restantes = tachesNonCochees(taches.ouvertes, estPoint ? cochees : []);
+  const choixTaches = restantes.length > 0 && (
+    <div style={{ fontSize: 12, border: "1px solid #fde68a", background: "#fffbeb", borderRadius: 8, padding: 8 }}>
+      <div style={{ fontWeight: 800, marginBottom: 4 }}>{restantes.length} tâche(s) encore ouverte(s) dans cette étape{cochees.length ? " (non cochée(s) ci-dessus)" : ""} :</div>
+      <ul style={{ margin: "0 0 6px 16px", padding: 0 }}>{restantes.slice(0, 8).map((t) => <li key={t.id}>{t.action_title}</li>)}</ul>
+      <label style={{ display: "block" }}><input type="radio" checked={tachesAFermer === "laisser"} onChange={() => setTachesAFermer("laisser")} /> Les laisser ouvertes</label>
+      <label style={{ display: "block" }}><input type="radio" checked={tachesAFermer === "non_concerne"} onChange={() => setTachesAFermer("non_concerne")} /> Les passer « non concerné » (aucune suppression)</label>
+    </div>
+  );
+  const etiquette = (txt) => <div style={{ fontSize: 11, color: T.textMuted, fontWeight: 800 }}>{txt}</div>;
+  const piedFormulaire = (
+    <>
+      {erreurs.length > 0 && <div style={{ fontSize: 12, color: "#be123c" }}>{erreurs.join(" ")}</div>}
+      <div style={{ display: "flex", gap: 6 }}>
+        <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={valider} disabled={enCours}>Enregistrer</button>
+        <button className="inv-btn inv-btn-sm" onClick={() => setGeste(null)} disabled={enCours}>Annuler</button>
+      </div>
+    </>
+  );
   const contenu = (
       <>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <Pastille couleur={COULEURS_STATUT[etape.statut]}>{STATUTS_ETAPE[etape.statut]}</Pastille>
-          {etape.reprise_a_confirmer && <Pastille couleur="#d97706" titre="Statut et balle viennent de la reprise des anciennes données">Reprise à confirmer</Pastille>}
+          {etape.reprise_a_confirmer && <Pastille couleur="#d97706" titre="Statut et « qui doit agir » viennent de la reprise des anciennes données">Reprise à confirmer</Pastille>}
           {clos && <Pastille couleur="#64748b">Dossier clos : lecture seule</Pastille>}
         </div>
 
         <Encadre T={T}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontSize: 12.5 }}>
-            <div><span style={{ color: T.textMuted }}>Balle : </span><b>{libelleBalle(etape, utilisateurs) || "personne"}</b></div>
+            <div><span style={{ color: T.textMuted }}>Qui doit agir : </span><b>{libelleBalle(etape, utilisateurs) || "personne"}</b></div>
             <div><span style={{ color: T.textMuted }}>Échéance : </span><span style={echeance.depassee ? { color: "#b91c1c", fontWeight: 800 } : undefined}>{echeance.texte}{echeance.depassee ? " · en retard" : ""}</span></div>
             <div style={{ gridColumn: "1 / -1" }}><span style={{ color: T.textMuted }}>Prochaine action : </span>{etape.prochaine_action || "non renseignée"}</div>
             <div><span style={{ color: T.textMuted }}>Début : </span>{dateFr(etape.date_debut) || "non renseigné"}</div>
@@ -435,84 +548,113 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
 
         {extra}
 
-        {gestes.length > 0 && (
-          <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-            {gestes.map((g) => (
+        {(choixStatut.length > 0 || rares.length > 0) && (
+          <div style={{ display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center" }}>
+            {choixStatut.length > 0 && <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => ouvrirPoint()} disabled={enCours}>Faire le point</button>}
+            {rares.length > 0 && <button className="inv-btn inv-btn-sm" style={{ fontSize: 11 }} aria-expanded={autres} onClick={() => setAutres((v) => !v)} disabled={enCours}>Autres actions {autres ? "▴" : "▾"}</button>}
+            {autres && rares.map((g) => (
               <button key={g.cle} className={`inv-btn inv-btn-sm${geste?.cle === g.cle ? " inv-btn-blue" : ""}`} onClick={() => ouvrirGeste(g)} disabled={enCours}>{g.libelle}</button>
             ))}
           </div>
         )}
 
-        {geste && (
-          <Encadre T={T} titre={geste.libelle} style={gesteInitial?.geste === geste.cle ? { border: "2px solid #d6a84c" } : undefined}>
+        {estPoint && (
+          <Encadre key={`point-${ouvertures}`} T={T} titre="Faire le point" style={surligne ? { border: "2px solid #d6a84c" } : undefined}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+              {etiquette("Où en est l'étape ?")}
+              <div role="radiogroup" aria-label="Où en est l'étape ?" style={{ display: "flex", gap: 10, flexWrap: "wrap", fontSize: 12.5 }}>
+                {choixStatut.map((c) => (
+                  <label key={c.statut} style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                    <input type="radio" name={`point-statut-${etape.id}`} checked={cibleStatut === c.statut} onChange={() => maj("statut", c.statut)} />
+                    {c.libelle}{c.statut === etape.statut ? " (actuel)" : ""}
+                  </label>
+                ))}
+              </div>
+              {quiAgit && <>{etiquette("Qui doit agir ?")}{blocQuiAgit}</>}
+              {etiquette("Prochaine action")}
+              <input className="inv-inp" value={saisie.prochaine_action} onChange={(e) => maj("prochaine_action", e.target.value)} placeholder="Prochaine action (vide = aucune)" autoFocus={focus === "prochaine_action"} />
+              {taches.ouvertes.length > 0 && (
+                <select className="inv-sel" value={saisie.prochaine_action_id} onChange={(e) => {
+                  const t = taches.ouvertes.find((x) => x.id === e.target.value);
+                  setSaisie((p) => ({ ...p, prochaine_action_id: e.target.value, prochaine_action: t ? t.action_title : p.prochaine_action }));
+                }}>
+                  <option value="">Lier à une tâche de l'étape : aucune</option>
+                  {taches.ouvertes.map((t) => <option key={t.id} value={t.id}>{t.action_title}</option>)}
+                </select>
+              )}
+              {etiquette("Pour quand ?")}
+              <input className="inv-inp" type="date" value={saisie.echeance} onChange={(e) => maj("echeance", e.target.value)} aria-label="Pour quand ? (vide = aucune échéance)" autoFocus={focus === "echeance"} />
+              {etiquette(gesteCible === "bloquer" ? "Motif du blocage" : "Note")}
+              <textarea className="inv-textarea" rows={2} value={saisie.note} onChange={(e) => maj("note", e.target.value)} placeholder={libelleNote} aria-label={libelleNote} autoFocus={focus === "note"} />
+              {taches.ouvertes.length > 0 && (
+                <div data-point-taches="oui">
+                  {etiquette("Ce qui a été fait")}
+                  {taches.ouvertes.map((t) => (
+                    <label key={t.id} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12.5 }}>
+                      <input type="checkbox" checked={cochees.includes(t.id)} onChange={() => basculerCochee(t.id)} disabled={enCours} />
+                      {t.action_title}
+                    </label>
+                  ))}
+                  <div style={{ fontSize: 11, color: T.textMuted }}>Les tâches cochées passent « faites » à l'enregistrement, après l'étape.</div>
+                </div>
+              )}
+              {gesteCible === "terminer" && choixTaches}
+              {piedFormulaire}
+            </div>
+          </Encadre>
+        )}
+
+        {geste && !estPoint && (
+          <Encadre T={T} titre={geste.libelle} style={surligne ? { border: "2px solid #d6a84c" } : undefined}>
             <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
               {geste.cle === "confirmer_reprise" && (
-                <div style={{ fontSize: 12 }}>Je confirme que le statut « {STATUTS_ETAPE[etape.statut]} »{etape.balle ? ` et la balle « ${libelleBalle(etape, utilisateurs)} »` : ""} de cette étape sont justes. Seul ce geste retire la mention « à confirmer ».</div>
+                <div style={{ fontSize: 12 }}>Je confirme que le statut « {STATUTS_ETAPE[etape.statut]} »{etape.balle ? ` et « qui doit agir » (${libelleBalle(etape, utilisateurs)})` : ""} de cette étape sont justes. Seul ce geste retire la mention « à confirmer ».</div>
               )}
-              {champBalle && (
-                <>
-                  <select className="inv-sel" value={saisie.balle} onChange={(e) => maj("balle", e.target.value)} aria-label="Qui a la balle">
-                    {Object.entries(BALLES).map(([k, v]) => <option key={k} value={k}>Balle : {v}</option>)}
-                  </select>
-                  {BALLES_AVEC_COLLABORATEUR.includes(saisie.balle) && (
-                    <select className="inv-sel" value={saisie.balle_utilisateur_id || ""} onChange={(e) => maj("balle_utilisateur_id", e.target.value)}>
-                      <option value="">Collaborateur : non précisé</option>
-                      {utilisateurs.filter((u) => u.actif || u.id === saisie.balle_utilisateur_id).map((u) => <option key={u.id} value={u.id}>{u.nom || u.email}</option>)}
-                    </select>
-                  )}
-                  {BALLES_AVEC_TIERS.includes(saisie.balle) && (
-                    <input className="inv-inp" value={saisie.balle_tiers_libelle} onChange={(e) => maj("balle_tiers_libelle", e.target.value)} placeholder="Nom (banque, étude, interlocuteur…)" />
-                  )}
-                </>
-              )}
-              {geste.cle === "prochaine_action" && (
-                <>
-                  <input className="inv-inp" value={saisie.prochaine_action} onChange={(e) => maj("prochaine_action", e.target.value)} placeholder="Prochaine action (vide = aucune)" />
-                  {taches.ouvertes.length > 0 && (
-                    <select className="inv-sel" value={saisie.prochaine_action_id} onChange={(e) => {
-                      const t = taches.ouvertes.find((x) => x.id === e.target.value);
-                      setSaisie((p) => ({ ...p, prochaine_action_id: e.target.value, prochaine_action: t ? t.action_title : p.prochaine_action }));
-                    }}>
-                      <option value="">Lier à une tâche de l'étape : aucune</option>
-                      {taches.ouvertes.map((t) => <option key={t.id} value={t.id}>{t.action_title}</option>)}
-                    </select>
-                  )}
-                </>
-              )}
-              {geste.cle === "echeance" && (
-                <input className="inv-inp" type="date" value={saisie.echeance} onChange={(e) => maj("echeance", e.target.value)} aria-label="Échéance (vide = aucune)" />
-              )}
+              {champBalle && <>{etiquette("Qui doit agir ?")}{blocQuiAgit}</>}
               {champMotif && (
                 <textarea className="inv-textarea" rows={2} value={saisie.motif} onChange={(e) => maj("motif", e.target.value)} placeholder={libelleMotif} aria-label={libelleMotif} />
               )}
-              {geste.cle === "terminer" && taches.ouvertes.length > 0 && (
-                <div style={{ fontSize: 12, border: "1px solid #fde68a", background: "#fffbeb", borderRadius: 8, padding: 8 }}>
-                  <div style={{ fontWeight: 800, marginBottom: 4 }}>{taches.ouvertes.length} tâche(s) encore ouverte(s) dans cette étape :</div>
-                  <ul style={{ margin: "0 0 6px 16px", padding: 0 }}>{taches.ouvertes.slice(0, 8).map((t) => <li key={t.id}>{t.action_title}</li>)}</ul>
-                  <label style={{ display: "block" }}><input type="radio" checked={tachesAFermer === "laisser"} onChange={() => setTachesAFermer("laisser")} /> Les laisser ouvertes</label>
-                  <label style={{ display: "block" }}><input type="radio" checked={tachesAFermer === "non_concerne"} onChange={() => setTachesAFermer("non_concerne")} /> Les passer « non concerné » (aucune suppression)</label>
-                </div>
-              )}
-              {erreurs.length > 0 && <div style={{ fontSize: 12, color: "#be123c" }}>{erreurs.join(" ")}</div>}
-              <div style={{ display: "flex", gap: 6 }}>
-                <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={valider} disabled={enCours}>Enregistrer</button>
-                <button className="inv-btn inv-btn-sm" onClick={() => setGeste(null)} disabled={enCours}>Annuler</button>
-              </div>
+              {piedFormulaire}
             </div>
           </Encadre>
         )}
 
         <Encadre T={T} titre={`Tâches de l'étape (${taches.ouvertes.length} ouverte${taches.ouvertes.length > 1 ? "s" : ""})`}>
+          {alerteTaches && <div data-alerte-taches="oui" style={{ fontSize: 12, color: "#be123c", fontWeight: 700, marginBottom: 6 }}>{alerteTaches}</div>}
           {taches.ouvertes.length + taches.faites.length + taches.autres.length === 0 && <div style={{ fontSize: 12, color: T.textMuted }}>Aucune tâche rangée dans cette étape.</div>}
           {[["ouvertes", "À faire"], ["faites", "Faites"], ["autres", "Autres (non concerné…)"]].map(([k, titre]) => taches[k].length > 0 && (
             <div key={k} style={{ marginBottom: 6 }}>
               <div style={{ fontSize: 11, color: T.textMuted, fontWeight: 800 }}>{titre}</div>
-              {taches[k].map((t) => (
-                <div key={t.id} style={{ fontSize: 12, display: "flex", gap: 6, justifyContent: "space-between" }}>
-                  <span>{t.action_title}</span>
-                  <span style={{ color: T.textMuted, whiteSpace: "nowrap" }}>{t.responsable || "—"}{t.due_date ? ` · ${dateFr(t.due_date)}` : ""}</span>
-                </div>
-              ))}
+              {taches[k].map((t) => {
+                // Dossier clos : lecture seule, aucune case ni bouton.
+                const gestes = clos ? [] : gestesTache(t);
+                const occupee = tacheOccupee === t.id;
+                const caseFaite = gestes.find((g) => g.cle === "faite") || (t.status === "fait" && gestes.find((g) => g.cle === "rouvrir"));
+                return (
+                  <div key={t.id} data-tache={t.id} style={{ fontSize: 12, padding: "2px 0" }}>
+                    <div style={{ display: "flex", gap: 6, justifyContent: "space-between", alignItems: "center" }}>
+                      {caseFaite ? (
+                        <label style={{ display: "flex", gap: 6, alignItems: "center", minWidth: 0 }}>
+                          <input type="checkbox" checked={t.status === "fait"} disabled={occupee || tacheOccupee !== null}
+                            aria-label={t.status === "fait" ? `Rouvrir « ${t.action_title} »` : `Marquer « ${t.action_title} » faite`}
+                            onChange={() => ecrireTache(t, caseFaite.cle)} />
+                          <span style={t.status === "fait" ? { textDecoration: "line-through", color: T.textMuted } : undefined}>{t.action_title}</span>
+                        </label>
+                      ) : <span>{t.action_title}</span>}
+                      <span style={{ display: "flex", gap: 6, alignItems: "center", color: T.textMuted, whiteSpace: "nowrap" }}>
+                        {t.responsable || "—"}{t.due_date ? ` · ${dateFr(t.due_date)}` : ""}
+                        {gestes.some((g) => g.cle === "non_concerne") && (
+                          <button className="inv-btn inv-btn-sm" style={{ fontSize: 10.5, padding: "2px 6px" }} disabled={tacheOccupee !== null} onClick={() => ecrireTache(t, "non_concerne")}>Non concerné</button>
+                        )}
+                        {t.status === "non_concerne" && gestes.some((g) => g.cle === "rouvrir") && (
+                          <button className="inv-btn inv-btn-sm" style={{ fontSize: 10.5, padding: "2px 6px" }} disabled={tacheOccupee !== null} onClick={() => ecrireTache(t, "rouvrir")}>Rouvrir</button>
+                        )}
+                      </span>
+                    </div>
+                    {erreursTache[t.id] && <div style={{ fontSize: 11.5, color: "#be123c" }}>{erreursTache[t.id]}</div>}
+                  </div>
+                );
+              })}
             </div>
           ))}
         </Encadre>

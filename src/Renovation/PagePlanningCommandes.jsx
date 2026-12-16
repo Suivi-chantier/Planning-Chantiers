@@ -1240,7 +1240,7 @@ function ModaleCommande({ titre, lignesInit, dateBesoinInit, fournisseurs, mater
   <div style="background:#fff;border:1px solid #e0e4ef;border-top:none;border-radius:0 0 10px 10px;padding:24px;font-size:14px;line-height:1.7">
     ${body}
   </div>
-  <div style="text-align:center;margin-top:14px;font-size:11px;color:#999">Envoyé via Profero Planning</div>
+  <div style="text-align:center;margin-top:14px;font-size:11px;color:#999">Envoyé via Profero App</div>
 </div>`;
   };
 

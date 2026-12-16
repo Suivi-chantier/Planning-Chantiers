@@ -47,8 +47,8 @@ export function estAndroid({ userAgent } = {}) {
 
 /** Marche à suivre pour réautoriser les notifications, selon l'appareil. */
 export function marcheASuivreRefus({ ios, android } = {}) {
-  if (ios) return "Sur iPhone : ouvrez Réglages › Notifications › Profero Planning, puis activez « Autoriser les notifications ». Revenez ensuite ici.";
-  if (android) return "Sur Android : appui long sur l'icône Profero Planning › Infos sur l'application › Notifications, puis activez-les. Dans Chrome sans installation : menu ⋮ › Paramètres › Paramètres des sites › Notifications. Revenez ensuite ici.";
+  if (ios) return "Sur iPhone : ouvrez Réglages › Notifications › Profero App, puis activez « Autoriser les notifications ». Revenez ensuite ici.";
+  if (android) return "Sur Android : appui long sur l'icône Profero App › Infos sur l'application › Notifications, puis activez-les. Dans Chrome sans installation : menu ⋮ › Paramètres › Paramètres des sites › Notifications. Revenez ensuite ici.";
   return "Dans le navigateur : cliquez sur le cadenas à gauche de l'adresse › Notifications › Autoriser, puis rechargez la page.";
 }
 

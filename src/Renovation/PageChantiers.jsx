@@ -535,7 +535,7 @@ function ModaleEnvoiDocument({ envoi, chantierNom, auteur, T, onClose }) {
       }
       const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a1f2e">
         <div style="background:#080a0d;padding:24px;border-radius:10px 10px 0 0;border-bottom:3px solid #FFC200">
-          <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero Planning · Document de chantier</div>
+          <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero App · Document de chantier</div>
           <div style="color:#fff;font-size:20px;font-weight:800">📎 ${escHtml(pj.nom || "Document")}</div>
         </div>
         <div style="background:#fff;border:1px solid #e0e4ef;border-top:none;border-radius:0 0 10px 10px;padding:24px;font-size:14px;line-height:1.7">
@@ -3102,7 +3102,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         const montant = Math.round(ligne.montantAttendu || 0).toLocaleString("fr-FR");
         const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a1f2e">
           <div style="background:#080a0d;padding:24px;border-radius:10px 10px 0 0;border-bottom:3px solid #FFC200">
-            <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero Planning · Facturation</div>
+            <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero App · Facturation</div>
             <div style="color:#fff;font-size:20px;font-weight:800">💶 Facture à émettre</div>
           </div>
           <div style="background:#fff;border:1px solid #e0e4ef;border-top:none;border-radius:0 0 10px 10px;padding:24px;font-size:14px;line-height:1.7">

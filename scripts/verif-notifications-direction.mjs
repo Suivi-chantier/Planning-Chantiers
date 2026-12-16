@@ -276,7 +276,7 @@ test("3. job du vendredi : le mail annonce « À payer · <mois> » de la page e
   for (const g of ref.moisList.slice(0, M.NB_MOIS_MAIL)) assert.ok(html.includes(`${P.moisLabel(g.mois)} — <span style="color:#e6ae00">${P.eur(g.aPayer)} € à payer`), `ligne de mois ${g.mois} = page`);
   for (const g of ref.moisList.slice(M.NB_MOIS_MAIL)) assert.ok(!html.includes(`${P.moisLabel(g.mois)} — `), `mois ${g.mois} au-delà des 6 plus récents : non détaillé`);
   assert.ok(html.includes(P.EXPLICATION_ENCOURS.replace(/'/g, "&#39;")), "même explication que la page");
-  assert.equal(appels[0][1].subject, "💰 Profero Planning · Encours fournisseurs du 06/11/2026", "même sujet");
+  assert.equal(appels[0][1].subject, "💰 Profero App · Encours fournisseurs du 06/11/2026", "même sujet");
   assert.equal(r.sent, true);
   assert.equal(r.mois_courant, "2026-11");
   assert.equal(r.a_payer_mois_courant, ref.ceMois.aPayer);

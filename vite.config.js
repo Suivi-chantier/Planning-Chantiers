@@ -64,8 +64,8 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['apple-touch-icon.png', 'favicon-32.png', 'icon.svg'],
       manifest: {
-        name: 'Profero · Planning Chantiers',
-        short_name: 'Profero Planning',
+        name: 'Profero App',
+        short_name: 'Profero App',
         description: 'Planning et suivi des chantiers Profero',
         lang: 'fr',
         start_url: '/',

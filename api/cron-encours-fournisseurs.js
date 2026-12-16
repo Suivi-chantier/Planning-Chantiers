@@ -170,7 +170,7 @@ async function runEncoursFournisseurs(req, supabase, t) {
 
   const html = `<div style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto;color:#1a1f2e">
     <div style="background:#080a0d;padding:24px;border-radius:10px 10px 0 0;border-bottom:3px solid #FFC200">
-      <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero Planning · Encours fournisseurs</div>
+      <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero App · Encours fournisseurs</div>
       <div style="color:#fff;font-size:20px;font-weight:800">💰 Encours fournisseurs — ${escapeHtml(t.dateFr)}</div>
       <div style="color:rgba(255,255,255,0.7);font-size:13px;margin-top:4px">À payer · ${escapeHtml(ceMois.libelle)} : <strong style="color:#FFC200">${eur(ceMois.aPayer)} € HT</strong></div>
       <div style="color:rgba(255,255,255,0.7);font-size:12px;margin-top:2px">Payé comptant · ${escapeHtml(ceMois.libelle)} : ${eur(ceMois.paye)} € HT</div>
@@ -188,7 +188,7 @@ async function runEncoursFournisseurs(req, supabase, t) {
     <div style="text-align:center;margin-top:14px;font-size:11px;color:#999">Email automatique · Ne pas répondre</div>
   </div>`;
 
-  const subject = `💰 Profero Planning · Encours fournisseurs du ${t.dateFr}`;
+  const subject = `💰 Profero App · Encours fournisseurs du ${t.dateFr}`;
   const r = await envoyerMail(req, dests, subject, html);
 
   if (r.ok) {
