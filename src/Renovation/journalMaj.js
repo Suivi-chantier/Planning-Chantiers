@@ -24,14 +24,6 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
-    type: "nouveaute",
-    titre: "Portail : nouvelle carte « Profero Énergie »",
-    pages: [],
-    quoi: "Le portail du groupe affiche une quatrième branche, Profero Énergie, avec le logo Profero en orange. Les quatre cartes sont maintenant disposées en deux rangées de deux.",
-    comment: "Rien à faire : la carte est marquée « Bientôt disponible » et ne s'ouvre pas encore, l'espace Profero Énergie restant à construire.",
-  },
-  {
-    date: "2026-12-16",
     type: "amelioration",
     titre: "Profero Plan sur téléphone : consulter une étude et remplir les fiches A à F sur place, d'une main",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
