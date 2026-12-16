@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "nouveaute",
+    titre: "Visite terrain : relevé laser iMapper joint à la visite, niveau par niveau",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Le conseiller qui a relevé le bien au télémètre laser avec iMapper joint ses fichiers directement à la visite. La fiche du bien affiche aussitôt les pièces, leur surface au sol et le total de chaque niveau, calculés sur le plan iMapper lui-même (jamais recopiés à la main), ainsi que les alertes du relevé. Les fichiers d'origine sont gardés dans le dossier du bien pour que les plans et la découpe puissent les reprendre plus tard sans retourner sur place.",
+    comment: "Dans iMapper, pour chaque niveau (ou logement) : lancez le plan automatique, puis exportez le plan « pour AutoCAD (plan éditable) », qui donne un fichier DXF, et le PDF « pour les devis ». Dans la fiche du bien, onglet Visite terrain, carte « Relevé laser (iMapper) » : touchez « Ajouter un niveau », nommez-le (RDC, R+1…), choisissez le DXF puis le PDF. Saisissez la hauteur sous plafond si vous l'avez mesurée : laissée vide, elle reste affichée « non mesurée » (2,50 m seront appliqués par défaut, ce n'est pas une mesure). Si le DXF contient plusieurs versions du plan, l'écran vous demande laquelle garder. Un niveau supprimé retire aussi ses fichiers.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
     titre: "Visite terrain : relevé technique du bâtiment, avec les mêmes questions que Profero Plan",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Pendant la visite d'un bien, le conseiller peut noter sur son téléphone les informations techniques du bâtiment dont les plans et la découpe auront besoin : type de bâtiment, époque, copropriété, nombre de niveaux, planchers, murs porteurs, fenêtres, évacuations, chauffage, ventilation, compteurs, typologies et nombre de logements visés… Ce sont exactement les questions de la fiche de relevé de Profero Plan (rubriques A à F), pour que ces réponses puissent y être reprises plus tard sans ressaisie.",
