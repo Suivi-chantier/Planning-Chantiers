@@ -8,6 +8,9 @@
 // Un équipement est une CONTRAINTE du plan : « Valider » enregistre une
 // nouvelle version du plan (executerActionPlan, annulable comme toute
 // modification du plan). Rien n'est créé sans validation.
+// Téléphone (écran étroit, tâche 10a) : seuls les éléments ponctuels et de
+// paroi sont proposés (choisir, puis toucher le plan) ; les linéaires et les
+// surfaces sont remplacés par l'indication que leur tracé se fait sur ordinateur.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useState } from "react";
 import { Line, Text } from "react-konva";
@@ -18,19 +21,25 @@ import PlanKonva from "../plan/PlanKonva.jsx";
 import { CONFIRMATION_LIBELLE, EXISTENCE_LIBELLE, aExistence, coordonneesAbregees, dessinApercu, equipementsDuPlan,
   geometrieTracee, mursAccrochage, symboleType } from "./ecranReleve.js";
 import { DESSIN } from "../couleursPlan.js";
+import AvisOrdinateur from "../AvisOrdinateur.jsx";
+import { useEcranEtroit } from "../useEcranEtroit.js";
 
 const COULEUR = DESSIN.confirmation;
 const APERCU = DESSIN.selection;
 const plat = (vue, anneau) => anneau.flatMap((p) => versEcran(vue, p));
 
-function Bibliotheque({ T, itemId, choisir, desactive }) {
+const TRACE = new Set(["line", "polygon"]); // linéaires et surfaces : tracé point par point (ordinateur)
+
+function Bibliotheque({ T, itemId, choisir, desactive, etroit = false }) {
+  const groupes = etroit ? LIBRARY_GROUPS.filter((g) => LIBRARY.some((i) => i.group === g && !TRACE.has(i.placement))) : LIBRARY_GROUPS;
   return (
-    <aside aria-label="Bibliothèque technique" data-releve-bibliotheque="" style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-      {LIBRARY_GROUPS.map((g) => (
+    <aside aria-label="Bibliothèque technique" data-releve-bibliotheque={etroit ? "etroit" : ""} style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+      {etroit && <AvisOrdinateur T={T} complement="Sur téléphone : éléments ponctuels et de paroi seulement (choisir, puis toucher le plan)."/>}
+      {groupes.map((g) => (
         <details key={g} open={g !== "Surfaciques"}>
           <summary style={{ fontWeight: 700, cursor: "pointer" }}>{g}</summary>
           <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 4 }}>
-            {LIBRARY.filter((i) => i.group === g).map((i) => (
+            {LIBRARY.filter((i) => i.group === g && !(etroit && TRACE.has(i.placement))).map((i) => (
               <button key={i.id} type="button" data-lib={i.id} aria-pressed={itemId === i.id} disabled={desactive}
                 draggable={!desactive && (i.placement === "point" || i.placement === "wall")}
                 title={i.placement === "point" || i.placement === "wall" ? `Glisser « ${i.label} » sur le plan` : `Tracer « ${i.label} » sur le plan`}
@@ -42,8 +51,8 @@ function Bibliotheque({ T, itemId, choisir, desactive }) {
               </button>))}
           </div>
         </details>))}
-      <div style={{ color: T.textSub, fontSize: 12 }}>Ponctuels et éléments de paroi : glisser-déposer (ou choisir puis toucher le plan).
-        Linéaires et surfaces : choisir puis tracer point par point.</div>
+      {!etroit && <div style={{ color: T.textSub, fontSize: 12 }}>Ponctuels et éléments de paroi : glisser-déposer (ou choisir puis toucher le plan).
+        Linéaires et surfaces : choisir puis tracer point par point.</div>}
     </aside>
   );
 }
@@ -80,6 +89,7 @@ function CarteApercu({ T, s, apercu, onValider, onAnnuler, envoi }) {
  */
 export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiveaux, lirePlanNiveau, onAction, desactive, cleCadrage }) {
   const [itemId, setItemId] = useState(null);
+  const etroit = useEcranEtroit();
   const [trace, setTrace] = useState([]);
   const [apercu, setApercu] = useState(null);
   const [message, setMessage] = useState(null);
@@ -145,7 +155,8 @@ export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiv
 
   return (
     <div data-releve-equipements="" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
-      <div style={{ flex: "0 0 200px", maxHeight: 640, overflowY: "auto" }}><Bibliotheque T={T} itemId={itemId} choisir={choisir} desactive={desactive || !!apercu}/></div>
+      <div style={etroit ? { flex: "1 1 100%", minWidth: 0 } : { flex: "0 0 200px", maxHeight: 640, overflowY: "auto" }}>
+        <Bibliotheque T={T} itemId={itemId} choisir={choisir} desactive={desactive || !!apercu} etroit={etroit}/></div>
       <div style={{ flex: "1 1 420px", minWidth: 0 }}>
         {(message || projection.message) && (
           <div role="status" data-releve-message="" style={{ fontSize: 13, fontWeight: 700, color: s.etats.reserve.texte, marginBottom: 8 }}>{message ?? projection.message}
@@ -164,7 +175,7 @@ export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiv
             <option value="">aucun</option>{(niveaux || []).filter((n) => n.id !== niveau.id).map((n) => <option key={n.id} value={n.id}>{n.libelle}</option>)}
           </select></label>
       </div>
-      <div style={{ flex: "0 0 240px", display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ flex: etroit ? "1 1 100%" : "0 0 240px", display: "flex", flexDirection: "column", gap: 8 }}>
         {apercu && <CarteApercu T={T} s={s} apercu={apercu} envoi={envoi} onValider={valider} onAnnuler={() => setApercu(null)}/>}
         <div data-releve-liste-equipements={equipements.length} style={{ fontSize: 13 }}>
           <b>Éléments relevés sur ce niveau ({equipements.length})</b>

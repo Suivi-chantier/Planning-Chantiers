@@ -81,7 +81,8 @@ Repères C1, B3, A6… : constats de l'audit.
 | 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | en ligne | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | #789 |
 | 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | en ligne | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | #790 |
 | 9 | Lisibilité alignée sur Rénovation (D5, D6) | en ligne | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | #791 |
-| 10 | Téléphone pour les conseillers (F3, F4) | en attente de François | question : consulter et remplir le relevé seulement, ou aussi dessiner les contraintes ? | parcours complet sur 390 px capturé | — |
+| 10a | Téléphone, consultation et relevé : sur 390 px, consulter l'étude (plan, scénario retenu, ce qui manque) et remplir le relevé technique une question par ligne (F3, F4) | en ligne | défaut | parcours conseiller sur 390 px capturé : aucune action hors écran, aucun défilement horizontal | #792 |
+| 10b | Téléphone, pose des éléments ponctuels : viseur fixe au centre + bouton « Placer ici » après « Que voulez-vous placer ? » (chute EU/EV, arrivée d'eau, compteurs, entrée, tableau…), toucher un mur pour le marquer porteur ; zones et lignes réservées à l'ordinateur, dit clairement sur téléphone | à faire | défaut | au banc tactile 390 px : un élément ponctuel posé en 3 gestes (choisir, glisser, « Placer ici »), même opération enregistrée qu'à l'ordinateur ; essai réel par un conseiller à prévoir | — |
 
 ## Journal des décisions
 
@@ -213,6 +214,35 @@ Repères C1, B3, A6… : constats de l'audit.
   la grille de 4 px (6 → 8, 10 → 8, 14 → 16, 18 → 16…), 0 à 2 px tolérés pour les
   ajustements fins (pastilles). Profondeur mesurée au banc plutôt que dans le code
   (les composants s'emboîtent à l'exécution).
+- 16/12/2026 — Tâche 10 : François ne savait pas s'il fallait dessiner
+  les contraintes sur téléphone et a demandé si c'était compliqué. Réponse
+  donnée : les éléments posés en un point et la désignation d'un mur porteur
+  se font bien au doigt (viseur fixe + « Placer ici ») ; tracer une zone ou
+  une ligne précise serait lent et source d'erreurs, à laisser à
+  l'ordinateur. Proposition : 10a (consultation + relevé) puis 10b (pose des
+  éléments ponctuels au viseur). Réponse de François : « Oui ». Risque
+  noté : ergonomie testée seulement en simulation ; essai réel par un
+  conseiller à prévoir.
+
+- 16/12/2026 — Tâche 10a : écran étroit = largeur ≤ 600 px, par une seule
+  média-requête (`ecrans/telephone.mjs`) partagée par la feuille de style posée
+  dans la coquille de l'espace et par le hook `useEcranEtroit` ; aucune détection
+  d'appareil. Cibles de 44 px obtenues par cette feuille de style (règles
+  « !important », seules capables de relever les tailles posées en ligne par les
+  composants) plutôt que composant par composant : tout l'espace est couvert,
+  l'ordinateur ne voit rien (vérifié au pixel près à 1 440 px). Onglets sur deux
+  lignes de 4 cases et étapes en grille 3 × 2 au lieu de barres défilantes (un
+  geste par onglet). Fiches A–F : l'état est écrit sous la valeur sur téléphone
+  (l'infobulle ne s'affiche pas au doigt) ; « Connu » sans valeur s'écrit
+  « Inconnu (marqué « connu » sans valeur) ». Outils de tracé retirés sur
+  téléphone : « Que voulez-vous placer ? » en entier (la pose au viseur est la
+  tâche 10b), linéaires et surfaces de la bibliothèque d'équipements, cloison /
+  porte / circulation du redécoupage. Les éléments ponctuels et de paroi de la
+  bibliothèque d'équipements gardent leur pose existante (choisir, puis toucher
+  le plan, aperçu à valider). Le zoom au pincement existait déjà dans les trois
+  plans (touch-action: none) : vérifié au banc, pas modifié. Deux tableaux
+  techniques de l'import (correspondance des calques, plans détectés) gardent
+  leur largeur minimale dans leur propre cadre défilant.
 
 ## Comptes rendus
 
@@ -538,3 +568,46 @@ rapides-2). Entrée au journal des mises à jour. Captures avant / après (exemp
 des tests, données fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-t9/`
 (sombre 1 440 : 8 écrans ; clair 1 440 et sombre 390 : Niveaux, bilan du relevé,
 Découpe ; LISEZMOI.txt).
+
+### Tâche 10a — Téléphone : consultation et relevé (demande de fusion #792)
+
+Ce qui change à l'écran (Profero Plan, sur un écran de 600 px de large ou moins ;
+rien ne change sur ordinateur) :
+- tous les boutons, listes, champs, cases (et leur libellé) et blocs repliables
+  font au moins 44 px de haut ;
+- les 6 onglets de l'étude et « Assistant » tiennent sur deux lignes en haut de
+  l'écran, toujours visibles ; les 6 étapes de l'avancement en grille 3 × 2 ;
+- plan : aide « Pincer : zoom · glisser un doigt : déplacer · toucher : détail » ;
+- fiches A–F : une question par ligne en pleine largeur, dessous la case « à
+  confirmer » et « État : Connu / À confirmer / Inconnu » ; « Enregistrer la
+  rubrique » collé en bas de l'écran tant que la rubrique est ouverte ;
+- onglet Contraintes : à la place de « Que voulez-vous placer ? », l'indication
+  « Le tracé des zones et des lignes se fait sur ordinateur. » (le plan se
+  consulte, Sélection et Mesure restent) ; Équipements sur le plan : linéaires et
+  surfaces remplacés par la même indication ; redécoupage, « Tous les outils » :
+  cloison, porte et circulation retirées, même indication.
+
+Mesures au banc (exemple issu des tests, données fictives ; émulation 390 × 844
+tactile, thème sombre, 12 écrans du parcours : liste des études, étude, Niveaux,
+Plan, Contraintes, bilan et fiche A du relevé, Équipements, Découpe, Usages,
+Export) :
+
+| Mesure | Avant | Après |
+|--------|-------|-------|
+| Largeur de page / bord droit le plus loin | 390 / 390 px | 390 / 390 px |
+| Éléments hors écran | 0 | 0 |
+| Cibles sous 44 px (7 onglets mesurés) | 21 à 56 par onglet (onglets 34 px, étapes 30 px, cases 19 px, en-têtes de rubrique 22 px…) | 0 (cible la plus basse : 44 px) |
+| Onglets visibles en entier sans défiler | 3 sur 6 | 6 sur 6 |
+| Pincement sur le plan | — | plan zoomé (échelle 5 m → 2 m), défilement de la page inchangé (663 → 663 px), zoom de la page 1 |
+| Fiche A, bouton d'enregistrement | sous la dernière question | collé en bas de l'écran (783 → 844 px) |
+| Ordinateur 1 440 px (liste, étude, fiche A) | — | captures identiques au pixel près |
+
+Aucune migration, aucun droit d'accès, aucun chiffre financier, aucun calcul ni
+libellé de données modifié. Vérification `scripts/verif-plan-design-telephone.mjs`
+(lot rapides-2) ; `verif-plan-design-onglets` et `-couleurs` mises à jour (barre
+d'onglets et bouton « Enregistrer la rubrique » sur téléphone). Entrée au journal
+des mises à jour. Captures (exemple issu des tests, données fictives) :
+`/tmp/claude-0/s/035559896740/scratchpad/design-t10a/` (12 écrans en 390 px dont
+le plan zoomé au pincement et la fiche A remplie ; 1 440 px avant / après ;
+LISEZMOI.txt). Point en suspens : essai réel au doigt par un conseiller (la
+simulation ne remplace pas un vrai téléphone, notamment iPhone / Safari).

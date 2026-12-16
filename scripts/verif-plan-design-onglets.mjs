@@ -118,8 +118,9 @@ ok(/" — aucun plan"/.test(NC) && /état des plans inconnu/.test(NC), "sélecte
 
 // ── 5. Barre d'onglets ───────────────────────────────────────────────────────
 const B = lire(`${DOS}/etude/BarreOngletsEtude.jsx`);
-ok(/role="tablist"/.test(B) && /role="tab" aria-selected=\{onglet === o\.cle\}/.test(B) && /style=\{\{ \.\.\.s\.onglet\(onglet === o\.cle\), whiteSpace: "nowrap", flexShrink: 0 \}\}/.test(B),
-  "barre d'onglets : style « onglet » partagé (onglet ouvert souligné et surligné), libellés sur une ligne");
+// Tâche 10a : sur écran étroit (≤ 600 px), les onglets passent sur deux lignes de 4 cases (verif-plan-design-telephone).
+ok(/role="tablist"/.test(B) && /role="tab" aria-selected=\{onglet === o\.cle\}/.test(B) && /\.\.\.s\.onglet\(onglet === o\.cle\), \.\.\.\(etroit \? \{[^}]*\} : \{ whiteSpace: "nowrap", flexShrink: 0 \}\)/.test(B),
+  "barre d'onglets : style « onglet » partagé (onglet ouvert souligné et surligné), libellés sur une ligne (hors téléphone)");
 ok(/position: "sticky", top: 0/.test(B), "barre d'onglets visible en faisant défiler l'étude");
 ok(/flex: 1, minWidth: 0, overflowX: "auto"/.test(B) && /scrollIntoView/.test(B), "téléphone : la barre défile horizontalement, l'onglet ouvert reste visible");
 ok(/data-plan-etude-assistant-bouton/.test(B) && /aria-expanded=\{assistantOuvert\}/.test(B) && /s\.choix\(assistantOuvert\)/.test(B) && /flexShrink: 0/.test(B),
