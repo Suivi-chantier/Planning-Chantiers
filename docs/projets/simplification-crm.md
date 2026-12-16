@@ -88,7 +88,7 @@ GitHub sont verts. Aucune migration attendue.
 | 6 | Écran mission : un clic sur une étape du chemin ouvre une **sous-section dépliée sous le chemin** (statut, balle, prochaine action, informations clés de l'étape, boutons pour agir) au lieu de changer d'onglet ou de page ; second clic = refermer | en ligne | contrôles verts | plus aucun clic du chemin ne change d'onglet ; chaque étape a son contenu déplié | n° 733 — en ligne |
 | 7 | Vue d'ensemble de la mission allégée : suppression de la grille « Avancement » (doublon du chemin), regroupement des blocs Projet / Recherche / État du dossier qui répètent le chemin ; garder « À faire maintenant » et les alertes | en ligne | contrôles verts | un seul affichage de l'avancement ; aucune information perdue | n° 735 — en ligne |
 | 8 | Vue « Avancement » du tableau CRM simplifiée : une ligne lisible par dossier (client, mission, barre de progression compacte avec l'étape en cours nommée, qui a la main, prochaine action + échéance, alerte) au lieu des 11 colonnes ; un clic sur la ligne déplie sous elle le chemin de la mission et l'étape choisie s'ouvre sur place (plus de panneau latéral) ; « Ouvrir la mission » pour la pleine page | en ligne | contrôles verts | plus de grille à 11 colonnes ; plus de panneau latéral depuis l'Avancement ; mêmes données (même service) | n° 746 — en ligne |
-| 9 | **Fiche client d'abord** : depuis le tableau CRM (Avancement, Synthèse, Actions & planning), un clic sur un dossier ouvre la fiche client (Suivi) avec la mission concernée mise en avant, au lieu de la mission ; dans la fiche client, chaque mission se lit sur place (carte dépliable : chemin d'étapes + étape en cours ouverte), « Voir la mission complète » pour la pleine page (fil CRM › Client › Mission) | en cours | contrôles verts | aucun clic du tableau n'ouvre directement la mission ; mission lisible et dépliable depuis la fiche client | — |
+| 9 | **Fiche client d'abord** : depuis le tableau CRM (Avancement, Synthèse, Actions & planning), un clic sur un dossier ouvre la fiche client (Suivi) avec la mission concernée mise en avant, au lieu de la mission ; dans la fiche client, chaque mission se lit sur place (carte dépliable : chemin d'étapes + étape en cours ouverte), « Voir la mission complète » pour la pleine page (fil CRM › Client › Mission) | en ligne | contrôles verts | aucun clic du tableau n'ouvre directement la mission ; mission lisible et dépliable depuis la fiche client | n° 753 — en ligne |
 
 ## Journal des décisions
 
@@ -316,5 +316,20 @@ suivi d'un client à portée de main »).
   double).
 - Filtres, tuiles, compteurs, tri inchangés. Aucune donnée, aucun droit,
   aucune migration, aucun calcul.
+- Contrôles : 18/18 verts. Déploiement réussi, l'application répond.
+
+### Tâche 9 — Fiche client d'abord (en ligne, n° 753, 16/12/2026)
+
+- Avant : tableau → mission pleine page → fil d'Ariane → fiche client.
+- Après : tableau → fiche client (Suivi), mission cliquée dépliée d'office →
+  « Voir la mission complète » seulement si besoin.
+- Dans la fiche, une carte de mission se déplie (clic ou « Lire la
+  mission ») : chemin d'étapes cliquable + étape en cours ouverte ; une seule
+  à la fois. Même composant que la ligne dépliée de l'Avancement
+  (`MissionSurPlace.jsx`), sans copie.
+- Notification ou lien sur une action : fiche client avec la mission de
+  l'action dépliée ; mission introuvable signalée à l'écran.
+- Avancement : « Ouvrir la mission » devient « Ouvrir la fiche client ».
+- Aucune donnée, aucun droit, aucune migration, aucun calcul.
 - Contrôles : 18/18 verts. Déploiement réussi, l'application répond.
 
