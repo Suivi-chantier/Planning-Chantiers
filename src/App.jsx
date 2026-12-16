@@ -548,7 +548,7 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
             {!hasInvest && <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>}
           </div>
           <div data-portail-carte="plan" className={`portal-card portal-card-plan${!hasPlan?" disabled":""}`} onClick={()=>hasPlan&&onSelectBranche(BRANCHE_PLAN)}>
-            <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#FDBA74,#EA6C14)", borderRadius:"20px 20px 0 0" }}/>
+            <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#C4C9D0,#5F6670)", borderRadius:"20px 20px 0 0" }}/>
             <div style={{ display:"flex", alignItems:"center", minHeight:56 }}>
               <img src={LOGO_PLAN_H} alt="Profero Plan" style={{ height:56, maxWidth:"100%", objectFit:"contain", objectPosition:"left" }}/>
             </div>
@@ -561,7 +561,7 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
               ))}
             </div>
             {hasPlan
-              ? <div style={{ display:"flex", alignItems:"center", gap:8, color:"#FDBA74", fontWeight:700, fontSize:14 }}>Accéder <span style={{fontSize:18}}>→</span></div>
+              ? <div style={{ display:"flex", alignItems:"center", gap:8, color:"#C4C9D0", fontWeight:700, fontSize:14 }}>Accéder <span style={{fontSize:18}}>→</span></div>
               : <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>
             }
           </div>

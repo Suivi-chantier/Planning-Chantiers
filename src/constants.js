@@ -305,14 +305,15 @@ export const BRANCH_ACCENTS = {
   },
   plan: {
     name: "Profero Plan",
-    // Orange du logo Profero Plan (décision de François du 10/12/2026).
-    accent:      "#EA6C14",
-    accentDark:  "#C2570C",   // texte d'accent sur fond clair (lisibilité)
-    accentLight: "#FDBA74",   // texte d'accent sur fond sombre
-    bg10:        "rgba(234,108,20,0.10)",
-    bg20:        "rgba(234,108,20,0.20)",
-    border:      "rgba(234,108,20,0.35)",
-    onAccent:    "#1a1f2e",
+    // Gris du logo Profero Plan (décision de François du 16/12/2026 ; orange
+    // auparavant, décision du 10/12/2026).
+    accent:      "#5F6670",
+    accentDark:  "#4B5563",   // texte d'accent sur fond clair (lisibilité)
+    accentLight: "#C4C9D0",   // texte d'accent sur fond sombre
+    bg10:        "rgba(95,102,112,0.10)",
+    bg20:        "rgba(95,102,112,0.20)",
+    border:      "rgba(95,102,112,0.35)",
+    onAccent:    "#ffffff",   // texte blanc sur fond gris (contraste suffisant)
   },
   groupe: {
     name: "Groupe Profero",

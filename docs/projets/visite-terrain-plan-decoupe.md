@@ -90,7 +90,7 @@ Règle par défaut de `CLAUDE.md`.
 | 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | en ligne | défaut | test : nouveaux points, anciennes photos inchangées | #748 |
 | 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en ligne | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | #751 |
 | 5a | Étude de découpe rattachée à un **bien** (Invest, avant l'achat) ou à une **opération** (Réno), plus jamais à un chantier : migration `division_etudes` (`invest_bien_id`, `operation_id`, `chantier_id` facultatif, exactement un rattachement bien ou opération), sélecteur en deux groupes « Biens Invest » / « Opérations Réno », étude d'un bien visible depuis l'opération qui en est issue (`operations.invest_bien_id`), étude « TEST » déplacée du chantier DÉPOT vers l'opération DÉPOT (sauvegarde datée) | en ligne | migration validée par François le 16/12/2026 ; vérifications « Mise en ligne » de CLAUDE.md (réécriture d'1 ligne, sauvegarde) | test sur base embarquée : étude sur bien, sur opération, refus sans rattachement ; en base : 1 étude, rattachée à l'opération DÉPOT | #761 |
-| 5b | Reprise de la visite terrain dans Profero Plan : sur une étude rattachée à un bien (ou à l'opération issue d'un bien), bouton « Reprendre la visite terrain » qui pré-remplit la fiche de relevé A–F, les niveaux et importe les fichiers iMapper de la visite | à faire | défaut | test : fiche pré-remplie avec les mêmes états connu / à confirmer / inconnu, rien d'écrasé sans confirmation | — |
+| 5b | Reprise de la visite terrain dans Profero Plan : sur une étude rattachée à un bien (ou à l'opération issue d'un bien), bouton « Reprendre la visite terrain » qui pré-remplit la fiche de relevé A–F, les niveaux et importe les fichiers iMapper de la visite | en ligne | défaut | test : fiche pré-remplie avec les mêmes états connu / à confirmer / inconnu, rien d'écrasé sans confirmation | #754 |
 
 ## Journal des décisions
 
@@ -152,6 +152,12 @@ Règle par défaut de `CLAUDE.md`.
   dépend plus du rattachement et reste valable quand un bien devient une
   opération. Les règles d'accès du bucket ne lisent pas le chemin (vérifié en
   base) : aucun droit touché. Aucun fichier n'était encore déposé.
+- 16/12/2026 — Constat après la tâche 5a : la reprise de la visite terrain
+  (bouton « Reprendre la visite terrain ») était déjà en ligne depuis #754,
+  menée par une autre session, et fonctionne aussi depuis une étude
+  d'opération issue d'un bien. Tâche 5b marquée « en ligne (#754) ».
+- 16/12/2026 — Demande hors projet de François : boutons et couleurs de
+  l'espace Profero Plan en gris, comme le logo.
 
 ## Comptes rendus
 

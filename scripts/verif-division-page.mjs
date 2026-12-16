@@ -114,8 +114,8 @@ ok(/const branches\s*=\s*branchesEffectives\(profil\);/.test(portail) && /const 
 const carte = portail.slice(portail.indexOf('data-portail-carte="plan"'));
 ok(carte.length > 0 && /src=\{LOGO_PLAN_H\} alt="Profero Plan"/.test(carte) && /onSelectBranche\(BRANCHE_PLAN\)/.test(carte)
   && ["Relevé iMapper", "Contraintes", "Découpes", "Usages", "Exports"].every((t) => carte.includes(`"${t}"`))
-  && /Accéder <span/.test(carte) && /Accès non autorisé/.test(carte) && /#EA6C14/.test(carte) && !/#059669|#6ED3AA|110,211,170/.test(APP),
-  "portail : 3e carte « Profero Plan » (logo, étiquettes Relevé iMapper / Contraintes / Découpes / Usages / Exports, « Accéder → » ou « Accès non autorisé », barre orange, plus aucun vert)");
+  && /Accéder <span/.test(carte) && /Accès non autorisé/.test(carte) && /#5F6670/.test(carte) && !/#059669|#6ED3AA|110,211,170/.test(APP),
+  "portail : 3e carte « Profero Plan » (logo, étiquettes Relevé iMapper / Contraintes / Découpes / Usages / Exports, « Accéder → » ou « Accès non autorisé », barre grise, plus aucun vert)");
 ok((portail.match(/className=\{`portal-card/g) || []).length === 3 && /maxWidth:1080/.test(portail) && /minmax\(min\(280px,100%\),1fr\)/.test(portail),
   "portail : trois cartes, grille élargie (1080 px) qui passe en une colonne sur téléphone");
 ok(/const peutChangerBranche=branchesEffectives\(profil\)\.length>1;/.test(APP), "Rénovation : bouton « Portail » dès qu'il y a plusieurs espaces (branchesEffectives)");
@@ -124,8 +124,8 @@ ok(/export const LOGO_PLAN_H\s*=\s*"\/logos\/profero-plan-h\.png";/.test(CONST) 
   && existsSync(join(racine, "public/logos/profero-plan-h.png")) && existsSync(join(racine, "public/logos/profero-plan-v.png")),
   "logos Profero Plan : constantes LOGO_PLAN_H / LOGO_PLAN_V et fichiers dans public/logos/");
 const accents = evaluer(litteral(CONST, "export const BRANCH_ACCENTS ="));
-ok(accents.plan && accents.plan.name === "Profero Plan" && accents.plan.accent === "#EA6C14" && accents.plan.accentLight === "#FDBA74",
-  "getBranchAccent(\"plan\") : orange #EA6C14, clair #FDBA74");
+ok(accents.plan && accents.plan.name === "Profero Plan" && accents.plan.accent === "#5F6670" && accents.plan.accentLight === "#C4C9D0",
+  "getBranchAccent(\"plan\") : gris #5F6670, clair #C4C9D0");
 const COQ = lire("src/Division/EspaceProferoPlan.jsx");
 ok(!/#059669|#6ED3AA/.test(COQ + CONST) && /LOGO_PLAN_H/.test(COQ) && /onClick=\{onRetourPortail\}/.test(COQ) && />Portail</.test(COQ) && /onClick=\{onLogout\}/.test(COQ) && />Déconnexion</.test(COQ)
   && /profil\?\.nom \|\| user\?\.email/.test(COQ),
