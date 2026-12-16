@@ -1,10 +1,14 @@
-// src/Invest/crm/CrmEtapePanneau.jsx — Panneau d'une étape ouvert depuis le tableau « Avancement ».
+// src/Invest/crm/CrmEtapePanneau.jsx — Contenu d'une étape ouverte SUR PLACE depuis le tableau « Avancement ».
 //
 // Réutilise PanneauEtape (le même que la fiche Dossier) : statut par gestes, commentaire daté,
 // prochaine action, échéance, tâches de l'étape, journal. Seul ajout : un bloc « Dates » (début /
 // validation) et le dernier intervenant. Les changements de statut passent par preparerGeste
 // (mêmes règles que la base) ; seule cette page écrit des dates, dans date_debut / date_fin.
 // Aucune écriture ailleurs : le CRM (CrmV2, CrmSynthese, CrmAvancement) reste en lecture seule.
+//
+// Projet simplification-crm, tâche 8 : plus de panneau latéral. Le contenu s'affiche EN LIGNE (PanneauEtape `enLigne`,
+// comme l'étape dépliée de la mission), sous la ligne du dossier dépliée dans l'Avancement : mêmes gestes, mêmes
+// écritures, mêmes droits. Lecture impossible ou en cours : dit sur place, jamais un écran vide.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
 import { PanneauEtape } from "../dossiers/DossierInvestCard";
@@ -70,23 +74,17 @@ export default function CrmEtapePanneau({ T, ligne, cellule, utilisateurs = [], 
   const tachesEtape = useMemo(() => tachesParEtape(taches, ligne.dossierId)[cellule.etape] ?? { ouvertes: [], faites: [], autres: [] }, [taches, ligne.dossierId, cellule.etape]);
   const apres = (message) => { charger(); onChange?.(message); };
 
-  if (erreur && !etape) {
-    return (
-      <div className="inv-fenetre-fond inv-fenetre-sur-barre" role="dialog" style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "flex-end", background: "rgba(15,23,42,.25)" }} onClick={onFermer}>
-        <div className="inv-fenetre" onClick={(e) => e.stopPropagation()} style={{ width: "min(520px,100%)", background: T.surface || "#fff", color: T.text, padding: 16 }}>
-          <div style={{ color: "#be123c", fontSize: 13 }}>{erreur}</div>
-          <button className="inv-btn inv-btn-sm" style={{ marginTop: 10 }} onClick={onFermer}>Fermer</button>
-        </div>
-      </div>
-    );
-  }
-  if (!etape) return null;
+  if (erreur && !etape) return <div data-etape-illisible="oui" style={{ color: "#be123c", fontSize: 13 }}>{erreur}</div>;
+  if (!etape) return <div style={{ fontSize: 12.5, color: T.textMuted }}>Chargement de l'étape…</div>;
   const clos = !ligne.enCours;
   const intervenant = { nom: utilisateurs.find((u) => u.id === etape.modifie_par_id)?.nom ?? null, quand: etape.updated_at };
   return (
-    <PanneauEtape T={T} cle={cellule.etape} dossier={{ id: ligne.dossierId, reference: ligne.reference }} clos={clos} etape={etape}
+    <>
+    {erreur && <div style={{ fontSize: 12, color: "#b45309", fontWeight: 700 }}>{erreur}</div>}
+    <PanneauEtape T={T} cle={cellule.etape} enLigne dossier={{ id: ligne.dossierId, reference: ligne.reference }} clos={clos} etape={etape}
       taches={tachesEtape} utilisateurs={utilisateurs} monId={monId} journal={journalVue(evenements, etape.id)} aujourdhui={aujourdhui}
       onFermer={onFermer} onEnregistre={apres}
       extra={<BlocDates T={T} etape={etape} clos={clos} intervenant={intervenant} onEnregistre={apres} />} />
+    </>
   );
 }

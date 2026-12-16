@@ -12,16 +12,29 @@
 // Tâche 12 : « Consignes pour le sous-traitant » (texte libre, lu par le
 // sous-traitant dans son espace), enregistrées à part par le même circuit.
 //
+// Devis du sous-traitant (décision « Montant global ») : dépôt du PDF ou de la
+// photo dans le bucket privé chantier-documents, lecture du total HT par le
+// service analyse-facture, PROPOSÉ comme montant du contrat ; rien n'est
+// écrit dans le montant sans un clic « Confirmer ce montant ». Règles :
+// devisSousTraitant.mjs (module pur).
+//
 // Aucun chiffre n'est calculé ni modifié ici : la marge, le phasage et le
 // planning ne lisent pas encore ce réglage (tâches suivantes du projet).
-import React, { useEffect, useState } from "react";
-import { HardHat, Check, Plus, AlertTriangle, Users } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { HardHat, Check, Plus, AlertTriangle, Users, FileText, Upload } from "lucide-react";
 import { Icon } from "../ui";
 import { FONT, RADIUS } from "../constants";
 import { MODE_INTERNE, MODE_SOUS_TRAITE, MODES_EXECUTION, LIBELLES_MODE_EXECUTION, estSousTraite } from "./sousTraitance.js";
 import { brouillonExecution, validerExecution, optionsSousTraitants, libelleIndicateurSousTraite,
   brouillonConsignes, validerConsignes, CONSIGNES_LONGUEUR_MAX } from "./reglageSousTraitance.js";
 import { chargerFournisseursSousTraitance, creerSousTraitantRapide, marquerSousTraitant } from "./sousTraitantsDonnees.js";
+import { uploadDocumentChantier, urlDocumentChantier, derniereErreurDocument } from "./storageChantier.js";
+import { analyserFactureAvecRepli } from "./factureScanneeDonnees.js";
+import {
+  ACCEPT_DEVIS, dossierDevisSousTraitant, fichierDevisAccepte, fichierDevisLisible, propositionMontantDevis,
+  messageEchecLecture, confirmationMontant, devisDuChantier, champsDepotDevis, libelleDepot, montantAffiche,
+  MESSAGE_TOTAL_NON_LU, MESSAGE_TYPE_NON_LISIBLE, MESSAGE_FICHIER_REFUSE,
+} from "./devisSousTraitant.js";
 
 // ─── Liste des fournisseurs partagée par le bloc et l'indicateur du bandeau ─
 // Une seule lecture par ouverture de page ; relue après une création.
@@ -115,11 +128,150 @@ function ConsignesSousTraitant({ chantier, onEnregistrer, T, bouton }) {
   );
 }
 
+
+/**
+ * Devis du sous-traitant : dépôt (PDF ou photo), consultation, remplacement,
+ * et proposition du total HT lu comme montant du contrat — à confirmer.
+ * Lecture seule (onEnregistrer absent) : le devis reste consultable.
+ */
+function DevisSousTraitant({ chantier, onEnregistrer, auteur, T, bouton }) {
+  const lectureSeule = !onEnregistrer;
+  const devis = devisDuChantier(chantier);
+  const [etape, setEtape] = useState(null);         // null | "envoi" | "lecture" | "ouverture"
+  const [message, setMessage] = useState(null);     // { type: "ok" | "err" | "info", texte }
+  const [proposition, setProposition] = useState(null); // { montant, saisie, incertitudes } | { nonLu: true }
+  const [saisie, setSaisie] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setProposition(null); setMessage(null); setSaisie(""); }, [chantier?.id]);
+  const montantActuel = chantier?.montant_sous_traite_ht;
+  // La lecture peut durer : on enregistre avec la version À JOUR de la fiche
+  // (une autre modification faite entre-temps n'est pas écrasée).
+  const enregistrerRef = useRef(onEnregistrer);
+  enregistrerRef.current = onEnregistrer;
+
+  const deposer = async (fichier) => {
+    if (!fichier) return;
+    if (!fichierDevisAccepte(fichier)) { setMessage({ type: "err", texte: MESSAGE_FICHIER_REFUSE }); return; }
+    const dossier = dossierDevisSousTraitant(chantier?.id);
+    if (!dossier) { setMessage({ type: "err", texte: "Chantier non enregistré : dépôt impossible." }); return; }
+    setMessage(null); setProposition(null);
+    setEtape("envoi");
+    const depot = await uploadDocumentChantier(fichier, dossier);
+    if (!depot) { setEtape(null); setMessage({ type: "err", texte: "Devis non déposé : " + (derniereErreurDocument() || "erreur inconnue") }); return; }
+    // Lecture du total HT : une proposition, jamais une écriture du montant.
+    let prop;
+    if (!fichierDevisLisible(fichier)) {
+      prop = { ok: false, message: `${MESSAGE_TOTAL_NON_LU} (${MESSAGE_TYPE_NON_LISIBLE.replace(/\.$/, "")})`, incertitudes: [] };
+    } else {
+      setEtape("lecture");
+      try {
+        prop = propositionMontantDevis(await analyserFactureAvecRepli([fichier], ""));
+      } catch (e) {
+        prop = { ok: false, message: messageEchecLecture(e?.message), incertitudes: [] };
+      }
+    }
+    const champs = champsDepotDevis({ depot, deposeLe: new Date().toISOString(), deposePar: auteur || null, montantLu: prop.ok ? prop.montant : null });
+    const r = await enregistrerRef.current?.(champs);
+    setEtape(null);
+    if (!r?.ok) { setMessage({ type: "err", texte: "Devis envoyé mais non rattaché au chantier : " + (r?.erreur || "erreur inconnue") }); return; }
+    if (prop.ok) {
+      setProposition(prop); setSaisie(prop.saisie);
+      setMessage({ type: "ok", texte: "Devis enregistré. Vérifiez le montant proposé avant de le confirmer." });
+    } else {
+      setProposition({ nonLu: true, incertitudes: prop.incertitudes || [] }); setSaisie("");
+      setMessage({ type: "err", texte: "Devis enregistré. " + prop.message });
+    }
+  };
+
+  const confirmer = async () => {
+    const v = confirmationMontant(saisie);
+    if (!v.ok) { setMessage({ type: "err", texte: v.erreur }); return; }
+    setSaving(true);
+    const r = await enregistrerRef.current?.(v.champs);
+    setSaving(false);
+    if (!r?.ok) { setMessage({ type: "err", texte: "Enregistrement impossible : " + (r?.erreur || "erreur inconnue") }); return; }
+    setProposition(null); setSaisie("");
+    setMessage({ type: "ok", texte: `Montant du contrat enregistré : ${montantAffiche(v.champs.montant_sous_traite_ht)} HT.` });
+  };
+
+  const ouvrir = async () => {
+    if (!devis) return;
+    setEtape("ouverture");
+    const url = await urlDocumentChantier(devis.chemin);
+    setEtape(null);
+    if (!url) { setMessage({ type: "err", texte: "Ouverture impossible : " + (derniereErreurDocument() || "erreur inconnue") }); return; }
+    window.open(url, "_blank", "noopener");
+  };
+
+  const occupe = !!etape || saving;
+  const couleurMessage = (t) => (t === "ok" ? "#22c55e" : t === "err" ? "#e15a5a" : T?.textSub);
+
+  return (
+    <div data-devis-sous-traitant style={{ marginTop: 14 }}>
+      <div style={etiquette(T)}>Devis du sous-traitant</div>
+      {devis ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FONT.sm.size, color: T?.text }}>
+          <Icon as={FileText} size={13}/>
+          <span style={{ fontWeight: 600, wordBreak: "break-all" }}>{devis.nom}</span>
+          {libelleDepot(devis) && <span style={{ color: T?.textMuted, fontSize: FONT.xs.size + 1 }}>— {libelleDepot(devis)}</span>}
+          <span style={{ color: T?.textMuted, fontSize: FONT.xs.size + 1 }}>
+            — total HT lu : {devis.montantLu != null ? montantAffiche(devis.montantLu) : "non lu"}
+          </span>
+          <button type="button" onClick={ouvrir} disabled={occupe} style={bouton(false)}>
+            {etape === "ouverture" ? "Ouverture…" : "Ouvrir / télécharger"}
+          </button>
+        </div>
+      ) : (
+        <div style={{ fontSize: FONT.xs.size + 1, color: T?.textMuted }}>Aucun devis déposé.</div>
+      )}
+
+      {!lectureSeule && (
+        <label style={{ ...bouton(false), marginTop: 8, opacity: occupe ? 0.6 : 1, cursor: occupe ? "default" : "pointer" }}>
+          <Icon as={Upload} size={12}/>
+          {etape === "envoi" ? "Envoi du devis…" : etape === "lecture" ? "Lecture du total HT…" : devis ? "Remplacer le devis" : "Déposer le devis (PDF ou photo)"}
+          <input type="file" accept={ACCEPT_DEVIS} disabled={occupe} style={{ display: "none" }}
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; deposer(f); }}/>
+        </label>
+      )}
+
+      {!lectureSeule && proposition && (
+        <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: RADIUS.md, border: `1px solid ${T?.border}` }}>
+          <div style={{ fontSize: FONT.xs.size + 1, color: T?.textSub, marginBottom: 6, lineHeight: 1.5 }}>
+            {proposition.nonLu
+              ? "Saisissez le total HT du devis pour l'enregistrer comme montant du contrat."
+              : <>Total HT lu sur le devis : <b>{montantAffiche(proposition.montant)}</b>. Proposé comme montant du contrat — vérifiez-le, corrigez-le si besoin, puis confirmez.</>}
+            {montantActuel != null && <> Montant actuellement enregistré : {montantAffiche(montantActuel)} (il sera remplacé).</>}
+          </div>
+          {proposition.incertitudes?.length > 0 && (
+            <div style={{ fontSize: FONT.xs.size, color: T?.textMuted, marginBottom: 6 }}>
+              Remarques de la lecture : {proposition.incertitudes.join(" ; ")}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <input inputMode="decimal" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="Montant HT"
+              aria-label="Montant HT du contrat à confirmer" style={{ ...champ(T), flex: "0 1 180px", width: "auto" }}/>
+            <button type="button" onClick={confirmer} disabled={saving || !saisie.trim()} style={{ ...bouton(true), opacity: saving || !saisie.trim() ? 0.6 : 1 }}>
+              <Icon as={Check} size={12}/> {saving ? "Enregistrement…" : "Confirmer ce montant"}
+            </button>
+            <button type="button" onClick={() => { setProposition(null); setSaisie(""); setMessage(null); }} disabled={saving} style={bouton(false)}>
+              Ne pas modifier le montant
+            </button>
+          </div>
+        </div>
+      )}
+
+      {message && (
+        <div style={{ marginTop: 6, fontSize: FONT.xs.size + 1, fontWeight: 600, color: couleurMessage(message.type) }}>{message.texte}</div>
+      )}
+    </div>
+  );
+}
+
 /**
  * @param {object}   chantier      chantier sélectionné (objet de l'application)
  * @param {Function} onEnregistrer (champs) => Promise<{ ok, erreur }> ; null = lecture seule
  */
-export default function BlocExecutionChantier({ chantier, onEnregistrer = null, T, acc, carte, titre }) {
+export default function BlocExecutionChantier({ chantier, onEnregistrer = null, auteur = null, T, acc, carte, titre }) {
   const lectureSeule = !onEnregistrer;
   const [b, setB] = useState(() => brouillonExecution(chantier));
   const [saving, setSaving] = useState(false);
@@ -291,7 +443,10 @@ export default function BlocExecutionChantier({ chantier, onEnregistrer = null, 
         </div>
       )}
 
-      {/* Consignes : seulement pour un chantier déjà enregistré comme sous-traité. */}
+      {/* Devis et consignes : seulement pour un chantier déjà enregistré comme sous-traité. */}
+      {initial.mode === MODE_SOUS_TRAITE && sousTraite && (
+        <DevisSousTraitant chantier={chantier} onEnregistrer={onEnregistrer} auteur={auteur} T={T} bouton={bouton}/>
+      )}
       {initial.mode === MODE_SOUS_TRAITE && sousTraite && (
         <ConsignesSousTraitant chantier={chantier} onEnregistrer={onEnregistrer} T={T} bouton={bouton}/>
       )}

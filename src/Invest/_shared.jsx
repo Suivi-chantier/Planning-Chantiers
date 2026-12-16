@@ -500,6 +500,49 @@ input:checked+.inv-toggle-sl:before{transform:translateX(18px);background:white;
   /* Filet : une fenêtre ouverte n'a jamais la barre du bas par-dessus ses
      boutons, même si un parent l'enferme dans un autre plan d'empilement. */
   .inv:has(.inv-fenetre-fond) .inv-bottom-nav{display:none!important}
+
+  /* ── Débordements sur téléphone (projet invest-mobile, tâche 2c) ─────────
+     Plus rien ne sort de l'écran sur le côté. Toutes ces classes ne sont
+     définies que dans ce bloc : sur ordinateur elles ne font rien. */
+  /* Rangées d'onglets (Suivi financier, Simulateur) : les onglets passent à
+     la ligne, tous restent visibles et atteignables. Le défilement de secours
+     l'emporte sur un « overflow:hidden » posé en ligne (Suivi financier), qui
+     rendait « Décaissements » et « Paramètres » inatteignables. */
+  .inv-tab-nav{flex-wrap:wrap; overflow-x:auto!important; overflow-y:hidden!important}
+  /* Grille à plusieurs colonnes : une seule colonne. */
+  .inv-tel-1col{grid-template-columns:minmax(0,1fr)!important}
+  /* Rangée (titre + boutons, filtres) : ses éléments passent à la ligne. */
+  .inv-tel-retour{flex-wrap:wrap!important}
+  .inv-tel-retour > *{min-width:0; max-width:100%}
+  /* Groupe de boutons en bout de rangée : il prend sa propre ligne, et ses
+     boutons passent à la ligne au lieu de sortir de l'écran. */
+  .inv-tel-large{flex:1 1 100%!important; min-width:0!important; flex-wrap:wrap!important}
+  /* Bouton au libellé long : le texte passe à la ligne au lieu de couper le
+     bouton au bord de la carte. */
+  .inv-tel-btn-souple{white-space:normal!important; height:auto!important; max-width:100%; text-align:left}
+  /* Bandeau de titre d'une carte : le sous-titre et les boutons passent sous
+     le titre quand la place manque. */
+  .inv-hd-souple{flex-wrap:wrap}
+  .inv-hd-souple > :not(:first-child){flex-wrap:wrap; min-width:0; max-width:100%}
+  /* Finance : barre de progression (libellé, barre, valeur) et ligne d'offre
+     (nom en entier sur sa ligne, puis montant et probabilité). */
+  .inv-fin-barre{grid-template-columns:minmax(0,40%) minmax(0,1fr) auto!important}
+  .inv-fin-offre{grid-template-columns:minmax(0,1fr) auto!important}
+  .inv-fin-offre > :first-child{grid-column:1 / -1}
+  .inv-fin-offre > :first-child > :first-child{white-space:normal!important}
+  /* Tableaux de chiffres plus larges que l'écran : ils défilent dans leur
+     cadre (la page, elle, ne bouge pas). Sur téléphone la barre de défilement
+     ne s'affiche pas d'elle-même : une ligne d'aide, qui reste en place
+     pendant le glissement, dit qu'il y a une suite à droite. */
+  .inv-defile-x,.inv .admin-matrice{overflow-x:auto!important; max-width:100%; -webkit-overflow-scrolling:touch}
+  .inv-defile-x::before,.inv .admin-matrice::before{
+    content:"↔ Tableau large : faites-le glisser vers la droite pour voir la suite";
+    display:block; position:sticky; left:0; width:max-content; max-width:100%; box-sizing:border-box;
+    padding:6px 10px; font-size:12px; line-height:1.35; font-weight:600; color:${T.textSub}; white-space:normal;
+  }
+  /* Admin, onglet Accès : la colonne des pages (figée à gauche) laisse de la
+     place aux colonnes des rôles. Affichage seulement, aucun droit touché. */
+  .inv .admin-matrice th:first-child,.inv .admin-matrice td:first-child{min-width:130px!important}
 }
 /* Blocs strictement internes : ne doivent jamais sortir sur une impression écran. */
 @media print{
@@ -737,7 +780,7 @@ const computeClientBienMatch = (client = {}, bien = {}) => {
 function DashboardPanel({ title, icon: IconComp, subtitle, children, T=THEMES_INV.dark, action }) {
   return (
     <div className="inv-card" style={{ marginBottom:SPACING.xxl-2 }}>
-      <div className="inv-card-hd blue" style={{ alignItems:"center" }}>
+      <div className="inv-card-hd inv-hd-souple blue" style={{ alignItems:"center" }}>
         <span style={{ display:"inline-flex", alignItems:"center", gap:6 }}>
           {IconComp && <Icon as={IconComp} size={13} strokeWidth={2.2}/>}
           {title}

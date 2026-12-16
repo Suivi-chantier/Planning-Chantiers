@@ -34,11 +34,12 @@ import TravauxRenovationBien from "../Passerelles/TravauxRenovationInvest.jsx";
 import { BudgetDevisCoutBien } from "../Passerelles/BudgetDevisCoutInvest.jsx";
 import { CLE_GOOGLE_MAPS_INVEST } from "./cleGoogleMaps.js";
 import { optionsConseillers } from "./conseillersBien.js";
-import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL, photosOrphelines, fusionnerPhotosVisite } from "./visiteTerrainPhotos.js";
+import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL, photosOrphelines, fusionnerPhotosVisite, POINTS_PHOTO_TECHNIQUES, libellePointTechnique } from "./visiteTerrainPhotos.js";
 import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
 import { champsArchivageBien } from "./decisionBien.js";
 import { clientFinalDuBien } from "./clientFinalBien.js";
 import { SECTIONS as SECTIONS_RELEVE, STATUT_LIBELLE as STATUT_RELEVE, ETATS as ETATS_RELEVE, NIVEAU_TOUS, libelleOption as libelleOptionReleve, saisirValeur as saisirValeurReleve, lireNombre as lireNombreReleve, normaliserReleveTechnique, majChamp, champReleve, progressionReleve, progressionRubrique, texteProgression, rappelsChecklist, suggestionNombreLogements, entreeSuggestion } from "./releveTechniqueVisite.js";
+import { normaliserReleveLaser, nouveauNiveau, ajouterNiveau, majNiveau, retirerNiveau, lireHsp, saisieHsp, texteHsp, cheminReleveVisite, cheminReleveDuBien, cheminsFichiersNiveau, extensionFichier, analyserDxfNiveau, alertesNiveau, totauxReleveLaser, texteSurface, fusionnerReleveLaser, TYPES_PIECE as TYPES_PIECE_RELEVE, HSP_MESUREE } from "./releveLaserVisite.js";
 import { COULEURS_AVIS, AVIS_PAR_DEFAUT, AVANCEMENTS_BIEN, avisDuBien, avancementBien, offreDepuisAncienStatut, statutOffreDuBien } from "./statutBien.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
@@ -346,6 +347,9 @@ function normaliseModeVisiteTerrain(bien = {}) {
     // Relevé technique A–F (mêmes questions que Profero Plan) : absent des
     // anciennes visites → relevé vide, tout « inconnu ».
     releve_technique: normaliserReleveTechnique(raw.releve_technique),
+    // Relevé laser iMapper par niveau (tâche 2) : absent des anciennes
+    // visites → aucun niveau.
+    releve_laser: normaliserReleveLaser(raw.releve_laser),
     updated_at: raw.updated_at || null,
   };
 }
@@ -512,6 +516,185 @@ function ReleveTechniqueVisiteCard({ releve, modeVisite, onChange, libellesPoint
   );
 }
 
+// ── Relevé laser iMapper, par niveau (règles : releveLaserVisite.mjs) ───────
+// Composants au niveau MODULE (état conservé d'un rendu à l'autre).
+const LIBELLE_TYPE_PIECE = Object.fromEntries(TYPES_PIECE_RELEVE.map(t => [t.id, t.label]));
+function BoutonFichierReleve({ accept, libelle, disabled, onFichier, T }) {
+  return (
+    <label style={{display:"inline-flex",alignItems:"center",gap:6,minHeight:40,padding:"8px 12px",borderRadius:RADIUS.md,border:`1px solid ${T.border}`,background:T.input,color:T.text,fontSize:FONT.xs.size+1,fontWeight:700,cursor:disabled ? "default" : "pointer",opacity:disabled ? .55 : 1}}>
+      <Icon as={Upload} size={13}/>{libelle}
+      <input type="file" accept={accept} disabled={disabled} style={{display:"none"}}
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFichier(f); }}/>
+    </label>
+  );
+}
+
+function NiveauReleveLaser({ niveau, etat = {}, T, onMaj, onFichier, onVersion, onOuvrir, onSupprimer }) {
+  const [hspSaisie, setHspSaisie] = useState(() => saisieHsp(niveau));
+  const [erreurHsp, setErreurHsp] = useState("");
+  useEffect(() => { setHspSaisie(saisieHsp(niveau)); setErreurHsp(""); }, [niveau.hsp_m, niveau.hsp_statut]); // eslint-disable-line react-hooks/exhaustive-deps
+  const validerHsp = () => {
+    const r = lireHsp(hspSaisie);
+    if (!r.ok) { setErreurHsp(r.erreur); return; }
+    setErreurHsp("");
+    if (r.hsp_m !== niveau.hsp_m || r.hsp_statut !== niveau.hsp_statut) onMaj({ hsp_m:r.hsp_m, hsp_statut:r.hsp_statut });
+  };
+  const occupe = !!etat.enCours;
+  const s = niveau.synthese;
+  const alertes = alertesNiveau(niveau);
+  const mesuree = niveau.hsp_statut === HSP_MESUREE;
+  return (
+    <div data-releve-laser-niveau={niveau.id} style={{border:`1px solid ${T.border}`,borderRadius:RADIUS.lg,background:T.card,padding:10,display:"flex",flexDirection:"column",gap:8}}>
+      <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"flex-end"}}>
+        <label style={{display:"flex",flexDirection:"column",gap:3,flex:"1 1 140px",fontSize:FONT.xs.size,color:T.textMuted,fontWeight:700}}>
+          Niveau
+          <input className="inv-inp" value={niveau.libelle} onChange={e => onMaj({ libelle:e.target.value })} placeholder="RDC, R+1, Logement 2…" style={{width:"100%",textAlign:"left"}}/>
+        </label>
+        <label style={{display:"flex",flexDirection:"column",gap:3,flex:"0 1 150px",fontSize:FONT.xs.size,color:T.textMuted,fontWeight:700}}>
+          Hauteur sous plafond (m)
+          <input className="inv-inp" inputMode="decimal" value={hspSaisie} onChange={e => setHspSaisie(e.target.value)} onBlur={validerHsp}
+            placeholder="non mesurée" style={{width:"100%",textAlign:"left"}}/>
+        </label>
+        <button type="button" onClick={onSupprimer} disabled={occupe} title="Supprimer ce niveau et ses fichiers"
+          style={{minHeight:40,padding:"8px 10px",borderRadius:RADIUS.md,border:`1px solid ${T.border}`,background:"transparent",color:DA,cursor:"pointer",fontFamily:"inherit"}}>
+          <Icon as={Trash2} size={14}/>
+        </button>
+      </div>
+      <div data-releve-laser-hsp={mesuree ? "mesuree" : "inconnue"} style={{fontSize:FONT.xs.size+1,fontWeight:700,color:mesuree ? SU : WA}}>
+        Hauteur sous plafond : {texteHsp(niveau)}
+      </div>
+      {erreurHsp && <div style={{fontSize:FONT.xs.size+1,color:DA,fontWeight:700}}>{erreurHsp}</div>}
+
+      <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
+        <BoutonFichierReleve accept=".dxf" T={T} disabled={occupe} onFichier={f => onFichier("dxf", f)}
+          libelle={niveau.fichiers.dxf ? "Remplacer le DXF" : "Choisir le DXF (plan éditable)"}/>
+        <BoutonFichierReleve accept=".pdf" T={T} disabled={occupe} onFichier={f => onFichier("pdf", f)}
+          libelle={niveau.fichiers.pdf ? "Remplacer le PDF" : "Choisir le PDF (pour les devis)"}/>
+      </div>
+      {(niveau.fichiers.dxf || niveau.fichiers.pdf) && (
+        <div style={{display:"flex",flexWrap:"wrap",gap:10,fontSize:FONT.xs.size+1}}>
+          {["dxf", "pdf"].filter(k => niveau.fichiers[k]).map(k => (
+            <button key={k} type="button" onClick={() => onOuvrir(niveau.fichiers[k].chemin)}
+              style={{border:"none",background:"none",padding:0,color:T.accent,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline",textAlign:"left"}}>
+              {k.toUpperCase()} : {niveau.fichiers[k].nom}
+            </button>))}
+        </div>)}
+      {etat.enCours && <div style={{fontSize:FONT.xs.size+1,color:T.textSub,fontWeight:700}}>{etat.enCours}</div>}
+      {etat.erreur && <div data-releve-laser-erreur="" style={{fontSize:FONT.xs.size+1,color:DA,fontWeight:700}}>Erreur : {etat.erreur}</div>}
+      {etat.choix && (
+        <div style={{display:"flex",flexDirection:"column",gap:6,padding:8,borderRadius:RADIUS.md,border:`1px solid ${WA}`}}>
+          <div style={{fontSize:FONT.xs.size+1,fontWeight:700,color:T.text}}>
+            Ce DXF contient {etat.choix.length} versions du plan superposées (plan automatique lancé plusieurs fois sur iMapper). Laquelle importer ?
+          </div>
+          {etat.choix.map(v => (
+            <button key={v.index} type="button" onClick={() => onVersion(v.index)}
+              style={{minHeight:40,padding:"8px 12px",borderRadius:RADIUS.md,border:`1px solid ${T.border}`,background:T.input,color:T.text,cursor:"pointer",fontFamily:"inherit",textAlign:"left",fontSize:FONT.xs.size+1}}>
+              Version {v.index} : {v.nb} pièce{v.nb > 1 ? "s" : ""}, {texteSurface(Math.round(v.aire * 100) / 100)}{v.noms?.length ? ` — ${v.noms.join(", ")}` : ""}
+            </button>))}
+        </div>)}
+
+      {s ? (
+        <div data-releve-laser-synthese="" style={{display:"flex",flexDirection:"column",gap:4}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:FONT.xs.size+1}}>
+            <thead><tr style={{color:T.textMuted,textAlign:"left"}}>
+              <th style={{padding:"4px 6px"}}>Pièce</th><th style={{padding:"4px 6px"}}>Type</th><th style={{padding:"4px 6px",textAlign:"right"}}>Surface</th>
+            </tr></thead>
+            <tbody>
+              {s.pieces.map((p, i) => (
+                <tr key={i} style={{borderTop:`1px solid ${T.border}`}}>
+                  <td style={{padding:"4px 6px",color:T.text}}>{p.nom}</td>
+                  <td style={{padding:"4px 6px",color:T.textSub}}>{LIBELLE_TYPE_PIECE[p.type] || "Autre"}</td>
+                  <td style={{padding:"4px 6px",textAlign:"right",whiteSpace:"nowrap"}}>{texteSurface(p.surface_m2)}</td>
+                </tr>))}
+              <tr style={{borderTop:`2px solid ${T.border}`,fontWeight:800}}>
+                <td style={{padding:"4px 6px"}} colSpan={2}>Total {niveau.libelle || "niveau"} — {s.nb_pieces} pièce{s.nb_pieces > 1 ? "s" : ""}</td>
+                <td style={{padding:"4px 6px",textAlign:"right",whiteSpace:"nowrap"}}>{texteSurface(s.surface_totale_m2)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style={{fontSize:FONT.xs.size,color:T.textMuted}}>
+            Surfaces au sol calculées sur la géométrie du DXF{s.version_plan ? ` (version ${s.version_plan} du plan)` : ""}{niveau.importe_le ? ` — importé le ${new Date(niveau.importe_le).toLocaleDateString("fr-FR")}${niveau.importe_par ? ` par ${niveau.importe_par}` : ""}` : ""}.
+          </div>
+        </div>
+      ) : (!etat.enCours && <div style={{fontSize:FONT.xs.size+1,color:T.textMuted}}>Pas encore de DXF : aucune surface tant que le plan iMapper n'est pas déposé.</div>)}
+      {alertes.length > 0 && (
+        <div data-releve-laser-alertes="" style={{display:"flex",flexDirection:"column",gap:3}}>
+          {alertes.map((a, i) => (
+            <div key={i} style={{display:"flex",gap:6,alignItems:"flex-start",fontSize:FONT.xs.size+1,color:WA,lineHeight:1.4}}>
+              <Icon as={AlertTriangle} size={12}/><span>{a.texte}</span>
+            </div>))}
+        </div>)}
+    </div>
+  );
+}
+
+function ReleveLaserVisiteCard({ releve, etats = {}, T=THEMES_INV.dark, onAjouter, onMaj, onFichier, onVersion, onOuvrir, onSupprimer }) {
+  const totaux = totauxReleveLaser(releve);
+  return (
+    <div className="inv-card" data-releve-laser-visite="">
+      <div className="inv-card-hd blue"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={LayoutGrid} size={13}/>Relevé laser (iMapper)</span></div>
+      <div className="inv-card-bd" style={{display:"flex",flexDirection:"column",gap:10}}>
+        <div style={{fontSize:FONT.xs.size+1,color:T.textSub,lineHeight:1.45}}>
+          Un niveau par plan iMapper. Dans iMapper, lancez le plan automatique, puis exportez « pour AutoCAD (plan éditable) » (DXF) et le PDF « pour les devis », et déposez-les ici.
+          Les surfaces sont lues dans le DXF ; la hauteur sous plafond est à saisir si vous l'avez mesurée.
+        </div>
+        {releve.niveaux.map(n => (
+          <NiveauReleveLaser key={n.id} niveau={n} etat={etats[n.id]} T={T}
+            onMaj={patch => onMaj(n.id, patch)} onFichier={(type, f) => onFichier(n.id, type, f)}
+            onVersion={v => onVersion(n.id, v)} onOuvrir={onOuvrir} onSupprimer={() => onSupprimer(n.id)}/>))}
+        {totaux.nb_niveaux > 0 && (
+          <div data-releve-laser-total="" style={{fontSize:FONT.sm.size,fontWeight:800,color:T.text}}>
+            Total relevé : {texteSurface(totaux.surface_totale_m2)} — {totaux.nb_pieces} pièce{totaux.nb_pieces > 1 ? "s" : ""}, {totaux.nb_niveaux_importes}/{totaux.nb_niveaux} niveau{totaux.nb_niveaux > 1 ? "x" : ""} importé{totaux.nb_niveaux_importes > 1 ? "s" : ""}
+            {!totaux.complet && <span style={{color:WA}}> (partiel : niveau sans DXF)</span>}
+          </div>)}
+        <button type="button" onClick={onAjouter}
+          style={{alignSelf:"flex-start",display:"inline-flex",alignItems:"center",gap:6,minHeight:40,padding:"8px 14px",borderRadius:RADIUS.md,border:`1px dashed ${T.border}`,background:"transparent",color:T.accent,fontWeight:800,cursor:"pointer",fontFamily:"inherit"}}>
+          <Icon as={Plus} size={14}/>Ajouter un niveau
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Photos des éléments techniques (liste : POINTS_PHOTO_TECHNIQUES de
+// visiteTerrainPhotos.mjs). Points photo seulement : pas de statut, aucun
+// effet sur l'avancement de la visite. Envoi et vignettes : ceux de la visite.
+function PhotosTechniquesVisiteCard({ photos, T=THEMES_INV.dark, envoiEnCours, onPhoto, rendreVignettes }) {
+  const compte = comptePhotosParPoint(photos);
+  const faits = POINTS_PHOTO_TECHNIQUES.filter(p => compte[p.cle] > 0).length;
+  return (
+    <div className="inv-card">
+      <div className="inv-card-hd blue">
+        <span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Camera} size={13}/>Photos des éléments techniques</span>
+        <span style={{fontFamily:"'DM Mono',monospace",color:T.accent}}>{faits}/{POINTS_PHOTO_TECHNIQUES.length}</span>
+      </div>
+      <div className="inv-card-bd" style={{display:"flex",flexDirection:"column",gap:8}}>
+        <div style={{fontSize:FONT.xs.size,color:T.textMuted}}>Les éléments dont dépendent les plans et la découpe. Une photo par élément suffit ; un élément sans photo reste « pas de photo ».</div>
+        {POINTS_PHOTO_TECHNIQUES.map(p => {
+          const n = compte[p.cle] || 0;
+          return (
+            <div key={p.cle} style={{border:`1px solid ${T.border}`,borderRadius:RADIUS.md,background:T.input,padding:"8px 10px",display:"flex",flexDirection:"column",gap:6}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+                <div style={{minWidth:0,flex:"1 1 180px"}}>
+                  <div style={{fontSize:FONT.sm.size,fontWeight:800,color:T.text}}>{p.libelle}</div>
+                  <div style={{fontSize:FONT.xs.size,color:T.textMuted}}>{p.aide}</div>
+                </div>
+                <div style={{display:"flex",alignItems:"center",gap:8}}>
+                  <span style={{fontSize:FONT.xs.size,fontWeight:800,color:n ? T.accent : T.textMuted}}>{n ? `${n} photo${n > 1 ? "s" : ""}` : "pas de photo"}</span>
+                  <button type="button" className="inv-btn inv-btn-out inv-btn-sm" onClick={() => onPhoto(p.cle)} disabled={!!envoiEnCours} title={`Ajouter une photo « ${p.libelle} »`}>
+                    <Icon as={Camera} size={12}/> Photo
+                  </button>
+                </div>
+              </div>
+              {n > 0 && rendreVignettes(p.cle)}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   const [data, setData] = useState(() => normaliseModeVisiteTerrain(bien));
   const [saving, setSaving] = useState(false);
@@ -595,7 +778,92 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     if (cheminDuBien(bien?.id, chemin)) await supabase.storage.from("invest-documents").remove([chemin]);
     await appliquerPhotos(prev => ({ ...prev, photos:retirerPhoto(prev.photos, chemin) }));
   };
-  const libellePoint = (point) => point === POINT_GENERAL ? "Général" : (VISITE_TERRAIN_POINTS.flatMap(g => g.items).find(([k]) => k === point)?.[1] || point);
+  // ── Relevé laser iMapper (règles : releveLaserVisite.mjs) ─────────────────
+  // Fichiers d'origine dans invest-documents/biens/{id}/releve/, liste dans
+  // visite_data.mode_visite_terrain.releve_laser. Même garde-fous que les
+  // photos : écriture immédiate après un import ou une suppression, fusion
+  // avec la base à chaque sauvegarde, niveaux supprimés jamais réintroduits.
+  const niveauxSupprimesRef = useRef(new Set());
+  const dxfEnAttenteRef = useRef({});
+  const [etatsReleve, setEtatsReleve] = useState({});
+  const etatReleve = (id, e) => setEtatsReleve(prev => ({ ...prev, [id]: e }));
+  const appliquerReleveLaser = async (transformer) => {
+    const prev = latestRef.current;
+    const next = { ...prev, releve_laser:transformer(prev.releve_laser) };
+    latestRef.current = next;
+    setData(next);
+    if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
+    return save({ silent:true });
+  };
+  const ajouterNiveauReleve = () => {
+    const n = nouveauNiveau(latestRef.current.releve_laser, Date.now());
+    if (!n) { setMsg("Erreur : nombre maximal de niveaux atteint."); return; }
+    appliquerReleveLaser(r => ajouterNiveau(r, n));
+  };
+  // Libellé et hauteur : sauvegarde automatique, comme les autres champs.
+  const majNiveauReleve = (id, patch) => {
+    setData(prev => {
+      const next = { ...prev, releve_laser:majNiveau(prev.releve_laser, id, patch) };
+      latestRef.current = next;
+      return next;
+    });
+  };
+  const deposerFichierReleve = async (id, type, fichier, version = null) => {
+    if (!bien?.id || !fichier) return;
+    if (extensionFichier(fichier.name) !== type) { etatReleve(id, { erreur:`choisissez un fichier .${type}` }); return; }
+    let synthese = null;
+    if (type === "dxf") {
+      etatReleve(id, { enCours:"Lecture…" });
+      let texteDxf;
+      // DXF R12 d'iMapper : page de code ANSI 1252 (comme releveImapperImport.js).
+      try { texteDxf = new TextDecoder("windows-1252").decode(await fichier.arrayBuffer()); }
+      catch { etatReleve(id, { erreur:"fichier illisible." }); return; }
+      const res = analyserDxfNiveau(texteDxf, { version });
+      if (res.choix === "version") { dxfEnAttenteRef.current[id] = fichier; etatReleve(id, { choix:res.versions }); return; }
+      if (!res.ok) { etatReleve(id, { erreur:res.erreur }); return; }
+      synthese = res.synthese;
+    }
+    etatReleve(id, { enCours:"Envoi…" });
+    const chemin = cheminReleveVisite(bien.id, id, Date.now(), type);
+    if (!chemin) { etatReleve(id, { erreur:"bien ou niveau non reconnu." }); return; }
+    // Fichier d'origine envoyé tel quel (Profero Plan pourra le réimporter).
+    const { error } = await supabase.storage.from("invest-documents").upload(chemin, fichier, { contentType:type === "pdf" ? "application/pdf" : (fichier.type || "application/dxf"), upsert:false });
+    if (error) { etatReleve(id, { erreur:`envoi impossible — ${error.message}` }); return; }
+    const avant = (latestRef.current.releve_laser?.niveaux || []).find(n => n.id === id);
+    if (!avant || niveauxSupprimesRef.current.has(id)) { await supabase.storage.from("invest-documents").remove([chemin]); etatReleve(id, {}); return; }
+    const ancien = avant.fichiers?.[type]?.chemin;
+    const ok = await appliquerReleveLaser(r => majNiveau(r, id, n => ({
+      fichiers:{ ...n.fichiers, [type]:{ chemin, nom:fichier.name } },
+      ...(type === "dxf" ? { synthese, importe_le:new Date().toISOString(), importe_par:profil?.nom || "" } : {}),
+    })));
+    // Ancien fichier remplacé : retiré seulement une fois la liste enregistrée.
+    if (ok && ancien && ancien !== chemin && cheminReleveDuBien(bien.id, ancien)) await supabase.storage.from("invest-documents").remove([ancien]);
+    delete dxfEnAttenteRef.current[id];
+    etatReleve(id, ok ? {} : { erreur:"fichier envoyé mais visite non enregistrée, réessayez." });
+  };
+  const choisirVersionReleve = (id, version) => {
+    const f = dxfEnAttenteRef.current[id];
+    if (f) deposerFichierReleve(id, "dxf", f, version);
+  };
+  const supprimerNiveauReleve = async (id) => {
+    const n = (latestRef.current.releve_laser?.niveaux || []).find(x => x.id === id);
+    if (!n) return;
+    if (!window.confirm(`Supprimer le niveau « ${n.libelle || "sans nom"} » du relevé laser ?\n\nSes fichiers DXF et PDF sont aussi supprimés.`)) return;
+    niveauxSupprimesRef.current.add(id);
+    const chemins = cheminsFichiersNiveau(bien?.id, n);
+    if (chemins.length) await supabase.storage.from("invest-documents").remove(chemins);
+    await appliquerReleveLaser(r => retirerNiveau(r, id));
+    etatReleve(id, undefined);
+  };
+  const ouvrirFichierReleve = async (chemin) => {
+    if (!cheminReleveDuBien(bien?.id, chemin)) return;
+    const fenetre = window.open("", "_blank");
+    const { data: lien, error } = await supabase.storage.from("invest-documents").createSignedUrl(chemin, 600);
+    if (error || !lien?.signedUrl) { fenetre?.close(); setMsg(`Erreur : fichier introuvable — ${error?.message || ""}`); return; }
+    if (fenetre) fenetre.location.href = lien.signedUrl; else window.location.href = lien.signedUrl;
+  };
+
+  const libellePoint = (point) => point === POINT_GENERAL ? "Général" : (VISITE_TERRAIN_POINTS.flatMap(g => g.items).find(([k]) => k === point)?.[1] || libellePointTechnique(point) || point);
   const comptePhotos = comptePhotosParPoint(data.photos);
   const Vignettes = ({ liste, taille = 56, avecLibelle = false }) => (
     <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
@@ -621,6 +889,9 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     latestRef.current = next;
     bootRef.current = true;
     photosSupprimeesRef.current = new Set();
+    niveauxSupprimesRef.current = new Set();
+    dxfEnAttenteRef.current = {};
+    setEtatsReleve({});
     // Rattrapage : photos déposées dans le dossier du bien mais absentes de la
     // liste de la visite (voir visiteTerrainPhotos.mjs).
     if (!bien?.id) return;
@@ -707,10 +978,12 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     const { data: frais } = await supabase.from("invest_biens").select("visite_data").eq("id", bien.id).maybeSingle();
     const baseVisite = frais?.visite_data || bien.visite_data || {};
     const photosEcrites = fusionnerPhotosVisite(d.photos, baseVisite.mode_visite_terrain?.photos, [...photosSupprimeesRef.current]);
+    const releveLaserEcrit = fusionnerReleveLaser(d.releve_laser, baseVisite.mode_visite_terrain?.releve_laser, [...niveauxSupprimesRef.current]);
     const mode_visite_terrain = {
       ...d,
       photos: photosEcrites,
       releve_technique: normaliserReleveTechnique(d.releve_technique),
+      releve_laser: releveLaserEcrit,
       docs: { ...(d.docs || {}), ...(photosEcrites.length ? { photos:true } : {}) },
       conseiller: d.conseiller || profil?.nom || bien.conseiller_profero || "",
       completion_pct: pct,
@@ -740,7 +1013,7 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     if (error) {
       setMsg(`Erreur sauvegarde : ${error.message}`);
       if (!silent) alert("Erreur sauvegarde visite terrain : " + error.message);
-      return;
+      return false;
     }
     // Photos enregistrées par ailleurs et inconnues de l'écran : on les affiche.
     if (photosEcrites.length !== (latestRef.current.photos || []).length) {
@@ -748,10 +1021,19 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
       latestRef.current = next;
       setData(next);
     }
+    // Niveaux ou fichiers du relevé laser enregistrés par ailleurs et inconnus de l'écran : on les affiche.
+    const cleFichiers = n => `${n.id}|${n.fichiers?.dxf?.chemin || ""}|${n.fichiers?.pdf?.chemin || ""}`;
+    const clesEcran = new Set((latestRef.current.releve_laser?.niveaux || []).map(cleFichiers));
+    if (releveLaserEcrit.niveaux.some(n => !clesEcran.has(cleFichiers(n)))) {
+      const next = { ...latestRef.current, releve_laser:fusionnerReleveLaser(latestRef.current.releve_laser, releveLaserEcrit, [...niveauxSupprimesRef.current]) };
+      latestRef.current = next;
+      setData(next);
+    }
     setSaved(true);
     if (!silent) setMsg("Visite terrain sauvegardée");
     setTimeout(() => { setSaved(false); if (!silent) setMsg(""); }, 2200);
     onSaved?.();
+    return true;
   };
 
   useEffect(() => {
@@ -987,6 +1269,14 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
 
         <ReleveTechniqueVisiteCard releve={data.releve_technique} modeVisite={data} onChange={updateReleve} T={T}
           libellesPoints={Object.fromEntries(VISITE_TERRAIN_POINTS.flatMap(g => g.items))}/>
+
+        <ReleveLaserVisiteCard releve={data.releve_laser} etats={etatsReleve} T={T}
+          onAjouter={ajouterNiveauReleve} onMaj={majNiveauReleve} onFichier={deposerFichierReleve}
+          onVersion={choisirVersionReleve} onOuvrir={ouvrirFichierReleve} onSupprimer={supprimerNiveauReleve}/>
+
+        <PhotosTechniquesVisiteCard photos={data.photos} T={T} envoiEnCours={envoiPhotos}
+          onPhoto={point => ouvrirAjoutPhoto(point)}
+          rendreVignettes={point => <Vignettes liste={photosDuPoint(data.photos, point)} taille={40}/>}/>
 
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
           <div className="inv-card">
@@ -4991,7 +5281,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
       ) : ficheTab === "dossier" ? (
         <DossierPresentationInvestisseurCard bien={bien} T={T} onSaved={charger} selectedSimulationId={activeSimulationId} />
       ) : (
-        <div style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr) 360px", gap:16, alignItems:"start" }}>
+        <div className="inv-tel-1col" style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr) 360px", gap:16, alignItems:"start" }}>
           <div className="inv-grid-safe" style={{ display:"flex", flexDirection:"column", gap:16, minWidth:0 }}>
             <div className="inv-card">
               <div className="inv-card-hd blue" style={{justifyContent:"space-between"}}>
@@ -5002,7 +5292,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
                 <div style={{padding:"10px 12px",borderRadius:RADIUS.md,background:T.accentBg,border:`1px solid ${T.accentBorder}`,color:T.textSub,fontSize:FONT.sm.size+1,lineHeight:1.5,marginBottom:12}}>
                   Cette fiche garde les éléments principaux pour décider vite. Les détails techniques, DPE, urbanisme, photos, risques et questions à l’agent sont regroupés dans l’onglet <strong style={{color:T.accent}}>Visite terrain</strong>.
                 </div>
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div className="inv-tel-1col" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                   <div>
                     <div style={{fontSize:FONT.xs.size,fontWeight:900,color:T.accent,textTransform:"uppercase",letterSpacing:1.2,marginBottom:8}}>Identification</div>
                     {[
