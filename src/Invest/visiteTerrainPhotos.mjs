@@ -145,3 +145,32 @@ export function fusionnerPhotosVisite(locales, enregistrees, supprimees = []) {
     ...normaliserPhotosVisite(enregistrees),
   ]).filter((e) => !retirees.has(e.chemin)).slice(0, MAX_PHOTOS_VISITE);
 }
+
+// ── Photos des éléments techniques (projet visite → Plan et Découpe, tâche 3) ─
+// Points photo dédiés aux éléments dont la découpe dépend. Ce ne sont PAS des
+// points de la checklist : ils n'ont pas de statut et ne comptent pas dans
+// l'avancement de la visite. Une photo prise ici est une photo de visite
+// ordinaire (même dossier, même liste) dont le `point` vaut la clé `tech_…`.
+// `contrainte_plan` : type de contrainte de Profero Plan correspondant
+// (src/Division/regles/catalogue.mjs), null quand il n'y en a pas.
+// Liste unique : l'écran, les libellés de la galerie et les vérifications la
+// lisent ici.
+export const POINTS_PHOTO_TECHNIQUES = Object.freeze([
+  { cle: "tech_entree", libelle: "Entrée (accès principal)", aide: "Porte d'entrée, hall, accès depuis la rue.", contrainte_plan: "ENTRANCE" },
+  { cle: "tech_chutes_eu_ev", libelle: "Chutes EU / EV (évacuations)", aide: "Colonnes d'évacuation, WC et descentes visibles.", contrainte_plan: "SOIL_STACK" },
+  { cle: "tech_arrivee_eau", libelle: "Arrivée d'eau", aide: "Arrivée générale, vanne d'arrêt, canalisation principale.", contrainte_plan: "WATER_SUPPLY" },
+  { cle: "tech_compteur_eau", libelle: "Compteur d'eau", aide: "Compteur(s) d'eau, avec le numéro lisible si possible.", contrainte_plan: "WATER_METER" },
+  { cle: "tech_compteur_electrique", libelle: "Compteur électrique", aide: "Compteur(s) et disjoncteur de branchement.", contrainte_plan: "ELECTRICAL" },
+  { cle: "tech_tableau_electrique", libelle: "Tableau électrique", aide: "Tableau ouvert, étiquettes des circuits visibles.", contrainte_plan: "ELECTRICAL" },
+  { cle: "tech_compteur_gaz", libelle: "Compteur gaz", aide: "Compteur et coupure gaz, ou absence de gaz.", contrainte_plan: null },
+  { cle: "tech_ventilation", libelle: "Ventilation (bouches / VMC)", aide: "Bouches d'extraction, caisson VMC, sorties en toiture.", contrainte_plan: "VENTILATION" },
+  { cle: "tech_escalier", libelle: "Escalier / circulations", aide: "Escalier, paliers, couloirs communs.", contrainte_plan: "STAIR" },
+  { cle: "tech_murs_porteurs", libelle: "Murs porteurs supposés", aide: "Murs épais, refends : à confirmer par une étude.", contrainte_plan: "WALL_STRUCTURE" },
+  { cle: "tech_plancher", libelle: "Plancher (structure visible)", aide: "Solives, voûtains ou dalle vus en cave, combles ou trémie.", contrainte_plan: "FLOOR" },
+  { cle: "tech_facades_fenetres", libelle: "Façades / fenêtres", aide: "Chaque façade et ses fenêtres, pour les ouvertures des futurs lots.", contrainte_plan: "WINDOW" },
+]);
+
+/** Libellé d'un point photo technique, sinon null. */
+export function libellePointTechnique(point) {
+  return POINTS_PHOTO_TECHNIQUES.find((p) => p.cle === point)?.libelle ?? null;
+}

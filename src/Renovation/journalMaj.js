@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Visite terrain : photos des éléments techniques pour les plans et la découpe",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pendant la visite d'un bien, le conseiller photographie les éléments dont dépendent les plans et la découpe en lots : entrée, chutes d'évacuation, arrivée et compteur d'eau, compteur et tableau électriques, compteur gaz, ventilation, escalier, murs porteurs supposés, plancher, façades et fenêtres. Plus besoin de retourner sur place pour vérifier où passe une évacuation ou où sont les compteurs.",
+    comment: "Fiche du bien → onglet Visite terrain → bloc « Photos des éléments techniques », sous le relevé laser : une ligne par élément, avec une courte aide, le nombre de photos et un bouton « Photo ». Les photos rejoignent les autres photos de la visite (galerie « Photos de la visite » et dossier Photos des Documents du bien), avec le nom de l'élément. Un élément sans photo reste affiché « pas de photo ». Ces photos ne changent pas le pourcentage d'avancement de la visite : la checklist est inchangée.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "CRM Clients : la vue Avancement se lit d'un coup d'œil, chaque dossier s'ouvre sur place",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Dans le tableau CRM, la vue Avancement montre une ligne simple par dossier : le client, sa référence, l'offre et le conseiller ; une barre de progression compacte (vert fait, bleu en cours, violet en attente d'un tiers, rouge bloqué, gris à venir) avec le nom de l'étape en cours et le nombre d'étapes terminées ; puis qui a la main, la prochaine action et son échéance (en rouge si elle est dépassée, en orange si c'est aujourd'hui) et l'alerte éventuelle (étape bloquée, aucune prochaine action, sans activité récente). La grille à 11 colonnes et ses titres verticaux disparaissent.",
