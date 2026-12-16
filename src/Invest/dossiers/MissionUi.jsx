@@ -109,13 +109,17 @@ export function CheminEtapes({ T, pastilles = [], onClic, ouverte = null, libell
  * Étape dépliée (projet simplification-crm, tâche 6) : la sous-section qui s'ouvre JUSTE SOUS le chemin quand on clique
  * une étape — pleine largeur, sans changer d'onglet ni de page. En-tête : nom de l'étape, son statut, « Tout le détail »
  * (facultatif : ouvre le bloc complet sur la même page) et « Fermer ». Une seule à la fois (l'écran garde une seule clé).
- * À l'ouverture, l'écran défile juste ce qu'il faut pour la montrer (clic depuis la grille « Avancement », plus bas).
+ * À l'ouverture depuis le chemin, l'écran défile juste ce qu'il faut pour la montrer. Tâche 7 : ouverte depuis un bouton
+ * plus bas (« À faire maintenant », Points d'attention, Analyse…), `demande` change à chaque demande et l'écran remonte
+ * jusqu'au chemin (zone `data-zone-chemin`) : on voit l'étape ET sa place dans le chemin, sans changer d'onglet.
  */
-export function EtapeDepliee({ T, cle, titre, statut, onFermer, onDetail, children }) {
+export function EtapeDepliee({ T, cle, titre, statut, onFermer, onDetail, demande = null, children }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
-    if (ref.current?.scrollIntoView) ref.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [cle]);
+    const zone = demande ? ref.current?.closest?.("[data-zone-chemin]") : null;
+    if (zone?.scrollIntoView) zone.scrollIntoView({ behavior: "smooth", block: "start" });
+    else if (ref.current?.scrollIntoView) ref.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [cle, demande]);
   return (
     <section ref={ref} id="etape-depliee" data-etape-depliee={cle} role="region" aria-label={`Étape dépliée : ${titre}`}
       style={{ width: "100%", boxSizing: "border-box", marginTop: 6, padding: "10px 12px", borderRadius: 10, border: `1px solid ${T.border}`,

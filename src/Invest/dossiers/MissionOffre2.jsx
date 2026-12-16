@@ -5,7 +5,11 @@
 // titre et une ancre ; les anciennes clés d'onglet ouvrent le nouvel onglet et défilent jusqu'au bloc (cibleMission).
 // En tête : chemin d'étapes (jalons de la frise de la mission). Tâche 6 : un clic DÉPLIE le jalon juste sous le chemin
 // (statut, balle, prochaine action, gestes de l'étape en ligne, informations clés) ; second clic ou « Fermer » = refermer.
-// Plus aucun changement d'onglet ni panneau latéral depuis le chemin (ni depuis la grille « Avancement »).
+// Plus aucun changement d'onglet ni panneau latéral depuis le chemin.
+// Tâche 7 : la grille « Avancement » de la Vue d'ensemble est retirée (le chemin est l'unique affichage de l'avancement) et
+// UN SEUL GESTE partout : « À faire maintenant », « Définir la prochaine action », Points d'attention, Analyse, parcours
+// détaillé… ouvrent l'étape SUR PLACE sous le chemin (ouvrirSurPlace : dépliée, jamais refermée, + défilement jusqu'au
+// chemin), au lieu du panneau latéral ; « Définir » l'ouvre avec le formulaire « Prochaine action » en évidence.
 // La situation patrimoniale et les documents appartiennent au CLIENT : la mission n'en affiche que la complétude et renvoie
 // vers les onglets de la fiche client. Aucune donnée n'est dupliquée : les biens viennent du Stock, l'offre de la fiche du
 // bien, l'acquisition de invest_dossier_acquisitions, le financement de invest_dossier_financements / banques.
@@ -16,7 +20,7 @@ import { clientStrategy } from "../_shared";
 import { champsNouvelleTache } from "./dossierVue";
 import { ETAPES_PARCOURS } from "./parcours";
 import { besoinClient } from "../crm/avancementVue";
-import { NAV_OFFRE2, cibleMission, etapeDuJalon, ETAPE_VERS_JALON, DETAIL_JALON, construireModeleMission } from "./offre2Vue";
+import { NAV_OFFRE2, cibleMission, etapeDuJalon, jalonDeLEtape, ETAPE_VERS_JALON, DETAIL_JALON, construireModeleMission } from "./offre2Vue";
 import { basculerDepliee } from "./ficheDossierVue";
 import { CheminEtapes, EtapeDepliee, SectionEmpilee, useDefilerVersBloc, Bloc, Pastille, Donnee, COULEURS, dateFr, aujourdhuiIso } from "./MissionUi";
 import MissionEnsemble, { InfosJalon } from "./MissionEnsemble";
@@ -57,14 +61,16 @@ function NouvelleAction({ T, fiche, client, profil, utilisateurs, etapeDefaut, o
   );
 }
 
-// `etapeEnLigne(cle)` : les gestes de l'étape (contenu du panneau d'étape, affiché en ligne), fournis par FicheDossier.
-export default function MissionOffre2({ T, client, profil, fiche, donnees, onRafraichir, onMessage, onOuvrirEtape, etapeEnLigne, onGeste, onClientOnglet, onOpenBien, parcoursDetail, honorairesCard, ongletInitial = "ensemble" }) {
+// `etapeEnLigne(cle, gesteInitial)` : les gestes de l'étape (contenu du panneau d'étape, affiché en ligne), fournis par FicheDossier.
+// `parcoursDetail(ouvrir)` : le parcours détaillé, dont chaque étape s'ouvre sur place sous le chemin.
+export default function MissionOffre2({ T, client, profil, fiche, donnees, onRafraichir, onMessage, etapeEnLigne, onGeste, onClientOnglet, onOpenBien, parcoursDetail, honorairesCard, ongletInitial = "ensemble" }) {
   const [onglet, setOngletBrut] = useState(() => cibleMission(ongletInitial).onglet);
   const [ancre, setAncre] = useState(() => (cibleMission(ongletInitial).ancre ? { cle: cibleMission(ongletInitial).ancre, n: 0 } : null));
   // Toute clé d'onglet, ancienne ou nouvelle, mène au bon onglet et au bon bloc.
   const setOnglet = (cle) => { const c = cibleMission(cle); setOngletBrut(c.onglet); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
   const [menu, setMenu] = useState(false);
   const [depliee, setDepliee] = useState(null);       // jalon déplié sous le chemin (un seul à la fois)
+  const [demande, setDemande] = useState(null);       // ouverture sur place depuis un bouton : { cle: jalon, etape, geste, n }
   const [details, setDetails] = useState(null);       // null | "parcours" | "honoraires"
   const [nouvelle, setNouvelle] = useState(false);
   const [extra, setExtra] = useState(null);
@@ -90,7 +96,7 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
       hypotheses: rh.data?.hypotheses || {}, notes: rn.data || [] });
   }, [client.id, d.id, rev]);
   useEffect(() => { charger(); }, [charger]);
-  useEffect(() => { setOnglet(ongletInitial); setNouvelle(false); setDetails(null); setDepliee(null); }, [d.id]);
+  useEffect(() => { setOnglet(ongletInitial); setNouvelle(false); setDetails(null); setDepliee(null); setDemande(null); }, [d.id]);
   const recharger = () => { setRev((x) => x + 1); onRafraichir?.(); };
 
   const m = useMemo(() => (extra ? construireModeleMission({ extra, donnees, fiche, strategieClient: clientStrategy(client), budgetFiche: besoinClient(client).budget, aujourdhui }) : null), [extra, donnees, fiche, client, aujourdhui]);
@@ -100,10 +106,17 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
   if (!m) return <Bloc T={T}><div style={{ fontSize: 13, color: T.textMuted }}>Chargement de la mission…</div></Bloc>;
   const e = fiche.entete, p = fiche.pilotage, af = fiche.aFaire;
   const sansAction = !!af?.sansAction && (af?.balleType === "profero" || !af?.balleType);
-  const ouvrirDefinir = () => (m.etapeDefinir ? onOuvrirEtape(m.etapeDefinir) : onMessage?.("Aucune étape à renseigner : le parcours est vide."));
+  // Ouvrir SUR PLACE (tâche 7) : le jalon est déplié sous le chemin (jamais refermé par ce geste) et l'écran remonte jusqu'au
+  // chemin ; `etape` = étape du parcours à dérouler dans ce jalon, `geste` = formulaire à ouvrir d'emblée. Aucun changement d'onglet.
+  const ouvrirSurPlace = (jalon, etape = null, geste = null) => {
+    if (!jalon) { onMessage?.("Étape introuvable dans le chemin de la mission."); return; }
+    setDepliee(jalon); setDemande({ cle: jalon, etape, geste, n: Date.now() });
+  };
+  const ouvrirEtapeSurPlace = (cleEtape, geste = null) => ouvrirSurPlace(jalonDeLEtape(cleEtape, m.frise.courante), cleEtape, geste);
+  const ouvrirDefinir = () => (m.etapeDefinir ? ouvrirEtapeSurPlace(m.etapeDefinir, "prochaine_action") : onMessage?.("Aucune étape à renseigner : le parcours est vide."));
   const naviguer = (cible) => {
     if (cible === "definir") ouvrirDefinir();
-    else if (cible === "etape") ouvrirDefinir();
+    else if (cible === "etape") ouvrirEtapeSurPlace(m.etapeDefinir);
     else if (String(cible).startsWith("client:")) onClientOnglet?.(String(cible).slice(7));
     else setOnglet(cible);
   };
@@ -121,22 +134,26 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
   });
   // Un clic déplie le jalon sous le chemin ; le même clic le referme. Aucun changement d'onglet, aucun panneau latéral.
   const deplierJalon = (cle) => setDepliee((c) => basculerDepliee(c, cle));
-  const ouvrirJalon = (pa) => deplierJalon(pa.cle);
+  const ouvrirJalon = (pa) => { setDemande(null); deplierJalon(pa.cle); };
   const jalonOuvert = depliee ? pastilles.find((x) => x.cle === depliee) : null;
-  const ctx = { fiche, donnees, client, profil, m, extra, modifiable, recharger, onMessage, naviguer, deplierJalon, onOuvrirEtape, ouvrirDefinir, onClientOnglet, onOpenBien, setOnglet };
+  // Demande en cours pour le jalon ouvert : son étape (et son geste) priment sur l'étape par défaut du jalon.
+  const forcee = demande && demande.cle === depliee ? demande : null;
+  const etapeOuverte = forcee?.etape || jalonOuvert?.etape || null;
+  // Les écrans de la mission qui « ouvrent une étape » (Analyse…) l'ouvrent aussi sur place : onOuvrirEtape = ouvrirEtapeSurPlace.
+  const ctx = { fiche, donnees, client, profil, m, extra, modifiable, recharger, onMessage, naviguer, ouvrirSurPlace, ouvrirEtapeSurPlace, onOuvrirEtape: ouvrirEtapeSurPlace, ouvrirDefinir, onClientOnglet, onOpenBien, setOnglet };
   const balle = af?.balle || af?.responsable || null;
 
   return (
     <div id="mission-offre2" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {/* ── Bandeau ── */}
       <section style={{ background: T.surface || T.card, border: `1px solid ${T.border}`, borderTop: `3px solid ${T.accent}`, borderRadius: 12, padding: "11px 16px" }}>
-        <div style={{ marginBottom: 10 }}>
+        <div data-zone-chemin="oui" style={{ marginBottom: 10, scrollMarginTop: 12 }}>
           <CheminEtapes T={T} pastilles={pastilles} onClic={ouvrirJalon} ouverte={depliee} />
           {jalonOuvert && (
             <EtapeDepliee T={T} cle={jalonOuvert.cle} titre={jalonOuvert.libelle} statut={m.frise.jalons.find((j) => j.cle === jalonOuvert.cle)?.etatLibelle}
-              onFermer={() => setDepliee(null)} onDetail={() => setOnglet(DETAIL_JALON[jalonOuvert.cle].bloc)}>
-              {jalonOuvert.etape
-                ? (etapeEnLigne?.(jalonOuvert.etape) ?? <div style={{ fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>Étape absente : l'étape du parcours de ce jalon est introuvable.</div>)
+              onFermer={() => setDepliee(null)} onDetail={() => setOnglet(DETAIL_JALON[jalonOuvert.cle].bloc)} demande={forcee?.n ?? null}>
+              {etapeOuverte
+                ? (etapeEnLigne?.(etapeOuverte, forcee?.geste ? forcee : null) ?? <div style={{ fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>Étape absente : l'étape du parcours de ce jalon est introuvable.</div>)
                 : <div style={{ fontSize: 12, color: T.textMuted }}>Ce jalon n'a pas d'étape dans le parcours de la mission : il se suit avec les informations ci-dessous.</div>}
               <InfosJalon T={T} cle={jalonOuvert.cle} m={m} />
             </EtapeDepliee>
@@ -197,7 +214,7 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
 
       {nouvelle && modifiable && <NouvelleAction T={T} fiche={fiche} client={client} profil={profil} utilisateurs={donnees.utilisateurs} etapeDefaut={m.etapeDefinir}
         onAnnule={() => setNouvelle(false)} onCree={(txt) => { setNouvelle(false); onMessage?.(txt); recharger(); }} />}
-      {details === "parcours" && <Bloc T={T} titre="Parcours détaillé (étapes historiques)" action={<button className="inv-btn inv-btn-sm" onClick={() => setDetails(null)}>Fermer</button>}>{parcoursDetail}</Bloc>}
+      {details === "parcours" && <Bloc T={T} titre="Parcours détaillé (étapes historiques)" action={<button className="inv-btn inv-btn-sm" onClick={() => setDetails(null)}>Fermer</button>}>{parcoursDetail?.((cle) => ouvrirEtapeSurPlace(cle))}</Bloc>}
       {details === "honoraires" && <div>{honorairesCard}</div>}
       {lecture && <div style={{ fontSize: 12, color: "#be123c" }}>Lecture incomplète : {lecture}</div>}
 

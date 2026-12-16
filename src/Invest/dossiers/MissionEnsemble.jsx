@@ -1,16 +1,19 @@
-// src/Invest/dossiers/MissionEnsemble.jsx — « Vue d'ensemble » d'une mission Offre 2 : le cockpit.
-// À FAIRE MAINTENANT · AVANCEMENT · PROJET · RECHERCHE / BIEN · ÉTAT DU DOSSIER · ACTIVITÉ RÉCENTE.
-// Projet simplification-crm, tâche 6 : un clic sur une carte « Avancement » déplie l'étape sous le chemin (comme un
-// clic sur le chemin), sans changer d'onglet. `InfosJalon` = les informations clés d'un jalon, reprises des mêmes
-// données que les blocs ci-dessous (même chiffre = même service), affichées dans l'étape dépliée.
+// src/Invest/dossiers/MissionEnsemble.jsx — « Vue d'ensemble » d'une mission Offre 2, pensée pour le conseiller.
+// De haut en bas : À FAIRE MAINTENANT · POINTS D'ATTENTION · EN BREF (projet et bien) · ACTIVITÉ RÉCENTE.
+// Projet simplification-crm, tâche 7 : l'avancement ne s'affiche plus qu'une fois, dans le chemin d'étapes en tête de
+// mission (la grille « Avancement » qui le doublait est retirée : son résumé est dans l'étape dépliée, InfosJalon).
+// « État du dossier » et anomalies sont regroupés en un seul bloc « Points d'attention ». Plus aucun bouton de cette vue
+// ne change d'onglet ni n'ouvre de panneau latéral : il OUVRE L'ÉTAPE SUR PLACE sous le chemin (dépliée + défilement),
+// sauf Patrimoine / Documents, qui appartiennent au client et mènent à sa fiche (fil d'Ariane, onClientOnglet).
+// `InfosJalon` = les informations clés d'un jalon, affichées dans l'étape dépliée (aucun recalcul).
 import React, { useState } from "react";
 import { LigneAction } from "../crm/FicheEnsemble";
-import { Bloc, Pastille, GrilleDonnees, EtatVide, COULEURS, eur, dateFr } from "./MissionUi";
-import { MODES_TRAVAUX, resumeJalons, DETAIL_JALON } from "./offre2Vue";
+import { Bloc, Pastille, Donnee, GrilleDonnees, EtatVide, COULEURS, eur, dateFr } from "./MissionUi";
+import { MODES_TRAVAUX, resumeJalons, DETAIL_JALON, JALON_DE_CIBLE } from "./offre2Vue";
 
 const ORANGE = "#d97706";
 
-/** Données du bloc « Projet » (Vue d'ensemble et étape dépliée Projet : une seule source). */
+/** Données du projet (étape dépliée Projet et résumé « En bref » de la Vue d'ensemble : une seule source). */
 function donneesProjet(m) {
   const capacite = m.capaciteEvaluee && m.analyse.capacite.calculable ? m.analyse.capacite.capaciteAchat : null;
   const obj = Object.fromEntries(m.criteres.objectifs.map((o) => [o.cle, o.valeur]));
@@ -50,8 +53,8 @@ function BienRetenu({ T, b, action }) {
 }
 
 /**
- * Informations clés d'un jalon dans l'étape dépliée : une ligne de résumé (la même que la carte « Avancement »), puis
- * l'essentiel du jalon. Pour éditer en détail, le bloc complet reste dans son onglet (« Tout le détail »).
+ * Informations clés d'un jalon dans l'étape dépliée : une ligne de résumé (resumeJalons), puis l'essentiel du jalon
+ * (tout ce qu'affichait la grille « Avancement » retirée en tâche 7 : libellé, état, résumé). Pour éditer en détail, le bloc complet reste dans son onglet (« Tout le détail »).
  */
 export function InfosJalon({ T, cle, m }) {
   const resume = resumeJalons(m)[cle];
@@ -88,31 +91,33 @@ export function InfosJalon({ T, cle, m }) {
   );
 }
 
-function Avancement({ T, m, deplierJalon }) {
-  const resume = resumeJalons(m);
-  return (
-    <Bloc T={T} titre="Avancement">
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 8 }}>
-        {m.frise.jalons.map((x) => (
-          <button key={x.cle} onClick={() => deplierJalon(x.cle)} title="Déplier l'étape sous le chemin" style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", padding: "6px 10px", borderRadius: 9,
-            border: `${x.courant ? 2 : 1}px solid ${x.courant ? T.accent : T.border}`, minWidth: 0 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "center" }}>
-              <span style={{ fontSize: 12.5, fontWeight: 900, color: T.text }}>{x.libelle}</span>
-              <span style={{ fontSize: 9.5, fontWeight: 800, textTransform: "uppercase", color: COULEURS[x.etat] }}>{x.etatLibelle}</span>
-            </div>
-            <div style={{ fontSize: 11.5, color: T.textSub, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{resume[x.cle]}</div>
-          </button>
-        ))}
-      </div>
-    </Bloc>
-  );
-}
+/** Anomalies déjà dites ailleurs dans la vue : « sans action » (alerte du bandeau), patrimoine et documents (tuiles). */
+const DEJA_AFFICHEES = new Set(["sans_action", "patrimoine", "documents"]);
 
-export default function MissionEnsemble({ T, fiche, m, naviguer, deplierJalon, ouvrirDefinir, onOuvrirEtape, onClientOnglet, recharger, modifiable }) {
+export default function MissionEnsemble({ T, fiche, m, ouvrirSurPlace, ouvrirEtapeSurPlace, ouvrirDefinir, onClientOnglet, recharger, modifiable }) {
   const [tout, setTout] = useState(false);
   const liste = tout ? m.actions.tout : m.actions.visibles;
-  const projetDonnees = donneesProjet(m);
   const s = m.synthR, b = s.retenu?.bien;
+  // Étape bloquée nommée par son libellé (pilotage) : on ouvre celle-là ; à défaut, l'étape à renseigner.
+  const etapeNommee = (libelle) => fiche.parcours.find((e) => e.present && e.libelle === libelle)?.cle ?? m.etapeDefinir;
+  // Un seul geste : la cible d'un point d'attention ouvre l'étape sur place, ou la fiche du client pour ce qui est à lui.
+  const agir = (cible, code = "") => {
+    const c = String(cible || "");
+    if (c.startsWith("client:")) onClientOnglet?.(c.slice(7));
+    else if (c === "definir") ouvrirDefinir();
+    else if (c === "etape") ouvrirEtapeSurPlace(code.startsWith("bloque-") ? etapeNommee(code.slice(7)) : m.etapeDefinir);
+    else ouvrirSurPlace(JALON_DE_CIBLE[c] ?? null);
+  };
+  const anomalies = m.anomalies.filter((x) => !DEJA_AFFICHEES.has(x.code));
+  const projet = Object.fromEntries(donneesProjet(m).map((x) => [x.cle, x]));
+  const resume = resumeJalons(m);
+  const tuiles = [
+    { k: "pat", l: "Patrimoine client", v: m.patrimoine.vide ? "À compléter" : `${m.patrimoine.pourcentage} %`, c: m.patrimoine.vide || m.patrimoine.pourcentage < 100 ? ORANGE : COULEURS.termine, b: "Voir le patrimoine", f: () => agir("client:patrimoine"), titre: "Ouvre la fiche du client, bloc Patrimoine" },
+    { k: "doc", l: "Documents", v: `${m.docs.recus} / ${m.docs.total}`, c: m.docs.recus < m.docs.total ? ORANGE : COULEURS.termine, b: "Voir les documents", f: () => agir("client:documents"), titre: "Ouvre la fiche du client, bloc Documents" },
+    { k: "fin", l: "Financement", v: m.finance.demarre ? m.finance.libelle : "À constituer", c: m.finance.acceptee ? COULEURS.termine : m.finance.refus ? COULEURS.bloque : T.text, b: "Ouvrir l'étape", f: () => agir("financement"), titre: "Déplie l'étape Financement sous le chemin" },
+    { k: "acq", l: "Acquisition", v: m.progression.acte ? "Acte signé" : (m.progression.courante || "Pas commencée"), c: m.progression.acte ? COULEURS.termine : T.text, b: "Ouvrir l'étape", f: () => agir("acquisition"), titre: "Déplie l'étape Acquisition sous le chemin" },
+  ];
+  const lien = (libelle, jalon) => <button className="inv-btn inv-btn-sm" style={{ fontSize: 11 }} title="Déplie l'étape sous le chemin" onClick={() => ouvrirSurPlace(jalon)}>{libelle}</button>;
   return (
     <>
       <Bloc T={T} titre={`À faire maintenant${m.actions.total ? ` · ${m.actions.total}` : ""}`}
@@ -120,57 +125,44 @@ export default function MissionEnsemble({ T, fiche, m, naviguer, deplierJalon, o
         {liste.length === 0
           ? <EtatVide T={T} titre="Rien à faire pour le moment" texte="Aucune action ouverte sur cette mission." action={modifiable && <button className="inv-btn inv-btn-sm" onClick={ouvrirDefinir}>Définir la prochaine action</button>} />
           : <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
-              {liste.map((a) => <LigneAction key={a.id} T={T} a={a} onChange={recharger} onDefinir={ouvrirDefinir} onOuvrirEtape={() => onOuvrirEtape(m.etapeDefinir)} />)}
+              {liste.map((a) => <LigneAction key={a.id} T={T} a={a} onChange={recharger} onDefinir={ouvrirDefinir}
+                onOuvrirEtape={() => ouvrirEtapeSurPlace(a.source === "blocage" ? etapeNommee(a.mission) : m.etapeDefinir)} />)}
             </ol>}
       </Bloc>
 
-      <Avancement T={T} m={m} deplierJalon={deplierJalon} />
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(340px,1fr))", gap: 10, alignItems: "start" }}>
-        <Bloc T={T} titre="Projet" action={<button className="inv-btn inv-btn-sm" onClick={() => naviguer("projet")}>Ouvrir le Projet</button>}>
-          <GrilleDonnees T={T} donnees={projetDonnees} colonnes={130} />
-        </Bloc>
-
-        <Bloc T={T} titre="Recherche / bien" action={<button className="inv-btn inv-btn-sm" onClick={() => naviguer("biens")}>Recherche & biens</button>}>
-          {s.etudies === 0
-            ? <EtatVide T={T} titre="Aucun bien étudié" texte="La recherche n'a pas encore commencé." action={modifiable && <button className="inv-btn inv-btn-sm" onClick={() => naviguer("biens")}>Ajouter / rechercher un bien</button>} />
-            : (
-              <>
-                <ChiffresRecherche T={T} s={s} />
-                <div style={{ marginTop: 9, paddingTop: 8, borderTop: `1px solid ${T.rowBorder || T.border}` }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: 0.8, textTransform: "uppercase", color: T.textMuted }}>Bien retenu</div>
-                  <BienRetenu T={T} b={b} action={<button className="inv-btn inv-btn-sm" onClick={() => naviguer("biens")}>Voir le bien</button>} />
-                </div>
-              </>
-            )}
-        </Bloc>
-      </div>
-
-      <Bloc T={T} titre="État du dossier">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 8 }}>
-          {[
-            { k: "pat", l: "Patrimoine client", v: m.patrimoine.vide ? "À compléter" : `${m.patrimoine.pourcentage} %`, c: m.patrimoine.vide || m.patrimoine.pourcentage < 100 ? ORANGE : COULEURS.termine, b: "Voir le patrimoine", f: () => onClientOnglet?.("patrimoine") },
-            { k: "doc", l: "Documents", v: `${m.docs.recus} / ${m.docs.total}`, c: m.docs.recus < m.docs.total ? ORANGE : COULEURS.termine, b: "Voir les documents", f: () => onClientOnglet?.("documents") },
-            { k: "fin", l: "Financement", v: m.finance.demarre ? m.finance.libelle : "À constituer", c: m.finance.acceptee ? COULEURS.termine : m.finance.refus ? COULEURS.bloque : T.text, b: "Ouvrir", f: () => naviguer("financement") },
-            { k: "acq", l: "Acquisition", v: m.progression.acte ? "Acte signé" : (m.progression.courante || "Pas commencée"), c: m.progression.acte ? COULEURS.termine : T.text, b: "Ouvrir", f: () => naviguer("offre") },
-          ].map((t) => (
-            <div key={t.k} style={{ padding: "7px 10px", borderRadius: 9, border: `1px solid ${T.border}`, minWidth: 0 }}>
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: T.textMuted }}>{t.l}</div>
-              <div style={{ fontSize: 15, fontWeight: 900, color: t.c }}>{t.v}</div>
-              <button className="inv-btn inv-btn-sm" style={{ marginTop: 4, fontSize: 11 }} onClick={t.f}>{t.b}</button>
+      <Bloc T={T} titre={`Points d'attention${anomalies.length ? ` · ${anomalies.length}` : ""}`}>
+        <div data-points-attention="oui" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 6 }}>
+          {tuiles.map((t) => (
+            <div key={t.k} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, padding: "5px 9px", borderRadius: 9, border: `1px solid ${T.border}`, minWidth: 0 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: T.textMuted }}>{t.l}</div>
+                <div style={{ fontSize: 13.5, fontWeight: 900, color: t.c, overflowWrap: "anywhere" }}>{t.v}</div>
+              </div>
+              <button className="inv-btn inv-btn-sm" style={{ fontSize: 11, whiteSpace: "nowrap" }} title={t.titre} onClick={t.f}>{t.b}</button>
             </div>
           ))}
         </div>
-        {m.anomalies.filter((x) => x.code !== "sans_action").length > 0 && (
-          <ul style={{ margin: "9px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3 }}>
-            {m.anomalies.filter((x) => x.code !== "sans_action").map((x) => (
-              <li key={x.code} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12.5, color: x.niveau === "danger" ? COULEURS.bloque : "#b45309", fontWeight: 700 }}>
+        {anomalies.length > 0 && (
+          <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3 }}>
+            {anomalies.map((x) => (
+              <li key={x.code} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 12.5, color: x.niveau === "danger" ? COULEURS.bloque : "#b45309", fontWeight: 700 }}>
                 <span>⚠ {x.libelle}</span>
-                <button className="inv-btn inv-btn-sm" style={{ fontSize: 11 }} onClick={() => naviguer(x.cible)}>Voir</button>
+                <button className="inv-btn inv-btn-sm" style={{ fontSize: 11 }} title={String(x.cible).startsWith("client:") ? "Ouvre la fiche du client" : "Déplie l'étape sous le chemin"} onClick={() => agir(x.cible, x.code)}>Voir</button>
               </li>
             ))}
           </ul>
         )}
+      </Bloc>
+
+      <Bloc T={T} titre="En bref" action={<div style={{ display: "flex", gap: 4 }}>{lien("Projet", "projet")}{lien("Recherche", "recherche")}{lien("Bien", "bien")}</div>}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: "8px 14px" }}>
+          {[projet.objectif, projet.budget, projet.zone].map((d) => <Donnee key={d.cle} T={T} {...d} />)}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 10.5, color: T.textMuted, fontWeight: 700 }}>Bien retenu</div>
+            <div style={{ fontSize: 12.5, fontWeight: 700, color: b ? T.text : T.textMuted, overflowWrap: "anywhere" }}>{resume.bien}</div>
+            {b && <div style={{ fontSize: 12, color: b.prix === null ? ORANGE : T.textSub }}>{b.prix === null ? "Prix à compléter" : eur(b.prix)}</div>}
+          </div>
+        </div>
       </Bloc>
 
       <Bloc T={T} titre="Activité récente">

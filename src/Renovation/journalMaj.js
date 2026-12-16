@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "CRM Clients : une mission plus simple, chaque étape s'ouvre sur place",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Dans une mission, un clic sur une étape du chemin ouvre son détail juste en dessous, sans changer d'onglet ni de page : statut, qui a la balle, prochaine action et échéance (en rouge si elle est dépassée), boutons pour agir et l'essentiel de l'étape. Un second clic ou « Fermer » la referme. La vue d'ensemble de la mission est allégée : l'avancement ne s'affiche plus qu'une fois, dans le chemin (la grille « Avancement » qui le répétait est retirée), et l'état du dossier et les alertes sont regroupés dans un seul bloc « Points d'attention ».",
+    comment: "Tous les boutons qui mènent à une étape ouvrent maintenant cette étape sur place, sous le chemin, et l'écran remonte pour la montrer : « À faire maintenant », « Définir la prochaine action » (le formulaire de la prochaine action est déjà ouvert), les tuiles Financement et Acquisition, les « Voir » des points d'attention, le résumé « En bref » (Projet, Recherche, Bien), l'analyse et le parcours détaillé. Seuls « Voir le patrimoine » et « Voir les documents » ouvrent la fiche du client, puisque ces informations lui appartiennent. Pour éditer en détail, « Tout le détail » dans l'étape ouverte descend jusqu'au bloc complet, sur la même page. Une étape qui n'existe pas dans le parcours de la mission est signalée « Étape absente ».",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Invest sur téléphone : boutons et champs adaptés au doigt, menu du bas lisible, Profero AI ne cache plus les boutons d'enregistrement",
     pages: [],
     quoi: "Première étape du travail sur Profero Invest au téléphone. Le bouton rond Profero AI ne passe plus par-dessus les fenêtres : « Sauvegarder », « Enregistrer » et les raccourcis de date sont de nouveau accessibles sans avoir à le déplacer. Les boutons et les champs sont assez grands pour le doigt, et l'écran ne devrait plus s'agrandir tout seul quand on touche un champ sur iPhone. Rien ne change sur ordinateur.",

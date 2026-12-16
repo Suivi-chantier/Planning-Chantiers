@@ -17,6 +17,9 @@
 // Tâche 6 : un clic sur une étape du chemin la DÉPLIE juste sous le chemin (EtapeDepliee) : statut, balle, prochaine
 // action, gestes de l'étape (PanneauEtape en ligne : mêmes écritures, mêmes droits) et informations clés déjà calculées
 // (DETAIL_ETAPE_FICHE). Second clic ou « Fermer » = refermer. Plus de panneau latéral ni de changement d'onglet depuis le chemin.
+// Tâche 7 : un seul geste partout. Toute autre entrée vers une étape (phases de l'offre, Opportunités, Analyse, parcours
+// détaillé, « À faire maintenant » de la mission Offre 2…) l'ouvre SUR PLACE sous le chemin (ouvrirSurPlace : dépliée +
+// défilement jusqu'au chemin) ; le panneau latéral d'étape n'est plus ouvert depuis la mission.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
 import { ETAPES_PARCOURS, STATUTS_LETTRE_MISSION } from "./parcours";
@@ -78,8 +81,8 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
   // ou nouvelle, mène au bon onglet et fait défiler jusqu'au bloc.
   const setOnglet = (cle) => { const c = cibleOngletFiche(cle); setOngletBrut(c.onglet); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
   const [phasesOuvertes, setPhasesOuvertes] = useState(false);
-  const [panneau, setPanneau] = useState(null);
   const [depliee, setDepliee] = useState(null); // étape dépliée sous le chemin (une seule à la fois)
+  const [demande, setDemande] = useState(null); // ouverture sur place depuis un bouton : { cle, geste, n }
   const [geste, setGeste] = useState(null); // offre | restitution | cadrage | forfait | lettre
   const [demarrage, setDemarrage] = useState(false);
   const [message, setMessage] = useState("");
@@ -111,7 +114,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
     setEtat({ chargement: false, erreur: erreurs.join(" · ") });
   }, [client?.id, idChoisi, version, rev]);
   useEffect(() => { charger(); }, [charger]);
-  useEffect(() => { setIdChoisi(dossierIdInitial); setOnglet("ensemble"); setPanneau(null); setDepliee(null); setGeste(null); setMessage(""); }, [client?.id, dossierIdInitial]);
+  useEffect(() => { setIdChoisi(dossierIdInitial); setOnglet("ensemble"); setDemande(null); setDepliee(null); setGeste(null); setMessage(""); }, [client?.id, dossierIdInitial]);
 
   const fiche = useMemo(() => donnees ? construireFiche({ client, idChoisi, aujourdhui, ...donnees }) : null, [donnees, client, idChoisi, aujourdhui]);
   useDefilerVersBloc(ancre, onglet, !!fiche);
@@ -144,16 +147,20 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
   }
 
   const { entete: e, pilotage: p, aFaire } = fiche;
-  const etapePanneau = panneau ? donnees.etapes.find((x) => x.etape === panneau) : null;
   const tachesEtape = tachesParEtape(donnees.taches, fiche.dossier.id);
   // Gestes d'une étape affichés EN LIGNE dans l'étape dépliée : le contenu du panneau d'étape, sans son enveloppe.
-  // null = aucune ligne pour cette étape (l'écran affiche alors « Étape absente »).
-  const etapeEnLigne = (cle) => {
+  // null = aucune ligne pour cette étape (l'écran affiche alors « Étape absente »). `gesteInitial` : { geste, n } à ouvrir d'emblée.
+  const etapeEnLigne = (cle, gesteInitial = null) => {
     const ligne = donnees.etapes.find((x) => x.etape === cle);
     if (!ligne) return null;
     return <PanneauEtape key={`${cle}-${ligne.id}`} enLigne T={T} cle={cle} dossier={fiche.dossier} clos={e.clos} etape={ligne} taches={tachesEtape[cle]}
-      utilisateurs={donnees.utilisateurs} monId={monId} journal={journalVue(donnees.evenements, ligne.id)} aujourdhui={aujourdhui}
+      utilisateurs={donnees.utilisateurs} monId={monId} journal={journalVue(donnees.evenements, ligne.id)} aujourdhui={aujourdhui} gesteInitial={gesteInitial}
       onFermer={() => setDepliee(null)} onEnregistre={(txt) => { setMessage(txt); rafraichir(); }} />;
+  };
+  // Ouvrir une étape SUR PLACE (tâche 7) : dépliée sous le chemin (jamais refermée par ce geste), écran remonté jusqu'au chemin.
+  const ouvrirSurPlace = (cle, geste = null) => {
+    if (!cle) return;
+    setDepliee(cle); setDemande({ cle, geste, n: Date.now() });
   };
 
   // Portail client : montrer / masquer le dossier. Rien n'est visible tant que ce n'est pas fait.
@@ -173,14 +180,9 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
         {etat.erreur && <div style={{ fontSize: 12, color: "#be123c" }}>Lecture incomplète : {etat.erreur}</div>}
         {geste && <GesteMission T={T} geste={geste} fiche={fiche} aujourdhui={aujourdhui} onFermer={() => setGeste(null)} onEnregistre={(txt) => { setGeste(null); setMessage(txt); rafraichir(); }} />}
         <MissionOffre2 T={T} client={client} profil={profil} fiche={fiche} donnees={donnees} onRafraichir={rafraichir} onMessage={setMessage}
-          onOuvrirEtape={setPanneau} etapeEnLigne={etapeEnLigne} onGeste={setGeste} onClientOnglet={onClientOnglet} onOpenBien={onOpenBien}
-          parcoursDetail={fiche.offre ? <ParcoursOffre T={T} offre={fiche.offre} parcours={fiche.parcours} modifiable={fiche.modifiable} onOuvrir={setPanneau} onGeste={setGeste} /> : <Parcours T={T} parcours={fiche.parcours} onOuvrir={setPanneau} />}
+          etapeEnLigne={etapeEnLigne} onGeste={setGeste} onClientOnglet={onClientOnglet} onOpenBien={onOpenBien}
+          parcoursDetail={(ouvrir) => (fiche.offre ? <ParcoursOffre T={T} offre={fiche.offre} parcours={fiche.parcours} modifiable={fiche.modifiable} onOuvrir={ouvrir} onGeste={setGeste} /> : <Parcours T={T} parcours={fiche.parcours} onOuvrir={ouvrir} />)}
           honorairesCard={<MissionHonoraires T={T} fiche={fiche} onGeste={setGeste} onPortail={basculerPortail} />} />
-        {panneau && etapePanneau && (
-          <PanneauEtape T={T} cle={panneau} dossier={fiche.dossier} clos={e.clos} etape={etapePanneau} taches={tachesEtape[panneau]}
-            utilisateurs={donnees.utilisateurs} monId={monId} journal={journalVue(donnees.evenements, etapePanneau.id)} aujourdhui={aujourdhui}
-            onFermer={() => setPanneau(null)} onEnregistre={(txt) => { setMessage(txt); rafraichir(); }} />
-        )}
       </div>
     );
   }
@@ -189,20 +191,21 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
     <div id="fiche-dossier" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* ── En-tête ── */}
       <section style={{ background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: 18, padding: "14px 18px", boxShadow: T.shadowMd }}>
-        <div style={{ marginBottom: 12 }}>
+        <div data-zone-chemin="oui" style={{ marginBottom: 12, scrollMarginTop: 12 }}>
           <CheminEtapes T={T} pastilles={fiche.chemin.map((x) => ({ ...x, courante: x.courante && !e.clos,
             // Une étape sans ligne se déplie aussi, pour dire explicitement qu'elle est absente (jamais montrée comme faite).
             cliquable: true, sous: x.cliquable ? undefined : "Absente",
             titre: `${x.numero}. ${x.libelle} — ${x.statutLibelle}${x.balle ? ` · balle ${x.balle}` : ""}${x.aConfirmer ? " · issue de la reprise, à confirmer" : ""} · déplier ici` }))}
-            onClic={(x) => setDepliee((c) => basculerDepliee(c, x.cle))} ouverte={depliee} />
+            onClic={(x) => { setDemande(null); setDepliee((c) => basculerDepliee(c, x.cle)); }} ouverte={depliee} />
           {depliee && (() => {
             const ch = fiche.chemin.find((x) => x.cle === depliee);
             const detail = DETAIL_ETAPE_FICHE[depliee];
+            const forcee = demande && demande.cle === depliee ? demande : null;
             if (!ch) return null;
             return (
               <EtapeDepliee T={T} cle={depliee} titre={`${ch.numero}. ${ch.libelle}`} statut={ch.statutLibelle} onFermer={() => setDepliee(null)}
-                onDetail={detail?.bloc ? () => setOnglet(detail.bloc) : null}>
-                {etapeEnLigne(depliee) ?? <EtatVideEtape T={T} />}
+                onDetail={detail?.bloc ? () => setOnglet(detail.bloc) : null} demande={forcee?.n ?? null}>
+                {etapeEnLigne(depliee, forcee?.geste ? forcee : null) ?? <EtatVideEtape T={T} />}
                 <InfosEtape T={T} cle={depliee} fiche={fiche} propositions={donnees.propositions} />
               </EtapeDepliee>
             );
@@ -219,7 +222,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
             <Badge couleur={e.clos ? "#64748b" : "#2563eb"}>{e.statutLibelle}</Badge>
             {fiche.dossiers.length > 1 && (
-              <select className="inv-sel" value={fiche.dossier.id} onChange={(ev) => { setIdChoisi(ev.target.value); setPanneau(null); }} style={{ fontSize: 12, padding: "4px 6px" }} aria-label="Dossier affiché">
+              <select className="inv-sel" value={fiche.dossier.id} onChange={(ev) => { setIdChoisi(ev.target.value); setDepliee(null); setDemande(null); }} style={{ fontSize: 12, padding: "4px 6px" }} aria-label="Dossier affiché">
                 {fiche.dossiers.map((d) => <option key={d.id} value={d.id}>{d.libelle} — {d.statut}</option>)}
               </select>
             )}
@@ -252,7 +255,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
         {fiche.offre && (
           <div style={{ marginTop: 10 }}>
             <button className="inv-btn inv-btn-sm" aria-expanded={phasesOuvertes} onClick={() => setPhasesOuvertes((v) => !v)}>{phasesOuvertes ? "▾" : "▸"} Phases et jalons de l'offre</button>
-            {phasesOuvertes && <ParcoursOffre T={T} offre={fiche.offre} parcours={fiche.parcours} modifiable={fiche.modifiable} onOuvrir={setPanneau} onGeste={setGeste} />}
+            {phasesOuvertes && <ParcoursOffre T={T} offre={fiche.offre} parcours={fiche.parcours} modifiable={fiche.modifiable} onOuvrir={ouvrirSurPlace} onGeste={setGeste} />}
           </div>
         )}
       </section>
@@ -271,30 +274,24 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
 
       {geste && <GesteMission T={T} geste={geste} fiche={fiche} aujourdhui={aujourdhui} onFermer={() => setGeste(null)}
         onEnregistre={(txt) => { setGeste(null); setMessage(txt); rafraichir(); }} />}
-      {onglet === "ensemble" && <VueEnsemble T={T} fiche={fiche} onGeste={setGeste} onOnglet={setOnglet} onOuvrirEtape={setPanneau} utilisateurs={donnees.utilisateurs} profil={profil} client={client} onTacheCreee={(txt) => { setMessage(txt); rafraichir(); }} />}
+      {onglet === "ensemble" && <VueEnsemble T={T} fiche={fiche} onGeste={setGeste} onOnglet={setOnglet} utilisateurs={donnees.utilisateurs} profil={profil} client={client} onTacheCreee={(txt) => { setMessage(txt); rafraichir(); }} />}
       {onglet === "preparation" && <>
         <SectionEmpilee T={T} cle="projet" libelle="Projet"><Carte T={T}><ProjetSituationCard T={T} dossierId={fiche.dossier.id} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} integre budgetFiche={besoinClient(client).budget} /></Carte></SectionEmpilee>
         <SectionEmpilee T={T} cle="situation" libelle="Situation patrimoniale"><Carte T={T}><SituationPatrimonialeCard client={client} T={T} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} dossierReference={fiche.dossierEnCours?.reference ?? null} integre /></Carte></SectionEmpilee>
         <SectionEmpilee T={T} cle="documents" libelle="Documents"><DocumentsMission T={T} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onRestitution={() => setGeste("restitution")} /></SectionEmpilee>
       </>}
       {onglet === "etude" && <>
-        <SectionEmpilee T={T} cle="analyse" libelle="Analyse"><AnalyseMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOuvrirEtape={setPanneau} onOnglet={setOnglet} /></SectionEmpilee>
+        <SectionEmpilee T={T} cle="analyse" libelle="Analyse"><AnalyseMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOuvrirEtape={ouvrirSurPlace} onOnglet={setOnglet} /></SectionEmpilee>
         <SectionEmpilee T={T} cle="strategie" libelle="Stratégie"><StrategieMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOnglet={setOnglet} /></SectionEmpilee>
       </>}
       {onglet === "recherche" && <>
-        <SectionEmpilee T={T} cle="opportunites" libelle="Opportunités"><Opportunites T={T} fiche={fiche} propositions={donnees.propositions} onOuvrirEtape={setPanneau} /></SectionEmpilee>
+        <SectionEmpilee T={T} cle="opportunites" libelle="Opportunités"><Opportunites T={T} fiche={fiche} propositions={donnees.propositions} onOuvrirEtape={ouvrirSurPlace} /></SectionEmpilee>
       </>}
       {onglet === "achat" && <>
         <SectionEmpilee T={T} cle="financement" libelle="Financement"><FinancementMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOnglet={setOnglet} /></SectionEmpilee>
         <SectionEmpilee T={T} cle="acquisition" libelle="Acquisition"><AcquisitionMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} /></SectionEmpilee>
       </>}
-      {ONGLETS_FICHE.find((o) => o.cle === onglet)?.enPreparation && <EnPreparation T={T} onglet={ONGLETS_FICHE.find((o) => o.cle === onglet)} fiche={fiche} onOuvrirEtape={setPanneau} />}
-
-      {panneau && etapePanneau && (
-        <PanneauEtape T={T} cle={panneau} dossier={fiche.dossier} clos={e.clos} etape={etapePanneau} taches={tachesEtape[panneau]}
-          utilisateurs={donnees.utilisateurs} monId={monId} journal={journalVue(donnees.evenements, etapePanneau.id)} aujourdhui={aujourdhui}
-          onFermer={() => setPanneau(null)} onEnregistre={(txt) => { setMessage(txt); rafraichir(); }} />
-      )}
+      {ONGLETS_FICHE.find((o) => o.cle === onglet)?.enPreparation && <EnPreparation T={T} onglet={ONGLETS_FICHE.find((o) => o.cle === onglet)} fiche={fiche} onOuvrirEtape={ouvrirSurPlace} />}
     </div>
   );
 }
@@ -322,7 +319,7 @@ function Parcours({ T, parcours, onOuvrir }) {
   );
 }
 
-function VueEnsemble({ T, fiche, onGeste, onOnglet, onOuvrirEtape, utilisateurs, profil, client, onTacheCreee }) {
+function VueEnsemble({ T, fiche, onGeste, onOnglet, utilisateurs, profil, client, onTacheCreee }) {
   // Portail client : montrer / masquer le dossier. Rien n'est visible tant que ce n'est pas fait.
   const basculerPortail = async (voulu) => {
     if (voulu && !window.confirm("Montrer ce dossier au client ?\n\nIl verra le titre, le statut et la progression des étapes. Les tâches et événements restent masqués tant que vous ne les cochez pas. Jamais les honoraires ni les notes internes.")) return;
