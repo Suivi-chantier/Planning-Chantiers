@@ -6,7 +6,8 @@
 //
 // Sans base ni réseau : modules purs exécutés (ficheDossierVue.mjs, offre2Vue.mjs) sur des données fictives
 // (exemple issu des tests, données fictives) + lecture statique des écrans.
-//   - le clic du chemin (et d'une carte « Avancement » de la mission Offre 2) ne change ni d'onglet ni de page ;
+//   - le clic du chemin ne change ni d'onglet ni de page (la grille « Avancement » est retirée en tâche 7,
+//     voir verif-crm-mission-ensemble-allegee) ;
 //   - une seule étape dépliée à la fois, refermable (second clic ou « Fermer »), pastille marquée « dépliée » ;
 //   - chaque jalon a un contenu : Offre 2 = 8 jalons, autres offres = 11 étapes ;
 //   - gestes de l'étape = le panneau d'étape existant affiché en ligne (mêmes écritures, mêmes droits) ;
@@ -37,25 +38,25 @@ const CHANGE_DE_PLACE = /setOnglet|onOnglet|naviguer|setPanneau|onOuvrirEtape|on
 
 test("1. un clic du chemin ne change ni d'onglet ni de page, ni n'ouvre de panneau latéral (fiche mission et Offre 2)", () => {
   // Fiche mission (Offre 3 et autres) : le gestionnaire du clic du chemin.
-  const clicFiche = FICHE.match(/<CheminEtapes T=\{T\} pastilles=\{fiche\.chemin\.map\([\s\S]*?onClic=\{(.*?)\} ouverte=\{depliee\} \/>/);
+  const clicFiche = FICHE.match(/<CheminEtapes T=\{T\} pastilles=\{fiche\.chemin\.map\([\s\S]*?onClic=\{(\(x\) => \{[^\n]*?\})\} ouverte=\{depliee\} \/>/);
   assert.ok(clicFiche, "chemin de la fiche mission trouvé");
+  // Tâche 7 : le clic du chemin oublie une éventuelle ouverture « sur place » demandée par un bouton (geste pré-ouvert).
+  assert.equal(clicFiche[1], "(x) => { setDemande(null); setDepliee((c) => basculerDepliee(c, x.cle)); }");
   assert.match(clicFiche[1], /setDepliee\(\(c\) => basculerDepliee\(c, x\.cle\)\)/, "clic = déplier / replier");
   assert.ok(!CHANGE_DE_PLACE.test(clicFiche[1]), `aucun changement d'onglet ni de page : ${clicFiche[1]}`);
   // Offre 2 : ouvrirJalon → deplierJalon → setDepliee, rien d'autre.
   assert.match(OFFRE2, /<CheminEtapes T=\{T\} pastilles=\{pastilles\} onClic=\{ouvrirJalon\} ouverte=\{depliee\} \/>/);
   const ouvrir = OFFRE2.match(/const ouvrirJalon = ([^\n]*)/)[1], deplier = OFFRE2.match(/const deplierJalon = ([^\n]*)/)[1];
-  assert.equal(ouvrir, "(pa) => deplierJalon(pa.cle);");
+  assert.equal(ouvrir, "(pa) => { setDemande(null); deplierJalon(pa.cle); };");
   assert.equal(deplier, "(cle) => setDepliee((c) => basculerDepliee(c, cle));");
   assert.ok(!CHANGE_DE_PLACE.test(ouvrir + deplier), "plus de setOnglet / onOuvrirEtape sur le clic du chemin");
   assert.ok(!/onClic=\{\(x\) => setPanneau|pa\.etape \? onOuvrirEtape/.test(FICHE + OFFRE2), "l'ancien comportement (panneau / onglet) a disparu");
 });
 
-test("2. grille « Avancement » de la mission Offre 2 : une carte déplie la même étape sous le chemin, sans changer d'onglet", () => {
-  const av = corps(ENSEMBLE, "function Avancement(", "export default function MissionEnsemble");
-  assert.match(av, /onClick=\{\(\) => deplierJalon\(x\.cle\)\}/);
-  assert.ok(!CHANGE_DE_PLACE.test(av), "la carte ne change plus d'onglet");
-  assert.match(ENSEMBLE, /<Avancement T=\{T\} m=\{m\} deplierJalon=\{deplierJalon\} \/>/);
-  assert.match(OFFRE2, /const ctx = \{[^}]*deplierJalon[^}]*\}/, "la Vue d'ensemble reçoit deplierJalon");
+test("2. grille « Avancement » retirée (tâche 7) : le chemin est l'unique affichage ; les boutons de la Vue d'ensemble déplient sur place", () => {
+  assert.ok(!/function Avancement\(|<Avancement /.test(ENSEMBLE), "plus de grille « Avancement » en double du chemin");
+  assert.match(OFFRE2, /const ctx = \{[^}]*ouvrirSurPlace[^}]*\}/, "la Vue d'ensemble reçoit ouvrirSurPlace");
+  assert.match(OFFRE2, /setDepliee\(jalon\); setDemande\(\{ cle: jalon, etape, geste, n: Date\.now\(\) \}\);/, "ouvrir sur place = déplier (sans basculer) + demande de défilement");
   // L'étape dépliée défile juste ce qu'il faut pour être vue quand on clique plus bas dans la page.
   assert.match(UI, /scrollIntoView\(\{ behavior: "smooth", block: "nearest" \}\)/);
 });
@@ -104,7 +105,7 @@ const bien = { id: "b1", adresse: "1 rue Fictive", ville: "Ville", prix_vente: 1
 test("4. Offre 2 : les 8 jalons ont chacun un contenu déplié (résumé + informations clés + bloc complet sur la même page)", () => {
   assert.deepEqual(Object.keys(O2.DETAIL_JALON), O2.JALONS_MISSION.map((j) => j.cle), "un contenu par jalon, dans l'ordre du chemin");
   assert.equal(Object.keys(O2.DETAIL_JALON).length, 8);
-  const infos = corps(ENSEMBLE, "export function InfosJalon(", "function Avancement(");
+  const infos = corps(ENSEMBLE, "export function InfosJalon(", "const DEJA_AFFICHEES");
   for (const [cle, d] of Object.entries(O2.DETAIL_JALON)) {
     assert.ok(d.texte && d.infos && d.bloc, cle);
     assert.ok(infos.includes(`detail?.infos === "${d.infos}"`), `l'écran affiche les informations « ${d.infos} »`);
@@ -123,8 +124,8 @@ test("4. Offre 2 : les 8 jalons ont chacun un contenu déplié (résumé + infor
   assert.equal(pleine.recherche, "1 bien étudié"); assert.equal(pleine.bien, "1 rue Fictive, Ville"); assert.equal(pleine.offre, "Envoyée");
   assert.equal(pleine.travaux, "Pas de travaux"); assert.equal(pleine.transmission, "Transmis le 01/12/2026");
   for (const v of Object.values(pleine)) assert.ok(typeof v === "string" && v.length > 0);
-  // Même texte sur la grille « Avancement » et dans l'étape dépliée : une seule fonction.
-  assert.match(corps(ENSEMBLE, "function Avancement(", "export default"), /const resume = resumeJalons\(m\);/);
+  // Même texte dans l'étape dépliée et dans le résumé « En bref » de la Vue d'ensemble : une seule fonction.
+  assert.match(corps(ENSEMBLE, "export default function MissionEnsemble", null), /const resume = resumeJalons\(m\);/);
   assert.match(infos, /const resume = resumeJalons\(m\)\[cle\];/);
   assert.ok(!/const resume = \{/.test(ENSEMBLE), "plus de résumé recalculé à part");
 });
@@ -136,7 +137,7 @@ test("5. Offre 2 : les gestes de l'étape du jalon s'affichent en ligne ; un jal
     if (["offre", "travaux", "transmission"].includes(j.cle)) assert.equal(etape, null, `${j.cle} : aucune étape du parcours`);
     else assert.ok(etape, `${j.cle} : une étape à dérouler`);
   }
-  assert.match(OFFRE2, /jalonOuvert\.etape\s*\? \(etapeEnLigne\?\.\(jalonOuvert\.etape\) \?\? <div[^>]*>Étape absente : /, "ligne introuvable : « Étape absente »");
+  assert.match(OFFRE2, /etapeOuverte\s*\? \(etapeEnLigne\?\.\(etapeOuverte, forcee\?\.geste \? forcee : null\) \?\? <div[^>]*>Étape absente : /, "ligne introuvable : « Étape absente »");
   assert.match(OFFRE2, /Ce jalon n'a pas d'étape dans le parcours de la mission/);
   assert.match(FICHE, /etapeEnLigne=\{etapeEnLigne\}/, "FicheDossier fournit les gestes en ligne à la mission Offre 2");
 });
@@ -165,13 +166,13 @@ test("7. étape absente : explicite (« Absente » sur la pastille, « Étape ab
   assert.equal(absentes.length, 9);
   for (const c of absentes) { assert.equal(c.statutLibelle, "Étape absente"); assert.notEqual(c.etat, "fait"); }
   assert.match(FICHE, /cliquable: true, sous: x\.cliquable \? undefined : "Absente",/, "la pastille dit « Absente » et se déplie pour l'expliquer");
-  assert.match(FICHE, /\{etapeEnLigne\(depliee\) \?\? <EtatVideEtape T=\{T\} \/>\}/);
+  assert.match(FICHE, /\{etapeEnLigne\(depliee, forcee\?\.geste \? forcee : null\) \?\? <EtatVideEtape T=\{T\} \/>\}/);
   assert.match(FICHE, /Étape absente : cette étape n'a pas été créée dans le parcours de la mission/);
   assert.match(FICHE, /const ligne = donnees\.etapes\.find\(\(x\) => x\.etape === cle\);\s*if \(!ligne\) return null;/, "aucune ligne : rien d'inventé");
 });
 
 test("8. gestes en ligne = le panneau d'étape existant (mêmes écritures, mêmes droits), sans son enveloppe ; échéance en retard en rouge", () => {
-  assert.match(CARTE, /export function PanneauEtape\(\{[^}]*enLigne = false \}\)/);
+  assert.match(CARTE, /export function PanneauEtape\(\{[^}]*enLigne = false, gesteInitial = null \}\)/);
   assert.match(CARTE, /if \(enLigne\) return <div data-etape-en-ligne=\{cle\}[^>]*>\{contenu\}<\/div>;/, "en ligne : pas de voile ni de panneau latéral");
   assert.match(CARTE, /role="dialog"[\s\S]*?\{contenu\}/, "le panneau latéral (autres entrées) garde le même contenu");
   assert.match(CARTE, /preparerGeste\(etape, geste\.cle, saisie, aujourdhui\)/, "mêmes gestes préparés");

@@ -151,7 +151,7 @@ test("7. chemin d'étapes : 11 étapes, même étape en cours que la frise de la
 
 test("8. chemin d'étapes à l'écran : en tête, cliquable (déplie l'étape sur place, tâche 6), couleurs, défilement horizontal", () => {
   assert.match(FICHE, /<CheminEtapes T=\{T\} pastilles=\{fiche\.chemin\.map\(/, "fiche mission : le chemin lit fiche.chemin");
-  assert.match(FICHE, /onClic=\{\(x\) => setDepliee\(\(c\) => basculerDepliee\(c, x\.cle\)\)\} ouverte=\{depliee\} \/>/, "clic = étape dépliée sous le chemin (tâche 6)");
+  assert.match(FICHE, /onClic=\{\(x\) => \{ setDemande\(null\); setDepliee\(\(c\) => basculerDepliee\(c, x\.cle\)\); \}\} ouverte=\{depliee\} \/>/, "clic = étape dépliée sous le chemin (tâche 6)");
   assert.match(FICHE, /<PanneauEtape key=\{`\$\{cle\}-\$\{ligne\.id\}`\} enLigne /, "les gestes du panneau d'étape existant, affichés en ligne");
   assert.ok(FICHE.indexOf("<CheminEtapes") < FICHE.indexOf("Dossier Invest · {e.reference}"), "le chemin est en tête de l'en-tête");
   assert.ok(!/<Parcours T=\{T\} parcours=\{fiche\.parcours\} onOuvrir=\{setPanneau\} \/>\}\s*<\/section>/.test(FICHE), "plus de second parcours à 11 étapes sous l'en-tête");
@@ -159,9 +159,11 @@ test("8. chemin d'étapes à l'écran : en tête, cliquable (déplie l'étape su
   // Offre 2 : les jalons de la frise de la mission, clic = jalon déplié sous le chemin (tâche 6), gestes de son étape en ligne.
   assert.match(OFFRE2, /<CheminEtapes T=\{T\} pastilles=\{pastilles\} onClic=\{ouvrirJalon\} ouverte=\{depliee\} \/>/);
   assert.match(OFFRE2, /const pastilles = m\.frise\.jalons\.map\(/, "mêmes données que la frise de la mission, aucun recalcul");
-  assert.match(OFFRE2, /const ouvrirJalon = \(pa\) => deplierJalon\(pa\.cle\);/);
-  assert.match(OFFRE2, /jalonOuvert\.etape\s*\? \(etapeEnLigne\?\.\(jalonOuvert\.etape\)/, "l'étape du jalon s'affiche en ligne");
-  assert.match(sansCommentaires(lire("src/Invest/dossiers/FicheDossier.jsx")), /onOuvrirEtape=\{setPanneau\}/);
+  assert.match(OFFRE2, /const ouvrirJalon = \(pa\) => \{ setDemande\(null\); deplierJalon\(pa\.cle\); \};/);
+  assert.match(OFFRE2, /etapeOuverte\s*\? \(etapeEnLigne\?\.\(etapeOuverte, /, "l'étape du jalon s'affiche en ligne");
+  assert.match(OFFRE2, /const etapeOuverte = forcee\?\.etape \|\| jalonOuvert\?\.etape \|\| null;/, "par défaut, l'étape du jalon (etapeDuJalon)");
+  // Tâche 7 : les autres entrées vers une étape l'ouvrent sur place (plus de panneau latéral depuis la mission).
+  assert.match(sansCommentaires(lire("src/Invest/dossiers/FicheDossier.jsx")), /onOuvrirEtape=\{ouvrirSurPlace\}/);
   assert.ok(!/FriseMission/.test(OFFRE2 + UI), "l'ancienne frise est remplacée, pas doublée");
   const parcours = [{ cle: "signature", present: true, statut: "terminee" }, { cle: "collecte", present: true, statut: "en_cours", active: true },
     { cle: "documents", present: true, statut: "a_venir" }, { cle: "analyse", present: false }];

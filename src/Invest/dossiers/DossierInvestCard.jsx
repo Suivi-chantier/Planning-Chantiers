@@ -353,17 +353,15 @@ export function DemarrerMission({ T, client, utilisateurs = [], monId = "", onCr
 // `enLigne` (projet simplification-crm, tâche 6) : le même contenu — mêmes gestes, mêmes écritures, mêmes droits —
 // affiché dans l'étape dépliée sous le chemin de la mission, sans l'enveloppe du panneau latéral (ni voile, ni titre :
 // la sous-section porte déjà le nom de l'étape et son bouton « Fermer »).
-export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateurs, monId, journal: lignes, aujourdhui, onFermer, onEnregistre, extra = null, enLigne = false }) {
+// `gesteInitial` (facultatif, { geste, n }) : geste à ouvrir d'emblée, formulaire en évidence (projet simplification-crm, tâche 7 :
+// « Définir la prochaine action » ouvre l'étape sur place avec son formulaire). Sans lui, rien ne change (CRM, autres entrées).
+export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateurs, monId, journal: lignes, aujourdhui, onFermer, onEnregistre, extra = null, enLigne = false, gesteInitial = null }) {
   const ref = ETAPES_PARCOURS.find((e) => e.cle === cle);
   const [geste, setGeste] = useState(null);
   const [saisie, setSaisie] = useState({});
   const [erreurs, setErreurs] = useState([]);
   const [enCours, setEnCours] = useState(false);
   const [tachesAFermer, setTachesAFermer] = useState(null); // choix explicite au moment de « Terminer »
-  useEffect(() => { setGeste(null); setSaisie({}); setErreurs([]); setTachesAFermer(null); }, [cle, etape?.id]);
-  if (!etape) return null;
-
-  const gestes = clos ? [] : gestesDisponibles(etape);
   const ouvrirGeste = (g) => {
     setErreurs([]); setGeste(g); setTachesAFermer(g.cle === "terminer" ? "laisser" : null);
     setSaisie({
@@ -374,6 +372,16 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
       echeance: etape.echeance ? String(etape.echeance).slice(0, 10) : "", motif: "",
     });
   };
+  useEffect(() => { setGeste(null); setSaisie({}); setErreurs([]); setTachesAFermer(null); }, [cle, etape?.id]);
+  // Geste demandé à l'ouverture : seulement s'il est permis pour cette étape (mêmes règles que les boutons ci-dessous).
+  useEffect(() => {
+    if (!etape || clos || !gesteInitial?.geste) return;
+    const g = gestesDisponibles(etape).find((x) => x.cle === gesteInitial.geste);
+    if (g) ouvrirGeste(g);
+  }, [gesteInitial?.n, etape?.id]);
+  if (!etape) return null;
+
+  const gestes = clos ? [] : gestesDisponibles(etape);
   const maj = (k, v) => setSaisie((p) => ({ ...p, [k]: v }));
 
   const valider = async () => {
@@ -436,7 +444,7 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
         )}
 
         {geste && (
-          <Encadre T={T} titre={geste.libelle}>
+          <Encadre T={T} titre={geste.libelle} style={gesteInitial?.geste === geste.cle ? { border: "2px solid #d6a84c" } : undefined}>
             <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
               {geste.cle === "confirmer_reprise" && (
                 <div style={{ fontSize: 12 }}>Je confirme que le statut « {STATUTS_ETAPE[etape.statut]} »{etape.balle ? ` et la balle « ${libelleBalle(etape, utilisateurs)} »` : ""} de cette étape sont justes. Seul ce geste retire la mention « à confirmer ».</div>

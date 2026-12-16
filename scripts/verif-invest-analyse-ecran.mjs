@@ -96,7 +96,7 @@ test("10. composant : situation vide ou revenus absents expliqués, jamais un r�
 test("11. composants stables et fiche Mission : l'onglet Analyse affiche le composant ; seuls les modules restants sont « en préparation »", () => {
   assert.ok(COMP.indexOf("function Carte({ T,") < COMP.indexOf("export default function AnalyseMission") && !/const (Carte|Chiffre) = \(/.test(COMP));
   // Tâche 4 simplification-crm : le bloc Analyse est empilé dans l'onglet « Étude », avec son ancre.
-  assert.match(FICHE, /\{onglet === "etude" && <>[\s\S]*?<SectionEmpilee T=\{T\} cle="analyse" libelle="Analyse"><AnalyseMission T=\{T\} fiche=\{fiche\} client=\{client\} dossier=\{fiche\.dossier\} profil=\{profil\} modifiable=\{fiche\.modifiable\} onOuvrirEtape=\{setPanneau\} onOnglet=\{setOnglet\} \/><\/SectionEmpilee>[\s\S]*?<\/>\}/);
+  assert.match(FICHE, /\{onglet === "etude" && <>[\s\S]*?<SectionEmpilee T=\{T\} cle="analyse" libelle="Analyse"><AnalyseMission T=\{T\} fiche=\{fiche\} client=\{client\} dossier=\{fiche\.dossier\} profil=\{profil\} modifiable=\{fiche\.modifiable\} onOuvrirEtape=\{ouvrirSurPlace\} onOnglet=\{setOnglet\} \/><\/SectionEmpilee>[\s\S]*?<\/>\}/);
   assert.deepEqual(ONGLETS_FICHE.filter((o) => o.enPreparation).map((o) => o.cle), []);
 });
 

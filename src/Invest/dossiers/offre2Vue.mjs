@@ -61,6 +61,22 @@ export function etapeDuJalon(jalon, parcours = [], principaleCle = null) {
   return (siennes.find((e) => e.cle === principaleCle) || siennes.find((e) => e.active)
     || siennes.find((e) => !["terminee", "non_applicable"].includes(e.statut)) || siennes[0])?.cle ?? null;
 }
+/**
+ * Projet simplification-crm, tâche 7 : « ouvrir une étape » depuis un bouton (À faire maintenant, Définir la prochaine
+ * action, Analyse, phases de l'offre…) = déplier SUR PLACE le jalon du chemin qui la contient. L'étape historique
+ * « suivi » couvre Travaux et Transmission : on prend celui des deux qui est en cours, sinon Travaux. null = étape inconnue.
+ */
+export function jalonDeLEtape(cleEtape, jalonCourant = null) {
+  const j = ETAPE_VERS_JALON[cleEtape] ?? null;
+  if (j !== "suivi") return j;
+  return ["travaux", "transmission"].includes(jalonCourant) ? jalonCourant : "travaux";
+}
+/**
+ * Tâche 7 : cible d'un point d'attention de la Vue d'ensemble (anomaliesMission, tuiles) → jalon à déplier sur place.
+ * Les cibles « client:… » (patrimoine, documents du client) et « definir » / « etape » ont leur propre geste.
+ */
+export const JALON_DE_CIBLE = Object.freeze({ projet: "projet", biens: "bien", offre: "offre", acquisition: "acquisition", financement: "financement", travaux: "travaux", transmission: "transmission" });
+
 export const ETATS_JALON = Object.freeze({ termine: "Terminé", cours: "En cours", avenir: "À venir", bloque: "Bloqué", na: "Non applicable" });
 
 /**
@@ -81,8 +97,8 @@ export const DETAIL_JALON = Object.freeze({
 
 const dateCourte = (v) => (jour(v) ? jour(v).split("-").reverse().join("/") : null);
 /**
- * Résumé d'une ligne par jalon, lu dans le modèle de la mission : le même texte sur la grille « Avancement » et dans
- * l'étape dépliée (même chiffre = même service). Une absence est dite (« Aucune offre », « À définir »…), jamais un 0.
+ * Résumé d'une ligne par jalon, lu dans le modèle de la mission : affiché dans l'étape dépliée (la grille « Avancement »
+ * qui le répétait a été retirée en tâche 7) et repris par le résumé « En bref » de la Vue d'ensemble (même chiffre = même service). Une absence est dite (« Aucune offre », « À définir »…), jamais un 0.
  */
 export function resumeJalons(m) {
   return {
