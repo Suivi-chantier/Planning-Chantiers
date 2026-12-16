@@ -57,7 +57,7 @@ test("2. relevé vide : tout inconnu, version et catalogue notés, fiche creuse"
   assert.equal(p.inconnus, CODES_CATALOGUE.length);
   const essentiels = CODES_CATALOGUE.filter((c) => FIELDS[c].essential_for.length);
   assert.deepEqual(p.essentielsInconnus.map((e) => e.code), essentiels);
-  assert.match(R.texteProgression(p), /^0 renseigné · 0 à confirmer · \d+ inconnus · essentiels manquants : Type de bâtiment/);
+  assert.match(R.texteProgression(p), /^0 connu · 0 à confirmer · \d+ inconnus · essentiels manquants : Type de bâtiment/);
 });
 
 test("3. anciennes visites (sans relevé) et données abîmées : relues sans erreur, sans toucher l'entrée", () => {
@@ -86,7 +86,7 @@ test("3. anciennes visites (sans relevé) et données abîmées : relues sans er
   assert.deepEqual(brut, brutCopie);
 });
 
-test("4. majChamp : une valeur donnée devient « renseignée », « à confirmer » est respecté, « inconnu » efface", () => {
+test("4. majChamp : une valeur donnée devient « connue », « à confirmer » est respecté, « inconnu » efface", () => {
   let r = R.majChamp(undefined, "BUILDING", "heating", { value: "INDIVIDUEL_GAZ" });
   assert.deepEqual(r.batiment.heating, { value: "INDIVIDUEL_GAZ", status: "KNOWN" });
   r = R.majChamp(r, "BUILDING", "levels_count", { value: 4, status: "TO_CONFIRM" });
@@ -156,7 +156,7 @@ test("6. lien avec la checklist : rappels, sans doublon ni réécriture", () => 
   for (const code of [...Object.keys(R.LIENS_CHECKLIST), ...Object.keys(R.LIENS_CHAMPS_VISITE)]) assert.ok(FIELDS[code], code);
 });
 
-test("7. nombre de logements : suggestion seulement, enregistrée « à confirmer », jamais « renseignée » d'office", () => {
+test("7. nombre de logements : suggestion seulement, enregistrée « à confirmer », jamais « connue » d'office", () => {
   const visite = { nombre_lots_possible: "4" };
   assert.equal(R.suggestionNombreLogements(visite, undefined), 4);
   assert.deepEqual(R.entreeSuggestion(4), { value: 4, status: "TO_CONFIRM" });
@@ -208,6 +208,15 @@ test("9. écran : carte dans l'onglet Visite terrain, relevé gardé à la lectu
 test("10. journal des MAJ et branchement dans la série de vérifications", () => {
   assert.match(lire("src/Renovation/journalMaj.js"), /Visite terrain : relevé technique du bâtiment, avec les mêmes questions que Profero Plan/);
   assert.match(lire(".github/workflows/verifications.yml"), /run: node scripts\/verif-invest-releve-technique-visite\.mjs/);
+});
+
+test("11. libellés lisibles, partagés avec Profero Plan ; « Connu » au lieu de « Renseigné »", () => {
+  assert.equal(R.STATUT_LIBELLE.KNOWN, "Connu");
+  assert.equal(R.libelleOption("1948_1974"), "De 1948 à 1974");
+  assert.equal(R.libelleOption("PAC"), "Pompe à chaleur");
+  assert.equal(R.libelleOption("T4+"), "t4+", "option sans libellé dédié : ancien affichage");
+  const options = new Set(Object.values(R.FIELDS).flatMap(f => f.options || []).filter(o => !/^T\d/.test(o)));
+  for (const o of options) assert.notEqual(R.libelleOption(o), String(o).replace(/_/g, " ").toLowerCase(), `libellé lisible manquant : ${o}`);
 });
 
 console.log(`\n${n} vérifications OK`);

@@ -131,7 +131,7 @@ export function progressionReleve(releve, niveau = NIVEAU_TOUS) {
 /** Ligne de progression affichée à l'écran. */
 export function texteProgression(p) {
   const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
-  const base = `${pl(p.connus, "renseigné")} · ${p.aConfirmer} à confirmer · ${pl(p.inconnus, "inconnu")}`;
+  const base = `${pl(p.connus, "connu")} · ${p.aConfirmer} à confirmer · ${pl(p.inconnus, "inconnu")}`;
   return p.essentielsInconnus.length
     ? `${base} · essentiels manquants : ${p.essentielsInconnus.map((e) => e.label).join(", ")}`
     : base;
