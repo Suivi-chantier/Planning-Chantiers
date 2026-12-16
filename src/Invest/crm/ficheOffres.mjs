@@ -152,10 +152,13 @@ export function construireMissions({ vue, dossiers = [], etapes = [], acquisitio
     const offre3 = m.offre.code === "offre3";
     const mesEtapes = etapes.filter((e) => e.dossier_id === m.dossierId);
     const frise = offre3 ? friseOffre3({ donnees, dossier: d, etapes: mesEtapes }) : friseDossier({ etapes: mesEtapes });
+    // Étape en cours = celle du chemin d'étapes de la mission (etapeCourante via friseDossier), pour toutes les offres :
+    // le bandeau client et le chemin affichent la même étape. La frise Offre 3 garde l'avancement de l'étude.
+    const etapeMission = offre3 ? friseDossier({ etapes: mesEtapes }).courante : frise.courante;
     return {
       cle: m.dossierId, dossierId: m.dossierId, offre: offre3 ? "offre3" : "offre2", offreLibelle: m.offre.court ? `${m.offre.court} — ${m.offre.libelle}` : m.offre.libelle,
       reference: m.reference, intitule: m.libelle || m.offre.libelle, conseiller: m.conseiller, statut: m.statutLibelle,
-      frise, etape: offre3 ? (frise.courante || m.jalon) : (frise.courante || null), prochaineAction: m.action || null, echeance: m.echeance, retardJours: m.retardJours,
+      frise, etape: etapeMission || null, prochaineAction: m.action || null, echeance: m.echeance, retardJours: m.retardJours,
       blocages: m.blocages, balle: m.balle,
       champs: offre3 ? champsOffre3({ parcours, donnees }) : champsOffre2({ dossier: d, acquisitions: acquisitions.filter((a) => a.dossier_id === m.dossierId), client, structuration: donnees }),
       etude: offre3 && !!structuration,
