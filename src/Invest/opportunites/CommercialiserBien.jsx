@@ -33,9 +33,9 @@ export default function CommercialiserBien({ bien, profil, T, onOuvrirSimulateur
       <button className="inv-btn inv-btn-gold inv-btn-sm" disabled={occupe} onClick={cliquer} style={style || undefined}>{icone} {LIBELLE_COMMERCIALISER}</button>
       {erreur && <div style={{ fontSize: 12, color: "#dc2626" }}>{erreur}</div>}
       {choix && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 300 }}
+        <div className="inv-fenetre-fond" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 300 }}
           onClick={(e) => { if (e.target === e.currentTarget) setChoix(null); }}>
-          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "20px 22px", width: "90%", maxWidth: 460 }}>
+          <div className="inv-fenetre" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "20px 22px", width: "90%", maxWidth: 460 }}>
             <div style={{ fontSize: 16, fontWeight: 800, color: T.text, marginBottom: 4 }}>Ce bien a plusieurs opportunités</div>
             <div style={{ fontSize: 13, color: T.textMuted, marginBottom: 10 }}>Choisissez celle à ouvrir.</div>
             {choix.map((o) => (

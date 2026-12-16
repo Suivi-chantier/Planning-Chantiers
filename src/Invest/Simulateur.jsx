@@ -1359,9 +1359,9 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
 
       {/* Modal Lier à un bien */}
       {page === "rentabilite" && showLierBien && (
-        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:200,backdropFilter:"blur(4px)"}}
+        <div className="inv-fenetre-fond inv-fenetre-sur-barre" style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:200,backdropFilter:"blur(4px)"}}
           onClick={()=>setShowLierBien(false)}>
-          <div style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:RADIUS.xl,padding:`${SPACING.xl}px ${SPACING.xl+2}px`,maxWidth:560,width:"92%",maxHeight:"82vh",overflowY:"auto",boxShadow:T.shadowMd}}
+          <div className="inv-fenetre" style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:RADIUS.xl,padding:`${SPACING.xl}px ${SPACING.xl+2}px`,maxWidth:560,width:"92%",maxHeight:"82vh",overflowY:"auto",boxShadow:T.shadowMd}}
             onClick={e=>e.stopPropagation()}>
             <div style={{display:"flex",alignItems:"center",gap:SPACING.md,marginBottom:SPACING.md}}>
               <div style={{
@@ -1424,8 +1424,8 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
 
       {/* Modal Reset */}
       {page === "rentabilite" && showReset&&(
-        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:200,backdropFilter:"blur(4px)"}}>
-          <div style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:RADIUS.xl,padding:`${SPACING.xl+2}px ${SPACING.xl+6}px`,maxWidth:380,width:"90%",textAlign:"center",boxShadow:T.shadowMd}}>
+        <div className="inv-fenetre-fond inv-fenetre-sur-barre" style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:200,backdropFilter:"blur(4px)"}}>
+          <div className="inv-fenetre" style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:RADIUS.xl,padding:`${SPACING.xl+2}px ${SPACING.xl+6}px`,maxWidth:380,width:"90%",textAlign:"center",boxShadow:T.shadowMd}}>
             <div style={{
               width:56,height:56,borderRadius:"50%",margin:`0 auto ${SPACING.md}px`,
               background:SEMANTIC.warning.bg,border:`2px solid ${SEMANTIC.warning.border}`,

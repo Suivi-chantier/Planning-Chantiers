@@ -2324,13 +2324,13 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
 // Invest) — ni croix, ni clic à côté.
 function FenetreSuivi({ titre, children, onFermer, largeur = 520 }) {
   return (
-    <div
+    <div className="inv-fenetre-fond"
       role="dialog"
       aria-modal="true"
       onMouseDown={(e) => { if (onFermer && e.target === e.currentTarget) onFermer(); }}
       style={{ position: "fixed", inset: 0, zIndex: 10000, background: "rgba(2,6,23,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}
     >
-      <div className="inv-card" onMouseDown={(e) => e.stopPropagation()} style={{ width: `min(${largeur}px, 96vw)`, maxHeight: "92vh", overflowY: "auto", padding: 0 }}>
+      <div className="inv-card inv-fenetre" onMouseDown={(e) => e.stopPropagation()} style={{ width: `min(${largeur}px, 96vw)`, maxHeight: "92vh", overflowY: "auto", padding: 0 }}>
         <div className="inv-card-hd blue" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <span style={{ fontWeight: 900 }}>{titre}</span>
           {onFermer && (
@@ -6036,7 +6036,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       </div>
 
       {(isCreating || selected) && (
-        <div
+        <div className="inv-fenetre-fond"
           role="dialog"
           aria-modal="true"
           onMouseDown={(e) => {
@@ -6059,7 +6059,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
             padding: 18,
           }}
         >
-          <div className="inv-card inv-prospect-modal" onMouseDown={(e) => e.stopPropagation()} style={{ padding: 0, width: "min(1240px, 97vw)", height: "min(92vh, 940px)", boxShadow: "0 30px 90px rgba(0,0,0,.45)" }}>
+          <div className="inv-card inv-prospect-modal inv-fenetre" onMouseDown={(e) => e.stopPropagation()} style={{ padding: 0, width: "min(1240px, 97vw)", height: "min(92vh, 940px)", boxShadow: "0 30px 90px rgba(0,0,0,.45)" }}>
           <div
             className="inv-card-hd blue"
             style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}
@@ -6605,13 +6605,13 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       )}
 
       {importAideOpen && (
-        <div
+        <div className="inv-fenetre-fond"
           role="dialog"
           aria-modal="true"
           onMouseDown={(e) => { if (e.target === e.currentTarget) setImportAideOpen(false); }}
           style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(2,6,23,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}
         >
-          <div className="inv-card" onMouseDown={(e) => e.stopPropagation()} style={{ width: "min(520px, 96vw)", padding: 0 }}>
+          <div className="inv-card inv-fenetre" onMouseDown={(e) => e.stopPropagation()} style={{ width: "min(520px, 96vw)", padding: 0 }}>
             <div className="inv-card-hd blue" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <Icon as={Upload} size={14} />
@@ -6642,7 +6642,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       )}
 
       {bulkImportOpen && (
-        <div
+        <div className="inv-fenetre-fond"
           role="dialog"
           aria-modal="true"
           onMouseDown={(e) => {
@@ -6661,7 +6661,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           }}
         >
           <div
-            className="inv-card"
+            className="inv-card inv-fenetre"
             onMouseDown={(e) => e.stopPropagation()}
             style={{
               width: "min(960px, 96vw)",

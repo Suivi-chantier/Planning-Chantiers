@@ -365,8 +365,8 @@ function OngletUtilisateursInvest({ T, monId }) {
 
       {/* Modal reset MDP */}
       {resetId && (
-        <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.6)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:500 }}>
-          <div style={{ background:T.card, border:`1px solid ${T.border}`, borderRadius:14, padding:"28px 30px", maxWidth:380, width:"90%", textAlign:"center" }}>
+        <div className="inv-fenetre-fond" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.6)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:500 }}>
+          <div className="inv-fenetre" style={{ background:T.card, border:`1px solid ${T.border}`, borderRadius:14, padding:"28px 30px", maxWidth:380, width:"90%", textAlign:"center" }}>
             <div style={{
               width:52, height:52, borderRadius:"50%", margin:`0 auto ${SPACING.md-2}px`,
               background:THEMES_INV.dark.accentBg, border:`2px solid ${THEMES_INV.dark.accentBorder}`,

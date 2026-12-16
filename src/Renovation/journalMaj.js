@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Invest sur téléphone : les fenêtres s'ouvrent en plein écran, Prospection dans le menu du bas",
+    pages: [],
+    quoi: "Deuxième étape du travail sur Profero Invest au téléphone. Les fenêtres (nouveau prospect, fiche prospect, compte rendu d'appel, nouveau contact, nouveau bien, création d'opportunité, panneaux de la fiche client…) occupent maintenant tout l'écran au lieu d'un cadre étroit avec des marges : le titre est en haut, le contenu défile, et les boutons Enregistrer, Annuler ou Fermer ne sont plus cachés par le menu du bas. Prospection est accessible directement depuis le menu du bas, sans passer par « Plus ».",
+    comment: "Sur téléphone, le menu du bas devient : Accueil (le Tableau de bord), Prospection, CRM Clients, Biens, puis « Plus ». L'État des lieux et les autres pages se trouvent dans « Plus ». Chacun ne voit toujours que les pages auxquelles il a droit : rien ne change de ce côté. Quand une fenêtre est ouverte, le menu du bas s'efface le temps de la saisie et revient à la fermeture ; le tiroir « Traiter » du Tableau de bord ne passe plus dessous. Rien ne change sur ordinateur. La fiche prospect reste longue à faire défiler : sa présentation sera revue dans une prochaine étape.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "CRM Clients : dans une mission Offre 3, « Ouvrir » Projet et Situation patrimoniale ouvre l'étape sur place",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Sur la vue d'ensemble d'une mission d'accompagnement patrimonial global (Offre 3), les boutons « Ouvrir » des cartes Projet et Situation patrimoniale ouvrent l'étape Collecte juste sous le chemin, comme tous les autres boutons de la mission.",

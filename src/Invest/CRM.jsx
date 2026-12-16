@@ -1570,7 +1570,7 @@ function CRMAncien({ profil, T=THEMES_INV.dark, onOpenStructuration, onOpenBien,
       {viewMode === "analyse" && renderAnalyse()}
 
       {ficheId && (
-        <div
+        <div className="inv-fenetre-fond"
           role="dialog"
           aria-modal="true"
           onMouseDown={(e) => {
@@ -1591,7 +1591,7 @@ function CRMAncien({ profil, T=THEMES_INV.dark, onOpenStructuration, onOpenBien,
             padding:18,
           }}
         >
-          <div
+          <div className="inv-fenetre"
             onMouseDown={(e) => e.stopPropagation()}
             style={{
               width:"min(1480px, 96vw)",
@@ -1697,8 +1697,8 @@ function FormulaireClient({ client, profil, onSave, onClose, onOuvrirExistant = 
   };
 
   return (
-    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:300 }}>
-      <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:14, padding:"28px 30px", width:"90%", maxWidth:640, maxHeight:"90vh", overflowY:"auto", boxShadow:"0 30px 80px rgba(0,0,0,.5)" }}>
+    <div className="inv-fenetre-fond" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:300 }}>
+      <div className="inv-fenetre" style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:14, padding:"28px 30px", width:"90%", maxWidth:640, maxHeight:"90vh", overflowY:"auto", boxShadow:"0 30px 80px rgba(0,0,0,.5)" }}>
         <div style={{ fontSize:17, fontWeight:800, color:T.text, marginBottom:20 }}>{isEdit ? "Modifier le contact" : "Nouveau contact"}</div>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"0 16px" }}>
           <div style={{ marginBottom:14 }}><label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Nom *</label><input className="inv-inp" value={form.nom} style={{ width:"100%", textAlign:"left" }} onChange={e=>setForm({...form,nom:e.target.value})}/></div>
@@ -4088,8 +4088,8 @@ function FicheClient({ id, profil, onRetour, T=THEMES_INV.dark, onOpenStructurat
       </div>
 
       {showProp && (
-        <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:300 }}>
-          <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:14, padding:"24px 26px", width:"90%", maxWidth:440 }}>
+        <div className="inv-fenetre-fond" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:300 }}>
+          <div className="inv-fenetre" style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:14, padding:"24px 26px", width:"90%", maxWidth:440 }}>
             <div style={{ fontSize:16, fontWeight:800, color:T.text, marginBottom:16 }}>Proposer un bien à {client.prenom} {client.nom}</div>
             <div style={{ marginBottom:12 }}>
               <label style={{ fontSize:10, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:5 }}>Bien</label>

@@ -459,6 +459,47 @@ input:checked+.inv-toggle-sl:before{transform:translateX(18px);background:white;
   .inv-tuile-valeur{font-size:20px!important}
   .inv-tuile-indisponible{font-size:13px!important}
   .inv-tuile-libelle{letter-spacing:.4px!important;overflow-wrap:anywhere}
+
+  /* ── Fenêtres plein écran sur téléphone (projet invest-mobile, tâche 2b) ──
+     Règle UNIQUE pour toutes les fenêtres d'Invest (modales, tiroirs,
+     panneaux). Deux classes, posées sur chaque fenêtre :
+       • inv-fenetre-fond : le voile en position fixe qui couvre l'écran ;
+       • inv-fenetre      : la boîte de la fenêtre, son enfant direct.
+     Sur téléphone la boîte occupe tout l'écran (plus de marge de 18 px, plus
+     de cadre arrondi, plus de largeur « 90 % ») et c'est elle qui défile : le
+     titre est en haut, les boutons d'action au bout du contenu, rien n'est
+     coupé à droite. Sur ordinateur ces classes ne font rien : elles ne sont
+     définies que dans ce bloc. */
+  /* Classe doublée exprès : elle doit l'emporter sur « .inv-content > div »
+     (marges de page), qui s'applique à une fenêtre posée à la racine d'une page. */
+  .inv-fenetre-fond.inv-fenetre-fond{
+    display:flex!important; flex-direction:row!important;
+    align-items:stretch!important; justify-content:flex-start!important;
+    padding:0!important; overflow:hidden!important;
+  }
+  .inv-fenetre{
+    flex:1 1 100%!important; align-self:stretch!important;
+    width:100%!important; max-width:100%!important; min-width:0!important;
+    height:auto!important; max-height:none!important; min-height:0!important;
+    margin:0!important; border-radius:0!important; box-sizing:border-box!important;
+    overflow-y:auto!important; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+  }
+  /* Fin de fenêtre : la zone basse de l'iPhone (indicateur d'accueil) ne
+     recouvre pas le dernier bouton. */
+  .inv-fenetre::after{content:""; display:block; flex:0 0 auto; height:env(safe-area-inset-bottom)}
+  /* Le bandeau de titre (et sa croix de fermeture) reste en haut pendant
+     que le contenu défile. */
+  .inv-fenetre > .inv-card-hd{position:sticky; top:0; z-index:5}
+  /* Bandeau doré translucide : posé sur un fond plein, sinon le contenu qui
+     défile se verrait au travers. */
+  .inv-fenetre > .inv-card-hd.blue{background:linear-gradient(${T.accentBg},${T.accentBg}),${T.card}}
+  /* Tiroirs et fenêtres rangés, sur ordinateur, sous le niveau de la barre du
+     bas (200) : sur téléphone ils passent au-dessus d'elle, tout en restant
+     sous les fenêtres qu'ils ouvrent (300 et plus). */
+  .inv-fenetre-fond.inv-fenetre-sur-barre{z-index:250!important}
+  /* Filet : une fenêtre ouverte n'a jamais la barre du bas par-dessus ses
+     boutons, même si un parent l'enferme dans un autre plan d'empilement. */
+  .inv:has(.inv-fenetre-fond) .inv-bottom-nav{display:none!important}
 }
 /* Blocs strictement internes : ne doivent jamais sortir sur une impression écran. */
 @media print{
