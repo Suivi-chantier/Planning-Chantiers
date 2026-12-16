@@ -82,8 +82,8 @@ migration attendue.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Vue « Frise & cartes » : module pur (regroupement en grandes étapes, urgence, tri) construit sur `lignesAvancement` ; frise cliquable + cartes + « Fiche → » | en ligne | contrôles verts | `verif-crm-frise-cartes` : comptes de la frise = cartes ; urgence identique à Avancement ; budget absent / sans étape visibles || #773 |
 | 2 | « Faire le point » et « Appeler » depuis la carte | en ligne | contrôles verts | `verif-crm-carte-faire-le-point` : même panneau d'étape, aucun autre chemin d'écriture || #774 |
-| 3 | Vue par défaut à l'arrivée (choix retenu) + mise en page téléphone | en cours | contrôles verts | verif : vue par défaut, choix mémorisé, lien direct vers les autres vues intact | #775 |
-| 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide mis à jour | — |
+| 3 | Vue par défaut à l'arrivée (choix retenu) + mise en page téléphone | en ligne | contrôles verts | verif : vue par défaut, choix mémorisé, lien direct vers les autres vues intact | #775 |
+| 4 | Journal des mises à jour + guide du conseiller | en cours | contrôles verts | entrée `journalMaj.js` ; guide mis à jour | #776 |
 
 ## Journal des décisions
 
@@ -165,4 +165,18 @@ migration attendue.
   que l'ancien contrôle de la carte) — choisi pour que carte et fiche donnent
   le même lien ; Échap ou clic hors du panneau le ferme même en cours de
   saisie (comportement du panneau latéral existant).
+
+### Tâche 3 — écran d'arrivée et téléphone (en ligne, #775, 16/12/2026)
+
+- Ce qui change pour le conseiller : le CRM Clients s'ouvre sur « Frise &
+  cartes », premier onglet ; le dernier choix de vue est retenu sur le
+  navigateur (clé `crm.vue`), une valeur inconnue ramène à la frise. Sur
+  téléphone (seuil 767 px, celui d'Invest) : frise qui défile, cartes sur une
+  colonne, boutons ≥ 40 px, panneau « Faire le point » plein écran.
+- Liens existants vérifiés : filtre par statut → Synthèse (sans écraser le
+  choix retenu) ; fiche client / action / `?crm_client=` / assistant /
+  étude patrimoniale inchangés.
+- Vérifié : 18 contrôles GitHub verts, fusion, déploiement Vercel terminé,
+  application répond. Écran non ouvert dans un navigateur connecté.
+- Point ouvert : choix de vue retenu par navigateur, pas par compte.
 

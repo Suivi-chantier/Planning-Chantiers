@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "nouveaute",
+    titre: "CRM Clients : une frise du parcours et des cartes clients qui disent par quel dossier commencer",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "En ouvrant le CRM Clients, le conseiller voit d'un coup d'œil où en sont tous ses dossiers dans le parcours et lesquels demandent une action en premier. Il peut faire le point d'un dossier ou appeler le client sans quitter cet écran. Les vues Synthèse, Avancement et Actions & planning restent disponibles et ne changent pas.",
+    comment: "Le CRM Clients s'ouvre maintenant sur « Frise & cartes ». En haut, la frise des grandes étapes (Collecte, Stratégie, Recherche, Opportunités, Financement, Acquisition, Après signature) indique pour chacune le nombre de dossiers et le nombre « à traiter » ; un clic sur une étape ne montre que ses dossiers, « Tous » les remet tous. En dessous, une carte par dossier, les plus urgents d'abord : bloqués, puis en retard (le plus ancien en tête), puis sans date ou sans action, puis dans les temps. Chaque carte porte un badge d'urgence, une mini-frise du dossier, l'étape en cours, qui doit agir et la prochaine action — les mêmes informations que la vue Avancement. « Faire le point » ouvre l'étape en cours dans un panneau à droite, avec le formulaire habituel, sans quitter les cartes ; après « Enregistrer », les cartes se mettent à jour. « Appeler » compose le numéro du client, « Pas de numéro » s'affiche quand il manque ; « Fiche → » ouvre la fiche client. Un budget non renseigné ou un dossier sans étape en cours est écrit comme tel. Le dernier choix de vue est retenu : qui préfère une autre vue la retrouve à sa prochaine visite. Sur téléphone, la frise défile de côté, les cartes sont sur une colonne et le panneau « Faire le point » s'ouvre en plein écran. Le bouton « Mes dossiers » et les filtres de la barre s'appliquent aussi aux cartes.",
+  },
+  {
+    date: "2026-12-16",
     type: "amelioration",
     titre: "Profero Plan : les boutons et couleurs de l'espace passent en gris, comme le logo",
     pages: [],
