@@ -271,6 +271,9 @@ jobs:
       - name: 'Visite terrain : relevé technique du bâtiment, mêmes questions que Profero Plan (cas fictifs)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-releve-technique-visite.mjs
+      - name: 'Visite terrain : relevé laser iMapper joint à la visite, par niveau (cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-releve-laser-visite.mjs
 
       # --- verify-invest-crm-fiche-coherence.yml
       - name: 'Fiche client Invest (frise à 11 étapes, budget une source, capacité bancaire, statut de pièce unique)'
