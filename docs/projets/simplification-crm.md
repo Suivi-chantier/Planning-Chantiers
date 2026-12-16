@@ -85,6 +85,8 @@ GitHub sont verts. Aucune migration attendue.
 | 3 | **Colonne de droite permanente « À faire & activité »** (saisie rapide de note / appel / RDV, prochaines actions, fil récent) + Compléter / Demander / tuiles ouverts en panneau sur place (`FicheEnsemble.jsx`) | en ligne | contrôles verts | plus aucun `onOnglet(...)` dans la vue Suivi | n° 723 — en ligne |
 | 4 | Mission 9 → 5 onglets regroupés + **chemin d'étapes** (pastilles horizontales, étape en cours en évidence, clic = panneau d'étape) en tête de mission (`ficheDossierVue.mjs`, `FicheDossier.jsx`) | en ligne | contrôles verts | les 9 blocs restent présents ; anciens noms redirigés | n° 724 — en ligne |
 | 5 | Entrée `journalMaj.js` + synthèse de fin | en ligne | contrôles verts | entrée en langage métier | n° 725 — en ligne |
+| 6 | Écran mission : un clic sur une étape du chemin ouvre une **sous-section dépliée sous le chemin** (statut, balle, prochaine action, informations clés de l'étape, boutons pour agir) au lieu de changer d'onglet ou de page ; second clic = refermer | en cours | contrôles verts | plus aucun clic du chemin ne change d'onglet ; chaque étape a son contenu déplié | — |
+| 7 | Vue d'ensemble de la mission allégée : suppression de la grille « Avancement » (doublon du chemin), regroupement des blocs Projet / Recherche / État du dossier qui répètent le chemin ; garder « À faire maintenant » et les alertes | à faire | contrôles verts | un seul affichage de l'avancement ; aucune information perdue | — |
 
 ## Journal des décisions
 
@@ -114,6 +116,16 @@ GitHub sont verts. Aucune migration attendue.
   lancement » le cite déjà. Le filet sur le nombre d'onglets prévu en tâche 5
   est déjà couvert par les filets des tâches 2 et 4 : la tâche 5 se limite au
   journal des mises à jour et à la synthèse.
+- 16/12/2026 — Matthieu : « l'étape du bandeau doit suivre le chemin pour
+  l'Offre 3 » : fait hors tâches (n° 731, en ligne). Pour INV-2026-0023 le
+  bandeau affiche « Analyse », pour INV-2026-0025 « Recherche » (valeurs
+  issues des étapes réelles en base).
+- 16/12/2026 — Matthieu (capture de l'écran mission à l'appui) : un clic sur
+  une étape ne doit pas emmener ailleurs, une sous-section doit s'ouvrir ;
+  les sections de l'avancement sont à revoir ; penser comme un conseiller qui
+  a besoin de simplification. Projet rouvert avec les tâches 6 et 7, validées
+  par Matthieu (« mène les deux étapes »). Même objectif : « arriver au
+  travail en un clic, et le faire sur place ».
 
 ## Comptes rendus
 

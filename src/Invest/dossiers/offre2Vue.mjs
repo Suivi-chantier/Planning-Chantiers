@@ -63,6 +63,40 @@ export function etapeDuJalon(jalon, parcours = [], principaleCle = null) {
 }
 export const ETATS_JALON = Object.freeze({ termine: "Terminé", cours: "En cours", avenir: "À venir", bloque: "Bloqué", na: "Non applicable" });
 
+/**
+ * Étape dépliée sous le chemin (projet simplification-crm, tâche 6) : ce que montre la sous-section de chaque jalon.
+ * `infos` : informations clés reprises du modèle de la mission (aucun recalcul) ; `bloc` : clé d'onglet / de bloc que
+ * « Tout le détail » ouvre et fait défiler sur la même page (cibleMission). Les 8 jalons ont tous un contenu.
+ */
+export const DETAIL_JALON = Object.freeze({
+  projet: { infos: "projet", bloc: "projet", texte: "Objectifs et critères du projet." },
+  recherche: { infos: "recherche", bloc: "biens", texte: "Biens étudiés pour ce client." },
+  bien: { infos: "bien", bloc: "biens", texte: "Bien retenu pour l'acquisition." },
+  offre: { infos: "offre", bloc: "offre", texte: "Offre d'achat sur le bien retenu." },
+  acquisition: { infos: "acquisition", bloc: "offre", texte: "Compromis, conditions suspensives et acte." },
+  financement: { infos: "financement", bloc: "financement", texte: "Dossier de financement et banques." },
+  travaux: { infos: "travaux", bloc: "travaux", texte: "Travaux prévus sur le bien." },
+  transmission: { infos: "transmission", bloc: "transmission", texte: "Remise du dossier final au client." },
+});
+
+const dateCourte = (v) => (jour(v) ? jour(v).split("-").reverse().join("/") : null);
+/**
+ * Résumé d'une ligne par jalon, lu dans le modèle de la mission : le même texte sur la grille « Avancement » et dans
+ * l'étape dépliée (même chiffre = même service). Une absence est dite (« Aucune offre », « À définir »…), jamais un 0.
+ */
+export function resumeJalons(m) {
+  return {
+    projet: m.criteres.objectifs.some((o) => o.valeur !== null) ? "Projet renseigné" : "Projet à compléter",
+    recherche: m.synthR.etudies ? `${m.synthR.etudies} bien${m.synthR.etudies > 1 ? "s" : ""} étudié${m.synthR.etudies > 1 ? "s" : ""}` : "Aucun bien étudié",
+    bien: m.synthR.retenu ? (m.synthR.retenu.bien.adresse || "Bien retenu") : "Aucun bien retenu",
+    offre: m.offre && !m.offre.vide ? (m.offre.statut || "Offre en préparation") : "Aucune offre",
+    acquisition: m.progression.courante ? m.progression.courante : m.progression.acte ? "Acte signé" : "Pas commencée",
+    financement: m.finance.demarre ? m.finance.libelle : "À constituer",
+    travaux: m.travaux.mode ? MODES_TRAVAUX[m.travaux.mode] : "À définir",
+    transmission: m.transmission.date ? `Transmis le ${dateCourte(m.transmission.date)}` : "Pas encore transmis",
+  };
+}
+
 const FINIE = new Set(["terminee", "non_applicable"]);
 const lire = (etapes, cle) => etapes.find((e) => e.etape === cle && !e.operation_id);
 

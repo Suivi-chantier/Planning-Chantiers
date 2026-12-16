@@ -61,6 +61,31 @@ export function cheminEtapes(parcours = [], principaleCle = null) {
   }));
 }
 
+/**
+ * Étape dépliée sous le chemin (projet simplification-crm, tâche 6) : un clic sur une étape la déplie sur place,
+ * un second clic sur la même la referme ; une seule étape dépliée à la fois.
+ */
+export const basculerDepliee = (ouverte, cle) => (ouverte === cle || !cle ? null : cle);
+
+/**
+ * Ce que montre l'étape dépliée de chacune des 11 étapes, en plus des gestes de l'étape : `infos` = informations clés
+ * déjà calculées par la fiche (mission, projet, situation, biens proposés ; null = rien de plus que l'étape) ; aucun recalcul ; `bloc` = bloc que
+ * « Tout le détail » ouvre et fait défiler sur la même page (cibleOngletFiche) ; null = la mission elle-même.
+ */
+export const DETAIL_ETAPE_FICHE = Object.freeze({
+  signature: { infos: "mission", bloc: null },
+  collecte: { infos: "projet_situation", bloc: "projet" },
+  documents: { infos: null, bloc: "documents" },
+  analyse: { infos: "projet_situation", bloc: "analyse" },
+  strategie: { infos: "projet", bloc: "strategie" },
+  recherche: { infos: "biens", bloc: "opportunites" },
+  opportunites: { infos: "biens", bloc: "opportunites" },
+  financement: { infos: "projet", bloc: "financement" },
+  structuration: { infos: "biens", bloc: "acquisition" },
+  acquisition: { infos: "biens", bloc: "acquisition" },
+  suivi: { infos: "biens", bloc: "acquisition" },
+});
+
 const TACHE_OUVERTE = new Set(["a_faire", "en_cours", "bloque"]);
 const jour = (v) => (v ? String(v).slice(0, 10) : null);
 const joursEntre = (de, a) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86400000);
