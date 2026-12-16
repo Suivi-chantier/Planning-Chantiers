@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.116.0",
+    "@fontsource/manrope": "^5.3.2",
     "@supabase/supabase-js": "^2.39.0",
     "docx": "^9.6.1",
     "exceljs": "^4.4.0",
