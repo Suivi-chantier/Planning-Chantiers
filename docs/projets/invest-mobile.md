@@ -1,0 +1,189 @@
+# Projet : Profero Invest pensé pour le téléphone
+
+Préparé par Claude le 16/12/2026 à la demande de Matthieu (« Peux-tu
+travailler sur l'ergonomie de l'application Invest sur le téléphone portable.
+Je veux que l'application soit intuitive et donne envie aux collaborateurs de
+l'utiliser »). Sections ci-dessous rédigées par Claude d'après ses réponses du
+16/12/2026, puis **validées par Matthieu le 16/12/2026** (« Oui je valide, tu
+peux enchaîner ») : Claude ne les modifie plus.
+
+---
+
+<!-- Sections de Matthieu : Claude ne les modifie jamais une fois validées. -->
+
+## Objectif métier
+
+Les collaborateurs de Profero Invest (commerciaux, conseillers, direction)
+doivent avoir envie d'ouvrir l'application sur leur téléphone : entre deux
+rendez-vous, en visite dans un bien, en prospection. Aujourd'hui trois choses
+les freinent : des écrans cassés (éléments coupés, boutons trop petits), trop
+d'étapes pour une action simple, et trop de pages où l'on se perd.
+
+But : sur téléphone, on sait tout de suite quoi faire, et les gestes de tous
+les jours (appeler, noter un échange, relancer, enregistrer un bien, prendre
+une photo) se font en quelques secondes, au pouce.
+
+Pages repensées en priorité :
+
+1. Prospection et CRM Clients ;
+2. Sourcing, Biens, Opportunités ;
+3. Visite sur place : État des lieux, photos de visite, Urbanisme.
+
+Les autres pages (Tableau de bord, Simulateur, Finance, Suivi financier,
+Actualités, Admin) sont rendues lisibles et utilisables, sans être repensées.
+
+## Règles et invariants
+
+- Aucun changement à l'affichage sur ordinateur, sauf correction d'un défaut
+  évident (noté au journal).
+- Aucun calcul, aucun chiffre, aucune donnée existante modifiés. Tout ce qui
+  est possible sur ordinateur reste accessible sur téléphone.
+- Aucune modification des droits d'accès : qui voit quelle page ne change pas.
+- Ce qui existe déjà pour le téléphone (barre du bas, saisie de l'état des
+  lieux avec photos) est conservé et sert de point de départ.
+- Les raccourcis ajoutés (appel, saisie rapide, photo, dictée) enregistrent
+  dans les mêmes fiches et les mêmes historiques que la saisie classique :
+  pas de données en double.
+
+## Hors périmètre
+
+- Profero Rénovation (déjà traité en décembre 2026) et Profero Plan.
+- Le portail client et les pages publiques d'opportunités.
+- Toute nouvelle fonctionnalité autre que les raccourcis listés à l'étape 4.
+
+## Description des étapes
+
+1. **Relevé de départ** — chaque page Invest passée en revue au format
+   téléphone : ce qui est cassé, le nombre d'étapes des gestes courants, les
+   endroits où l'on se perd. Le relevé est présenté à Matthieu.
+2. **Base commune** — plus rien de coupé, tout défile, boutons assez grands
+   pour le doigt, fenêtres en plein écran, menu du bas clarifié.
+3. **Accueil « ma journée »** — à l'ouverture sur téléphone : rendez-vous,
+   relances et actions à faire aujourd'hui, avec accès direct à la fiche.
+4. **Raccourcis du téléphone** :
+   - appeler / SMS / e-mail en un geste depuis une fiche, puis noter le
+     résultat aussitôt ;
+   - bouton « + » toujours visible : nouveau prospect, compte rendu d'appel,
+     relance, bien repéré, en quelques champs ;
+   - photo et dictée vocale directement dans une fiche.
+5. **Pages clés repensées, une par une** — Prospection, CRM Clients, Sourcing,
+   Biens, Opportunités, État des lieux, Urbanisme : présentation en cartes,
+   l'essentiel d'abord, le détail à la demande.
+6. **Autres pages** — vérifiées lisibles et utilisables sur téléphone.
+
+Chaque étape est mise en ligne séparément.
+
+## Validation automatique
+
+(vide : règle par défaut de `CLAUDE.md`)
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+Statuts : à faire, en cours, en attente de François, en ligne, bloquée, abandonnée.
+
+Découpage affiné le 16/12/2026 d'après le relevé (`invest-mobile-releve.md`).
+Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b → 5b → 4b → 8 →
+9a → 9b → 5c → 6a → 9c → 9d → 10a → 10b → 6b → 11a → 11b → 12.
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | Relevé de départ : toutes les pages Invest en 390 × 844 | en ligne (document) | présenté à Matthieu | `invest-mobile-releve.md` | — |
+| 2a | Coque : bouton Profero AI qui ne recouvre plus les fenêtres, boutons et champs ≥ 40 px, barre du haut, libellés de la barre du bas, tuiles compactes | en cours | automatique | Contrôles verts ; bloquant n° 1 du relevé levé | |
+| 2b | Règle unique « fenêtre plein écran sur téléphone » pour la trentaine de fenêtres Invest | à faire | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | |
+| 2c | Débordements : Suivi financier (onglets inatteignables), Urbanisme (en-tête), Admin, Finance, fiche bien | à faire | automatique | Bloquant n° 5 levé | |
+| 2d | Ordre de la barre du bas : Accueil, Prospection, CRM, Biens, Plus (État des lieux dans « Plus ») | à faire | automatique | Prospection accessible sans passer par « Plus » | |
+| 4a | Prospects : « Appelé » depuis la fiche et le pipeline, lien SMS | à faire | automatique | L'échange noté apparaît dans l'historique existant | |
+| 3 | Accueil « ma journée » = vue téléphone du Tableau de bord | à faire | automatique ; arrêt si nouvelle page à déclarer dans les accès | Rendez-vous, relances et actions du jour depuis les données existantes | |
+| 7a | Prospection : listes repensées (en-tête compact, cartes) | à faire | automatique | Première fiche visible dès le premier écran | |
+| 5a | Regrouper les enregistrements création / appel / relance de Prospection dans un module commun (préalable au « + ») | à faire | automatique | Contrôles verts ; aucun changement visible | |
+| 7b | Prospection : fiche prospect repensée | à faire | automatique | Bloquant n° 4 levé | |
+| 5b | Bouton « + » en bas à droite : prospect, compte rendu d'appel, relance ; le bouton Profero AI lui laisse la place (barre du haut) | à faire | automatique | Chaque saisie retrouvée dans la page classique | |
+| 4b | Clients : appel depuis la liste, puis note | à faire | automatique | Idem 4a | |
+| 4c | Relance datée directement sur la fiche client | à faire | automatique ; migration additive seulement si aucun rangement existant ne convient | Relance visible dans « ma journée » et dans les actions du CRM | |
+| 8 | CRM Clients : finitions | à faire | automatique | Défauts du relevé levés | |
+| 9a | Biens : liste en cartes, statut modifiable depuis la liste | à faire | automatique | Bloquant n° 3 levé | |
+| 9b | Biens : fiche et Visite terrain | à faire | automatique | Bloquant n° 2 levé | |
+| 5c | Bouton « + » : bien repéré | à faire | automatique | Bien retrouvé dans la page Biens | |
+| 6a | Photo dans une fiche bien (rangement existant) | à faire | automatique | Photo retrouvée dans la fiche | |
+| 6c | Photo dans une fiche prospect et client : nouveau rangement de photos | à faire | migration additive + `profero_collaborateurs_seulement` vérifiée ; ARRÊT si une autre règle d'accès est nécessaire | Photo retrouvée dans la fiche |  |
+| 9c | Dossier investisseur | à faire | automatique | Page tenant dans l'écran | |
+| 9d | Sourcing et Opportunités | à faire | automatique | Défauts du relevé levés | |
+| 10a | État des lieux : finitions | à faire | automatique | Idem | |
+| 10b | Urbanisme | à faire | automatique | Idem | |
+| 6b | Dictée vocale (repli : dictée du clavier si non fiable sur iPhone) | à faire | automatique | Note dictée enregistrée dans la fiche | |
+| 11a | Tableau de bord, Actualités, Simulateur, Admin | à faire | automatique (Admin : lisibilité seulement, aucun droit modifié) | Plus aucun bloquant | |
+| 11b | Finance et Suivi financier | à faire | automatique | Idem | |
+| 12 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
+
+## Journal des décisions
+
+- **16/12/2026** — Demande de Matthieu : ergonomie de Profero Invest sur
+  téléphone, application intuitive qui donne envie. Demande trop grosse pour
+  une session : transformée en fichier projet. Réponses de Matthieu aux
+  questions de cadrage :
+  - pages clés : Prospection et CRM Clients ; Sourcing, Biens, Opportunités ;
+    visite sur place (État des lieux, photos, Urbanisme) ;
+  - niveau de changement : repenser l'usage mobile (pas seulement adapter) ;
+  - freins : affichage cassé, trop d'étapes, on s'y perd ;
+  - raccourcis voulus : appel / SMS / e-mail en un geste, saisie rapide,
+    photo et dictée.
+- **16/12/2026** — Constat à la lecture du code : une barre du bas existe déjà
+  sur téléphone (ordre de priorité propre au mobile), des liens d'appel
+  existent dans Prospection, et l'État des lieux sait déjà prendre des photos.
+  Le projet part de là, il ne repart pas de zéro.
+- **16/12/2026** — Point d'attention : la session n'a pas d'identifiants pour
+  ouvrir l'application connectée. Comme pour le projet mobile Rénovation, la
+  vérification visuelle passe par la lecture du code et par des rendus avec
+  données fictives, toujours présentés comme tels.
+- **16/12/2026** — Point d'attention : l'accueil « ma journée » est prévu
+  comme la vue téléphone du Tableau de bord existant, pour ne toucher à aucun
+  droit d'accès. S'il fallait une page à part, c'est un arrêt obligatoire.
+- **16/12/2026** — Plan et règles validés par Matthieu : « Oui je valide, tu
+  peux enchaîner ». Les étapes 2 à 6 sont menées en autonomie une fois le
+  relevé présenté ; les arrêts obligatoires de `CLAUDE.md` restent valables.
+  Tâche 1 (relevé) lancée, livrable attendu : `invest-mobile-releve.md`.
+- **16/12/2026** — Relevé terminé. Découpage affiné (tâches 2, 4, 5, 6, 7, 9,
+  10, 11 scindées) et ordre revu : la coque d'abord, puis Prospection, car
+  c'est la priorité n° 1 et la page la plus touchée. Raison de la tâche 5a :
+  le bouton « + » doit écrire par le même chemin que la page, sinon on crée
+  des doublons de logique.
+- **16/12/2026** — Questions posées à Matthieu (réponses attendues) :
+  1. barre du bas « Accueil, Prospection, CRM, Biens, Plus », État des lieux
+     passant dans « Plus » ? 2. « visite sur place » = visite d'un bien à
+  acheter, état des lieux d'un logement loué, ou les deux ? 3. photos sur les
+  biens seulement, ou aussi sur prospects et clients ? 4. relance datée
+  directement sur la fiche client ? 5. bouton AI ou bouton « + » en bas à
+  droite ?
+- **16/12/2026** — Réponses de Matthieu aux cinq questions :
+  1. barre du bas « Accueil, Prospection, CRM, Biens, Plus » : oui ;
+  2. « visite sur place » = visite d'un bien à acheter (Biens → Visite
+     terrain). L'État des lieux (logement loué) n'est donc plus une page
+     prioritaire : la tâche 10a reste en simples finitions ;
+  3. photos aussi sur les fiches prospects et clients → tâche 6c ajoutée
+     (nouveau rangement ; seule la pose de `profero_collaborateurs_seulement`
+     peut se faire sans arrêt) ;
+  4. relance datée sur la fiche client : oui → tâche 4c ajoutée ;
+  5. le bouton « + » prend la place en bas à droite ; le bouton Profero AI
+     se déplace (barre du haut sur téléphone).
+
+## Comptes rendus
+
+### Tâche 1 — Relevé de départ (16/12/2026)
+
+Relevé complet dans `invest-mobile-releve.md`. Méthode : lecture du code et
+affichage en 390 × 844 avec données fictives (toutes les mesures sont des
+exemples issus des tests, données fictives). Non vérifié : vraies données,
+autres rôles qu'admin, vrai téléphone.
+
+Principaux constats : toutes les pages défilent et le CRM Clients est déjà
+correct ; cinq bloquants (bouton Profero AI par-dessus les boutons
+d'enregistrement, Visite terrain hors écran, liste des biens de 1 240 px de
+large, fiche prospect de plus de 4 écrans, onglets du Suivi financier
+inatteignables) ; Prospection rangée derrière « Plus » ; 6 à 9 boutons sur 10
+de moins de 40 px. Gestes les plus longs : enregistrer un bien repéré (9 à 15
+étapes), créer un prospect (7 à 8), ajouter une photo de visite (6 à 7),
+changer le statut d'un bien (6), noter un appel depuis la fiche prospect (6).

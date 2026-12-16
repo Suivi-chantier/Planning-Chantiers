@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Invest sur téléphone : boutons et champs adaptés au doigt, menu du bas lisible, Profero AI ne cache plus les boutons d'enregistrement",
+    pages: [],
+    quoi: "Première étape du travail sur Profero Invest au téléphone. Le bouton rond Profero AI ne passe plus par-dessus les fenêtres : « Sauvegarder », « Enregistrer » et les raccourcis de date sont de nouveau accessibles sans avoir à le déplacer. Les boutons et les champs sont assez grands pour le doigt, et l'écran ne devrait plus s'agrandir tout seul quand on touche un champ sur iPhone. Rien ne change sur ordinateur.",
+    comment: "Sur téléphone, Profero AI s'ouvre par l'icône en forme d'étincelles de la barre du haut ; le bouton rond flottant n'y est plus affiché (il reste en place sur ordinateur). Les icônes de la barre du haut sont plus grandes et « Se déconnecter » est écarté des autres. Dans le menu du bas, les noms sont écrits plus gros et en entier (« Tableau de bord » sur deux lignes au lieu d'être coupé) ; l'ordre des entrées ne change pas. Les chiffres d'en-tête de Prospection, CRM Clients, Sourcing et du Tableau de bord prennent moins de place et leur texte ne se casse plus un mot par ligne.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "CRM Clients : l'étape du bandeau suit le chemin de la mission (Offre 3)",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Pour une mission d'accompagnement patrimonial global (Offre 3), l'étape affichée en haut de la fiche client est désormais la même que l'étape en cours du chemin d'étapes de la mission.",
