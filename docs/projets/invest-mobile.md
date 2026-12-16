@@ -4,8 +4,8 @@ Préparé par Claude le 16/12/2026 à la demande de Matthieu (« Peux-tu
 travailler sur l'ergonomie de l'application Invest sur le téléphone portable.
 Je veux que l'application soit intuitive et donne envie aux collaborateurs de
 l'utiliser »). Sections ci-dessous rédigées par Claude d'après ses réponses du
-16/12/2026 ; **en attente de sa validation**. Une fois validées, Claude ne les
-modifie plus.
+16/12/2026, puis **validées par Matthieu le 16/12/2026** (« Oui je valide, tu
+peux enchaîner ») : Claude ne les modifie plus.
 
 ---
 
@@ -89,7 +89,7 @@ Premier découpage, à affiner après le relevé (tâche 1).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Relevé de départ : toutes les pages Invest en 390 × 844, défauts d'affichage + nombre d'étapes des gestes courants | à faire | présenté à Matthieu | Relevé écrit dans ce dossier, page par page | — |
+| 1 | Relevé de départ : toutes les pages Invest en 390 × 844, défauts d'affichage + nombre d'étapes des gestes courants | en cours | présenté à Matthieu | Relevé écrit dans ce dossier, page par page | — |
 | 2 | Base commune Invest (défilement, débordements, taille des boutons, fenêtres plein écran, menu du bas) | à faire | automatique | Contrôles verts ; plus aucun bloquant du relevé sur la base commune | |
 | 3 | Accueil « ma journée » sur téléphone | à faire | automatique, sauf si une nouvelle page doit être déclarée dans les accès (arrêt obligatoire) | Contrôles verts ; rendez-vous, relances et actions du jour affichés depuis les données existantes | |
 | 4 | Appeler / SMS / e-mail en un geste + note de résultat (Prospection, CRM) | à faire | automatique | Contrôles verts ; l'échange noté apparaît dans l'historique existant | |
@@ -125,6 +125,10 @@ Premier découpage, à affiner après le relevé (tâche 1).
 - **16/12/2026** — Point d'attention : l'accueil « ma journée » est prévu
   comme la vue téléphone du Tableau de bord existant, pour ne toucher à aucun
   droit d'accès. S'il fallait une page à part, c'est un arrêt obligatoire.
+- **16/12/2026** — Plan et règles validés par Matthieu : « Oui je valide, tu
+  peux enchaîner ». Les étapes 2 à 6 sont menées en autonomie une fois le
+  relevé présenté ; les arrêts obligatoires de `CLAUDE.md` restent valables.
+  Tâche 1 (relevé) lancée, livrable attendu : `invest-mobile-releve.md`.
 
 ## Comptes rendus
 
