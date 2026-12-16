@@ -920,6 +920,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-mission-ensemble-allegee.mjs
 
+      # --- CRM : vue Avancement du tableau simplifiée (projet simplification-crm, tâche 8)
+      - name: 'CRM Clients — vue Avancement simplifiée (une ligne lisible par dossier : client, référence, offre, conseiller, barre de progression compacte avec l''étape en cours nommée et le nombre d''étapes faites, qui a la main, prochaine action et échéance en rouge si en retard, motif d''alerte ; plus de grille à 11 colonnes ni de titres verticaux ; un clic déplie la ligne sur place avec le chemin de la mission et l''étape en cours ouverte en dessous, mêmes gestes que dans la mission, plus de panneau latéral ; une seule ligne dépliée ; « Ouvrir la mission » seule navigation ; étape absente dite ; mêmes calculs qu''avant ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-avancement-simplifie.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

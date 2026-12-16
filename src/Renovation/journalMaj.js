@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "amelioration",
+    titre: "CRM Clients : la vue Avancement se lit d'un coup d'œil, chaque dossier s'ouvre sur place",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Dans le tableau CRM, la vue Avancement montre une ligne simple par dossier : le client, sa référence, l'offre et le conseiller ; une barre de progression compacte (vert fait, bleu en cours, violet en attente d'un tiers, rouge bloqué, gris à venir) avec le nom de l'étape en cours et le nombre d'étapes terminées ; puis qui a la main, la prochaine action et son échéance (en rouge si elle est dépassée, en orange si c'est aujourd'hui) et l'alerte éventuelle (étape bloquée, aucune prochaine action, sans activité récente). La grille à 11 colonnes et ses titres verticaux disparaissent.",
+    comment: "Un clic sur une ligne la déplie juste en dessous : le chemin d'étapes de la mission et, ouverte d'office, l'étape en cours, avec les mêmes boutons que dans la mission (statut, qui a la balle, prochaine action et échéance, dates de l'étape, tâches et journal). Un clic sur une autre étape du chemin l'ouvre à la place ; un second clic sur la ligne la replie, et une seule ligne est dépliée à la fois. Plus de panneau sur le côté. Pour tout voir, « Ouvrir la mission » ouvre la mission en pleine page. Le budget, le secteur et le statut du projet sont rappelés en tête de la ligne dépliée. Les filtres, les tuiles et les compteurs ne changent pas. Une étape qui n'existe pas pour le dossier est signalée « Étape absente ».",
+  },
+  {
+    date: "2026-12-16",
     type: "correctif",
     titre: "Cycle de vie : une étape à document peut se valider avec un fichier déjà joint",
     pages: [{ id: "operations", label: "Opérations" }],

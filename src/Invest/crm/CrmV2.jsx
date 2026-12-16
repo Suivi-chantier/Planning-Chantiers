@@ -1,7 +1,8 @@
 // src/Invest/crm/CrmV2.jsx — CRM V2 (Chantier V2-01, refonte UX du 01/10/2026).
 //
 // Outil de PILOTAGE du portefeuille, pas une fiche : trois vues compactes, mêmes données.
-//   Avancement          (vue par défaut) une ligne par dossier, les 11 étapes visibles, « Où en est-on » ; un clic sur une étape ouvre son panneau
+//   Avancement          (vue par défaut) une ligne par dossier : barre de progression compacte, étape en cours, « Où en est-on » ;
+//                       un clic sur la ligne la déplie sur place (chemin de la mission + étape ouverte en ligne, tâche 8 simplification-crm)
 //   Synthèse            une ligne par client : budget, besoin, étape, dernier commentaire, prochaine action
 //   Actions & planning  qui fait quoi, quand (en retard, aujourd'hui, 7 j, 30 j, sans échéance)
 // Style Rénovation (tâche 8 du projet refonte-invest-audit) : bandeau, six tuiles, UNE barre d'outils pour les
@@ -12,7 +13,8 @@
 // Une information = un emplacement : l'alerte dit POURQUOI, l'échéance dit QUAND, la balle dit
 // QUI. Couleurs : rouge = retard ou blocage, orange = à faire bientôt, violet = attente client.
 // Calculs : crmV2Vue.mjs et avancementVue.mjs (qui lisent pilotage.mjs). Aucune écriture ici : l'édition d'une
-// étape se fait dans CrmEtapePanneau (même panneau que la fiche Dossier).
+// étape se fait dans CrmEtapePanneau (même contenu que l'étape de la mission), affiché en ligne sous le dossier déplié
+// de l'Avancement — plus de panneau latéral. Après une modification, tout est relu (charger).
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
 import { readNavTarget } from "../_shared";
@@ -29,7 +31,6 @@ import {
   VUE_PAR_DEFAUT, FOND_LIGNE_ALTERNEE, FOND_LIGNE_SURVOL, vuesOrdonnees, compteurOngletPlanning, EXPLICATIONS_TUILES, TONS_TUILES, valeursTuiles, COLONNES_PAR_DEFAUT,
 } from "./crmPresentation.mjs";
 import CrmAvancement from "./CrmAvancement";
-import CrmEtapePanneau from "./CrmEtapePanneau";
 import CrmProspectsProspection from "./CrmProspectsProspection";
 import PreparationLancement from "./PreparationLancement";
 import { estUtilisateurCourant } from "../annuaire.mjs";
@@ -50,11 +51,12 @@ const CSS = `
   .crm-ent-bleu{background:${MARQUE.marine800};color:${MARQUE.creme};padding:10px 16px 10px 16px;font-size:10.5px}
   .crm-cel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .crm-clic{cursor:pointer}
-  .crm-av-lig{display:grid;grid-template-columns:230px minmax(0,1fr) 300px;gap:12px;align-items:center;padding:8px 12px 8px 9px;border-bottom:1px solid var(--crm-bord);min-width:0}
-  .crm-av-lig:not(.crm-av-ent):hover{background:${FOND_LIGNE_SURVOL}}
-  .crm-av-ent{align-items:end;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding-top:10px;padding-bottom:8px}
-  .crm-av-num{display:none}
-  @media (max-width:1280px){.crm-av-ent{display:none}.crm-av-lig{grid-template-columns:1fr;gap:8px;padding:12px 12px 12px 10px}.crm-av-num{display:block}.crm-av-date{display:none}}
+  .crm-av-bloc{border-bottom:1px solid var(--crm-bord);min-width:0}
+  .crm-av-lig{display:grid;grid-template-columns:minmax(200px,1fr) minmax(220px,1.15fr) minmax(240px,1.25fr);gap:16px;align-items:center;padding:9px 12px 9px 9px;min-width:0;cursor:pointer}
+  .crm-av-lig:hover{background:${FOND_LIGNE_SURVOL}}
+  .crm-av-lig:focus-visible{outline:2px solid ${MARQUE.or500};outline-offset:-2px}
+  .crm-av-detail{padding:4px 12px 14px 12px;min-width:0}
+  @media (max-width:1100px){.crm-av-bloc{margin:8px 0;border:1px solid var(--crm-bord);border-radius:12px;overflow:hidden}.crm-av-lig{grid-template-columns:1fr;gap:8px;padding:12px 12px 12px 10px}}
   @media (max-width:1100px){.crm-ent{display:none}.crm-lig{grid-template-columns:1fr !important;gap:2px;padding:10px 12px}.crm-cel{white-space:normal}.crm-v2{padding:12px 12px 40px}.crm-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @media (max-width:700px){.crm-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
   ${CSS_BARRE}
@@ -73,7 +75,6 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
   const [colonnes, setColonnes] = useState(COLONNES_PAR_DEFAUT); // colonnes facultatives de la Synthèse
   const [filtresPlanning, setFiltresPlanning] = useState(FILTRES_PLANNING_VIDES);
   const [seuil, setSeuil] = useState(SEUIL_INACTIVITE_DEFAUT);   // jours sans activité avant l'alerte « sans activité récente »
-  const [etapeOuverte, setEtapeOuverte] = useState(null);       // { ligne, cellule } : panneau d'une étape
   const [message, setMessage] = useState("");
   const [ecran, setEcran] = useState({ type: "crm" });
   const [nouveauClient, setNouveauClient] = useState(false);
@@ -211,13 +212,9 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
           {vue === "synthese" && <CrmProspectsProspection T={T} clients={donnees.clients} onOuvrir={onOuvrirProspect} />}
           {vue === "synthese" && <CrmSynthese T={T} lignes={visiblesSynthese} erreur={erreurs.clients} aujourdhui={aujourdhui} colonnes={colonnes} onClient={ouvrirClient} />}
           {vue === "avancement" && <CrmAvancement T={T} lignes={visiblesAvancement} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
-            onClient={ouvrirMission} onCellule={(ligne, cellule) => setEtapeOuverte({ ligne, cellule })} />}
+            onClient={ouvrirMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} />}
           {vue === "planning" && <Planning T={T} donnees={donnees} erreur={erreurs.actions} aujourdhui={aujourdhui} filtres={filtresPlanning} onMission={ouvrirMission} onClient={ouvrirClient} />}
         </>
-      )}
-      {etapeOuverte && (
-        <CrmEtapePanneau T={T} ligne={etapeOuverte.ligne} cellule={etapeOuverte.cellule} utilisateurs={donnees.utilisateurs} taches={donnees.taches} profil={profil}
-          onFermer={() => setEtapeOuverte(null)} onChange={(texte) => { setMessage(texte); charger(); }} />
       )}
       {nouveauClient && renderNouveauClient({ onFerme: () => setNouveauClient(false), onCree: () => { setNouveauClient(false); charger(); }, onOuvrirClient: (id) => { setNouveauClient(false); ouvrirClient(id); } })}
     </>
