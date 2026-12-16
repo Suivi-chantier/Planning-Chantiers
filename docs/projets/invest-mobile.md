@@ -110,14 +110,14 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
 | 9b | Biens : fiche et Visite terrain | à faire | automatique | Bloquant n° 2 levé | |
 | 5c | Bouton « + » : bien repéré | à faire | automatique | Bien retrouvé dans la page Biens | |
 | 6a | Photo dans une fiche bien (rangement existant) | à faire | automatique | Photo retrouvée dans la fiche | |
-| 6c | Photo dans une fiche prospect et client : nouveau rangement de photos | à faire | migration additive + `profero_collaborateurs_seulement` vérifiée ; ARRÊT si une autre règle d'accès est nécessaire | Photo retrouvée dans la fiche |  |
-| 9c | Dossier investisseur | à faire | automatique | Page tenant dans l'écran | |
-| 9d | Sourcing et Opportunités | à faire | automatique | Défauts du relevé levés | |
-| 10a | État des lieux : finitions | à faire | automatique | Idem | |
-| 10b | Urbanisme | à faire | automatique | Idem | |
-| 6b | Dictée vocale (repli : dictée du clavier si non fiable sur iPhone) | à faire | automatique | Note dictée enregistrée dans la fiche | |
-| 11a | Tableau de bord, Actualités, Simulateur, Admin | à faire | automatique (Admin : lisibilité seulement, aucun droit modifié) | Plus aucun bloquant | |
-| 11b | Finance et Suivi financier | à faire | automatique | Idem | |
+| 6c | Photo dans une fiche prospect et client : nouveau rangement de photos | en attente de Matthieu (arrêt après le lot 3) | migration additive + `profero_collaborateurs_seulement` vérifiée ; ARRÊT si une autre règle d'accès est nécessaire | Photo retrouvée dans la fiche |  |
+| 9c | Dossier investisseur | en attente de Matthieu (arrêt après le lot 3) | automatique | Page tenant dans l'écran | |
+| 9d | Sourcing et Opportunités | en attente de Matthieu (arrêt après le lot 3) | automatique | Défauts du relevé levés | |
+| 10a | État des lieux : finitions | en attente de Matthieu (arrêt après le lot 3) | automatique | Idem | |
+| 10b | Urbanisme | en attente de Matthieu (arrêt après le lot 3) | automatique | Idem | |
+| 6b | Dictée vocale (repli : dictée du clavier si non fiable sur iPhone) | en attente de Matthieu (arrêt après le lot 3) | automatique | Note dictée enregistrée dans la fiche | |
+| 11a | Tableau de bord, Actualités, Simulateur, Admin | en attente de Matthieu (arrêt après le lot 3) | automatique (Admin : lisibilité seulement, aucun droit modifié) | Plus aucun bloquant | |
+| 11b | Finance et Suivi financier | en attente de Matthieu (arrêt après le lot 3) | automatique | Idem | |
 | 12 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
 
 ## Journal des décisions
@@ -223,6 +223,13 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
   Contrepartie assumée : moins de vérification à l'écran avant mise en ligne ;
   les contrôles GitHub restent la règle, et le retour de Matthieu sur un vrai
   téléphone compte davantage.
+- **16/12/2026** — Décision de Matthieu : « Arrête-toi après le lot 3 ».
+  Lots restants : lot 1 = 7b + 5b (fiche prospect, bouton « + ») ; lot 2 =
+  3 + 4b + 4c + 8 (accueil « ma journée », appel et relance datée client,
+  finitions CRM) ; lot 3 = 9a + 9b + 5c + 6a (Biens : liste, fiche, Visite
+  terrain, « + » bien repéré, photos sur un bien). ARRÊT après le lot 3 :
+  les tâches 6b, 6c, 9c, 9d, 10a, 10b, 11a, 11b passent « en attente de
+  Matthieu » et ne sont pas commencées sans nouvelle demande de sa part.
 
 ## Comptes rendus
 
