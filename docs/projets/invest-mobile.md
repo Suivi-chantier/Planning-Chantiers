@@ -208,6 +208,8 @@ Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c 
   « + » à coordonner avec la barre des vues et le bandeau « noter l'appel »
   → 5b. Question ouverte pour Matthieu, non bloquante : « Remise à plat » est
   derrière « Actions » sur téléphone, à laisser ainsi ?
+- **16/12/2026** — Réponse de Matthieu : « Remise à plat » rangé derrière
+  « Actions » sur téléphone, « Oui ça me convient, continue ». Question close.
 
 ## Comptes rendus
 
