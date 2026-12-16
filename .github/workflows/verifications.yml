@@ -532,6 +532,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-liste-operations.mjs
 
+      # --- verify-devis-sous-traitant.yml
+      - name: 'Devis du sous-traitant : total HT proposé puis confirmé, montants négatifs, nuls ou absurdes refusés, « total HT non lu » dit clairement (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-devis-sous-traitant.mjs
+
       # --- verify-marge-sous-traitance.yml
       - name: 'Marge d''un chantier sous-traité (vendu − montant, « montant sous-traité non renseigné », 0 heure), chantiers internes inchangés'
         if: ${{ !cancelled() }}

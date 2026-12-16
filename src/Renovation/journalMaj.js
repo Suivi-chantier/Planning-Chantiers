@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "correctif",
+    titre: "Cycle de vie : une étape à document peut se valider avec un fichier déjà joint",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Quand le devis signé (ou un autre document : devis envoyé, plans, planning, PV) avait été ajouté avec le bouton « Joindre » au lieu de « Importer le document », le fichier était bien rangé mais l'étape restait non cochée, et il fallait le réimporter pour la valider.",
+    comment: "Fiche chantier → Cycle de vie → étape à document non validée : dès qu'un fichier y est joint, un bouton « Valider avec le document joint » apparaît à côté de « Importer le document ». Pour le devis signé, la date de signature doit être saisie avant (le bouton reste grisé sinon). La validation a les mêmes effets qu'un import : passage en « Planifié » d'un chantier à l'étude et arrêt des relances devis.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Chantier sous-traité : déposer le devis du sous-traitant, son total HT est proposé comme montant du contrat",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Sur un chantier sous-traité, le devis du sous-traitant (PDF ou photo) se range maintenant dans la fiche du chantier, au bloc « Exécution ». L'application lit le total HT du devis et le propose comme montant du contrat : plus besoin de le recopier à la main, et le devis reste consultable à tout moment. Le montant n'est jamais enregistré tout seul : c'est vous qui le confirmez, ou le corrigez avant de confirmer.",
+    comment: "Fiche du chantier → bloc « Exécution » (chantier enregistré en « Sous-traité ») → « Déposer le devis (PDF ou photo) ». Après l'envoi, le total HT lu s'affiche dans une case modifiable ; « Confirmer ce montant » l'enregistre comme montant HT du contrat (celui qui sert à la marge prévue), « Ne pas modifier le montant » le laisse tel quel. Si la lecture échoue ou ne trouve pas de total, l'écran l'indique (« Total HT non lu sur le devis : saisissez-le. ») et rien n'est inventé ; un total négatif, nul ou invraisemblable n'est pas proposé. « Ouvrir / télécharger » affiche le devis, « Remplacer le devis » en dépose un nouveau. Le sous-traitant ne voit pas ce devis dans son espace.",
+  },
+  {
+    date: "2026-12-16",
     type: "nouveaute",
     titre: "Visite terrain : relevé technique du bâtiment, avec les mêmes questions que Profero Plan",
     pages: [{ id: "biens", label: "Biens" }],
