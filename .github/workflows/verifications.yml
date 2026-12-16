@@ -889,9 +889,14 @@ jobs:
         run: node scripts/verif-crm-suivi-sur-place.mjs
 
       # --- CRM : mission en 5 onglets + chemin d'étapes (projet simplification-crm, tâche 4)
-      - name: 'CRM Clients — mission en 5 onglets et chemin d''étapes (Vue d''ensemble, Préparation, Étude, Recherche, Achat ; mission Offre 2 en 5 onglets aussi ; les blocs d''avant tous présents, empilés avec titre et ancre ; anciens onglets Projet, Situation, Documents, Analyse, Stratégie, Opportunités, Financement, Acquisition redirigés vers le nouvel onglet et le bon bloc ; chemin d''étapes en tête de mission, clic = panneau de l''étape, même étape en cours que la fiche client ; étape absente jamais montrée comme faite ; nom du client non répété dans l''en-tête ; données fictives)'
+      - name: 'CRM Clients — mission en 5 onglets et chemin d''étapes (Vue d''ensemble, Préparation, Étude, Recherche, Achat ; mission Offre 2 en 5 onglets aussi ; les blocs d''avant tous présents, empilés avec titre et ancre ; anciens onglets Projet, Situation, Documents, Analyse, Stratégie, Opportunités, Financement, Acquisition redirigés vers le nouvel onglet et le bon bloc ; chemin d''étapes en tête de mission, clic = étape dépliée sur place (tâche 6), même étape en cours que la fiche client ; étape absente jamais montrée comme faite ; nom du client non répété dans l''en-tête ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-mission-chemin.mjs
+
+      # --- CRM : étape dépliée sous le chemin de la mission (projet simplification-crm, tâche 6)
+      - name: 'CRM Clients — étape dépliée sur place dans la mission (un clic sur une étape du chemin ou sur une carte Avancement ouvre une sous-section juste sous le chemin, sans changer d''onglet ni de page ni ouvrir de panneau latéral ; une seule étape dépliée, refermée par un second clic ou « Fermer » ; statut, balle, prochaine action et échéance en rouge si en retard, gestes de l''étape identiques au panneau d''étape, informations clés reprises des blocs existants ; 8 jalons Offre 2 et 11 étapes des autres offres ont chacun un contenu ; étape absente dite explicitement ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-etape-depliee.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'

@@ -9,7 +9,8 @@
 //     les étapes de chaque onglet = union des onglets regroupés ;
 //   - mission Offre 2 : 5 onglets aussi, les 7 écrans d'avant tous présents ;
 //   - chaque ancien nom d'onglet → nouvel onglet + défilement jusqu'à son bloc ; tous les liens internes restent valides ;
-//   - chemin d'étapes en tête de mission : cliquable vers le panneau d'étape, même étape en cours que la frise de la
+//   - chemin d'étapes en tête de mission : cliquable (tâche 6 : le clic déplie l'étape sous le chemin, voir
+//     verif-crm-etape-depliee), même étape en cours que la frise de la
 //     fiche client (friseDossier / carte.etape) ; bloquée en rouge, faite en vert, en cours en couleur de la marque ;
 //   - le nom du client n'est plus répété dans l'en-tête (le fil d'Ariane le porte).
 import assert from "node:assert/strict";
@@ -148,23 +149,25 @@ test("7. chemin d'étapes : 11 étapes, même étape en cours que la frise de la
   assert.equal(vide.chemin.filter((c) => c.courante || c.etat === "fait").length, 0, "aucune ligne d'étape : rien d'inventé");
 });
 
-test("8. chemin d'étapes à l'écran : en tête, cliquable vers le panneau d'étape, couleurs, défilement horizontal", () => {
+test("8. chemin d'étapes à l'écran : en tête, cliquable (déplie l'étape sur place, tâche 6), couleurs, défilement horizontal", () => {
   assert.match(FICHE, /<CheminEtapes T=\{T\} pastilles=\{fiche\.chemin\.map\(/, "fiche mission : le chemin lit fiche.chemin");
-  assert.match(FICHE, /onClic=\{\(x\) => setPanneau\(x\.cle\)\}/, "clic = panneau d'étape existant");
+  assert.match(FICHE, /onClic=\{\(x\) => setDepliee\(\(c\) => basculerDepliee\(c, x\.cle\)\)\} ouverte=\{depliee\} \/>/, "clic = étape dépliée sous le chemin (tâche 6)");
+  assert.match(FICHE, /<PanneauEtape key=\{`\$\{cle\}-\$\{ligne\.id\}`\} enLigne /, "les gestes du panneau d'étape existant, affichés en ligne");
   assert.ok(FICHE.indexOf("<CheminEtapes") < FICHE.indexOf("Dossier Invest · {e.reference}"), "le chemin est en tête de l'en-tête");
   assert.ok(!/<Parcours T=\{T\} parcours=\{fiche\.parcours\} onOuvrir=\{setPanneau\} \/>\}\s*<\/section>/.test(FICHE), "plus de second parcours à 11 étapes sous l'en-tête");
   assert.match(FICHE, /\{phasesOuvertes && <ParcoursOffre T=\{T\} offre=\{fiche\.offre\}/, "phases et gestes de l'offre toujours accessibles");
-  // Offre 2 : les jalons de la frise de la mission, clic = panneau de l'étape du jalon (à défaut, l'onglet du jalon).
-  assert.match(OFFRE2, /<CheminEtapes T=\{T\} pastilles=\{pastilles\} onClic=\{ouvrirJalon\} \/>/);
+  // Offre 2 : les jalons de la frise de la mission, clic = jalon déplié sous le chemin (tâche 6), gestes de son étape en ligne.
+  assert.match(OFFRE2, /<CheminEtapes T=\{T\} pastilles=\{pastilles\} onClic=\{ouvrirJalon\} ouverte=\{depliee\} \/>/);
   assert.match(OFFRE2, /const pastilles = m\.frise\.jalons\.map\(/, "mêmes données que la frise de la mission, aucun recalcul");
-  assert.match(OFFRE2, /pa\.etape \? onOuvrirEtape\(pa\.etape\) : setOnglet\(/);
+  assert.match(OFFRE2, /const ouvrirJalon = \(pa\) => deplierJalon\(pa\.cle\);/);
+  assert.match(OFFRE2, /jalonOuvert\.etape\s*\? \(etapeEnLigne\?\.\(jalonOuvert\.etape\)/, "l'étape du jalon s'affiche en ligne");
   assert.match(sansCommentaires(lire("src/Invest/dossiers/FicheDossier.jsx")), /onOuvrirEtape=\{setPanneau\}/);
   assert.ok(!/FriseMission/.test(OFFRE2 + UI), "l'ancienne frise est remplacée, pas doublée");
   const parcours = [{ cle: "signature", present: true, statut: "terminee" }, { cle: "collecte", present: true, statut: "en_cours", active: true },
     { cle: "documents", present: true, statut: "a_venir" }, { cle: "analyse", present: false }];
   assert.equal(O2.etapeDuJalon("projet", parcours, "collecte"), "collecte");
   assert.equal(O2.etapeDuJalon("projet", parcours, null), "collecte", "à défaut : l'étape active");
-  assert.equal(O2.etapeDuJalon("offre", parcours, "collecte"), null, "jalon sans étape : l'onglet s'ouvre");
+  assert.equal(O2.etapeDuJalon("offre", parcours, "collecte"), null, "jalon sans étape : seules ses informations clés se déplient");
   assert.match(OFFRE2, /ETAPE_VERS_JALON\[principale\.cle\] === j\.cle \? principale\.libelle/, "l'étape du bandeau client est rappelée sous le jalon en cours");
   // Couleurs : faite en vert, en cours couleur de la marque, bloquée en rouge, à venir grise ; défilement horizontal sur mobile.
   assert.match(UI, /import \{ MARQUE \} from "\.\.\/\.\.\/constants";/);
