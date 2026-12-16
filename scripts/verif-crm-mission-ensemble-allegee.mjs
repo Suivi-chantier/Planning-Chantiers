@@ -177,5 +177,14 @@ test("9. journal des mises à jour : entrée des tâches 6 et 7, en langage mét
   assert.ok(!/\d+ ?%|\d+ ?€/.test(`${e.quoi} ${e.comment}`), "aucun chiffre inventé");
 });
 
+test("10. Offre 3 : « Ouvrir » Projet et Situation patrimoniale déplient l'étape Collecte sur place, sans changer d'onglet", () => {
+  const vue = depuis(FICHE, "function VueEnsemble(");
+  const corps = vue.slice(0, vue.indexOf("\n}\n"));
+  assert.ok(!/onOnglet|setOnglet/.test(corps), "la Vue d'ensemble Offre 3 ne change plus d'onglet");
+  assert.equal((corps.match(/onOuvrirEtape\("collecte"\)/g) || []).length, 2);
+  assert.match(FICHE, /<VueEnsemble T=\{T\} fiche=\{fiche\} onGeste=\{setGeste\} onOuvrirEtape=\{ouvrirSurPlace\} /);
+  assert.ok(/collecte: \{ infos: "projet_situation"/.test(lire("src/Invest/dossiers/ficheDossierVue.mjs")), "l'étape Collecte montre Projet et Situation");
+});
+
 console.log(echecs ? `\n${echecs} vérification(s) en échec` : "\nToutes les vérifications réussies (exemple issu des tests, données fictives)");
 process.exit(echecs ? 1 : 0);

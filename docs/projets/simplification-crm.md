@@ -131,6 +131,10 @@ GitHub sont verts. Aucune migration attendue.
   prochaine action », phases de l'offre…) ouvrent aussi l'étape sur place
   sous le chemin au lieu du panneau latéral, pour un seul geste partout.
   L'entrée du journal des mises à jour couvre les tâches 6 et 7.
+- 16/12/2026 — Matthieu : « change aussi les boutons Ouvrir de l'Offre 3 ».
+  Fait hors tâches : « Ouvrir » Projet et Situation patrimoniale de la vue
+  d'ensemble Offre 3 déplient l'étape Collecte sur place. Le point en suspens
+  de la tâche 7 est levé.
 
 ## Comptes rendus
 
