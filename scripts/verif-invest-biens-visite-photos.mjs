@@ -2,7 +2,9 @@
 //  - photos de la visite terrain (module pur visiteTerrainPhotos.mjs) ;
 //  - menu « Conseiller Profero » (module pur conseillersBien.mjs) ;
 //  - formulaire « Modifier le bien » : bouton Archiver, plus de « Travaux
-//    estimés » ni d'« Offre cible », et ces chiffres ne sont plus réécrits.
+//    estimés » ni d'« Offre cible », et ces chiffres ne sont plus réécrits ;
+//  - photos des éléments techniques (16/12/2026, projet visite → Plan et
+//    Découpe, tâche 3) : tests 15 à 20.
 //
 // Tous les biens, chemins et personnes ci-dessous sont des exemples issus des
 // tests, données fictives. Aucun réseau, aucune base.
@@ -13,6 +15,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as P from "../src/Invest/visiteTerrainPhotos.mjs";
 import * as C from "../src/Invest/conseillersBien.mjs";
+import { BY_TYPE as TYPES_PLAN } from "../src/Division/regles/catalogue.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
@@ -187,6 +190,104 @@ test("14. écran : envoi enregistré tout de suite, sauvegarde repartie de la ba
   assert.match(corps, /photosOrphelines\(bien\.id/, "rattrapage des photos déposées non listées");
   assert.match(corps, /photosSupprimeesRef\.current\.add\(chemin\)/);
   assert.match(lire("src/Renovation/journalMaj.js"), /photos de la visite terrain sont enregistrées/);
+});
+
+// ─── Photos des éléments techniques (tâche 3) — exemples issus des tests, données fictives ───
+const TECH = P.POINTS_PHOTO_TECHNIQUES;
+const srcBiens = lire("src/Invest/Biens.jsx");
+const clesChecklist = (() => {
+  const i = srcBiens.indexOf("const VISITE_TERRAIN_POINTS = [");
+  const bloc = srcBiens.slice(i, srcBiens.indexOf("\n];", i));
+  return [...bloc.matchAll(/\["([a-z_]+)",\s*"/g)].map((m) => m[1]);
+})();
+
+test("15. points techniques : clés uniques, préfixe tech_, valides pour les noms de fichiers, libellé et aide renseignés", () => {
+  assert.ok(TECH.length >= 11, "au moins les 11 éléments demandés");
+  const cles = TECH.map((p) => p.cle);
+  assert.equal(new Set(cles).size, cles.length, "clés uniques");
+  for (const p of TECH) {
+    assert.match(p.cle, /^tech_[a-z0-9_]+$/, p.cle);
+    assert.match(p.cle, /^[a-z][a-z0-9_]{0,40}$/, `${p.cle} : même règle que les noms de fichiers`);
+    assert.equal(P.pointValide(p.cle), p.cle, `${p.cle} n'est pas ramené à « general »`);
+    assert.ok(p.libelle && p.aide, p.cle);
+    assert.equal(P.libellePointTechnique(p.cle), p.libelle);
+  }
+  assert.equal(P.libellePointTechnique("toiture"), null);
+  for (const attendu of ["tech_entree", "tech_chutes_eu_ev", "tech_arrivee_eau", "tech_compteur_eau", "tech_compteur_electrique", "tech_tableau_electrique", "tech_compteur_gaz", "tech_ventilation", "tech_escalier", "tech_murs_porteurs", "tech_plancher", "tech_facades_fenetres"]) {
+    assert.ok(cles.includes(attendu), attendu);
+  }
+});
+
+test("16. aucune collision avec les points de la checklist (les points techniques ne sont pas des points à cocher)", () => {
+  assert.ok(clesChecklist.length >= 19 && clesChecklist.includes("toiture"), "checklist lue dans Biens.jsx");
+  for (const p of TECH) assert.ok(!clesChecklist.includes(p.cle), p.cle);
+  assert.ok(!clesChecklist.some((k) => k.startsWith("tech_")), "aucune clé tech_ dans la checklist");
+});
+
+test("17. contrainte_plan : chaque code existe dans le catalogue de Profero Plan, sinon null", () => {
+  for (const p of TECH) {
+    assert.ok(p.contrainte_plan === null || typeof p.contrainte_plan === "string", p.cle);
+    if (p.contrainte_plan !== null) assert.ok(TYPES_PLAN[p.contrainte_plan], `${p.cle} → ${p.contrainte_plan} absent de src/Division/regles/catalogue.mjs`);
+  }
+  const par = Object.fromEntries(TECH.map((p) => [p.cle, p.contrainte_plan]));
+  assert.equal(par.tech_entree, "ENTRANCE");
+  assert.equal(par.tech_chutes_eu_ev, "SOIL_STACK");
+  assert.equal(par.tech_murs_porteurs, "WALL_STRUCTURE");
+  assert.equal(par.tech_compteur_gaz, null, "pas de type gaz dans Profero Plan");
+});
+
+test("18. rattrapage et fusion avec les nouvelles clés : visite_tech_<clé>_<13 chiffres>.jpg", () => {
+  for (const p of TECH) {
+    const chemin = P.cheminPhotoVisite(ID, p.cle, H);
+    assert.equal(chemin, `biens/${ID}/photos/visite_${p.cle}_${H}.jpg`);
+    const e = P.entreeDepuisNomFichier(ID, `visite_${p.cle}_${H}.jpg`);
+    assert.deepEqual(e, { chemin, point: p.cle, ajoute_le: null, ajoute_par: "" });
+  }
+  const anciennes = [
+    { chemin: `biens/${ID}/photos/visite_toiture_${H}.jpg`, point: "toiture", ajoute_le: "2026-12-15T10:00:00Z", ajoute_par: "Conseiller A" },
+    { chemin: `biens/${ID}/photos/visite_general_${H + 1}.jpg`, point: "general", ajoute_le: null, ajoute_par: "" },
+  ];
+  const orph = P.photosOrphelines(ID, anciennes, [`visite_toiture_${H}.jpg`, `visite_tech_tableau_electrique_${H + 7}.jpg`, `visite_tech_entree_${H + 3}.jpg`]);
+  assert.deepEqual(orph.map((o) => o.point), ["tech_entree", "tech_tableau_electrique"]);
+  const fusion = P.fusionnerPhotosVisite([{ chemin: `biens/${ID}/photos/visite_tech_escalier_${H + 9}.jpg`, point: "tech_escalier" }], [...anciennes, ...orph]);
+  assert.deepEqual(fusion.map((e) => e.point), ["tech_escalier", "toiture", "general", "tech_entree", "tech_tableau_electrique"]);
+  assert.deepEqual(fusion.slice(1, 3), anciennes, "anciennes photos inchangées (point, date, auteur)");
+  assert.deepEqual(P.comptePhotosParPoint(fusion), { tech_escalier: 1, toiture: 1, general: 1, tech_entree: 1, tech_tableau_electrique: 1 });
+});
+
+test("19. avancement de la visite inchangé : calculé sur la seule checklist, sans les points techniques", () => {
+  const i = srcBiens.indexOf("function ModeVisiteTerrainOnglet(");
+  const corps = sansCommentaires(srcBiens.slice(i, srcBiens.indexOf("\nconst STATUTS_BIEN", i)));
+  assert.match(corps, /const pointLabels = VISITE_TERRAIN_POINTS\.flatMap\(g => g\.items\);/);
+  assert.match(corps, /const total = pointLabels\.length \+ 5 \+ VISITE_TERRAIN_DOCS\.length;/);
+  assert.match(corps, /const pct = Math\.min\(100, Math\.round\(\(done \/ Math\.max\(total, 1\)\) \* 100\)\);/);
+  assert.match(corps, /completion_pct: pct,/);
+  const calcul = corps.slice(corps.indexOf("const pointLabels ="), corps.indexOf("const save = async"));
+  assert.doesNotMatch(calcul, /POINTS_PHOTO_TECHNIQUES|tech_/, "les points techniques n'entrent pas dans le calcul");
+  const bloc = srcBiens.slice(srcBiens.indexOf("const VISITE_TERRAIN_POINTS = ["), srcBiens.indexOf("const VISITE_TERRAIN_DOCS"));
+  assert.doesNotMatch(bloc, /tech_/);
+});
+
+test("20. écran : bloc « Photos des éléments techniques » après le relevé laser, même envoi, mêmes vignettes, libellés dans la galerie", () => {
+  const d = srcBiens.indexOf("function PhotosTechniquesVisiteCard(");
+  assert.ok(d > 0 && d < srcBiens.indexOf("function ModeVisiteTerrainOnglet("), "composant au niveau du module");
+  const comp = sansCommentaires(srcBiens.slice(d, srcBiens.indexOf("\nfunction ", d + 10)));
+  assert.match(comp, /Photos des éléments techniques/);
+  assert.match(comp, /POINTS_PHOTO_TECHNIQUES\.map\(p =>/);
+  assert.match(comp, /onClick=\{\(\) => onPhoto\(p\.cle\)\}/);
+  assert.match(comp, /rendreVignettes\(p\.cle\)/);
+  assert.match(comp, /pas de photo/);
+  assert.doesNotMatch(comp, /useState|supabase|upload\(/, "aucun état, aucun envoi propre");
+  const i = srcBiens.indexOf("function ModeVisiteTerrainOnglet(");
+  const corps = srcBiens.slice(i, srcBiens.indexOf("\nconst STATUTS_BIEN", i));
+  const laser = corps.indexOf("<ReleveLaserVisiteCard ");
+  const tech = corps.indexOf("<PhotosTechniquesVisiteCard ");
+  assert.ok(laser > 0 && tech > laser, "bloc placé après la carte du relevé laser");
+  assert.match(corps, /onPhoto=\{point => ouvrirAjoutPhoto\(point\)\}/);
+  assert.match(corps, /rendreVignettes=\{point => <Vignettes liste=\{photosDuPoint\(data\.photos, point\)\}/);
+  assert.match(corps, /libellePointTechnique\(point\)/, "la galerie nomme les photos techniques");
+  assert.equal((srcBiens.match(/\.upload\(chemin, jpeg/g) || []).length, 1, "un seul chemin d'envoi des photos");
+  assert.match(lire("src/Renovation/journalMaj.js"), /Visite terrain : photos des éléments techniques pour les plans et la découpe/);
 });
 
 console.log(`\n${n} vérifications OK`);

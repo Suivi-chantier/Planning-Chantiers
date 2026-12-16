@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "amelioration",
+    titre: "Visite terrain : photos des éléments techniques pour les plans et la découpe",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pendant la visite d'un bien, le conseiller photographie les éléments dont dépendent les plans et la découpe en lots : entrée, chutes d'évacuation, arrivée et compteur d'eau, compteur et tableau électriques, compteur gaz, ventilation, escalier, murs porteurs supposés, plancher, façades et fenêtres. Plus besoin de retourner sur place pour vérifier où passe une évacuation ou où sont les compteurs.",
+    comment: "Fiche du bien → onglet Visite terrain → bloc « Photos des éléments techniques », sous le relevé laser : une ligne par élément, avec une courte aide, le nombre de photos et un bouton « Photo ». Les photos rejoignent les autres photos de la visite (galerie « Photos de la visite » et dossier Photos des Documents du bien), avec le nom de l'élément. Un élément sans photo reste affiché « pas de photo ». Ces photos ne changent pas le pourcentage d'avancement de la visite : la checklist est inchangée.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
+    titre: "CRM Clients : la vue Avancement se lit d'un coup d'œil, chaque dossier s'ouvre sur place",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Dans le tableau CRM, la vue Avancement montre une ligne simple par dossier : le client, sa référence, l'offre et le conseiller ; une barre de progression compacte (vert fait, bleu en cours, violet en attente d'un tiers, rouge bloqué, gris à venir) avec le nom de l'étape en cours et le nombre d'étapes terminées ; puis qui a la main, la prochaine action et son échéance (en rouge si elle est dépassée, en orange si c'est aujourd'hui) et l'alerte éventuelle (étape bloquée, aucune prochaine action, sans activité récente). La grille à 11 colonnes et ses titres verticaux disparaissent.",
+    comment: "Un clic sur une ligne la déplie juste en dessous : le chemin d'étapes de la mission et, ouverte d'office, l'étape en cours, avec les mêmes boutons que dans la mission (statut, qui a la balle, prochaine action et échéance, dates de l'étape, tâches et journal). Un clic sur une autre étape du chemin l'ouvre à la place ; un second clic sur la ligne la replie, et une seule ligne est dépliée à la fois. Plus de panneau sur le côté. Pour tout voir, « Ouvrir la mission » ouvre la mission en pleine page. Le budget, le secteur et le statut du projet sont rappelés en tête de la ligne dépliée. Les filtres, les tuiles et les compteurs ne changent pas. Une étape qui n'existe pas pour le dossier est signalée « Étape absente ».",
+  },
+  {
+    date: "2026-12-16",
     type: "correctif",
     titre: "Cycle de vie : une étape à document peut se valider avec un fichier déjà joint",
     pages: [{ id: "operations", label: "Opérations" }],
@@ -37,6 +53,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "Sur un chantier sous-traité, le devis du sous-traitant (PDF ou photo) se range maintenant dans la fiche du chantier, au bloc « Exécution ». L'application lit le total HT du devis et le propose comme montant du contrat : plus besoin de le recopier à la main, et le devis reste consultable à tout moment. Le montant n'est jamais enregistré tout seul : c'est vous qui le confirmez, ou le corrigez avant de confirmer.",
     comment: "Fiche du chantier → bloc « Exécution » (chantier enregistré en « Sous-traité ») → « Déposer le devis (PDF ou photo) ». Après l'envoi, le total HT lu s'affiche dans une case modifiable ; « Confirmer ce montant » l'enregistre comme montant HT du contrat (celui qui sert à la marge prévue), « Ne pas modifier le montant » le laisse tel quel. Si la lecture échoue ou ne trouve pas de total, l'écran l'indique (« Total HT non lu sur le devis : saisissez-le. ») et rien n'est inventé ; un total négatif, nul ou invraisemblable n'est pas proposé. « Ouvrir / télécharger » affiche le devis, « Remplacer le devis » en dépose un nouveau. Le sous-traitant ne voit pas ce devis dans son espace.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Visite terrain : relevé laser iMapper joint à la visite, niveau par niveau",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Le conseiller qui a relevé le bien au télémètre laser avec iMapper joint ses fichiers directement à la visite. La fiche du bien affiche aussitôt les pièces, leur surface au sol et le total de chaque niveau, calculés sur le plan iMapper lui-même (jamais recopiés à la main), ainsi que les alertes du relevé. Les fichiers d'origine sont gardés dans le dossier du bien pour que les plans et la découpe puissent les reprendre plus tard sans retourner sur place.",
+    comment: "Dans iMapper, pour chaque niveau (ou logement) : lancez le plan automatique, puis exportez le plan « pour AutoCAD (plan éditable) », qui donne un fichier DXF, et le PDF « pour les devis ». Dans la fiche du bien, onglet Visite terrain, carte « Relevé laser (iMapper) » : touchez « Ajouter un niveau », nommez-le (RDC, R+1…), choisissez le DXF puis le PDF. Saisissez la hauteur sous plafond si vous l'avez mesurée : laissée vide, elle reste affichée « non mesurée » (2,50 m seront appliqués par défaut, ce n'est pas une mesure). Si le DXF contient plusieurs versions du plan, l'écran vous demande laquelle garder. Un niveau supprimé retire aussi ses fichiers.",
   },
   {
     date: "2026-12-16",
