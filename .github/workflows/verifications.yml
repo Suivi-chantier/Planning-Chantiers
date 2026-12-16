@@ -954,6 +954,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-faire-le-point.mjs
 
+      # --- CRM : tâches de l'étape cochables sur place (projet completion-avancement, tâche 2)
+      - name: 'CRM Clients — tâches de l''étape cochables sur place (case « faite », bouton « Non concerné », « Rouvrir » pour une tâche faite ou non concernée ; mêmes écritures que la mission complète : statut, date de réalisation, date de mise à jour ; jamais de suppression ; refus de la base affiché près de la tâche ; dossier clos en lecture seule ; dans « Faire le point », « Ce qui a été fait » coche les tâches, passées faites après l''enregistrement de l''étape, échec partiel dit clairement ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-taches-sur-place.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
