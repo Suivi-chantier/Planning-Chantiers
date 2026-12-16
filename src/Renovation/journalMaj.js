@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Visite terrain : indicateur « Prêt pour Plan et Découpe », avec la liste de ce qui manque",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Pendant ou après la visite d'un bien, le conseiller voit tout de suite si la visite a recueilli ce qu'il faut pour lancer les plans et la découpe dans Profero Plan, sans retourner sur place. Les critères sont exactement ceux du bilan de préparation de Profero Plan : plan iMapper déposé, hauteur sous plafond mesurée à chaque niveau, questions indispensables du relevé technique (type de bâtiment, murs porteurs, fenêtres, chutes, typologies et nombre de logements visés…), entrée, chutes d'évacuation et fenêtres photographiées.",
+    comment: "Fiche du bien → onglet Visite terrain → carte « Prêt pour Plan et Découpe », juste avant le relevé technique. Une pastille donne l'état : « Pas prêt » (pas de plan iMapper ou pas de photo de l'entrée : aucune découpe ne peut aboutir), « Partiel » (il manque encore des éléments), « Prêt avec réserves » (des réponses sont « à confirmer ») ou « Prêt côté visite ». Chaque élément manquant dit où le compléter (par exemple « Relevé technique → Rubrique D » ou « Relevé laser → niveau R+1 »). Une information inconnue n'est jamais comptée comme acquise. Les points « à confirmer », ce qui restera à faire dans Profero Plan (confirmer l'entrée sur le plan, valider la géométrie, qualifier les murs…) et ce qui est déjà recueilli se déplient d'un clic. La carte se met à jour à chaque réponse ; elle n'enregistre rien de plus.",
+  },
+  {
+    date: "2026-12-16",
     type: "amelioration",
     titre: "Visite terrain : photos des éléments techniques pour les plans et la découpe",
     pages: [{ id: "biens", label: "Biens" }],

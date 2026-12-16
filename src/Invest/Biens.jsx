@@ -40,6 +40,7 @@ import { champsArchivageBien } from "./decisionBien.js";
 import { clientFinalDuBien } from "./clientFinalBien.js";
 import { SECTIONS as SECTIONS_RELEVE, STATUT_LIBELLE as STATUT_RELEVE, ETATS as ETATS_RELEVE, NIVEAU_TOUS, libelleOption as libelleOptionReleve, saisirValeur as saisirValeurReleve, lireNombre as lireNombreReleve, normaliserReleveTechnique, majChamp, champReleve, progressionReleve, progressionRubrique, texteProgression, rappelsChecklist, suggestionNombreLogements, entreeSuggestion } from "./releveTechniqueVisite.js";
 import { normaliserReleveLaser, nouveauNiveau, ajouterNiveau, majNiveau, retirerNiveau, lireHsp, saisieHsp, texteHsp, cheminReleveVisite, cheminReleveDuBien, cheminsFichiersNiveau, extensionFichier, analyserDxfNiveau, alertesNiveau, totauxReleveLaser, texteSurface, fusionnerReleveLaser, TYPES_PIECE as TYPES_PIECE_RELEVE, HSP_MESUREE } from "./releveLaserVisite.js";
+import { pretPourPlanDecoupe } from "./pretPlanDecoupe.js";
 import { COULEURS_AVIS, AVIS_PAR_DEFAUT, AVANCEMENTS_BIEN, avisDuBien, avancementBien, offreDepuisAncienStatut, statutOffreDuBien } from "./statutBien.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
@@ -695,6 +696,54 @@ function PhotosTechniquesVisiteCard({ photos, T=THEMES_INV.dark, envoiEnCours, o
   );
 }
 
+// Indicateur « Prêt pour Plan et Découpe » (calcul : pretPlanDecoupe.mjs,
+// mêmes critères que le bilan de préparation de Profero Plan). Affichage
+// seulement, recalculé à chaque changement de la visite ; rien n'est
+// enregistré. Listes repliables en <details> : aucun état React ici.
+const TON_PRET = {
+  pas_pret: SEMANTIC.danger,
+  partiel: SEMANTIC.warning,
+  pret_avec_reserves: SEMANTIC.info,
+  pret: SEMANTIC.success,
+};
+function LignePretPlan({ m, T }) {
+  return (
+    <div style={{fontSize:FONT.xs.size+1,color:T.textSub,padding:"4px 0",borderBottom:`1px solid ${T.rowBorder}`,lineHeight:1.4}}>
+      • <span style={{fontWeight:800,color:T.text}}>{m.texte}</span>
+      {m.ou && <div style={{fontSize:FONT.xs.size,color:T.textMuted,paddingLeft:10}}>→ {m.ou}</div>}
+    </div>
+  );
+}
+function PretPlanDecoupeCard({ etat, T=THEMES_INV.dark }) {
+  const ton = TON_PRET[etat.niveau] || SEMANTIC.warning;
+  const repli = (titre, n, contenu, attr) => n > 0 && (
+    <details {...attr} style={{border:`1px solid ${T.border}`,borderRadius:RADIUS.md,background:T.input,padding:"6px 10px"}}>
+      <summary style={{cursor:"pointer",fontSize:FONT.xs.size+1,fontWeight:800,color:T.text}}>{titre} ({n})</summary>
+      <div style={{marginTop:6}}>{contenu}</div>
+    </details>
+  );
+  return (
+    <div className="inv-card" data-pret-plan-decoupe={etat.niveau}>
+      <div className="inv-card-hd blue">
+        <span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={ClipboardList} size={13}/>Prêt pour Plan et Découpe</span>
+        <span style={{padding:"3px 10px",borderRadius:RADIUS.pill,background:ton.bg,border:`1px solid ${ton.border}`,color:ton.color,fontWeight:900,fontSize:FONT.xs.size+1}}>{etat.libelle}</span>
+      </div>
+      <div className="inv-card-bd" style={{display:"flex",flexDirection:"column",gap:8}}>
+        <div style={{fontSize:FONT.sm.size,color:T.text,fontWeight:700,lineHeight:1.45}}>{etat.phrase}</div>
+        <div style={{fontSize:FONT.xs.size,color:T.textMuted}}>Mêmes critères que le bilan de préparation de Profero Plan. Rien n'est obligatoire pour enregistrer la visite.</div>
+        {etat.manques.length > 0 && (
+          <div data-pret-manques="">
+            <div className="inv-kpi-lbl" style={{color:ton.color}}>Ce qui manque encore ({etat.manques.length})</div>
+            {etat.manques.map(m => <LignePretPlan key={m.code} m={m} T={T}/>)}
+          </div>)}
+        {repli("À confirmer", etat.reserves.length, etat.reserves.map(m => <LignePretPlan key={m.code} m={m} T={T}/>), { "data-pret-reserves": "" })}
+        {repli("À faire dans Profero Plan", etat.a_faire_plan.length, etat.a_faire_plan.map(m => <LignePretPlan key={m.code} m={m} T={T}/>), { "data-pret-a-faire-plan": "" })}
+        {repli("Déjà recueilli", etat.acquis.length, etat.acquis.map(m => <LignePretPlan key={m.code} m={m} T={T}/>), { "data-pret-acquis": "" })}
+      </div>
+    </div>
+  );
+}
+
 function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   const [data, setData] = useState(() => normaliseModeVisiteTerrain(bien));
   const [saving, setSaving] = useState(false);
@@ -967,6 +1016,8 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   const problemes = pointLabels.filter(([key]) => data.points?.[key]?.statut === "Problème").map(([,label]) => label);
   const aVerifier = pointLabels.filter(([key]) => data.points?.[key]?.statut === "À vérifier").map(([,label]) => label);
   const docsChecked = VISITE_TERRAIN_DOCS.filter(([key]) => !!data.docs?.[key]).length;
+  // « Prêt pour Plan et Découpe » : recalculé depuis l'état de l'écran à chaque changement (rien d'enregistré).
+  const pretPlan = useMemo(() => pretPourPlanDecoupe(data), [data]);
 
   const save = async ({ silent=false } = {}) => {
     if (!bien?.id) return;
@@ -1266,6 +1317,8 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
             ))}
           </div>
         </div>
+
+        <PretPlanDecoupeCard etat={pretPlan} T={T}/>
 
         <ReleveTechniqueVisiteCard releve={data.releve_technique} modeVisite={data} onChange={updateReleve} T={T}
           libellesPoints={Object.fromEntries(VISITE_TERRAIN_POINTS.flatMap(g => g.items))}/>
