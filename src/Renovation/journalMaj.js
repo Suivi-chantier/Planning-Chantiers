@@ -25,10 +25,10 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
-    titre: "L'application s'appelle désormais « Profero App »",
+    titre: "L'application s'appelle désormais « Profero App », avec le logo du Groupe",
     pages: [],
-    quoi: "Le nom « Profero Planning » ne reflétait plus tout ce que fait l'application (chantiers, finances, Invest, CRM…). Elle s'appelle maintenant « Profero App » : dans l'onglet du navigateur, sous l'icône installée sur le téléphone ou l'ordinateur, dans les e-mails automatiques (rappels, récaps commandes, encours fournisseurs, tâches) et dans les en-têtes des documents envoyés. L'espace client garde son nom « Profero Invest ».",
-    comment: "Rien à faire. Sur un téléphone où l'application est déjà installée, le nom sous l'icône peut mettre quelques jours à changer ; s'il ne change pas, supprimer l'icône et réinstaller l'application depuis le navigateur. L'adresse internet de l'application ne change pas pour l'instant.",
+    quoi: "Le nom « Profero Planning » ne reflétait plus tout ce que fait l'application (chantiers, finances, Invest, CRM…). Elle s'appelle maintenant « Profero App » : dans l'onglet du navigateur, sous l'icône installée sur le téléphone ou l'ordinateur, dans les e-mails automatiques (rappels, récaps commandes, encours fournisseurs, tâches) et dans les en-têtes des documents envoyés. Son icône porte maintenant le symbole or du Groupe Profero sur fond noir, à la place du logo jaune de Profero Rénovation (onglet du navigateur et icône du téléphone ou de l'ordinateur). L'espace client garde son nom « Profero Invest » et son icône sur fond bleu nuit ; l'espace Rénovation et ses documents gardent le logo Profero Rénovation.",
+    comment: "Rien à faire. Sur un téléphone où l'application est déjà installée, le nom et l'icône peuvent mettre quelques jours à changer ; s'ils ne changent pas, supprimer l'icône et réinstaller l'application depuis le navigateur. L'adresse internet de l'application ne change pas pour l'instant.",
   },
   {
     date: "2026-12-16",
