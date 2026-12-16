@@ -23,10 +23,9 @@ import PagePlanV2 from "./ecrans/PagePlanV2.jsx";
 const ROLE_LABELS = { admin: "Administrateur", conducteur: "Conducteur de travaux", commercial: "Commercial", comptable: "Comptable", charge_affaires: "Chargé d'affaires" };
 
 /**
- * Couleurs de l'espace selon le thème (orange Profero Plan) : orange clair
- * (#FDBA74) sur fond sombre, orange foncé (#C2570C) pour le texte sur fond
- * clair — l'orange principal #EA6C14 y serait peu lisible. Le liseré d'en-tête
- * garde l'orange principal.
+ * Couleurs de l'espace selon le thème (gris Profero Plan, comme le logo) :
+ * gris clair (#C4C9D0) sur fond sombre, gris foncé (#4B5563) pour le texte
+ * sur fond clair. Le liseré d'en-tête garde le gris principal (#5F6670).
  */
 export function accentProferoPlan(theme) {
   const base = getBranchAccent(BRANCHE_PLAN);

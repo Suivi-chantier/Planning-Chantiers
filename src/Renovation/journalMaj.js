@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "amelioration",
+    titre: "Profero Plan : les boutons et couleurs de l'espace passent en gris, comme le logo",
+    pages: [],
+    quoi: "Après le logo, les couleurs de l'espace Profero Plan (boutons, onglets, liserés, carte du portail) sont désormais grises au lieu d'orange, à la demande de François.",
+    comment: "Rien à faire : les nouvelles couleurs s'affichent dans l'espace Profero Plan et sur sa carte du portail du groupe.",
+  },
+  {
+    date: "2026-12-16",
     type: "nouveaute",
     titre: "Profero Invest sur téléphone : les biens en cartes, la visite d'un bien sur une colonne, une photo en un geste et « Bien repéré » dans le bouton « + »",
     pages: [{ id: "biens", label: "Biens" }],
