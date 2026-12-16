@@ -88,6 +88,7 @@ GitHub sont verts. Aucune migration attendue.
 | 6 | Écran mission : un clic sur une étape du chemin ouvre une **sous-section dépliée sous le chemin** (statut, balle, prochaine action, informations clés de l'étape, boutons pour agir) au lieu de changer d'onglet ou de page ; second clic = refermer | en ligne | contrôles verts | plus aucun clic du chemin ne change d'onglet ; chaque étape a son contenu déplié | n° 733 — en ligne |
 | 7 | Vue d'ensemble de la mission allégée : suppression de la grille « Avancement » (doublon du chemin), regroupement des blocs Projet / Recherche / État du dossier qui répètent le chemin ; garder « À faire maintenant » et les alertes | en ligne | contrôles verts | un seul affichage de l'avancement ; aucune information perdue | n° 735 — en ligne |
 | 8 | Vue « Avancement » du tableau CRM simplifiée : une ligne lisible par dossier (client, mission, barre de progression compacte avec l'étape en cours nommée, qui a la main, prochaine action + échéance, alerte) au lieu des 11 colonnes ; un clic sur la ligne déplie sous elle le chemin de la mission et l'étape choisie s'ouvre sur place (plus de panneau latéral) ; « Ouvrir la mission » pour la pleine page | en ligne | contrôles verts | plus de grille à 11 colonnes ; plus de panneau latéral depuis l'Avancement ; mêmes données (même service) | n° 746 — en ligne |
+| 9 | **Fiche client d'abord** : depuis le tableau CRM (Avancement, Synthèse, Actions & planning), un clic sur un dossier ouvre la fiche client (Suivi) avec la mission concernée mise en avant, au lieu de la mission ; dans la fiche client, chaque mission se lit sur place (carte dépliable : chemin d'étapes + étape en cours ouverte), « Voir la mission complète » pour la pleine page (fil CRM › Client › Mission) | en cours | contrôles verts | aucun clic du tableau n'ouvre directement la mission ; mission lisible et dépliable depuis la fiche client | — |
 
 ## Journal des décisions
 
@@ -139,6 +140,12 @@ GitHub sont verts. Aucune migration attendue.
 - 16/12/2026 — Matthieu : « simplifie aussi la vue Avancement du tableau
   CRM ». Tâche 8 ajoutée, même objectif et même geste que l'écran mission
   (une étape s'ouvre sur place, sous la ligne).
+- 16/12/2026 — Matthieu : « La fiche client doit être accessible plus tôt
+  dans le processus. Là nous avons la mission puis la fiche client ; c'est
+  l'inverse qui doit être vrai : la fiche client, qui ensuite nous laisse
+  lire une mission et son détail. » Revient sur l'accès direct à la mission
+  de la tâche 1 (le fil d'Ariane et la mission pleine page restent). Tâche 9
+  ajoutée.
 
 ## Comptes rendus
 

@@ -74,7 +74,7 @@ test("4. valeurs envoyées par les écrans mission (onClientOnglet) et le fil d'
   for (const v of ["ensemble", "patrimoine", "documents"]) assert.ok(envoyees.has(v), `${v} attendu parmi les valeurs envoyées`);
   for (const v of envoyees) assert.ok(CLES.includes(v) || v in V.ONGLET_HERITE, `onClientOnglet("${v}") doit être reconnu`);
   assert.match(MISSION, /onClick: \(\) => onClient\("ensemble"\)/, "fil d'Ariane : le nom du client ramène au Suivi");
-  assert.match(CRM, /\{ type: "client", clientId: cible\.id, onglet: initialFilter\?\.onglet \}/, "liens tableau de bord / notifications / ?crm_client= : onglet transmis à la fiche");
+  assert.match(CRM, /\{ type: "client", clientId: cible\.id, onglet: initialFilter\?\.onglet, actionEnAvant: cible\.actionId \|\| null \}/, "liens tableau de bord / notifications / ?crm_client= : onglet transmis à la fiche (tâche 9 : et l'action dont la mission est mise en avant)");
   assert.match(FICHE, /useState\(\(\) => cibleOnglet\(ongletInitial\)\.onglet\)/, "onglet de départ traduit par cibleOnglet (donc ongletValide)");
 });
 
