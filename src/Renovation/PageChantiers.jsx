@@ -881,6 +881,14 @@ function EtapeCycleVie({ etape, peutModifier, actions, T }) {
                   title={dateManquante ? `Saisir d'abord : ${datesRequises.map(c => c.nom.toLowerCase()).join(", ")}` : "Importer le document : l'étape est validée à la date d'import"}>
                   <Icon as={Upload} size={11}/> Importer le document
                 </button>
+                {/* Fichier déjà joint (bouton « Joindre ») : on peut valider
+                    l'étape avec lui, sans le réimporter. */}
+                {pjs.length > 0 && (
+                  <button onClick={() => valider(valeurs)} disabled={busy || dateManquante} className="pchan-tactile" style={btn(busy || dateManquante)}
+                    title={dateManquante ? `Saisir d'abord : ${datesRequises.map(c => c.nom.toLowerCase()).join(", ")}` : "Valider l'étape avec le document déjà joint"}>
+                    <Icon as={Check} size={11}/> Valider avec le document joint
+                  </button>
+                )}
                 {dateManquante && <span style={{ fontSize: FONT.xs.size + 1, color: textMuted }}>{datesRequises.map(c => c.nom).join(", ")} obligatoire</span>}
                 <input ref={fileDocRef} type="file" accept={etape.accept || ACCEPT_DOCS} style={{ display: "none" }}
                   onChange={e => { importerDoc(e.target.files?.[0]); e.target.value = ""; }}/>
@@ -4153,7 +4161,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
              d'intervention. Aucun chiffre de la fiche ne le lit encore. ── */}
         {selectedChantier && (
           <BlocExecutionChantier key={selectedChantier.id} chantier={selectedChantier} T={T} acc={acc}
-            carte={carteFiche} titre={sectionTitle}
+            auteur={profil?.nom || null} carte={carteFiche} titre={sectionTitle}
             onEnregistrer={setChantiers && saveConfig ? (champs) => enregistrerExecutionChantier(selectedChantier.id, champs) : null}/>
         )}
 

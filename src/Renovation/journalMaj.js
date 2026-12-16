@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "correctif",
+    titre: "Cycle de vie : une étape à document peut se valider avec un fichier déjà joint",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Quand le devis signé (ou un autre document : devis envoyé, plans, planning, PV) avait été ajouté avec le bouton « Joindre » au lieu de « Importer le document », le fichier était bien rangé mais l'étape restait non cochée, et il fallait le réimporter pour la valider.",
+    comment: "Fiche chantier → Cycle de vie → étape à document non validée : dès qu'un fichier y est joint, un bouton « Valider avec le document joint » apparaît à côté de « Importer le document ». Pour le devis signé, la date de signature doit être saisie avant (le bouton reste grisé sinon). La validation a les mêmes effets qu'un import : passage en « Planifié » d'un chantier à l'étude et arrêt des relances devis.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Chantier sous-traité : déposer le devis du sous-traitant, son total HT est proposé comme montant du contrat",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Sur un chantier sous-traité, le devis du sous-traitant (PDF ou photo) se range maintenant dans la fiche du chantier, au bloc « Exécution ». L'application lit le total HT du devis et le propose comme montant du contrat : plus besoin de le recopier à la main, et le devis reste consultable à tout moment. Le montant n'est jamais enregistré tout seul : c'est vous qui le confirmez, ou le corrigez avant de confirmer.",
+    comment: "Fiche du chantier → bloc « Exécution » (chantier enregistré en « Sous-traité ») → « Déposer le devis (PDF ou photo) ». Après l'envoi, le total HT lu s'affiche dans une case modifiable ; « Confirmer ce montant » l'enregistre comme montant HT du contrat (celui qui sert à la marge prévue), « Ne pas modifier le montant » le laisse tel quel. Si la lecture échoue ou ne trouve pas de total, l'écran l'indique (« Total HT non lu sur le devis : saisissez-le. ») et rien n'est inventé ; un total négatif, nul ou invraisemblable n'est pas proposé. « Ouvrir / télécharger » affiche le devis, « Remplacer le devis » en dépose un nouveau. Le sous-traitant ne voit pas ce devis dans son espace.",
+  },
+  {
+    date: "2026-12-16",
     type: "nouveaute",
     titre: "Visite terrain : relevé laser iMapper joint à la visite, niveau par niveau",
     pages: [{ id: "biens", label: "Biens" }],
@@ -37,6 +53,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Pendant la visite d'un bien, le conseiller peut noter sur son téléphone les informations techniques du bâtiment dont les plans et la découpe auront besoin : type de bâtiment, époque, copropriété, nombre de niveaux, planchers, murs porteurs, fenêtres, évacuations, chauffage, ventilation, compteurs, typologies et nombre de logements visés… Ce sont exactement les questions de la fiche de relevé de Profero Plan (rubriques A à F), pour que ces réponses puissent y être reprises plus tard sans ressaisie.",
     comment: "Fiche du bien → onglet « Visite terrain » → carte « Relevé technique du bâtiment ». Chaque rubrique s'ouvre d'un clic ; on répond en touchant un choix (ou en tapant un nombre), et l'on indique si la réponse est « Connu » ou « À confirmer ». Rien n'est obligatoire : une question sans réponse reste affichée « Inconnu », jamais remplie d'office. Une ligne en haut compte les réponses et cite les questions importantes encore inconnues. À côté du chauffage, de la ventilation, des compteurs, de la copropriété et de la protection patrimoniale, le point correspondant de la checklist est rappelé (par exemple « Checklist Chauffage : Problème — chaudière à changer ») ; pour le nombre de logements visé, le nombre de « Lots possibles » déjà saisi peut être repris d'un geste, en « À confirmer ». Les réponses s'enregistrent automatiquement avec le reste de la visite ; les visites déjà saisies ne changent pas.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
+    titre: "Chantier sous-traité : on peut dater l'avancement saisi sur un ouvrage",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Comme dans le phasage classique, l'avancement d'un ouvrage d'un chantier sous-traité peut être daté du jour où le travail a été fait, et plus seulement d'aujourd'hui. La production, le Bilan et les relevés le comptent à cette date.",
+    comment: "Dans le Phasage d'un chantier sous-traité, chaque ouvrage a maintenant une case date avant son curseur (aujourd'hui par défaut, pas de date future). Choisissez la date, puis bougez le curseur ou tapez le %. Si vous changez la date juste après avoir bougé le %, avant l'enregistrement, elle est reportée sur cette saisie.",
   },
   {
     date: "2026-12-16",

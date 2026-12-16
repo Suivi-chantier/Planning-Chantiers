@@ -221,6 +221,11 @@ test("5. PhasageV2 : module appelé seulement pour un sous-traité ; journal inc
   assert.equal((P.match(/<SaisieAvancementSousTraite /g) || []).length, 1);
   assert.match(P, /\{sousTraite && \(\s*<SaisieAvancementSousTraite /);
   assert.equal((P.match(/saisirAvancementSousTraite\b/g) || []).length, 2, "définie une fois, appelée une fois (dans la saisie)");
+  // Date de l'avancement : choisie sur la ligne de l'ouvrage (aujourd'hui par défaut, jamais dans le futur).
+  assert.match(P, /const jour = dateOuvrageSousTraite\(ouvrageId\);/);
+  assert.match(P, /r\.tachesModifiees\.forEach\(id => \{ dates\[String\(id\)\] = jour; \}\);/);
+  assert.match(P, /date=\{dateOuvrageSousTraite\(o\.id\)\}/);
+  assert.match(P, /<input type="date" value=\{date \|\| auj\} max=\{auj\}/);
   // Contexte du journal : même source « phasage », auteur ajouté seulement pour un sous-traité.
   assert.match(P, /p_journal: \{ source: "phasage", dates: \{ \.\.\.datesAvancementRef\.current \}, \.\.\.auteurJournalSousTraite\(\) \}/);
   assert.match(P, /const auteur = sousTraite \? \(profil\?\.nom \|\| profil\?\.email \|\| null\) : null;\s*return auteur \? \{ auteur \} : \{\};/);
