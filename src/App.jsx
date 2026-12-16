@@ -250,8 +250,21 @@ class ErrorBoundary extends React.Component {
 }
 
 // ─── CSS COMMUN ───────────────────────────────────────────────────────────────
-// Fond des écrans de connexion : dégradé bleu nuit de www.groupe-profero.com
-const FOND_MARQUE = "linear-gradient(145deg, #030712 0%, #071426 58%, #0c1f3a 100%)";
+// Fond des écrans de connexion et du portail : Angers de nuit (photo retouchée,
+// SANS logo ni slogan incrustés : l'écran affiche lui-même le logo du Groupe,
+// jamais deux fois). Voile sombre en haut et en bas pour la lisibilité des logos
+// et des textes ; le dégradé bleu nuit de www.groupe-profero.com reste dessous,
+// visible tant que la photo n'est pas chargée (elle n'est pas mise en cache hors ligne).
+const FOND_PHOTO = "/fonds/profero-angers-nuit.webp";
+const FOND_MARQUE = [
+  "linear-gradient(180deg, rgba(3,7,18,0.72) 0%, rgba(3,7,18,0.38) 38%, rgba(3,7,18,0.45) 62%, rgba(3,7,18,0.85) 100%)",
+  `url(${FOND_PHOTO}) 62% center / cover no-repeat`,
+  "linear-gradient(145deg, #030712 0%, #071426 58%, #0c1f3a 100%)",
+].join(", ");
+// Ombre portée des logos posés sur la photo. Le portail ne montre le logo du
+// Groupe qu'une fois (au centre) ; le logo Invest, bleu marine, est éclairci
+// (brightness) pour rester lisible sur les cartes bleu nuit.
+const OMBRE_LOGO = "drop-shadow(0 2px 12px rgba(0,0,0,0.65))";
 
 const CSS_BASE = `
   @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&display=swap');
@@ -272,7 +285,8 @@ const CSS_BASE = `
   .login-btn:disabled { opacity: .5; cursor: not-allowed; }
   .login-btn:hover:not(:disabled) { opacity: .9; }
   .portal-card {
-    background: #0c1f3a; border: 1px solid rgba(214,168,76,0.22); border-radius: 20px;
+    background: rgba(12,31,58,0.84); border: 1px solid rgba(214,168,76,0.22); border-radius: 20px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     padding: 36px 32px; cursor: pointer; transition: all .2s; position: relative; overflow: hidden;
     display: flex; flex-direction: column; gap: 16px;
   }
@@ -339,12 +353,12 @@ function PageCreerMotDePasse({ mode = "invite", user, onDone, onAnnuler }) {
       <style>{CSS_BASE}</style>
       <div style={{ width:"100%", maxWidth:420 }}>
         <div style={{ textAlign:"center", marginBottom:40 }}>
-          <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:64, objectFit:"contain" }}/>
-          <div style={{ marginTop:12, fontSize:13, letterSpacing:3, textTransform:"uppercase", color:"rgba(214,168,76,0.5)" }}>
+          <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:64, objectFit:"contain", filter:OMBRE_LOGO }}/>
+          <div style={{ marginTop:12, fontSize:13, letterSpacing:3, textTransform:"uppercase", color:"rgba(214,168,76,0.9)", textShadow:"0 1px 8px rgba(0,0,0,0.7)" }}>
             {reinit ? "Espace collaborateurs" : "Bienvenue chez Profero"}
           </div>
         </div>
-        <div style={{ background:"#0c1f3a", border:"1px solid rgba(214,168,76,0.22)", borderRadius:16, padding:"32px 28px", boxShadow:"0 20px 60px rgba(0,0,0,0.5)" }}>
+        <div style={{ background:"rgba(12,31,58,0.88)", backdropFilter:"blur(8px)", WebkitBackdropFilter:"blur(8px)", border:"1px solid rgba(214,168,76,0.22)", borderRadius:16, padding:"32px 28px", boxShadow:"0 20px 60px rgba(0,0,0,0.5)" }}>
           <div style={{ fontSize:22, fontWeight:800, color:"#fff", marginBottom:6 }}>
             {reinit ? "Définir un nouveau mot de passe" : "Créer votre mot de passe"}
           </div>
@@ -446,12 +460,12 @@ function PageLogin({ onLogin }) {
       <style>{CSS_BASE}</style>
       <div style={{ width:"100%", maxWidth:420 }}>
         <div style={{ textAlign:"center", marginBottom:40 }}>
-          <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:64, objectFit:"contain" }}/>
-          <div style={{ marginTop:12, fontSize:13, letterSpacing:3, textTransform:"uppercase", color:"rgba(214,168,76,0.5)" }}>
+          <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:64, objectFit:"contain", filter:OMBRE_LOGO }}/>
+          <div style={{ marginTop:12, fontSize:13, letterSpacing:3, textTransform:"uppercase", color:"rgba(214,168,76,0.9)", textShadow:"0 1px 8px rgba(0,0,0,0.7)" }}>
             Espace collaborateurs
           </div>
         </div>
-        <div style={{ background:"#0c1f3a", border:"1px solid rgba(214,168,76,0.22)", borderRadius:16, padding:"32px 28px", boxShadow:"0 20px 60px rgba(0,0,0,0.5)" }}>
+        <div style={{ background:"rgba(12,31,58,0.88)", backdropFilter:"blur(8px)", WebkitBackdropFilter:"blur(8px)", border:"1px solid rgba(214,168,76,0.22)", borderRadius:16, padding:"32px 28px", boxShadow:"0 20px 60px rgba(0,0,0,0.5)" }}>
           <div style={{ fontSize:22, fontWeight:800, color:"#fff", marginBottom:6 }}>Connexion</div>
           <div style={{ fontSize:14, color:"rgba(255,255,255,0.35)", marginBottom:28 }}>Accès réservé aux collaborateurs Profero</div>
           <div style={{ marginBottom:16 }}>
@@ -471,7 +485,7 @@ function PageLogin({ onLogin }) {
             {loading ? "Connexion…" : "Se connecter →"}
           </button>
         </div>
-        <div style={{ textAlign:"center", marginTop:20, fontSize:12, color:"rgba(255,255,255,0.2)" }}>
+        <div style={{ textAlign:"center", marginTop:20, fontSize:12, color:"rgba(255,255,255,0.6)", textShadow:"0 1px 6px rgba(0,0,0,0.8)" }}>
           Problème de connexion ? Contactez l'administrateur.
         </div>
       </div>
@@ -491,8 +505,7 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
   return (
     <div style={{ minHeight:"100vh", background:FOND_MARQUE, display:"flex", flexDirection:"column", fontFamily:"'Barlow Condensed','Arial Narrow',sans-serif" }}>
       <style>{CSS_BASE}</style>
-      <div style={{ padding:"20px clamp(14px,4vw,32px)", display:"flex", flexWrap:"wrap", gap:12, alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid #1a1d24" }}>
-        <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:48, objectFit:"contain" }}/>
+      <div style={{ padding:"20px clamp(14px,4vw,32px)", display:"flex", flexWrap:"wrap", gap:12, alignItems:"center", justifyContent:"flex-end", borderBottom:"1px solid rgba(255,255,255,0.08)", background:"rgba(3,7,18,0.45)", backdropFilter:"blur(6px)", WebkitBackdropFilter:"blur(6px)" }}>
         <div style={{ display:"flex", alignItems:"center", gap:16 }}>
           <div style={{ textAlign:"right" }}>
             <div style={{ fontSize:14, fontWeight:700, color:"#fff" }}>{profil?.nom || user?.email}</div>
@@ -508,9 +521,9 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
       </div>
       <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"40px 20px" }}>
         <div style={{ textAlign:"center", marginBottom:56 }}>
-          <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:72, objectFit:"contain", marginBottom:18 }}/>
-          <div style={{ fontSize:32, fontWeight:800, color:"#fff", letterSpacing:.5 }}>Choisissez votre espace</div>
-          <div style={{ fontSize:15, color:"rgba(255,255,255,0.3)", marginTop:8 }}>
+          <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:72, objectFit:"contain", marginBottom:18, filter:OMBRE_LOGO }}/>
+          <div style={{ fontSize:32, fontWeight:800, color:"#fff", letterSpacing:.5, textShadow:"0 2px 14px rgba(0,0,0,0.7)" }}>Choisissez votre espace</div>
+          <div style={{ fontSize:15, color:"rgba(255,255,255,0.75)", marginTop:8, textShadow:"0 1px 8px rgba(0,0,0,0.8)" }}>
             Bonjour {profil?.nom?.split(" ")[0] || "vous"} — sélectionnez l'espace auquel accéder
           </div>
         </div>
@@ -536,7 +549,7 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
           <div className={`portal-card portal-card-invest${!hasInvest?" disabled":""}`} onClick={()=>hasInvest&&onSelectBranche("invest")}>
             <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#fff0c8,#d6a84c)", borderRadius:"20px 20px 0 0" }}/>
             <div style={{ display:"flex", alignItems:"center", minHeight:56 }}>
-              <img src={LOGO_INVEST_H} alt="Profero Invest" style={{ height:56, objectFit:"contain", objectPosition:"left" }}/>
+              <img src={LOGO_INVEST_H} alt="Profero Invest" style={{ height:56, objectFit:"contain", objectPosition:"left", filter:"brightness(2)" }}/>
             </div>
             <div style={{ fontSize:14, color:"rgba(255,255,255,0.4)", lineHeight:1.6 }}>
               Gestion des investissements immobiliers, suivi de portefeuille et reporting financier.
@@ -566,7 +579,7 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
             }
           </div>
         </div>
-        <div style={{ marginTop:48, fontSize:12, color:"rgba(255,255,255,0.15)", letterSpacing:1 }}>GROUPE PROFERO · ESPACE INTERNE</div>
+        <div style={{ marginTop:48, fontSize:12, color:"rgba(255,255,255,0.45)", letterSpacing:1, textShadow:"0 1px 6px rgba(0,0,0,0.8)" }}>GROUPE PROFERO · ESPACE INTERNE</div>
       </div>
     </div>
   );
