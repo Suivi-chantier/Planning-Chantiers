@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "nouveaute",
+    titre: "Chantier sous-traité : déposer le devis du sous-traitant, son total HT est proposé comme montant du contrat",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Sur un chantier sous-traité, le devis du sous-traitant (PDF ou photo) se range maintenant dans la fiche du chantier, au bloc « Exécution ». L'application lit le total HT du devis et le propose comme montant du contrat : plus besoin de le recopier à la main, et le devis reste consultable à tout moment. Le montant n'est jamais enregistré tout seul : c'est vous qui le confirmez, ou le corrigez avant de confirmer.",
+    comment: "Fiche du chantier → bloc « Exécution » (chantier enregistré en « Sous-traité ») → « Déposer le devis (PDF ou photo) ». Après l'envoi, le total HT lu s'affiche dans une case modifiable ; « Confirmer ce montant » l'enregistre comme montant HT du contrat (celui qui sert à la marge prévue), « Ne pas modifier le montant » le laisse tel quel. Si la lecture échoue ou ne trouve pas de total, l'écran l'indique (« Total HT non lu sur le devis : saisissez-le. ») et rien n'est inventé ; un total négatif, nul ou invraisemblable n'est pas proposé. « Ouvrir / télécharger » affiche le devis, « Remplacer le devis » en dépose un nouveau. Le sous-traitant ne voit pas ce devis dans son espace.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
     titre: "Visite terrain : relevé technique du bâtiment, avec les mêmes questions que Profero Plan",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Pendant la visite d'un bien, le conseiller peut noter sur son téléphone les informations techniques du bâtiment dont les plans et la découpe auront besoin : type de bâtiment, époque, copropriété, nombre de niveaux, planchers, murs porteurs, fenêtres, évacuations, chauffage, ventilation, compteurs, typologies et nombre de logements visés… Ce sont exactement les questions de la fiche de relevé de Profero Plan (rubriques A à F), pour que ces réponses puissent y être reprises plus tard sans ressaisie.",
