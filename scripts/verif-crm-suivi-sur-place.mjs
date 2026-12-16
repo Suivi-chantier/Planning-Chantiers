@@ -54,7 +54,7 @@ test("2. colonne de droite présente à côté de Suivi et Patrimoine & document
 test("3. colonne : saisie rapide · prochaine action · à faire maintenant · activité récente, dans cet ordre", () => {
   const q = COLONNE.indexOf('titre="Saisie rapide"'), p = COLONNE.indexOf("<ProchaineAction "), a = COLONNE.indexOf("<AFaireMaintenant "), r = COLONNE.indexOf("<ActiviteRecente ");
   assert.ok(q > 0 && p > q && a > p && r > a, "ordre de la colonne");
-  assert.match(COLONNE, /<SaisieNote T=\{T\} client=\{client\} profil=\{profil\} onAjoute=\{onAjoute\} signalNote=\{signalNote\} rapide \/>/);
+  assert.match(COLONNE, /<SaisieNote T=\{T\} client=\{client\} profil=\{profil\} onAjoute=\{onAjoute\} signalNote=\{signalNote\}(?: typeInitial=\{typeNote\})? rapide \/>/);
 });
 
 test("4. saisie rapide = la même écriture que l'onglet Activité (invest_notes, types existants), aucune nouvelle", () => {

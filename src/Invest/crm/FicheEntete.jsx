@@ -14,6 +14,8 @@ const CSS = `
   .fiche-cle:first-child{border-left:0}
   @media (max-width:1100px){.fiche-cles{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px}.fiche-cle:nth-child(3n+1){border-left:0}}
   @media (max-width:700px){.fiche-cles{grid-template-columns:1fr;row-gap:8px}.fiche-cle{border-left:0;padding:2px 12px}}
+  /* Téléphone (invest-mobile, tâche 8) : lignes du menu des autres actions à 44 px, pour le doigt. */
+  @media (max-width:767px){.fiche-menu-ligne{min-height:44px}}
 `;
 
 /** Un champ du bandeau : petit libellé au-dessus, valeur en gras ; une valeur absente est écrite, jamais un zéro. */
@@ -67,7 +69,7 @@ export default function FicheEntete({ T, entete, bandeau, onNouvelleMission, onN
             {ouvert && (
               <div role="menu" style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 20, minWidth: 220, background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,.18)", padding: 4 }}>
                 {actionsMenu.map((a) => (
-                  <button key={a.cle} role="menuitem" disabled={a.indisponible} title={a.indisponible || undefined} onClick={() => { setOuvert(false); a.onClick?.(); }}
+                  <button key={a.cle} className="fiche-menu-ligne" role="menuitem" disabled={a.indisponible} title={a.indisponible || undefined} onClick={() => { setOuvert(false); a.onClick?.(); }}
                     style={{ display: "block", width: "100%", textAlign: "left", border: 0, background: "none", padding: "8px 10px", borderRadius: 7, fontSize: 13, fontWeight: 700,
                       color: a.indisponible ? T.textMuted : T.text, cursor: a.indisponible ? "not-allowed" : "pointer" }}>
                     {a.libelle}{a.indisponible && <span style={{ display: "block", fontSize: 11, fontWeight: 500 }}>{a.indisponible}</span>}

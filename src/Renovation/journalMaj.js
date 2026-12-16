@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "nouveaute",
+    titre: "Profero Invest sur téléphone : l'accueil dit quoi faire aujourd'hui, et un client s'appelle en une touche",
+    pages: [{ id: "dashboard", label: "Tableau de bord" }, { id: "crm", label: "CRM Clients" }],
+    quoi: "Sur téléphone, en ouvrant l'application, chacun voit d'abord sa journée : ses rendez-vous, ses relances de prospects et ses actions clients en retard ou prévues aujourd'hui, avec un bouton pour appeler. Dans le CRM Clients, on appelle, on envoie un SMS ou un e-mail directement depuis la liste, puis on note l'échange, et on peut poser une relance datée sur un client. Rien ne change sur ordinateur, et tout s'enregistre aux mêmes endroits qu'avant.",
+    comment: "L'entrée « Accueil » du menu du bas affiche « Bonjour … » puis « À faire aujourd'hui » : ce sont les mêmes lignes que « Ma journée » de Prospection et que « Actions & planning » du CRM. Toucher une ligne ouvre la fiche ; « Appeler » compose le numéro, « Pas de numéro » s'affiche quand il manque. Si une partie n'a pas pu être chargée, l'écran le dit au lieu d'afficher « rien à faire ». Le reste du Tableau de bord est toujours là, en dessous. Dans le CRM Clients, chaque ligne porte Appeler, SMS et E-mail ; après un appel, « Noter l'échange » ouvre la fiche du client sur la note à écrire. Sur la fiche d'un client, « ＋ Relance datée » enregistre une action et une date dans sa mission en cours : elle apparaît dans « Actions & planning » et dans l'accueil le jour venu. Un client sans mission en cours ne peut pas encore recevoir de relance datée : l'écran l'explique. Dans la fenêtre « Traiter » du Tableau de bord, le bouton « Fermer » n'est plus étiré et le numéro d'un prospect se compose d'un toucher.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
     titre: "Profero Invest sur téléphone : un bouton « + » pour saisir en quelques secondes, et une fiche prospect qui va à l'essentiel",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Sur téléphone, entre deux rendez-vous, un commercial peut créer un prospect, noter un appel ou planifier une relance sans chercher la bonne page. La fiche d'un prospect montre d'abord ce qui sert tout de suite : son étape, la prochaine action et sa date, et les boutons Appeler, SMS, E-mail et Appelé. Rien ne change sur ordinateur, et tout s'enregistre dans les mêmes fiches et le même historique qu'avant.",
