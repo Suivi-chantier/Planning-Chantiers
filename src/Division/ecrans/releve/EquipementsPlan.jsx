@@ -156,7 +156,7 @@ export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiv
             <button type="button" onClick={terminer} style={s.boutonPrincipal()}>Terminer le tracé</button>
             <button type="button" onClick={() => setTrace([])} style={s.boutonDiscret}>Effacer</button>
           </div>)}
-        <PlanKonva T={T} objets={objets} cleCadrage={cleCadrage} hauteur={560} dessinSaisie={dessinSaisie}
+        <PlanKonva T={T} objets={objets} cleCadrage={cleCadrage} dessinSaisie={dessinSaisie}
           onClicMonde={item && !desactive ? clic : null}
           onDepotMonde={!desactive && !apercu ? (p, dt) => { const id = dt.getData(DND_TYPE); if (id) deposer(id, p); } : null}/>
         <label style={{ display: "block", fontSize: 12.5, marginTop: 8 }}>Projeter les réseaux d'un autre niveau (affichage)

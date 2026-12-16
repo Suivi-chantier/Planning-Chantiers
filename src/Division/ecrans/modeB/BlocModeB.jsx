@@ -7,7 +7,7 @@ import React, { useMemo, useState } from "react";
 import { miniature } from "../decoupes/decoupes.js";
 import { Alerte, Pastille, Repli } from "../decoupes/elements.jsx";
 import { carteVariante, lignesComparateurVariantes, superpositionVariante } from "./modeB.js";
-import { DESSIN, OMBRE_MODALE, VOILE_MODALE } from "../couleursPlan.js";
+import { OMBRE_MODALE, VAR, VOILE_MODALE } from "../couleursPlan.js";
 import { traduireTexte } from "../vocabulaire.js";
 import DetailsTechniques from "../DetailsTechniques.jsx";
 
@@ -53,7 +53,7 @@ export function MiniatureVariante({ v, hauteur = 120 }) {
   const m = useMemo(() => miniature(superpositionVariante(v.state, v.evaluation)), [v]);
   if (!m) return null;
   return (
-    <svg viewBox={m.viewBox} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: hauteur, background: DESSIN.fondApercu, borderRadius: 8 }}
+    <svg viewBox={m.viewBox} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: hauteur, background: VAR.plan.apercu, filter: VAR.plan.filtre, borderRadius: 8 }}
       role="img" aria-label={`Miniature : ${v.label}`} data-plan-v2-miniature-variante="">
       {m.formes.map((f) => <path key={f.cle} d={f.d} fill={f.remplissage} fillOpacity={f.opacite} stroke={f.trait} strokeWidth={m.epaisseur} strokeDasharray={f.tirets}/>)}
     </svg>

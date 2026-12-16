@@ -10,20 +10,39 @@
 import { DESSIN } from "../couleursPlan.mjs";
 
 // ── Calques d'affichage (layers.ts) ──────────────────────────────────────────
+// Tâche 8 (projet design) : rangés derrière le bouton « Calques ». Par défaut,
+// seuls les calques utiles (architecture) sont affichés ; les textes, cotes et
+// traits bruts du relevé restent à un clic, et la légende dit combien
+// d'éléments sont masqués (calquesMasques) : rien ne disparaît sans le dire.
 export const CALQUES = Object.freeze([
   { cle: "enveloppe", libelle: "Enveloppe", visible: true, categorie: "Architecture" },
   { cle: "pieces", libelle: "Pièces", visible: true, categorie: "Architecture" },
   { cle: "murs", libelle: "Murs", visible: true, categorie: "Architecture" },
   { cle: "ouvertures", libelle: "Ouvertures", visible: true, categorie: "Architecture" },
   { cle: "contours", libelle: "Contours non reconnus", visible: true, categorie: "Architecture" },
-  { cle: "annotations", libelle: "Textes et cotes", visible: true, categorie: "Annotations" },
+  { cle: "annotations", libelle: "Textes et cotes", visible: false, categorie: "Annotations" },
   { cle: "faces", libelle: "Faces de murs (traits source)", visible: false, categorie: "Relevé brut" },
-  { cle: "autres", libelle: "Autres traits", visible: true, categorie: "Relevé brut" },
+  { cle: "autres", libelle: "Autres traits", visible: false, categorie: "Relevé brut" },
   { cle: "releve", libelle: "Points de relevé", visible: false, categorie: "Relevé brut" },
   { cle: "stations", libelle: "Stations de scan", visible: false, categorie: "Relevé brut" },
 ]);
 export const CATEGORIES_CALQUES = Object.freeze(["Architecture", "Annotations", "Relevé brut"]);
 export const visibiliteParDefaut = () => new Set(CALQUES.filter((c) => c.visible).map((c) => c.cle));
+/** Calques masqués qui contiennent des éléments : [{ cle, libelle, nombre }] (légende du plan). */
+export const calquesMasques = (visibles, parCalque) => CALQUES.filter((c) => !visibles.has(c.cle) && parCalque[c.cle])
+  .map((c) => ({ cle: c.cle, libelle: c.libelle, nombre: parCalque[c.cle] }));
+
+/**
+ * Hauteur du cadre du plan (px) adaptée à la fenêtre (tâche 8) : fixe pendant
+ * l'affichage, la page défile normalement autour (pas de défilement imbriqué).
+ */
+export function hauteurPlanEcran(hauteurFenetre) {
+  if (!Number.isFinite(hauteurFenetre)) return 520;
+  return Math.min(640, Math.max(320, Math.round(hauteurFenetre * 0.62)));
+}
+
+/** Seuil (px) de changement de largeur du cadre qui déclenche « Ajuster à l'écran » (panneau latéral ouvert ou fermé). */
+export const SEUIL_RECADRAGE_PX = 24;
 
 /** Calque d'affichage d'un objet du plan. */
 export function calqueDe(o) {

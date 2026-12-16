@@ -8,22 +8,28 @@
 // (useMesure, CoucheMesure ; même accrochage et même distance).
 // La géométrie saisie est transmise telle quelle (onGeometrie) : l'écran en
 // fait l'opération de Profero Plan. Rien n'est modifié ici.
+// Projet design, tâche 8 : l'outil vient du choix « Que voulez-vous placer ? »
+// (QuePlacer.jsx) ; outil « mur » = désigner un mur (onDesigner) ; hauteur
+// adaptée à la fenêtre et recadrage automatique (useVuePlan.js) ; fond sombre
+// en thème sombre (fondPlan) ; légende des abréviations sous le plan.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Group, Layer, Line, Rect, Stage, Text } from "react-konva";
 import { ZoomIn, ZoomOut, Maximize } from "lucide-react";
 import { Icon } from "../../../ui";
 import {
-  calqueDe, versEcran, versMonde, transformationGroupe, zoomerEn, deplacer, cadrer, pincer, emprise, pasRond, lignesGrille, barreEchelle,
+  calqueDe, versEcran, versMonde, transformationGroupe, zoomerEn, deplacer, pincer, pasRond, lignesGrille, barreEchelle,
   placerEtiquettes, nomPiece,
 } from "../plan/affichagePlan.js";
+import { useHauteurPlan, useVuePlan } from "../plan/useVuePlan.js";
+import { LegendeSymboles } from "./QuePlacer.jsx";
 import { CoucheObjets, ordreDessin } from "../plan/CouchesPlan.jsx";
 import { TOLERANCE_ACCROCHAGE_PX as TOL_ACCROCHE_PX, accrocher, elementSous, elementsDesignables, geometrieSaisie, sommetsAccrochables } from "../../contraintes/outilsSaisie.js";
 import { texteMesure } from "../../niveaux/niveaux.js";
 import { useMesure } from "../plan/useMesure.js";
 import CoucheMesure from "../plan/CoucheMesure.jsx";
 import { CoucheContraintes, CoucheMurs, CoucheSaisie, EtiquettesContraintes } from "./CoucheContraintes.jsx";
-import { DESSIN, LIEN } from "../couleursPlan.js";
+import { DESSIN, LIEN, fondPlan } from "../couleursPlan.js";
 
 const TOL_DESIGNATION_PX = 6, SEUIL_GLISSER_PX = 3, ZOOM_FOCUS_MAX = 160;
 const MASQUES = ["releve", "stations", "faces"];
@@ -36,12 +42,10 @@ function Bouton({ T, titre, onClick, children }) {
   );
 }
 
-export default function PlanSaisie({ T, objets, contraintes, selection, onSelection, outil = "select", onGeometrie, onDeplacer, statuts = {},
-  cleCadrage = "", focus = null, barreOutils = null, hauteur = 560 }) {
+export default function PlanSaisie({ T, objets, contraintes, selection, onSelection, outil = "select", onGeometrie, onDeplacer, onDesigner = null, statuts = {},
+  cleCadrage = "", focus = null, barreOutils = null, hauteur: hauteurImposee = null }) {
   const boite = useRef(null);
-  const [taille, setTaille] = useState({ w: 640, h: hauteur });
-  const [mesure0, setMesure0] = useState(false);
-  const [vue, setVue] = useState({ echelle: 40, decalX: 40, decalY: hauteur - 40 });
+  const hauteur = useHauteurPlan(hauteurImposee);
   const [brouillon, setBrouillon] = useState([]);
   const [curseur, setCurseur] = useState(null);
   const [fantome, setFantome] = useState(null);
@@ -49,37 +53,20 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
 
   const affiches = useMemo(() => ordreDessin(objets.filter((o) => !MASQUES.includes(calqueDe(o)))), [objets]);
   const dessinees = useMemo(() => contraintes.filter((c) => c.geometry), [contraintes]);
-  const cible = useMemo(() => emprise(objets), [objets]);
+  const { taille, vue, setVue, ajuster, localiser } = useVuePlan({ boite, hauteur, objets, cleCadrage, zoomMax: ZOOM_FOCUS_MAX });
+  const fond = fondPlan(T);
   const designables = useMemo(() => elementsDesignables(affiches.filter((o) => o.kind !== "TEXT"), dessinees), [affiches, dessinees]);
   const mesureOutil = useMesure({ actif: outil === "measure", objets: affiches, vue });
   const saisie = outil !== "select";
-  const sommets = useMemo(() => (saisie && outil !== "measure" ? sommetsAccrochables([...affiches.map((o) => o.geometry), ...dessinees.map((c) => c.geometry)]) : []),
+  const sommets = useMemo(() => (saisie && outil !== "measure" && outil !== "mur" ? sommetsAccrochables([...affiches.map((o) => o.geometry), ...dessinees.map((c) => c.geometry)]) : []),
     [affiches, dessinees, saisie, outil]);
   const sommetsObjets = useMemo(() => (onDeplacer ? sommetsAccrochables(affiches.map((o) => o.geometry)) : []), [affiches, onDeplacer]);
 
-  useEffect(() => {
-    const el = boite.current;
-    if (!el || typeof ResizeObserver === "undefined") { setMesure0(true); return undefined; }
-    const ro = new ResizeObserver(([e]) => { setTaille({ w: Math.max(200, e.contentRect.width), h: hauteur }); setMesure0(true); });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [hauteur]);
-  const cadre = useRef(null);
-  useEffect(() => {
-    if (!cible || !mesure0 || cadre.current === cleCadrage) return;
-    cadre.current = cleCadrage;
-    setVue(cadrer(cible, taille.w, taille.h));
-  }, [cleCadrage, cible, mesure0, taille.w, taille.h]);
   // Localiser un élément (revue guidée) : centré, zoom plafonné.
   useEffect(() => {
     if (!focus) return;
     const el = objets.find((o) => o.id === focus.id) || contraintes.find((c) => c.id === focus.id && c.geometry);
-    const b = el ? emprise([{ geometry: el.geometry, properties: {} }]) : null;
-    if (!b) return;
-    const v = cadrer({ minX: b.minX - 1.5, minY: b.minY - 1.5, maxX: b.maxX + 1.5, maxY: b.maxY + 1.5 }, taille.w, taille.h);
-    const e = Math.min(v.echelle, ZOOM_FOCUS_MAX);
-    const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
-    setVue({ echelle: e, decalX: taille.w / 2 - cx * e, decalY: taille.h / 2 + cy * e });
+    if (el) localiser(el.geometry);
   }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setBrouillon([]); setCurseur(null); }, [outil]);
 
@@ -103,6 +90,7 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
   const position = (e) => { const p = e.target.getStage()?.getPointerPosition(); return p ? [p.x, p.y] : [0, 0]; };
   const cliquer = (ecran, double) => {
     if (outil === "select") { onSelection?.(elementSous(designables, versMonde(vue, ecran), TOL_DESIGNATION_PX, vue.echelle)); return; }
+    if (outil === "mur") { onDesigner?.(elementSous(designables, versMonde(vue, ecran), TOL_DESIGNATION_PX, vue.echelle)); return; }
     if (outil === "measure") { mesureOutil.cliquer(ecran); return; }
     const p = accroche(ecran).point;
     if (outil === "point") { terminer([p]); return; }
@@ -185,17 +173,17 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
           {mesureOutil.mesure && <span data-plan-v2-mesure={mesureOutil.mesure.distance_m} style={{ fontSize: 12 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
           <Bouton T={T} titre="Dézoomer" onClick={() => setVue((v) => zoomerEn(v, [taille.w / 2, taille.h / 2], 1 / 1.2))}><Icon as={ZoomOut} size={14}/></Bouton>
           <Bouton T={T} titre="Zoomer" onClick={() => setVue((v) => zoomerEn(v, [taille.w / 2, taille.h / 2], 1.2))}><Icon as={ZoomIn} size={14}/></Bouton>
-          <Bouton T={T} titre="Ajuster à l'écran" onClick={() => cible && setVue(cadrer(cible, taille.w, taille.h))}><Icon as={Maximize} size={14}/></Bouton>
+          <Bouton T={T} titre="Ajuster à l'écran" onClick={ajuster}><Icon as={Maximize} size={14}/></Bouton>
         </span>
       </div>
       <div ref={boite} data-plan-v2-canvas-saisie="" data-outil={outil} data-contraintes={dessinees.length}
         style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`,
-          background: DESSIN.fond, touchAction: "none", cursor: saisie ? "crosshair" : "default" }}>
+          background: fond.fond, filter: fond.filtre, touchAction: "none", cursor: saisie ? "crosshair" : "default" }}>
         <Stage width={taille.w} height={taille.h} onWheel={surMolette} onMouseDown={surAppui} onMouseMove={surMouvement} onMouseUp={surRelache}
           onMouseLeave={() => { geste.current = null; setCurseur(null); }} onTouchStart={surToucher} onTouchMove={surGlisserDoigt} onTouchEnd={surLeverDoigt}>
           <Layer listening={false}>
-            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={DESSIN.grille} strokeWidth={1}/>; })}
-            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={DESSIN.grille} strokeWidth={1}/>; })}
+            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={fond.grille} strokeWidth={1}/>; })}
+            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={fond.grille} strokeWidth={1}/>; })}
           </Layer>
           <Layer listening={false}>
             <Group {...t}>
@@ -219,6 +207,7 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
           </Layer>
         </Stage>
       </div>
+      <LegendeSymboles T={T} contraintes={dessinees}/>
     </div>
   );
 }

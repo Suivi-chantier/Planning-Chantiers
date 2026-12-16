@@ -5,12 +5,15 @@
 // circulation (sommets, double-clic ou Entrée pour fermer) ; accrochage aux
 // sommets (10 px) ; mesure. Le plan source est dessiné atténué en dessous et
 // n'est jamais modifié : chaque dessin devient une demande d'APERÇU.
+// Projet design, tâche 8 : vue partagée avec les autres plans (useVuePlan.js :
+// hauteur adaptée à la fenêtre, recadrage automatique) ; fond sombre en thème sombre.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Group, Layer, Line, Rect, Stage, Text } from "react-konva";
 import { ZoomIn, ZoomOut, Maximize } from "lucide-react";
 import { Icon } from "../../../ui";
-import { aplatir, cadrer, deplacer, emprise, pasRond, lignesGrille, barreEchelle, transformationGroupe, versEcran, versMonde, zoomerEn } from "../plan/affichagePlan.js";
+import { useHauteurPlan, useVuePlan } from "../plan/useVuePlan.js";
+import { aplatir, deplacer, pasRond, lignesGrille, barreEchelle, transformationGroupe, versEcran, versMonde, zoomerEn } from "../plan/affichagePlan.js";
 import { CoucheObjets, ordreDessin } from "../plan/CouchesPlan.jsx";
 import { EtiquettesLots } from "../decoupes/CoucheSuperposition.jsx";
 import { etiquettesSuperposition } from "../decoupes/decoupes.js";
@@ -18,7 +21,7 @@ import CoucheMesure from "../plan/CoucheMesure.jsx";
 import { useMesure } from "../plan/useMesure.js";
 import { TOLERANCE_ACCROCHAGE_PX, accrocher, sommetsAccrochables, texteMesure } from "../../niveaux/niveaux.js";
 import { OPACITE_B, OUTILS, TOLERANCE_DESIGNATION_PX, construireGeometrie, natureSaisie } from "./modeB.js";
-import { DESSIN, LIEN, VAR } from "../couleursPlan.js";
+import { DESSIN, LIEN, VAR, fondPlan } from "../couleursPlan.js";
 
 const SEL = DESSIN.selection;
 const SEUIL_GLISSER_PX = 3;
@@ -44,34 +47,20 @@ function BoutonOutil({ T, actif, titre, onClick, children, ...reste }) {
   );
 }
 
-export default function PlanVariante({ T, objets, superposition, outils, outil, onOutil, onDessin, onPoint, sommets = [], bandeau = null, cleCadrage = "", hauteur = 540, inactif = false }) {
+export default function PlanVariante({ T, objets, superposition, outils, outil, onOutil, onDessin, onPoint, sommets = [], bandeau = null, cleCadrage = "", hauteur: hauteurImposee = null, inactif = false }) {
   const boite = useRef(null);
-  const [taille, setTaille] = useState({ w: 640, h: hauteur });
-  const [mesure, setMesure] = useState(false);
-  const [vue, setVue] = useState({ echelle: 40, decalX: 40, decalY: hauteur - 40 });
+  const hauteur = useHauteurPlan(hauteurImposee);
+  const { taille, vue, setVue, ajuster } = useVuePlan({ boite, hauteur, objets, cleCadrage });
+  const fond = fondPlan(T);
   const [brouillon, setBrouillon] = useState([]);
   const [curseur, setCurseur] = useState(null);
   const geste = useRef(null);
   const nature = natureSaisie(outil);
   const affiches = useMemo(() => ordreDessin(objets), [objets]);
-  const cible = useMemo(() => emprise(objets), [objets]);
   const mesureOutil = useMesure({ actif: outil === "mesure", objets: affiches, vue });
   const accrochables = useMemo(() => (nature === "ligne2" || nature === "polygone"
     ? [...sommetsAccrochables(affiches.map((o) => o.geometry)), ...sommets] : []), [nature, affiches, sommets]);
 
-  useEffect(() => {
-    const el = boite.current;
-    if (!el || typeof ResizeObserver === "undefined") { setMesure(true); return undefined; }
-    const ro = new ResizeObserver(([e]) => { setTaille({ w: Math.max(200, e.contentRect.width), h: hauteur }); setMesure(true); });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [hauteur]);
-  const cadre = useRef(null);
-  useEffect(() => {
-    if (!cible || !mesure || cadre.current === cleCadrage) return;
-    cadre.current = cleCadrage;
-    setVue(cadrer(cible, taille.w, taille.h));
-  }, [cleCadrage, cible, mesure, taille.w, taille.h]);
   useEffect(() => { setBrouillon([]); }, [outil]);
 
   const terminer = (pts) => {
@@ -151,7 +140,7 @@ export default function PlanVariante({ T, objets, superposition, outils, outil, 
         ))}
         <BoutonOutil T={T} titre="Dézoomer" onClick={() => z(1 / 1.2)}><Icon as={ZoomOut} size={15}/></BoutonOutil>
         <BoutonOutil T={T} titre="Zoomer" onClick={() => z(1.2)}><Icon as={ZoomIn} size={15}/></BoutonOutil>
-        <BoutonOutil T={T} titre="Ajuster à l'écran" onClick={() => cible && setVue(cadrer(cible, taille.w, taille.h))}><Icon as={Maximize} size={15}/></BoutonOutil>
+        <BoutonOutil T={T} titre="Ajuster à l'écran" onClick={ajuster}><Icon as={Maximize} size={15}/></BoutonOutil>
         {brouillon.length > 0 && nature === "polygone" && (
           <span style={{ fontSize: 12 }}>{brouillon.length} point(s) · <button type="button" onClick={() => terminer(brouillon)} style={LIEN}>Terminer</button></span>
         )}
@@ -159,13 +148,13 @@ export default function PlanVariante({ T, objets, superposition, outils, outil, 
       </div>
       {bandeau}
       <div ref={boite} data-plan-v2-canvas="" data-superposition={superposition?.length ?? 0} data-plan-v2-vue={`${vue.echelle} ${vue.decalX} ${vue.decalY}`}
-        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: DESSIN.fond, touchAction: "none",
+        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: fond.fond, filter: fond.filtre, touchAction: "none",
           cursor: nature === "selection" ? "grab" : "crosshair" }}>
         <Stage width={taille.w} height={taille.h} onWheel={surMolette} onMouseDown={surAppui} onMouseMove={surMouvement} onMouseUp={surRelache}
           onMouseLeave={() => { geste.current = null; setCurseur(null); }} onTouchStart={surToucher} onTouchMove={surGlisserDoigt} onTouchEnd={surLeverDoigt}>
           <Layer listening={false}>
-            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={DESSIN.grille} strokeWidth={1}/>; })}
-            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={DESSIN.grille} strokeWidth={1}/>; })}
+            {lignes.xs.map((x) => { const sx = versEcran(vue, [x, 0])[0]; return <Line key={`gx${x}`} points={[sx, 0, sx, taille.h]} stroke={fond.grille} strokeWidth={1}/>; })}
+            {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={fond.grille} strokeWidth={1}/>; })}
           </Layer>
           <Layer listening={false}>
             <Group {...t} opacity={superposition ? 0.35 : 1}><CoucheObjets objets={affiches} selection={null} echelle={vue.echelle}/></Group>

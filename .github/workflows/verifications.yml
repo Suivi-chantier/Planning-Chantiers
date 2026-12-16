@@ -162,6 +162,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-decoupe.mjs
 
+      # --- Profero Plan : plan allégé (projet design-profero-plan, tâche 8)
+      - name: 'Profero Plan — plan allégé (calques derrière un bouton « Calques », seuls les calques utiles affichés et les calques masqués comptés, légende courte Identifié / Proposé, à confirmer / Inconnu, abréviations du plan expliquées, fond sombre en thème sombre avec contraste des traits et textes mesuré, « Que voulez-vous placer ? » qui choisit l''outil, chute EU/EV en 2 clics avec la même opération que la référence, plus de défilement imbriqué, recadrage automatique ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-plan.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest

@@ -8,7 +8,7 @@
 import React, { useMemo } from "react";
 import { carteScenario, miniature, superpositionScenario } from "./decoupes.js";
 import { Alerte, Pastille, Repli } from "./elements.jsx";
-import { DESSIN } from "../couleursPlan.js";
+import { VAR } from "../couleursPlan.js";
 import { traduireTexte } from "../vocabulaire.js";
 
 /** Miniature (Thumb) : dessin SVG des lots, circulations et pièces non affectées du scénario. */
@@ -16,7 +16,7 @@ export function Miniature({ sc, objets, hauteur = 120 }) {
   const m = useMemo(() => miniature(superpositionScenario(sc, objets)), [sc, objets]);
   if (!m) return null;
   return (
-    <svg viewBox={m.viewBox} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: hauteur, background: DESSIN.fondApercu, borderRadius: 8 }}
+    <svg viewBox={m.viewBox} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: hauteur, background: VAR.plan.apercu, filter: VAR.plan.filtre, borderRadius: 8 }}
       role="img" aria-label={`Miniature : ${sc.units.map((u) => u.label).join(", ")}`} data-plan-v2-miniature="">
       {m.formes.map((f) => <path key={f.cle} d={f.d} fill={f.remplissage} fillOpacity={f.opacite} stroke={f.trait} strokeWidth={m.epaisseur} strokeDasharray={f.tirets}/>)}
     </svg>
