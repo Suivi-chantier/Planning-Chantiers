@@ -78,7 +78,7 @@ Repères C1, B3, A6… : constats de l'audit.
 | 4 | Avancement de l'étude et bouton « Étape suivante », message d'accueil sur étude vide (A1) | en ligne | défaut | parcours de test : étude vide → « Importer le plan » ; une étape bloquée s'affiche « bloqué : raison », jamais « fait » | #786 |
 | 5 | Niveaux en cartes avec gros bouton « Importer le relevé / Ouvrir le plan » (A2, F2) | en ligne | défaut | capture 390 px : toutes les actions visibles sans défilement horizontal | #787 |
 | 6 | Vocabulaire : codes 3A/3B/PRO/BEDROOM/UNKNOWN remplacés ou repliés dans « Détails techniques », une seule commande par question dans les fiches A–F (B1–B6) | en ligne | défaut + liste avant / après dans le compte rendu | vérification : codes listés absents hors « Détails techniques » | #788 |
-| 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | à faire | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | — |
+| 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | en ligne | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | #789 |
 | 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | à faire | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | — |
 | 9 | Lisibilité alignée sur Rénovation (D5, D6) | à faire | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | — |
 | 10 | Téléphone pour les conseillers (F3, F4) | en attente de François | question : consulter et remplir le relevé seulement, ou aussi dessiner les contraintes ? | parcours complet sur 390 px capturé | — |
@@ -165,6 +165,22 @@ Repères C1, B3, A6… : constats de l'audit.
   générateur » devient « Numéro de tirage ». B5 (abréviations PI, COUL sur le plan)
   laissé à la tâche 8 (légende courte). Raccourci de l'assistant « Étude T2 » →
   « Découpe en T2 ? » ; ses messages au modèle gardent leurs codes.
+
+- 16/12/2026 — Tâche 7 : « Exploration » n'est proposée que pour une nouvelle
+  recherche ; les défauts d'origine de Profero Plan (`SAISIE_PAR_DEFAUT`,
+  3 logements) restent dans le code, comparés aux références. Les réglages ne
+  sont pas enregistrés à part en base : « réglages enregistrés » = paramètres de
+  la dernière recherche du niveau (`division_generations.parametres`, refus
+  compris), relus tels quels dans le formulaire. « Relancer en exploration »
+  reprend les réglages de la recherche affichée (pas ceux du formulaire) en
+  exploration, et n'apparaît pas si elle était déjà en exploration ni sur une
+  étude archivée. Une recherche refusée (préparation bloquée) garde son message
+  actuel, sans bouton : l'exploration n'y changerait rien. « Afficher sur le
+  plan » passe en bouton secondaire (le style « choisi » le faisait ressembler au
+  bouton principal) ; libellé « Masquer du plan ». Typologies rangées dans
+  « Réglages avancés » ; si aucune n'est cochée, l'avertissement s'affiche hors
+  du bloc replié. Le menu « Plus… » s'ouvre vers le haut. L'export garde
+  « (retenu pour édition) » dans sa liste (hors périmètre de la tâche).
 
 ## Comptes rendus
 
@@ -387,3 +403,38 @@ rapides-2) ; vérifications mises à jour pour les nouveaux libellés
 issu des tests, données fictives), sombre 1 440 px :
 `/tmp/claude-0/s/035559896740/scratchpad/design-t6/` (bilan du relevé, fiche A,
 découpe paramètres et résultats, usages ; texte affiché avant / après).
+
+### Tâche 7 — Découpe plus simple à lancer (demande de fusion #789)
+
+Ce qui change à l'écran (Profero Plan, onglet « Découpe ») :
+- première recherche sur un niveau : « Exploration » proposée (le générateur
+  propose les meilleures découpes pour chaque nombre de logements possible) au
+  lieu de « 3 logements exacts » ; si le niveau a déjà une recherche
+  enregistrée, ses réglages sont repris tels quels ;
+- paramètres visibles : type de découpe, nombre de logements (Exploration /
+  Nombre exact), gamme de travaux ; typologies, surfaces de confort,
+  circulations et numéro de tirage rangés dans « Réglages avancés », replié ;
+- recherche sans découpe : « Aucune découpe ne respecte les paramètres et les
+  données » (ou « Recherche arrêtée par sa limite de temps (10 s) avant d'avoir
+  trouvé une découpe (d'autres découpes peuvent exister) »), raisons du
+  générateur, puis « Relancer en exploration » quand la recherche visait un
+  nombre exact ;
+- carte de scénario : un seul bouton plein « Retenir ce scénario » ; une fois
+  retenu, pastille « ✓ Retenu » en tête de carte ; « Afficher sur le plan /
+  Masquer du plan » en secondaire ; « Comparer » et « Modifier la
+  distribution » dans le menu « Plus… » ; pastille « à comparer » sur une
+  carte cochée.
+
+Exemple issu des tests, données fictives (plan de test plateau_m.dxf, vrai
+générateur) : ancien défaut (3 logements exacts) → aucune découpe ; réglages
+proposés (exploration) → 1 scénario (2 lots) ; pour les paramètres des 9
+réponses de référence (plateau_m, enfilade_m), scénarios identiques.
+
+Aucune migration, aucun droit d'accès, aucun chiffre financier, générateur non
+modifié. Vérification `scripts/verif-plan-design-decoupe.mjs` (lot rapides-2) ;
+`verif-plan-design-couleurs` mise à jour (« Afficher sur le plan » devenu
+secondaire). Entrée au journal des mises à jour. Captures (exemple issu des
+tests, données fictives), sombre :
+`/tmp/claude-0/s/035559896740/scratchpad/design-t7/` (paramètres avancés
+repliés et ouverts, aucun scénario, résultats, menu « Plus… », carte retenue en
+1 440 px ; paramètres en 390 px).
