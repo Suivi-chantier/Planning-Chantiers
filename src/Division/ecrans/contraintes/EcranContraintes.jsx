@@ -35,7 +35,7 @@ function Message({ T, s, m, onFermer, onRecharger }) {
   const refus = m.genre === "refus";
   return (
     <div role={refus ? "alert" : "status"} data-plan-v2-message={m.code || m.genre}
-      style={{ ...(refus ? s.erreur : {}), fontSize: 12.5, padding: "6px 10px", borderRadius: 8, marginBottom: 8, background: refus ? s.etats.bloquant.fond : s.etats.succes.fond }}>
+      style={{ ...(refus ? s.erreur : {}), fontSize: 13, padding: "8px 8px", borderRadius: 8, marginBottom: 8, background: refus ? s.etats.bloquant.fond : s.etats.succes.fond }}>
       {m.texte}{m.code ? ` (${m.code})` : ""}
       {m.conflit && <button type="button" onClick={onRecharger} style={{ ...s.bouton(), marginLeft: 8 }}>Recharger</button>}
       <button type="button" onClick={onFermer} aria-label="Fermer" style={{ ...s.boutonDiscret, marginLeft: 8 }}>✕</button>
@@ -170,9 +170,9 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
       {reglages.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Réglages de l'étude illisibles ({reglages.erreur}) : valeurs par défaut.</div>}
       <Message T={T} s={s} m={message} onFermer={() => setMessage(null)} onRecharger={recharger}/>
       {!lectureSeule && !consultee && <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)} desactive={enCours}/>}
-      <div data-plan-v2-aide-outil={outil} style={{ fontSize: 12, color: T.textSub, marginBottom: 6 }}>{aide}
+      <div data-plan-v2-aide-outil={outil} style={{ fontSize: 12, color: T.textSub, marginBottom: 8 }}>{aide}
         <label style={{ marginLeft: 12 }}>Gamme des règles :{" "}
-          <select aria-label="Gamme" value={gamme} onChange={(e) => setGamme(e.target.value)} style={{ ...champStyle(T), width: "auto", padding: "2px 6px" }}>
+          <select aria-label="Gamme" value={gamme} onChange={(e) => setGamme(e.target.value)} style={{ ...champStyle(T), width: "auto", padding: "2px 8px" }}>
             {Object.entries(LIBELLE_GAMME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select></label>
       </div>

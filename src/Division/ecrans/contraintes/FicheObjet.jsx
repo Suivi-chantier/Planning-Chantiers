@@ -33,12 +33,12 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
   const hsp = rattachees.find((c) => c.type === "CEILING_HEIGHT");
   return (
     <div data-plan-v2-fiche-objet={o.id}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-        <div style={{ fontWeight: 800, fontSize: 15 }}>{nom} <span style={{ color: T.textMuted, fontSize: 11.5, fontWeight: 600 }}>· {o.id}</span></div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ fontWeight: 800, fontSize: 15 }}>{nom} <span style={{ color: T.textSub, fontSize: 12, fontWeight: 600 }}>· {o.id}</span></div>
         <span style={{ display: "inline-flex", gap: 4 }}><Pastille genre={genre}>{texte}</Pastille>{o.locked && <Pastille>🔒 verrouillé</Pastille>}</span>
       </div>
-      <div style={{ margin: "6px 0" }}>
-        {o.area_m2 != null && <Ligne T={T} libelle="Surface au sol"><b>{texteSurface(o.area_m2)}</b> <span style={{ color: T.textMuted }}>(calcul moteur)</span></Ligne>}
+      <div style={{ margin: "8px 0" }}>
+        {o.area_m2 != null && <Ligne T={T} libelle="Surface au sol"><b>{texteSurface(o.area_m2)}</b> <span style={{ color: T.textSub }}>(calcul moteur)</span></Ligne>}
         {niveau?.libelle && <Ligne T={T} libelle="Niveau">{niveau.libelle}</Ligne>}
         {o.element_type === "WALL" && (<>
           <Ligne T={T} libelle="Nature structurelle"><Pastille genre={statutMur(etat, o.id) === "UNKNOWN" ? "unknown" : "info"}>{LIBELLE_MUR[statutMur(etat, o.id)]}</Pastille></Ligne>
@@ -58,9 +58,9 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
       </div>
 
       {o.element_type === "WALL" && (
-        <fieldset disabled={ro} data-plan-v2-nature-mur={o.id} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "6px 10px", margin: "6px 0" }}>
+        <fieldset disabled={ro} data-plan-v2-nature-mur={o.id} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 8px", margin: "8px 0" }}>
           <legend style={{ fontSize: 12, fontWeight: 800 }}>Nature structurelle</legend>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", fontSize: 13 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 13 }}>
             {["BEARING", "NON_BEARING", "UNKNOWN"].map((k) => (
               <label key={k} style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
                 <input type="radio" name={`mur-${o.id}`} checked={statut === k} onChange={() => onOps([opNatureMur(o.id, k)])}/> {LIBELLE_MUR[k]}
@@ -73,11 +73,11 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
               <option value="">inconnu</option><option value="true">oui</option><option value="false">non</option>
             </select>
           </Champ>
-          <div style={{ fontSize: 11, color: T.textMuted }}>« Porteur » n'est jamais déduit : seule votre saisie ou une étude le qualifie.</div>
+          <div style={{ fontSize: 12, color: T.textSub }}>« Porteur » n'est jamais déduit : seule votre saisie ou une étude le qualifie.</div>
         </fieldset>
       )}
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "6px 0" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
         {o.classification === "PROPOSED" && o.element_type && (
           <button type="button" disabled={ro} onClick={() => onOps([opConfirmerObjet(o.id)])} style={s.boutonPrincipal(!ro)}>Confirmer « {LIBELLE_OBJET[o.element_type]} »</button>
         )}
@@ -90,14 +90,14 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
       </div>
 
       {(rattachees.length > 0 || ajoutables.length > 0) && (
-        <Section T={T} titre="Contraintes rattachées" compte={<span style={{ fontSize: 11, color: T.textMuted }}>{rattachees.length}</span>}>
-          <ul style={{ margin: 0, paddingLeft: 16, fontSize: 12.5 }}>
+        <Section T={T} titre="Contraintes rattachées" compte={<span style={{ fontSize: 12, color: T.textSub }}>{rattachees.length}</span>}>
+          <ul style={{ margin: 0, paddingLeft: 16, fontSize: 13 }}>
             {rattachees.map((c) => (
               <li key={c.id}><button type="button" style={lienStyle} onClick={() => onSelection(c.id)}>{BY_TYPE[c.type]?.label ?? c.type}</button> — {LIBELLE_CONFIRMATION[c.confirmation]}</li>
             ))}
           </ul>
           {ajoutables.length > 0 && (
-            <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
               <select aria-label="Ajouter une contrainte rattachée" value={ajout} disabled={ro} onChange={(e) => setAjout(e.target.value)} style={champStyle(T)}>
                 <option value="">Ajouter…</option>
                 {ajoutables.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}

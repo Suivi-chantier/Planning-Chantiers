@@ -37,7 +37,7 @@ const MASQUES = ["releve", "stations", "faces"];
 function Bouton({ T, titre, onClick, children }) {
   return (
     <button type="button" title={titre} aria-label={titre} onClick={onClick}
-      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 32, height: 30, padding: "0 7px", borderRadius: 8,
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 32, height: 30, padding: "0 8px", borderRadius: 8,
         border: `1px solid ${T.border}`, background: "transparent", color: T.text, cursor: "pointer", fontFamily: "inherit", fontSize: 12 }}>{children}</button>
   );
 }
@@ -162,13 +162,13 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
     .map((o) => ({ id: o.id, surface: o.area_m2 ?? null, ancre: o.label_point, anneau: o.geometry.coordinates[0], nom: nomPiece(o) })), vue, taille, selection);
   return (
     <div data-plan-v2-saisie="">
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 6 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
         {barreOutils}
         <span style={{ marginLeft: "auto", display: "inline-flex", gap: 4, alignItems: "center" }}>
           {brouillon.length > 0 && outil !== "measure" && (
             <span style={{ fontSize: 12, color: T.textSub }}>{brouillon.length} point(s) ·{" "}
               <button type="button" onClick={() => terminer(brouillon)} style={LIEN}>Terminer</button>·
-              <button type="button" onClick={() => setBrouillon([])} style={{ border: 0, background: "none", color: T.textMuted, cursor: "pointer" }}>Annuler</button></span>
+              <button type="button" onClick={() => setBrouillon([])} style={{ border: 0, background: "none", color: T.textSub, cursor: "pointer" }}>Annuler</button></span>
           )}
           {mesureOutil.mesure && <span data-plan-v2-mesure={mesureOutil.mesure.distance_m} style={{ fontSize: 12 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
           <Bouton T={T} titre="Dézoomer" onClick={() => setVue((v) => zoomerEn(v, [taille.w / 2, taille.h / 2], 1 / 1.2))}><Icon as={ZoomOut} size={14}/></Bouton>

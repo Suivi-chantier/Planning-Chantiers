@@ -8,10 +8,10 @@ import { Repli } from "./elements.jsx";
 
 export function Champ({ T, libelle, aide, children }) {
   return (
-    <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 12.5 }}>
+    <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13 }}>
       <span style={{ fontWeight: 700, color: T.textSub }}>{libelle}</span>
       {children}
-      {aide && <span style={{ fontSize: 11, color: T.textMuted }}>{aide}</span>}
+      {aide && <span style={{ fontSize: 12, color: T.textSub }}>{aide}</span>}
     </label>
   );
 }
@@ -19,7 +19,7 @@ export function Champ({ T, libelle, aide, children }) {
 const Sous = ({ T, children }) => <div style={{ fontSize: 12, fontWeight: 800, color: T.text, marginTop: 4 }}>{children}</div>;
 
 export default function ReglagesAvances({ T, s, saisie, maj }) {
-  const court = { ...s.input, width: 64, padding: "6px 8px" };
+  const court = { ...s.input, width: 64, padding: "8px 8px" };
   const typos = saisie.typologies;
   return (
     <div data-plan-v2-reglages-avances="">
@@ -35,7 +35,7 @@ export default function ReglagesAvances({ T, s, saisie, maj }) {
           </div>
         </Champ>
         <Sous T={T}>Surfaces minimales de confort</Sous>
-        <div style={{ fontSize: 11, color: T.textMuted }}>Préférences du projet, pas des minima légaux. Le minimum légal présumé (14 m², à valider) s’applique toujours.</div>
+        <div style={{ fontSize: 12, color: T.textSub }}>Préférences du projet, pas des minima légaux. Le minimum légal présumé (14 m², à valider) s’applique toujours.</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {["T1", "T2", "T3", "T4+", "principal_room_m2"].map((k) => (
             <Champ key={k} T={T} libelle={k === "principal_room_m2" ? "Pièce principale" : k}>
@@ -45,7 +45,7 @@ export default function ReglagesAvances({ T, s, saisie, maj }) {
           ))}
         </div>
         <Sous T={T}>Circulations</Sous>
-        <label style={{ display: "flex", gap: 6, fontSize: 12.5 }}>
+        <label style={{ display: "flex", gap: 8, fontSize: 13 }}>
           <input type="checkbox" checked={saisie.circulationAuto} onChange={(e) => maj("circulationAuto", e.target.checked)}/>
           Autoriser la transformation d’une pièce desservie en circulation commune (avec réserve)
         </label>

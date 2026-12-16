@@ -37,14 +37,14 @@ function Progression({ T, etape, debut }) {
   useEffect(() => { const t = setInterval(() => setMaintenant(Date.now()), 500); return () => clearInterval(t); }, []);
   const rang = ETAPES.findIndex((e) => e.cle === etape);
   return (
-    <div data-plan-v2-progression={etape} style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
+    <div data-plan-v2-progression={etape} style={{ marginTop: 8, padding: "8px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
       {ETAPES.map((e, i) => (
-        <div key={e.cle} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: i > rang ? T.textMuted : T.text, fontWeight: i === rang ? 700 : 400 }}>
+        <div key={e.cle} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: i > rang ? T.textSub : T.text, fontWeight: i === rang ? 700 : 400 }}>
           <Icon as={i < rang ? Check : Loader} size={14} style={{ opacity: i > rang ? 0.4 : 1 }}/>{e.libelle}
         </div>
       ))}
       <progress style={{ width: "100%", marginTop: 8 }} aria-label="Import en cours"/>
-      <div style={{ fontSize: 12, color: T.textMuted }}>En cours depuis {Math.max(0, Math.round((maintenant - debut) / 1000))} s — vous pouvez continuer à consulter la page.</div>
+      <div style={{ fontSize: 12, color: T.textSub }}>En cours depuis {Math.max(0, Math.round((maintenant - debut) / 1000))} s — vous pouvez continuer à consulter la page.</div>
     </div>
   );
 }
@@ -133,7 +133,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
         <button onClick={() => entree.current?.click()} disabled={occupe} style={versionCourante || (fichier && etat.etape === "repos") ? s.bouton(!occupe) : s.boutonPrincipal(!occupe)}>
           <Icon as={Upload} size={14}/> {versionCourante ? "Réimporter un relevé iMapper (DXF)" : "Importer le relevé iMapper (DXF)"}
         </button>
-        {fichier && fichier === fichierPropose && <span style={{ fontSize: 12.5, fontWeight: 700 }} data-plan-v2-fichier-visite="">Plan de la visite terrain :</span>}
+        {fichier && fichier === fichierPropose && <span style={{ fontSize: 13, fontWeight: 700 }} data-plan-v2-fichier-visite="">Plan de la visite terrain :</span>}
         {fichier && <span style={{ fontSize: 13 }}>Fichier : <b>{fichier.name}</b> ({Math.round(fichier.size / 1024).toLocaleString("fr-FR")} Ko)</span>}
         {fichier && etat.etape === "repos" && <button onClick={() => lancer({ correspondance })} style={s.boutonPrincipal()} data-plan-v2-lancer="">Lancer l'import</button>}
         {calques.length > 0 && !occupe && (
@@ -142,7 +142,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
           </button>
         )}
       </div>
-      <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 4 }}>DXF texte uniquement (DWG et DXF binaire non pris en charge : exportez en DXF depuis iMapper).
+      <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>DXF texte uniquement (DWG et DXF binaire non pris en charge : exportez en DXF depuis iMapper).
         {versionCourante ? " Un nouvel import crée une nouvelle version du plan ; les versions précédentes restent conservées." : ""}</div>
 
       {calques.length > 0 && !occupe && (voirCalques || (sansPiece && etat.etape !== "choixPlan")) && (
@@ -150,22 +150,22 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
           peutRelancer={!!fichier} onRelancer={() => lancer({ ...options, correspondance })}/>
       )}
       {correspondance && !occupe && (
-        <div style={{ fontSize: 12, color: T.textSub, marginTop: 6 }} data-plan-v2-correspondance-active="">
+        <div style={{ fontSize: 12, color: T.textSub, marginTop: 8 }} data-plan-v2-correspondance-active="">
           Correspondance appliquée au prochain import : {Object.entries(correspondance).map(([k, v]) => `${k} = ${v}`).join(", ")}
         </div>
       )}
 
       {occupe && <Progression T={T} etape={etat.etape} debut={etat.debut || Date.now()}/>}
 
-      {etat.infoFichier && !occupe && <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 8 }}>{etat.infoFichier}</div>}
+      {etat.infoFichier && !occupe && <div style={{ fontSize: 13, color: T.textSub, marginTop: 8 }}>{etat.infoFichier}</div>}
 
       {etat.etape === "unite" && (
-        <div data-plan-v2-unite="" style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
-          <div style={{ fontWeight: 700, fontSize: 13.5 }}>Le fichier n'indique pas son unité de dessin.</div>
-          <div style={{ fontSize: 12.5, color: T.textSub, margin: "4px 0 8px" }}>{texteErreur(etat.erreur)} Choisissez l'unité dans laquelle le plan a été dessiné, puis relancez.</div>
+        <div data-plan-v2-unite="" style={{ marginTop: 8, padding: "8px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>Le fichier n'indique pas son unité de dessin.</div>
+          <div style={{ fontSize: 13, color: T.textSub, margin: "4px 0 8px" }}>{texteErreur(etat.erreur)} Choisissez l'unité dans laquelle le plan a été dessiné, puis relancez.</div>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
             {UNITES_PROPOSEES.map((u) => (
-              <label key={u.valeur} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+              <label key={u.valeur} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
                 <input type="radio" name={`unite-${niveau.id}`} value={u.valeur} checked={unite === u.valeur} onChange={() => setUnite(u.valeur)}/>{u.libelle}
               </label>
             ))}
@@ -175,9 +175,9 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
       )}
 
       {etat.etape === "choixPlan" && (
-        <div data-plan-v2-choix-plan="" style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
-          <div style={{ fontWeight: 700, fontSize: 13.5 }}>Ce fichier contient {groupesPlans(etat.resultat.import).length} plans distincts.</div>
-          <div style={{ fontSize: 12.5, color: T.textSub, margin: "4px 0 8px" }}>
+        <div data-plan-v2-choix-plan="" style={{ marginTop: 8, padding: "8px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>Ce fichier contient {groupesPlans(etat.resultat.import).length} plans distincts.</div>
+          <div style={{ fontSize: 13, color: T.textSub, margin: "4px 0 8px" }}>
             Un niveau ne doit contenir qu'un plan (la validation de la géométrie l'exige). Choisissez le plan de ce niveau : l'import est relancé sur ce plan seul.
           </div>
           <TablePlans s={s} T={T} groupes={groupesPlans(etat.resultat.import)} onChoisir={(g) => lancer({ ...options, groupePlan: g })}/>
@@ -190,7 +190,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
       )}
 
       {etat.etape === "erreur" && (
-        <div data-plan-v2-erreur="" style={{ ...s.erreur, marginTop: 10 }}>
+        <div data-plan-v2-erreur="" style={{ ...s.erreur, marginTop: 8 }}>
           {etat.message}
           {fichier && <button onClick={() => lancer(options)} style={{ ...s.boutonDiscret, marginLeft: 8 }}>Réessayer</button>}
         </div>

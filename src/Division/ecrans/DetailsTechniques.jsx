@@ -9,9 +9,9 @@ import { DETAILS_TECHNIQUES } from "./vocabulaire.js";
 
 export default function DetailsTechniques({ T, children, ...attrs }) {
   return (
-    <details data-plan-details-techniques="" style={{ fontSize: 11.5, color: T?.textMuted, marginTop: 4 }} {...attrs}>
+    <details data-plan-details-techniques="" style={{ fontSize: 12, color: T?.textSub, marginTop: 4 }} {...attrs}>
       <summary style={{ cursor: "pointer" }}>{DETAILS_TECHNIQUES}</summary>
-      <div style={{ marginTop: 3, display: "flex", flexDirection: "column", gap: 2 }}>{children}</div>
+      <div style={{ marginTop: 4, display: "flex", flexDirection: "column", gap: 2 }}>{children}</div>
     </details>
   );
 }

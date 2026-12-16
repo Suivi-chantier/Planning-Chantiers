@@ -21,7 +21,7 @@ export default function AssistantLateral({ T, s, role, etude, niveauOuvert = nul
   return (
     <aside data-plan-etude-assistant={ouvert ? "ouvert" : "replie"} aria-label="Assistant IA" aria-hidden={!ouvert}
       style={{ ...cadre, position: "fixed", zIndex: 60, display: ouvert ? "flex" : "none", flexDirection: "column", background: T.surface, color: T.text, boxShadow: CARD_SHADOW, boxSizing: "border-box" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 14px", borderBottom: `1px solid ${T.border}` }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 16px", borderBottom: `1px solid ${T.border}` }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ ...s.titre, marginBottom: 0 }}>Assistant IA</div>
           <div style={{ fontSize: 12, color: T.textSub }}>
@@ -30,11 +30,11 @@ export default function AssistantLateral({ T, s, role, etude, niveauOuvert = nul
         </div>
         <button type="button" onClick={onFermer} style={s.bouton()} data-plan-etude-assistant-fermer=""><Icon as={X} size={14}/> {pleinEcran ? "Fermer" : "Replier"}</button>
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "12px 14px" }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "12px 16px" }}>
         {peutUtiliserAssistant(role)
           ? <PanneauAssistant T={T} s={s} etude={etude} niveauOuvert={niveauOuvert} lectureSeule={lectureSeule} onEtudeModifiee={onEtudeModifiee}/>
           : (
-            <div data-plan-v2-assistant-reserve style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", border: `1px dashed ${T.border}`, borderRadius: 12, color: T.textSub, fontSize: 13 }}>
+            <div data-plan-v2-assistant-reserve style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "8px 12px", border: `1px dashed ${T.border}`, borderRadius: 12, color: T.textSub, fontSize: 13 }}>
               <Icon as={Lock} size={15} style={{ marginTop: 2, flexShrink: 0 }}/>
               <div>
                 <div style={{ fontWeight: 700, color: T.text }}>L'assistant IA est réservé aux administrateurs et conducteurs.</div>

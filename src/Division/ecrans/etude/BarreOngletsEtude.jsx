@@ -21,7 +21,7 @@ export default function BarreOngletsEtude({ T, s, onglet, onChoisir, assistantOu
   }, [onglet]);
   return (
     <div data-plan-etude-barre="" style={{ position: "sticky", top: 0, zIndex: 5, background: T.bg, display: "flex", alignItems: "flex-end", gap: 8,
-      borderBottom: `1px solid ${T.border}`, marginBottom: 10, paddingTop: 4 }}>
+      borderBottom: `1px solid ${T.border}`, marginBottom: 8, paddingTop: 4 }}>
       <div ref={liste} role="tablist" aria-label="Onglets de l'étude"
         style={{ display: "flex", gap: 2, flex: 1, minWidth: 0, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "thin" }}>
         {ONGLETS_ETUDE.map((o) => (
@@ -31,7 +31,7 @@ export default function BarreOngletsEtude({ T, s, onglet, onChoisir, assistantOu
       </div>
       <button type="button" onClick={onAssistant} aria-expanded={assistantOuvert} data-plan-etude-assistant-bouton=""
         title={assistantOuvert ? "Replier l'assistant IA" : "Ouvrir l'assistant IA"}
-        style={{ ...s.choix(assistantOuvert), flexShrink: 0, minHeight: 32, padding: "5px 10px", marginBottom: 4 }}>
+        style={{ ...s.choix(assistantOuvert), flexShrink: 0, minHeight: 32, padding: "4px 8px", marginBottom: 4 }}>
         <Icon as={Sparkles} size={14}/> Assistant
       </button>
     </div>

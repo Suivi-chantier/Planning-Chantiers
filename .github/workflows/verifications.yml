@@ -167,6 +167,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-plan.mjs
 
+      # --- Profero Plan : lisibilité alignée sur Rénovation (projet design-profero-plan, tâche 9)
+      - name: 'Profero Plan — lisibilité alignée sur Rénovation (aucun texte d''interface sous 12 px, texte courant à 13 px et plus, tailles et graisses de l''échelle de Rénovation, textes secondaires au contraste ≥ 4,5:1 en clair et en sombre, gris pâle réservé aux boutons désactivés, au plus 2 niveaux d''encadrés, espacements multiples de 4 px ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-lisibilite.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest

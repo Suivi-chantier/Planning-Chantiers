@@ -28,17 +28,17 @@ export default function FicheNiveau({ T, s, niveau, lectureSeule = false, onEnre
     setEnvoi({ enCours: false, erreurs: erreur ? [`Enregistrement du niveau impossible : ${erreur}`] : [], ok: !erreur });
   };
   return (
-    <div data-plan-v2-fiche-niveau={niveau.id} style={{ fontSize: 12.5 }}>
-      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Niveau actif : {niveau.libelle}</div>
-      <div style={{ fontSize: 11.5, color: T.textMuted, margin: "2px 0 6px" }}>Champ vide = inconnu (aucune valeur supposée).</div>
+    <div data-plan-v2-fiche-niveau={niveau.id} style={{ fontSize: 13 }}>
+      <div style={{ fontWeight: 800, fontSize: 14 }}>Niveau actif : {niveau.libelle}</div>
+      <div style={{ fontSize: 12, color: T.textSub, margin: "2px 0 8px" }}>Champ vide = inconnu (aucune valeur supposée).</div>
       {lectureSeule ? CHAMPS.map((c) => (
-        <div key={c.cle} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0" }}>
+        <div key={c.cle} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0" }}>
           <span style={{ color: T.textSub }}>{c.libelle.replace(" (m)", "")}</span>
           <span data-plan-v2-niveau-valeur={c.cle}>{afficherMetres(niveau[c.colonne]) ?? <span style={s.inconnu}>inconnue</span>}</span>
         </div>
       )) : (<>
         {CHAMPS.map((c) => (
-          <div key={c.cle} style={{ marginBottom: 6 }}>
+          <div key={c.cle} style={{ marginBottom: 8 }}>
             <label style={s.label}>{c.libelle}</label>
             <input value={f[c.cle]} disabled={envoi.enCours} inputMode="decimal" placeholder="vide = inconnue" style={s.input} aria-label={c.libelle}
               data-plan-v2-niveau-champ={c.cle} onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, [c.cle]: v })); setEnvoi((x) => ({ ...x, ok: false })); }}/>

@@ -17,14 +17,14 @@ export default function RattachementNiveau({ T, s, fiche, niveau, niveaux, onEnr
   const al = fiche?.alignment;
   if (!al) return null;
   const autres = (niveaux || []).filter((n) => n.id !== niveau.id);
-  if (!autres.length) return <div style={{ fontSize: 12, color: T.textMuted }}>Un seul niveau : aucun rattachement nécessaire.</div>;
+  if (!autres.length) return <div style={{ fontSize: 12, color: T.textSub }}>Un seul niveau : aucun rattachement nécessaire.</div>;
   const v = { ...al, ...d };
   const modifie = Object.keys(d).length > 0;
   const envoyer = async (demande) => { if (await onEnregistrer(demande)) { setD({}); setTexte({}); } };
   return (
-    <div data-releve-rattachement="" style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 12.5 }}>
+    <div data-releve-rattachement="" style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13 }}>
       <label>Niveau de référence
-        <select aria-label="Niveau de référence" value={v.reference_level_id ?? ""} disabled={desactive} style={{ ...s.input, padding: "6px 8px", fontSize: 13 }}
+        <select aria-label="Niveau de référence" value={v.reference_level_id ?? ""} disabled={desactive} style={{ ...s.input, padding: "8px 8px", fontSize: 13 }}
           onChange={(e) => setD({ ...d, reference_level_id: e.target.value || null })}>
           <option value="">ce niveau est la référence</option>{autres.map((n) => <option key={n.id} value={n.id}>{n.libelle}</option>)}
         </select>
@@ -32,13 +32,13 @@ export default function RattachementNiveau({ T, s, fiche, niveau, niveaux, onEnr
       {v.reference_level_id && (<>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{CHAMPS.map(([k, libelle]) => (
           <label key={k} style={{ width: 120 }}>{libelle}
-            <input aria-label={k} disabled={desactive} inputMode="decimal" style={{ ...s.input, padding: "6px 8px", fontSize: 13 }}
+            <input aria-label={k} disabled={desactive} inputMode="decimal" style={{ ...s.input, padding: "8px 8px", fontSize: 13 }}
               value={texte[k] ?? String(v[k]).replace(".", ",")}
               onChange={(e) => { const n = lireNombre(e.target.value); setTexte({ ...texte, [k]: e.target.value }); setD({ ...d, [k]: Number.isFinite(n) ? n : 0 }); }}/>
           </label>))}
         </div>
         <div><Pastille ton={al.confirmed ? "succes" : "inconnu"}>{al.confirmed ? "Alignement confirmé" : "Alignement non confirmé"}</Pastille></div>
-        <div style={{ fontSize: 11.5, color: T.textMuted }}>Aucun alignement n'est supposé : sans confirmation explicite, la règle « Mutualisation verticale » (pièces humides superposées d’un niveau à l’autre) reste non évaluable.
+        <div style={{ fontSize: 12, color: T.textSub }}>Aucun alignement n'est supposé : sans confirmation explicite, la règle « Mutualisation verticale » (pièces humides superposées d’un niveau à l’autre) reste non évaluable.
           Toute modification du rattachement annule la confirmation.</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button type="button" disabled={!modifie || desactive} onClick={() => envoyer(d)} style={s.boutonPrincipal(modifie && !desactive)}>Enregistrer le rattachement</button>

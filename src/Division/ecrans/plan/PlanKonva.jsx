@@ -51,12 +51,12 @@ function Bouton({ T, titre, onClick, actif, children }) {
 function FicheElement({ o, T }) {
   if (!o) return null;
   const p = o.properties || {};
-  const ligne = (k, v) => (<div style={{ display: "flex", gap: 8 }}><span style={{ color: T.textMuted, minWidth: 120 }}>{k}</span><span>{v}</span></div>);
-  const inconnu = <span style={{ color: T.textMuted, fontStyle: "italic" }}>inconnu</span>;
+  const ligne = (k, v) => (<div style={{ display: "flex", gap: 8 }}><span style={{ color: T.textSub, minWidth: 120 }}>{k}</span><span>{v}</span></div>);
+  const inconnu = <span style={{ color: T.textSub, fontStyle: "italic" }}>inconnu</span>;
   return (
-    <div data-plan-v2-fiche={o.id} style={{ fontSize: 12.5, padding: "8px 10px", border: `1px solid ${T.border}`, borderRadius: 10, marginTop: 8 }}>
+    <div data-plan-v2-fiche={o.id} style={{ fontSize: 13, padding: "8px 8px", border: `1px solid ${T.border}`, borderRadius: 10, marginTop: 8 }}>
       <div style={{ fontWeight: 800, marginBottom: 4 }}>
-        {o.element_type === "ROOM" ? nomPiece(o) : p.role === "ENVELOPE" ? "Enveloppe" : LIBELLE_TYPE[o.element_type] || "Élément non reconnu"} <span style={{ color: T.textMuted, fontWeight: 600 }}>· {o.id}</span>
+        {o.element_type === "ROOM" ? nomPiece(o) : p.role === "ENVELOPE" ? "Enveloppe" : LIBELLE_TYPE[o.element_type] || "Élément non reconnu"} <span style={{ color: T.textSub, fontWeight: 600 }}>· {o.id}</span>
       </div>
       {ligne("Classement", LIBELLE_CLASSEMENT[o.classification] || inconnu)}
       {ligne("Calque du fichier", o.layer || inconnu)}
@@ -184,7 +184,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
 
   return (
     <div data-plan-v2-plan="">
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 6 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
         <Bouton T={T} titre="Sélection : clic sur un élément pour voir sa fiche" actif={outil === "selection"} onClick={() => setOutil("selection")}><Icon as={MousePointer2} size={15}/>&nbsp;Sélection</Bouton>
         <Bouton T={T} titre="Mesure : deux clics pour mesurer (accrochage aux sommets)" actif={outil === "mesure"} onClick={() => setOutil("mesure")}><Icon as={Ruler} size={15}/>&nbsp;Mesure</Bouton>
         <Bouton T={T} titre="Dézoomer" onClick={() => setVue((v) => zoomerEn(v, [taille.w / 2, taille.h / 2], 1 / 1.2))}><Icon as={ZoomOut} size={15}/></Bouton>
@@ -192,8 +192,8 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
         <Bouton T={T} titre="Ajuster à l'écran" onClick={ajuster}><Icon as={Maximize} size={15}/>&nbsp;Ajuster à l'écran</Bouton>
         <BoutonCalques T={T} visibles={visibles} parCalque={parCalque} basculer={basculer} parDefaut={() => setVisibles(visibiliteParDefaut())}/>
         <Bouton T={T} titre={grille ? `Masquer la grille (pas ${pas >= 1 ? `${pas} m` : `${Math.round(pas * 1000)} mm`})` : "Afficher la grille"} actif={grille} onClick={() => setGrille(!grille)}><Icon as={Grid3x3} size={15}/></Bouton>
-        {mesureOutil.mesure && <span data-plan-v2-mesure={mesureOutil.mesure.distance_m} style={{ fontSize: 12.5 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
-        <span style={{ fontSize: 11.5, color: T.textMuted, marginLeft: "auto" }}>{outil === "mesure"
+        {mesureOutil.mesure && <span data-plan-v2-mesure={mesureOutil.mesure.distance_m} style={{ fontSize: 13 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
+        <span style={{ fontSize: 12, color: T.textSub, marginLeft: "auto" }}>{outil === "mesure"
           ? "Mesure : deux clics (accrochage aux sommets) · Échap : effacer"
           : onClicMonde ? "Molette ou pincement : zoom · glisser : déplacer · clic : poser l'élément choisi"
           : "Molette ou pincement : zoom · glisser : déplacer · clic : détail"}</span>

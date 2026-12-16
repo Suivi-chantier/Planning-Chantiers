@@ -19,7 +19,7 @@ export default function ResultatsGeneration({ T, s, run, objets, versionPlan, af
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-run={run.status} data-plan-v2-exhaustive={String(run.exhaustive)}>
       {avant}
-      <div style={{ fontSize: 11.5, color: T.textMuted }} data-plan-v2-resume-run="">{resumeGeneration(run)}
+      <div style={{ fontSize: 12, color: T.textSub }} data-plan-v2-resume-run="">{resumeGeneration(run)}
         <DetailsTechniques T={T}>{detailsGeneration(run).map((x) => <div key={x}>{x}</div>)}</DetailsTechniques></div>
       {!run.exhaustive && !aucun && (
         <Alerte genre="conditionnel">Recherche non exhaustive : la limite de temps a coupé l'exploration. D'autres découpes, éventuellement meilleures, peuvent exister.</Alerte>
@@ -31,9 +31,9 @@ export default function ResultatsGeneration({ T, s, run, objets, versionPlan, af
         <Alerte genre="conditionnel" titre={aucun.titre} data-plan-v2-aucune-solution="" data-plan-v2-coupee={String(aucun.coupee)}>
           <ul style={{ margin: 0, paddingLeft: 16 }}>{aucun.raisons.map((r, i) => <li key={i}>{traduireTexte(r)}</li>)}</ul>
           {aucun.relancerExploration && onRelancerExploration && (<>
-            <div style={{ marginTop: 6 }}>Le plus simple : laisser le générateur proposer plusieurs nombres de logements.</div>
+            <div style={{ marginTop: 8 }}>Le plus simple : laisser le générateur proposer plusieurs nombres de logements.</div>
             <button type="button" disabled={relanceEnCours} onClick={onRelancerExploration} data-plan-v2-relancer-exploration=""
-              style={{ ...s.boutonPrincipal(!relanceEnCours), marginTop: 6 }}>{relanceEnCours ? "Recherche en cours…" : "Relancer en exploration"}</button>
+              style={{ ...s.boutonPrincipal(!relanceEnCours), marginTop: 8 }}>{relanceEnCours ? "Recherche en cours…" : "Relancer en exploration"}</button>
           </>)}
         </Alerte>
       )}

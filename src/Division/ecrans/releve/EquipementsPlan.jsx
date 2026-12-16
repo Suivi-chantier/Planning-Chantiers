@@ -25,24 +25,24 @@ const plat = (vue, anneau) => anneau.flatMap((p) => versEcran(vue, p));
 
 function Bibliotheque({ T, itemId, choisir, desactive }) {
   return (
-    <aside aria-label="Bibliothèque technique" data-releve-bibliotheque="" style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+    <aside aria-label="Bibliothèque technique" data-releve-bibliotheque="" style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 8 }}>
       {LIBRARY_GROUPS.map((g) => (
         <details key={g} open={g !== "Surfaciques"}>
           <summary style={{ fontWeight: 700, cursor: "pointer" }}>{g}</summary>
-          <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 3 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 4 }}>
             {LIBRARY.filter((i) => i.group === g).map((i) => (
               <button key={i.id} type="button" data-lib={i.id} aria-pressed={itemId === i.id} disabled={desactive}
                 draggable={!desactive && (i.placement === "point" || i.placement === "wall")}
                 title={i.placement === "point" || i.placement === "wall" ? `Glisser « ${i.label} » sur le plan` : `Tracer « ${i.label} » sur le plan`}
                 onDragStart={(e) => { e.dataTransfer.setData(DND_TYPE, i.id); e.dataTransfer.effectAllowed = "copy"; }}
                 onClick={() => choisir(itemId === i.id ? null : i.id)}
-                style={{ display: "flex", gap: 6, alignItems: "center", textAlign: "left", padding: "4px 6px", borderRadius: 8, cursor: desactive ? "default" : "pointer",
+                style={{ display: "flex", gap: 8, alignItems: "center", textAlign: "left", padding: "4px 8px", borderRadius: 8, cursor: desactive ? "default" : "pointer",
                   border: `1px solid ${itemId === i.id ? APERCU : T.border}`, background: itemId === i.id ? DESSIN.selectionFond : "transparent", color: T.text, fontFamily: "inherit", fontSize: 12 }}>
-                <span style={{ minWidth: 34, fontWeight: 800, fontSize: 10.5, color: T.textSub }}>{i.symbol}</span>{i.label}
+                <span style={{ minWidth: 34, fontWeight: 800, fontSize: 12, color: T.textSub }}>{i.symbol}</span>{i.label}
               </button>))}
           </div>
         </details>))}
-      <div style={{ color: T.textMuted, fontSize: 11.5 }}>Ponctuels et éléments de paroi : glisser-déposer (ou choisir puis toucher le plan).
+      <div style={{ color: T.textSub, fontSize: 12 }}>Ponctuels et éléments de paroi : glisser-déposer (ou choisir puis toucher le plan).
         Linéaires et surfaces : choisir puis tracer point par point.</div>
     </aside>
   );
@@ -54,17 +54,17 @@ function CarteApercu({ T, s, apercu, onValider, onAnnuler, envoi }) {
   const item = LIBRARY_BY_ID[apercu.itemId];
   const avecExistence = aExistence(apercu.type);
   return (
-    <section data-releve-apercu={apercu.itemId} style={{ border: `2px solid ${APERCU}`, borderRadius: 12, padding: "10px 12px", fontSize: 12.5, display: "flex", flexDirection: "column", gap: 6 }}>
+    <section data-releve-apercu={apercu.itemId} style={{ border: `2px solid ${APERCU}`, borderRadius: 12, padding: "8px 12px", fontSize: 13, display: "flex", flexDirection: "column", gap: 8 }}>
       <b>Aperçu : {item?.label ?? apercu.type}</b>
-      <span style={{ fontFamily: "monospace", fontSize: 11 }}>{apercu.geometry.type} {coordonneesAbregees(apercu.geometry)}{apercu.wall_id ? " · accroché à un mur" : ""}</span>
+      <span style={{ fontFamily: "monospace", fontSize: 12 }}>{apercu.geometry.type} {coordonneesAbregees(apercu.geometry)}{apercu.wall_id ? " · accroché à un mur" : ""}</span>
       <label>Fiabilité de l'information
-        <select aria-label="Fiabilité" value={conf} onChange={(e) => setConf(e.target.value)} style={{ ...s.input, padding: "6px 8px", fontSize: 13 }}>
+        <select aria-label="Fiabilité" value={conf} onChange={(e) => setConf(e.target.value)} style={{ ...s.input, padding: "8px 8px", fontSize: 13 }}>
           {Object.entries(CONFIRMATION_LIBELLE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       {avecExistence && (
         <label>État
-          <select aria-label="État" value={exist} onChange={(e) => setExist(e.target.value)} style={{ ...s.input, padding: "6px 8px", fontSize: 13 }}>
+          <select aria-label="État" value={exist} onChange={(e) => setExist(e.target.value)} style={{ ...s.input, padding: "8px 8px", fontSize: 13 }}>
             {Object.entries(EXISTENCE_LIBELLE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>)}
-      <span style={{ color: T.textMuted, fontSize: 11.5 }}>Seules les informations confirmées sont exploitées par les moteurs ; les autres restent des réserves.</span>
+      <span style={{ color: T.textSub, fontSize: 12 }}>Seules les informations confirmées sont exploitées par les moteurs ; les autres restent des réserves.</span>
       <div style={{ display: "flex", gap: 8 }}>
         <button type="button" disabled={envoi} onClick={() => onValider(operationValidation(apercu, { confirmation: conf, existence: exist, aExistence: avecExistence }))}
           style={s.boutonPrincipal(!envoi)}>{envoi ? "Enregistrement…" : "Valider"}</button>
@@ -148,10 +148,10 @@ export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiv
       <div style={{ flex: "0 0 200px", maxHeight: 640, overflowY: "auto" }}><Bibliotheque T={T} itemId={itemId} choisir={choisir} desactive={desactive || !!apercu}/></div>
       <div style={{ flex: "1 1 420px", minWidth: 0 }}>
         {(message || projection.message) && (
-          <div role="status" data-releve-message="" style={{ fontSize: 12.5, fontWeight: 700, color: s.etats.reserve.texte, marginBottom: 6 }}>{message ?? projection.message}
+          <div role="status" data-releve-message="" style={{ fontSize: 13, fontWeight: 700, color: s.etats.reserve.texte, marginBottom: 8 }}>{message ?? projection.message}
             <button type="button" onClick={() => { setMessage(null); setAutre(""); }} style={{ ...s.boutonDiscret, marginLeft: 8 }}>Fermer</button></div>)}
         {trace2 && (
-          <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6, fontSize: 12.5 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, fontSize: 13 }}>
             <span>Tracé « {item.label} » : {trace.length} point(s) — touchez le plan pour ajouter un point.</span>
             <button type="button" onClick={terminer} style={s.boutonPrincipal()}>Terminer le tracé</button>
             <button type="button" onClick={() => setTrace([])} style={s.boutonDiscret}>Effacer</button>
@@ -159,18 +159,18 @@ export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiv
         <PlanKonva T={T} objets={objets} cleCadrage={cleCadrage} dessinSaisie={dessinSaisie}
           onClicMonde={item && !desactive ? clic : null}
           onDepotMonde={!desactive && !apercu ? (p, dt) => { const id = dt.getData(DND_TYPE); if (id) deposer(id, p); } : null}/>
-        <label style={{ display: "block", fontSize: 12.5, marginTop: 8 }}>Projeter les réseaux d'un autre niveau (affichage)
-          <select aria-label="Projeter les réseaux" value={autre} onChange={(e) => setAutre(e.target.value)} style={{ ...s.input, padding: "6px 8px", fontSize: 13, maxWidth: 300, marginLeft: 8 }}>
+        <label style={{ display: "block", fontSize: 13, marginTop: 8 }}>Projeter les réseaux d'un autre niveau (affichage)
+          <select aria-label="Projeter les réseaux" value={autre} onChange={(e) => setAutre(e.target.value)} style={{ ...s.input, padding: "8px 8px", fontSize: 13, maxWidth: 300, marginLeft: 8 }}>
             <option value="">aucun</option>{(niveaux || []).filter((n) => n.id !== niveau.id).map((n) => <option key={n.id} value={n.id}>{n.libelle}</option>)}
           </select></label>
       </div>
       <div style={{ flex: "0 0 240px", display: "flex", flexDirection: "column", gap: 8 }}>
         {apercu && <CarteApercu T={T} s={s} apercu={apercu} envoi={envoi} onValider={valider} onAnnuler={() => setApercu(null)}/>}
-        <div data-releve-liste-equipements={equipements.length} style={{ fontSize: 12.5 }}>
+        <div data-releve-liste-equipements={equipements.length} style={{ fontSize: 13 }}>
           <b>Éléments relevés sur ce niveau ({equipements.length})</b>
           {equipements.length === 0 ? <div style={s.vide}>Aucun élément relevé sur ce plan.</div> : (
-            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{equipements.map((e) => (
-              <li key={e.id}><b>{symboleType(e.type)}</b> {e.libelle} · <span style={{ color: COULEUR[e.confirmation] || T.textMuted }}>
+            <ul style={{ margin: "4px 0 0", paddingLeft: 16 }}>{equipements.map((e) => (
+              <li key={e.id}><b>{symboleType(e.type)}</b> {e.libelle} · <span style={{ color: COULEUR[e.confirmation] || T.textSub }}>
                 {e.confirmation === "CONFIRMED" ? "confirmé" : e.confirmation === "OBSERVED" ? "observé" : "supposé"}</span>
                 {e.existence === "PLANNED" ? " · projeté" : ""}</li>))}</ul>)}
         </div>

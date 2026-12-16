@@ -141,20 +141,20 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
 
   return (
     <div data-plan-etude={etude.id} style={{ paddingRight: decalage }}>
-      <div style={{ ...s.card, padding: "10px 14px" }} data-plan-etude-entete="">
+      <div style={{ ...s.card, padding: "8px 16px" }} data-plan-etude-entete="">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
           <button onClick={onRetour} style={{ ...s.boutonDiscret, display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={ArrowLeft} size={13}/> Toutes les études{retour ? ` — ${retour}` : ""}</button>
           <button onClick={basculerArchive} disabled={archivage.enCours} style={s.boutonDiscret}>
             <Icon as={archivee ? ArchiveRestore : Archive} size={12}/> {archivage.enCours ? "…" : archivee ? "Ressortir des archives" : "Archiver l'étude"}
           </button>
         </div>
-        <div style={{ marginTop: 6, minWidth: 0 }}>
+        <div style={{ marginTop: 8, minWidth: 0 }}>
           <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.2 }}>{etude.nom}</div>
-          <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 2 }}>
+          <div style={{ fontSize: 13, color: T.textSub, marginTop: 2 }}>
             Étude{cible} · Adresse : {etude.adresse ? etude.adresse : <span style={s.inconnu}>non renseignée</span>} · créée le {dateFr(etude.created_at)}
             {archivee && <span style={{ fontWeight: 700 }}> · <Icon as={Archive} size={12}/> archivée le {dateFr(etude.archivee_le)} (consultation seule)</span>}
           </div>
-          {etude.notes && <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 4, whiteSpace: "pre-wrap" }}>{etude.notes}</div>}
+          {etude.notes && <div style={{ fontSize: 13, color: T.textSub, marginTop: 4, whiteSpace: "pre-wrap" }}>{etude.notes}</div>}
         </div>
         {archivage.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{archivage.erreur}</div>}
       </div>
@@ -176,17 +176,17 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
 
       {ETAPES_A_VENIR.length > 0 && <div style={s.card}>
         <div style={s.titre}>Étapes suivantes de l'étude</div>
-        <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 10 }}>
+        <div style={{ fontSize: 13, color: T.textSub, marginBottom: 8 }}>
           Ces étapes ne sont pas encore disponibles dans l'application : elles arrivent au fil des prochaines mises à jour.
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {ETAPES_A_VENIR.map((e) => (
             <div key={e.cle} data-plan-v2-etape-a-venir={e.cle}
-              style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", border: `1px dashed ${T.border}`, borderRadius: 12, color: T.textMuted }}>
+              style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "8px 12px", border: `1px dashed ${T.border}`, borderRadius: 12, color: T.textSub }}>
               <Icon as={Clock} size={15} style={{ marginTop: 2, flexShrink: 0 }}/>
               <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{e.titre} <span style={{ fontWeight: 600, fontSize: 11.5, marginLeft: 6, padding: "1px 8px", borderRadius: 999, border: `1px solid ${T.border}` }}>à venir</span></div>
-                <div style={{ fontSize: 12.5 }}>{e.detail}</div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{e.titre} <span style={{ fontWeight: 600, fontSize: 12, marginLeft: 8, padding: "1px 8px", borderRadius: 999, border: `1px solid ${T.border}` }}>à venir</span></div>
+                <div style={{ fontSize: 13 }}>{e.detail}</div>
               </div>
             </div>
           ))}

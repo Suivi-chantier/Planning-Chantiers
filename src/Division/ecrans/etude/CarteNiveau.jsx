@@ -14,7 +14,7 @@ import { Icon } from "../../../ui";
 import { Pastille } from "../plan/ValidationGeometrie.jsx";
 import { etatCarteNiveau, hauteursNiveau } from "./carteNiveau.js";
 
-export const GRILLE_CARTES = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 250px), 1fr))", gap: 10, marginTop: 8 };
+export const GRILLE_CARTES = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 250px), 1fr))", gap: 8, marginTop: 8 };
 const GRAND = { minHeight: 44, width: "100%", justifyContent: "center", boxSizing: "border-box" };
 
 export default function CarteNiveau({ T, s, niveau, plans, statuts, lectureSeule = false, actif = false, onOuvrirPlan = null, onModifier = null }) {
@@ -22,7 +22,7 @@ export default function CarteNiveau({ T, s, niveau, plans, statuts, lectureSeule
   const a = c.action;
   return (
     <div data-plan-v2-carte-niveau={niveau.id} data-plan-v2-carte-plan={c.plan.etat}
-      style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, padding: "12px 12px 10px", borderRadius: 12,
+      style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, padding: "12px 12px 8px", borderRadius: 12,
         border: `1px solid ${actif ? s.accent.texte : T.border}`, background: T.surface }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <div style={{ fontWeight: 800, fontSize: 15, minWidth: 0, overflowWrap: "anywhere" }}>{niveau.libelle}</div>
@@ -32,7 +32,7 @@ export default function CarteNiveau({ T, s, niveau, plans, statuts, lectureSeule
           </button>
         )}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 10, rowGap: 2, fontSize: 13 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 8, rowGap: 2, fontSize: 13 }}>
         {hauteursNiveau(niveau).map((h) => (
           <React.Fragment key={h.cle}>
             <span style={{ color: T.textSub }}>{h.libelle}</span>
@@ -40,7 +40,7 @@ export default function CarteNiveau({ T, s, niveau, plans, statuts, lectureSeule
           </React.Fragment>
         ))}
       </div>
-      <div data-plan-v2-plan-niveau={niveau.id} style={{ fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+      <div data-plan-v2-plan-niveau={niveau.id} style={{ fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <span style={c.plan.etat === "present" ? { fontWeight: 700 } : s.inconnu}>{c.plan.texte}</span>
         {c.geometrie?.etat === "statut" && <Pastille statut={c.geometrie.statut} prefixe="Géométrie "/>}
         {c.geometrie?.etat === "inconnu" && <span style={s.inconnu}>géométrie : statut inconnu</span>}

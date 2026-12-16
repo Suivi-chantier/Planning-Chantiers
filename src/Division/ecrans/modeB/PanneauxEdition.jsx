@@ -8,13 +8,13 @@ import { deltasApercu, descriptionCloison, fmtNombre, historiqueRevisions, ligne
   syntheseAlertes } from "./modeB.js";
 import { DESSIN } from "../couleursPlan.js";
 
-const ligne = { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" };
+const ligne = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" };
 
 export function Mesures({ T, liste, ...reste }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }} {...reste}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }} {...reste}>
       {liste.map(([k, v]) => (
-        <div key={k} style={{ fontSize: 11, color: T.textMuted }}>{k}<div style={{ fontSize: 13, fontWeight: 800, color: T.text }} data-plan-v2-mesure-variante={k}>{v}</div></div>
+        <div key={k} style={{ fontSize: 12, color: T.textSub }}>{k}<div style={{ fontSize: 13, fontWeight: 800, color: T.text }} data-plan-v2-mesure-variante={k}>{v}</div></div>
       ))}
     </div>
   );
@@ -25,10 +25,10 @@ export function Surfaces({ T, ev }) {
 }
 
 export function Lots({ s, ev }) {
-  const cel = { ...s.td, fontSize: 12, padding: "5px 6px" };
+  const cel = { ...s.td, fontSize: 12, padding: "4px 8px" };
   return (
     <table style={{ borderCollapse: "collapse", width: "100%" }} data-plan-v2-lots-variante="">
-      <thead><tr>{["Lot", "Typo.", "Surface", "Accès"].map((h) => <th key={h} style={{ ...s.th, padding: "5px 6px" }}>{h}</th>)}</tr></thead>
+      <thead><tr>{["Lot", "Typo.", "Surface", "Accès"].map((h) => <th key={h} style={{ ...s.th, padding: "4px 8px" }}>{h}</th>)}</tr></thead>
       <tbody>{lignesLots(ev).map((u) => (
         <tr key={u.lot}><td style={cel}>{u.libelle}</td><td style={cel}>{u.typologie}</td><td style={cel}>{u.surface}</td>
           <td style={cel}>{u.acces === "aucun" ? <Pastille genre="bloquant">aucun</Pastille> : u.acces}</td></tr>
@@ -40,7 +40,7 @@ export function Lots({ s, ev }) {
 function Constats({ liste, genre }) {
   return liste.map((i, k) => (
     <div key={k} style={{ fontSize: 12 }}><Pastille genre={genre}>{i.rule_id ?? i.code}</Pastille> {i.message}
-      {i.required_validation && <span style={{ fontSize: 11, opacity: 0.8 }}> — {i.required_validation}</span>}</div>
+      {i.required_validation && <span style={{ fontSize: 12, opacity: 0.8 }}> — {i.required_validation}</span>}</div>
   ));
 }
 
@@ -48,7 +48,7 @@ function Constats({ liste, genre }) {
 export function Alertes({ T, ev }) {
   const a = syntheseAlertes(ev);
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-alertes-variante={a.bloquants.length}>
+    <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-alertes-variante={a.bloquants.length}>
       <div style={ligne}>{a.comptes.map(([g, t]) => <Pastille key={g} genre={g === "bloquant" && !a.bloquants.length ? "valide" : g}>{t}</Pastille>)}</div>
       {a.bloquants.map((b, i) => <Alerte key={i} genre="bloquant">{b.message}</Alerte>)}
       {(ev.reserves.length > 0 || ev.optimizable.length > 0) && (
@@ -67,7 +67,7 @@ export function Circulations({ ev }) {
 
 export function Historique({ v }) {
   return (
-    <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12 }} data-plan-v2-historique={v.head_revision}>
+    <ol style={{ margin: 0, paddingLeft: 16, fontSize: 12 }} data-plan-v2-historique={v.head_revision}>
       {historiqueRevisions(v).map((r) => <li key={r.revision} style={{ fontWeight: r.courante ? 800 : 400 }}>{r.texte}</li>)}
     </ol>
   );
@@ -87,9 +87,9 @@ export function Apercu({ s, apercu, ev, occupe, onValider, onAnnuler }) {
   }
   const d = deltasApercu(ev, r.evaluation);
   return (
-    <section style={{ border: `2px dashed ${DESSIN.selection}`, borderRadius: 10, padding: 8, display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-apercu="accepte">
+    <section style={{ border: `2px dashed ${DESSIN.selection}`, borderRadius: 10, padding: 8, display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-apercu="accepte">
       <b style={{ fontSize: 13 }}>Aperçu : {apercu.titre}</b>
-      <div style={{ fontSize: 11.5, opacity: 0.8 }}>Non enregistré. Contours pointillés roses : éléments créés.</div>
+      <div style={{ fontSize: 12, opacity: 0.8 }}>Non enregistré. Contours pointillés roses : éléments créés.</div>
       <div style={ligne}>{d.ecarts.map(([k, v]) => <span key={k} style={{ fontSize: 12 }}>{k} <b>{v}</b></span>)}</div>
       {r.issues.map((i, k) => <Alerte key={k} genre={i.severity === "CONDITIONAL" ? "conditionnel" : i.severity === "UNKNOWN" ? "inconnu" : "info"}>{i.message}</Alerte>)}
       {d.nouveauxBlocages && <Alerte genre="bloquant">{d.nouveauxBlocages}</Alerte>}
@@ -109,12 +109,12 @@ export function Deplacement({ s, st, choix, onApercu }) {
   const c = descriptionCloison(st.partitions[pid]);
   const n = lireDecalage(dec);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-deplacement={pid}>
-      <span style={{ fontSize: 12.5 }}>{c.texte}</span>
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-deplacement={pid}>
+      <span style={{ fontSize: 13 }}>{c.texte}</span>
       {!c.deplacable ? <div style={s.vide}>Cloison de circulation : annulez la circulation pour la modifier.</div> : (<>
         <label style={{ fontSize: 12 }}>Décalage (m, positif vers {c.sens})
           <span style={ligne}>
-            <input aria-label="Décalage de la cloison" value={dec} onChange={(e) => setDec(e.target.value)} style={{ ...s.input, width: 90, padding: "5px 8px" }}/>
+            <input aria-label="Décalage de la cloison" value={dec} onChange={(e) => setDec(e.target.value)} style={{ ...s.input, width: 90, padding: "4px 8px" }}/>
             <button type="button" onClick={() => setDec(fmtNombre(n - 0.1))} style={s.boutonDiscret} aria-label="−0,10 m">−0,10</button>
             <button type="button" onClick={() => setDec(fmtNombre(n + 0.1))} style={s.boutonDiscret} aria-label="+0,10 m">+0,10</button>
           </span>
@@ -133,17 +133,17 @@ export function Scission({ s, T, st, choix, guide, onApercu }) {
   if (!sid || !st.spaces[sid]) return <div style={s.vide}>Cliquez un espace sur le plan.</div>;
   if (guide) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-scission="guide">
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-scission="guide">
         <button type="button" style={s.bouton()} onClick={() => onApercu({ op: "split_with_door", space_id: sid }, "Diviser en deux pièces (avec porte)")} data-plan-v2-transformation="split_with_door">Diviser en deux pièces (avec porte)</button>
         {[2, 3].map((k) => (
           <button key={k} type="button" style={s.bouton()} onClick={() => onApercu({ op: "corridor_cells", space_id: sid, parts: k }, `Couloir + ${k} logements`)} data-plan-v2-transformation={`corridor_cells_${k}`}>Créer un couloir et {k} logements</button>
         ))}
-        <div style={{ fontSize: 11.5, color: T.textMuted }}>Le côté du couloir est choisi par le moteur (accès à l’entrée). Chaque logement reçoit une porte projetée.</div>
+        <div style={{ fontSize: 12, color: T.textSub }}>Le côté du couloir est choisi par le moteur (accès à l’entrée). Chaque logement reçoit une porte projetée.</div>
       </div>
     );
   }
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-scission="parts">
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-scission="parts">
       <div style={ligne} role="group" aria-label="Orientation de la découpe">
         {[["auto", "Auto"], ["x", "Le long de x"], ["y", "Le long de y"]].map(([v, l]) => (
           <button key={v} type="button" aria-pressed={orient === v} onClick={() => setOrient(v)} style={s.choixDiscret(orient === v)}>{l}</button>
@@ -160,7 +160,7 @@ export function Scission({ s, T, st, choix, guide, onApercu }) {
 export function Reaffectation({ s, ev, lot, onLot }) {
   return (
     <label style={{ fontSize: 12 }}>Lot à affecter (puis cliquez les espaces)
-      <select aria-label="Lot à affecter" value={lot} onChange={(e) => onLot(e.target.value)} style={{ ...s.input, padding: "6px 8px" }}>
+      <select aria-label="Lot à affecter" value={lot} onChange={(e) => onLot(e.target.value)} style={{ ...s.input, padding: "8px 8px" }}>
         {lotsReaffectation(ev).map((o) => <option key={o.valeur || "aucun"} value={o.valeur}>{o.libelle}</option>)}
       </select>
     </label>

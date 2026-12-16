@@ -8,7 +8,7 @@ import { OMBRE_MODALE, VOILE_MODALE } from "../couleursPlan.js";
 
 export default function ComparateurScenarios({ T, s, liste, objets, onFermer }) {
   const lignes = lignesComparateur(liste);
-  const cel = { ...s.td, fontSize: 12.5 };
+  const cel = { ...s.td, fontSize: 13 };
   return (
     <div role="dialog" aria-modal="true" aria-label={`Comparer ${liste.length} scénarios`} data-plan-v2-comparateur={liste.length}
       style={{ position: "fixed", inset: 0, background: VOILE_MODALE, zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 24, overflowY: "auto" }}
@@ -18,7 +18,7 @@ export default function ComparateurScenarios({ T, s, liste, objets, onFermer }) 
           <div style={s.titre}>Comparer {liste.length} scénarios</div>
           <button type="button" onClick={onFermer} style={s.boutonDiscret}>Fermer</button>
         </div>
-        <p style={{ fontSize: 12, color: T.textSub, margin: "0 0 10px" }}>
+        <p style={{ fontSize: 12, color: T.textSub, margin: "0 0 8px" }}>
           Le score d’optimisation classe des propositions : il ne certifie ni la faisabilité ni la conformité. Couverture, réserves et blocages sont
           présentés séparément. Aucun coût de travaux, loyer ou rentabilité n’est calculé.
         </p>

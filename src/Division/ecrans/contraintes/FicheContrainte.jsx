@@ -23,11 +23,11 @@ function Position({ T, s, c, ro, onOps }) {
   const nx = Number(x.replace(",", ".")), ny = Number(y.replace(",", "."));
   const inchange = nx === g.coordinates[0] && ny === g.coordinates[1];
   return (
-    <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }} data-plan-v2-position={c.id}>
+    <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }} data-plan-v2-position={c.id}>
       <Champ T={T} libelle="x (m)"><input aria-label="Position x" value={x} disabled={ro} onChange={(e) => setX(e.target.value)} style={{ ...champStyle(T), width: 90 }}/></Champ>
       <Champ T={T} libelle="y (m)"><input aria-label="Position y" value={y} disabled={ro} onChange={(e) => setY(e.target.value)} style={{ ...champStyle(T), width: 90 }}/></Champ>
       <button type="button" disabled={ro || !Number.isFinite(nx) || !Number.isFinite(ny) || inchange} onClick={() => onOps([opDeplacer(c.id, x, y)])}
-        style={{ ...s.boutonDiscret, marginBottom: 6 }}>Déplacer</button>
+        style={{ ...s.boutonDiscret, marginBottom: 8 }}>Déplacer</button>
     </div>
   );
 }
@@ -42,16 +42,16 @@ export default function FicheContrainte({ T, s, c, lectureSeule, onOps, onSelect
   const invalide = saisieInvalide(c.type, saisie);
   return (
     <div data-plan-v2-fiche-contrainte={c.id}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <div style={{ fontWeight: 800, fontSize: 15 }}>
-          <span style={{ color: st.couleur, border: `1px solid ${st.couleur}`, borderRadius: 4, padding: "0 5px", fontSize: 12, marginRight: 6 }}>{t?.symbol}</span>{t?.label ?? c.type}
+          <span style={{ color: st.couleur, border: `1px solid ${st.couleur}`, borderRadius: 4, padding: "0 4px", fontSize: 12, marginRight: 8 }}>{t?.symbol}</span>{t?.label ?? c.type}
         </div>
         <Pastille genre={GENRE_CONF[c.confirmation]}>{LIBELLE_CONFIRMATION[c.confirmation]}</Pastille>
       </div>
-      <div style={{ fontSize: 11.5, color: T.textMuted, margin: "4px 0" }}>{CATEGORIES[c.category] ?? c.category}{t?.notes ? ` · ${t.notes}` : ""}</div>
-      {c.target_stable_id && <div style={{ fontSize: 12.5 }}>Rattachée à <button type="button" style={lienStyle} onClick={() => onSelection(c.target_stable_id)}>l'objet cible</button></div>}
+      <div style={{ fontSize: 12, color: T.textSub, margin: "4px 0" }}>{CATEGORIES[c.category] ?? c.category}{t?.notes ? ` · ${t.notes}` : ""}</div>
+      {c.target_stable_id && <div style={{ fontSize: 13 }}>Rattachée à <button type="button" style={lienStyle} onClick={() => onSelection(c.target_stable_id)}>l'objet cible</button></div>}
       <Position T={T} s={s} c={c} ro={ro} onOps={onOps}/>
-      <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: "6px 0" }}>
+      <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: "8px 0" }}>
         {champs.map((f) => (
           <Champ key={f.name} T={T} libelle={`${f.label}${f.unit ? ` (${f.unit})` : ""}`}>
             {f.kind === "enum" || f.kind === "bool" ? (
@@ -69,7 +69,7 @@ export default function FicheContrainte({ T, s, c, lectureSeule, onOps, onSelect
           <button type="button" disabled={ro || invalide} onClick={() => onOps([opValeurs(c.id, c.type, saisie)])} style={s.boutonPrincipal(!ro && !invalide)}>Enregistrer les valeurs</button>
         )}
         {invalide && <div style={{ ...s.erreur, fontSize: 12 }}>Valeur numérique invalide.</div>}
-        <div style={{ fontSize: 11, color: T.textMuted, margin: "4px 0 8px" }}>Un champ vide reste « inconnu » : aucune valeur n'est supposée.</div>
+        <div style={{ fontSize: 12, color: T.textSub, margin: "4px 0 8px" }}>Un champ vide reste « inconnu » : aucune valeur n'est supposée.</div>
         <Champ T={T} libelle="Confirmation">
           <select aria-label="Confirmation" value={c.confirmation} onChange={(e) => onOps([opConfirmation(c.id, e.target.value)])} style={champStyle(T)}>
             {Object.entries(LIBELLE_CONFIRMATION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

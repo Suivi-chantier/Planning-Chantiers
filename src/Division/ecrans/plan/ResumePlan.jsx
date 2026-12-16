@@ -10,14 +10,14 @@ import { texteSurface } from "./affichagePlan.js";
 
 function Ligne({ T, libelle, valeur, fort }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "3px 0", fontSize: 12.5, fontWeight: fort ? 800 : 400 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "4px 0", fontSize: 13, fontWeight: fort ? 800 : 400 }}>
       <span style={{ color: fort ? T.text : T.textSub }}>{libelle}</span><span style={{ textAlign: "right" }}>{valeur}</span>
     </div>
   );
 }
 
 function Titre({ T, children }) {
-  return <div style={{ fontSize: 11, fontWeight: 800, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, margin: "12px 0 4px" }}>{children}</div>;
+  return <div style={{ fontSize: 12, fontWeight: 800, color: T.textSub, textTransform: "uppercase", letterSpacing: 0.5, margin: "12px 0 4px" }}>{children}</div>;
 }
 
 export default function ResumePlan({ T, s, resume, niveau }) {
@@ -27,16 +27,16 @@ export default function ResumePlan({ T, s, resume, niveau }) {
   const rv = r.revue;
   const hsp = niveau?.hsp_m;
   return (
-    <div data-plan-v2-resume="" style={{ fontSize: 12.5 }}>
+    <div data-plan-v2-resume="" style={{ fontSize: 13 }}>
       <Titre T={T}>Pièces ({r.pieces.length})</Titre>
       {r.pieces.length === 0 ? (
-        <div style={{ ...s.vide, fontSize: 12.5 }}>Aucune pièce reconnue par l'import. Les contours fermés non reconnus sont listés plus bas.</div>
+        <div style={{ ...s.vide, fontSize: 13 }}>Aucune pièce reconnue par l'import. Les contours fermés non reconnus sont listés plus bas.</div>
       ) : r.pieces.map((p) => <Ligne key={p.id} T={T} libelle={p.nom} valeur={<span data-plan-v2-surface={p.id}>{surf(p.surface)}</span>}/>)}
       <Ligne T={T} fort libelle="Surface totale des pièces"
         valeur={r.pieces.length === 0 ? <span style={s.inconnu}>aucune pièce</span>
           : r.surfaceTotale === null ? <span style={s.inconnu}>inconnue ({r.piecesSansSurface} pièce(s) sans surface)</span>
           : <span data-plan-v2-surface-totale="">{texteSurface(r.surfaceTotale)}</span>}/>
-      <div style={{ fontSize: 11, color: T.textMuted }}>Surfaces au sol calculées par le moteur d'import.</div>
+      <div style={{ fontSize: 12, color: T.textSub }}>Surfaces au sol calculées par le moteur d'import.</div>
       {r.doublons.length > 0 && (
         <div data-plan-v2-doublons={r.doublons.length} style={{ ...s.reserve, fontSize: 12, marginTop: 4 }}>
           {r.doublons.length} pièce(s) en double (même contour sur deux calques) : la surface totale les compte deux fois.
@@ -50,7 +50,7 @@ export default function ResumePlan({ T, s, resume, niveau }) {
 
       {r.contours.length > 0 && (<>
         <Titre T={T}>Contours fermés non reconnus ({r.contours.length})</Titre>
-        <div style={{ fontSize: 11, color: T.textMuted, marginBottom: 2 }}>Classement inconnu : ce ne sont pas encore des pièces.</div>
+        <div style={{ fontSize: 12, color: T.textSub, marginBottom: 2 }}>Classement inconnu : ce ne sont pas encore des pièces.</div>
         {r.contours.slice(0, 20).map((c) => <Ligne key={c.id} T={T} libelle={`${c.calque} · ${c.id}`} valeur={surf(c.surface)}/>)}
         {r.contours.length > 20 && <div style={s.vide}>… et {r.contours.length - 20} autre(s).</div>}
       </>)}
@@ -67,10 +67,10 @@ export default function ResumePlan({ T, s, resume, niveau }) {
       ) : (
         <div data-plan-v2-blocages={r.blocages.length}>
           <div style={{ ...s.reserve, fontSize: "inherit" }}>Validation impossible en l'état ({r.blocages.length} blocage{r.blocages.length > 1 ? "s" : ""}) :</div>
-          <ul style={{ margin: "4px 0 0 18px", padding: 0 }}>{r.blocages.map((b) => <li key={b.code}>{b.message}</li>)}</ul>
+          <ul style={{ margin: "4px 0 0 16px", padding: 0 }}>{r.blocages.map((b) => <li key={b.code}>{b.message}</li>)}</ul>
         </div>
       )}
-      <div style={{ fontSize: 11, color: T.textMuted, marginTop: 4 }}>Statut et validation : « Valider la géométrie », sous le plan.</div>
+      <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>Statut et validation : « Valider la géométrie », sous le plan.</div>
 
       <Titre T={T}>Revue (à confirmer)</Titre>
       {!rv ? <div style={s.inconnu}>inconnue (analyse indisponible)</div> : (<>

@@ -80,7 +80,7 @@ Repères C1, B3, A6… : constats de l'audit.
 | 6 | Vocabulaire : codes 3A/3B/PRO/BEDROOM/UNKNOWN remplacés ou repliés dans « Détails techniques », une seule commande par question dans les fiches A–F (B1–B6) | en ligne | défaut + liste avant / après dans le compte rendu | vérification : codes listés absents hors « Détails techniques » | #788 |
 | 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | en ligne | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | #789 |
 | 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | en ligne | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | #790 |
-| 9 | Lisibilité alignée sur Rénovation (D5, D6) | à faire | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | — |
+| 9 | Lisibilité alignée sur Rénovation (D5, D6) | en ligne | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | #NUM |
 | 10 | Téléphone pour les conseillers (F3, F4) | en attente de François | question : consulter et remplir le relevé seulement, ou aussi dessiner les contraintes ? | parcours complet sur 390 px capturé | — |
 
 ## Journal des décisions
@@ -198,6 +198,21 @@ Repères C1, B3, A6… : constats de l'audit.
   compteur, entrée… : 4 gestes avant, 2 maintenant). Le défilement interne de
   la bibliothèque d'équipements (onglet Relevé technique) n'est pas touché
   (hors des onglets visés).
+
+- 16/12/2026 — Tâche 9 : échelle des tailles = celle de Rénovation (FONT.sm 12 px
+  pour le secondaire, 13 px pour le courant, puis 14, 15…) ; FONT.xs (11 px) n'est
+  plus utilisé dans Profero Plan (y compris les étiquettes en capitales : 12 px).
+  Remplacement mécanique 10,5 / 11 / 11,5 → 12 ; 12,5 → 13 ; 13,5 → 14 ; 14,5 → 15.
+  Exception documentée : les étiquettes dessinées sur le plan (Konva) gardent leur
+  taille, elles suivent l'échelle du dessin (vérifiées par la tâche 8). Gris :
+  T.textMuted (contraste 2,6 à 3:1) remplacé par T.textSub partout, sauf boutons et
+  options désactivés (règle d'accessibilité : un élément inactif n'est pas tenu au
+  4,5:1, et le gris pâle sert justement à le distinguer). Encadrés : le contenu d'un
+  onglet n'est plus dans une carte (la barre d'onglets le délimite) et, dans Niveaux,
+  le bâtiment devient une section titrée séparée par un trait. Espacements arrondis à
+  la grille de 4 px (6 → 8, 10 → 8, 14 → 16, 18 → 16…), 0 à 2 px tolérés pour les
+  ajustements fins (pastilles). Profondeur mesurée au banc plutôt que dans le code
+  (les composants s'emboîtent à l'exécution).
 
 ## Comptes rendus
 
@@ -490,3 +505,36 @@ donnée enregistrée modifiés. Vérification `scripts/verif-plan-design-plan.mj
 tests, données fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-t8/`
 (plan sombre et clair 1 440 px, calques ouverts, assistant ouvert, contraintes
 avec « Que voulez-vous placer ? », plan 390 px ; LISEZMOI.txt).
+
+### Tâche 9 — Lisibilité alignée sur Rénovation (demande de fusion #NUM)
+
+Ce qui change à l'écran (Profero Plan, tous les onglets d'une étude) :
+- plus aucun texte de 11 px : texte courant à 13 px et plus (boutons, onglets,
+  messages, tableaux, champs), textes secondaires (aides, dates, sous-titres,
+  étiquettes en capitales) à 12 px ; mêmes tailles et graisses que Rénovation ;
+- les gris pâles (aides, versions, compteurs, « Toutes les études », « Masquer »)
+  passent au gris secondaire lisible ; seuls les boutons indisponibles restent pâles ;
+- le contenu des onglets Plan, Relevé technique, Découpe, Usages et Export n'est plus
+  enfermé dans un grand cadre ; dans Niveaux, chaque bâtiment est un titre séparé
+  par un trait, suivi des cartes de ses niveaux ; une étude archivée de la liste a un
+  contour en tirets au lieu d'être toute pâlie ;
+- espacements alignés sur la grille de 4 px.
+
+Mesures au banc (exemple issu des tests, données fictives, étude démo, 8 écrans :
+Niveaux, Plan, Contraintes, bilan et fiche A du relevé, Découpe, Usages, Export) :
+
+| Mesure | Avant | Après |
+|--------|-------|-------|
+| Plus petite taille de texte rendue | 11 px (11,5 px sur Niveaux) | 12 px |
+| Part du texte affiché sous 13 px (sombre 1 440) | 83 % | 38 % (tout à 12 px, textes secondaires) |
+| Contraste minimal mesuré, sombre | 2,11:1 (« Masquer ») | 5,22:1 |
+| Contraste minimal mesuré, clair | 2,51:1 | 5,85:1 |
+| Profondeur maximale d'encadrés | 3 (Niveaux ; Découpe) | 2 (aussi avec tous les blocs repliables ouverts) |
+
+En 390 px : mêmes mesures (12 px, 5,22:1, profondeur 2), aucune page plus large que
+l'écran. Aucune migration, aucun droit d'accès, aucun chiffre financier, aucun calcul
+ni libellé modifié. Vérification `scripts/verif-plan-design-lisibilite.mjs` (lot
+rapides-2). Entrée au journal des mises à jour. Captures avant / après (exemple issu
+des tests, données fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-t9/`
+(sombre 1 440 : 8 écrans ; clair 1 440 et sombre 390 : Niveaux, bilan du relevé,
+Découpe ; LISEZMOI.txt).

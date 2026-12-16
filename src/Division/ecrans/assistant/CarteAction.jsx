@@ -14,7 +14,7 @@ export default function CarteAction({ T, s, action, occupe, lectureSeule, onDeci
   const p = action.apercu || {};
   const resultat = action.statut !== "PENDING" ? texteResultat(action.type, action.resultat) : null;
   return (
-    <div data-plan-v2-action={action.statut} style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 12px", background: T.bg, display: "flex", flexDirection: "column", gap: 6 }}>
+    <div data-plan-v2-action={action.statut} style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "8px 12px", background: T.bg, display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
         <b style={{ fontSize: 13 }}>{traduireTexte(p.summary)}</b><Pastille genre={st.genre}>{st.texte}</Pastille>
       </div>
@@ -29,7 +29,7 @@ export default function CarteAction({ T, s, action, occupe, lectureSeule, onDeci
       )}
       {p.params && (
         <DetailsTechniques T={T}><div>Paramètres exacts :</div>
-          <pre style={{ whiteSpace: "pre-wrap", fontSize: 11, margin: 0 }}>{JSON.stringify(p.params, null, 1)}</pre></DetailsTechniques>
+          <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, margin: 0 }}>{JSON.stringify(p.params, null, 1)}</pre></DetailsTechniques>
       )}
       {p.effect ? <div style={{ fontSize: 12 }}>{traduireTexte(p.effect)}</div> : null}
       {action.statut === "PENDING" && !lectureSeule && (

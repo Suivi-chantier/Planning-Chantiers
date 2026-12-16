@@ -25,11 +25,11 @@ export default function ComparaisonMetres({ T, s, etat, lecturesInitiales = null
   const cmp = useMemo(() => (ref ? comparerAuxMetres(etat, ref.reference) : null), [ref, etat]);
   const charger = async (fichiers) => { if (!fichiers?.length) return; setNoms([...fichiers].map((f) => f.name)); setLecture(true); setLectures(await lireMetres(fichiers)); setLecture(false); };
   const r = cmp?.resultat;
-  const th = { ...s.th, padding: "5px 6px" };
-  const td = { ...s.td, padding: "5px 6px", fontSize: 12.5 };
+  const th = { ...s.th, padding: "4px 8px" };
+  const td = { ...s.td, padding: "4px 8px", fontSize: 13 };
   return (
-    <div data-releve-comparaison="" style={{ fontSize: 12.5 }}>
-      <div style={{ color: T.textSub, marginBottom: 6 }}>Déposez le ou les PDF iMapper « pour les devis » (ou le fichier JSON de référence) :
+    <div data-releve-comparaison="" style={{ fontSize: 13 }}>
+      <div style={{ color: T.textSub, marginBottom: 8 }}>Déposez le ou les PDF iMapper « pour les devis » (ou le fichier JSON de référence) :
         chaque pièce du plan est associée à une pièce du rapport par son périmètre et ses côtés, puis les surfaces sont comparées.</div>
       {/* Sélecteur natif masqué (il s'affiche en anglais, « Choose Files ») : bouton en français, comme l'import du relevé DXF. */}
       <input ref={entree} type="file" accept=".pdf,.json" multiple disabled={lecture} style={{ display: "none" }}
@@ -37,11 +37,11 @@ export default function ComparaisonMetres({ T, s, etat, lecturesInitiales = null
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" data-releve-choisir-metres="" onClick={() => entree.current?.click()} disabled={lecture} style={s.bouton(!lecture)}>
           <Icon as={Upload} size={14}/> {noms.length ? "Choisir d'autres métrés (PDF ou JSON)" : "Choisir les métrés (PDF ou JSON)"}</button>
-        <span style={{ color: T.textMuted }}>{noms.length ? noms.join(", ") : "Aucun fichier choisi"}</span>
+        <span style={{ color: T.textSub }}>{noms.length ? noms.join(", ") : "Aucun fichier choisi"}</span>
       </div>
       {lecture && <div style={s.vide}>Lecture des métrés…</div>}
       {lectures?.illisibles.length > 0 && <div style={s.erreur}>Illisible(s) : {lectures.illisibles.join(", ")}.</div>}
-      {ref?.ignores.length > 0 && <div style={{ color: T.textMuted }}>Pièces incomplètes ignorées : {ref.ignores.join(", ")}.</div>}
+      {ref?.ignores.length > 0 && <div style={{ color: T.textSub }}>Pièces incomplètes ignorées : {ref.ignores.join(", ")}.</div>}
       {cmp?.erreur && <div style={s.erreur}>{cmp.erreur}</div>}
       {r && (
         <div style={{ marginTop: 8, overflowX: "auto" }}>
@@ -60,7 +60,7 @@ export default function ComparaisonMetres({ T, s, etat, lecturesInitiales = null
                 <td style={{ ...td, fontWeight: 800 }} data-releve-ecart-total={r.total.diff_m2}>{signe(r.total.diff_m2, 4)}</td><td style={td} colSpan={4}/></tr>
             </tbody>
           </table>
-          <div style={{ color: T.textSub, marginTop: 6 }}>
+          <div style={{ color: T.textSub, marginTop: 8 }}>
             Tolérances : {m2(r.criteria.area_room_m2)} m² par pièce, {m2(r.criteria.area_total_m2)} m² au total, {m2(r.criteria.length_mm, 0)} mm par longueur.
             {r.unmatched_profero.length > 0 && <> Pièces du plan sans correspondant : {r.unmatched_profero.join(", ")}.</>}
             {r.unmatched_reference.length > 0 && <> Pièces du rapport sans correspondant : {r.unmatched_reference.map(([p, n]) => `#${n}`).join(", ")}.</>}

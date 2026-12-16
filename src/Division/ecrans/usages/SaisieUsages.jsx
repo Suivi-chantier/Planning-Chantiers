@@ -11,22 +11,22 @@ const GENRE_STATUT = { EXISTING_CONFIRMED: "valide", PROJECTED_CONFIRMED: "valid
 
 function LignePiece({ T, s, x, choisie, occupe, lectureSeule, onChoisir, onOp }) {
   const bloque = occupe || lectureSeule;
-  const cell = { padding: "4px 6px", borderTop: `1px solid ${T.border}`, fontSize: 12.5, verticalAlign: "middle" };
+  const cell = { padding: "4px 8px", borderTop: `1px solid ${T.border}`, fontSize: 13, verticalAlign: "middle" };
   return (
     <tr data-plan-v2-usage-piece={x.id} onClick={() => onChoisir(x.id)}
       style={{ background: choisie ? DESSIN.usageChoisiFond : undefined, cursor: "pointer" }}>
-      <td style={cell}>{x.lot ?? <span style={{ color: T.textMuted }}>sans lot</span>}</td>
+      <td style={cell}>{x.lot ?? <span style={{ color: T.textSub }}>sans lot</span>}</td>
       <td style={{ ...cell, textAlign: "right" }}>{fmt(x.surface_m2)} m²</td>
       <td style={cell}>
         <select aria-label={`Usage de la pièce ${x.id}`} value={x.usage ?? ""} disabled={bloque || x.verrouille}
           onChange={(e) => onOp(opUsage(x.id, e.target.value, "PROJECTED_CONFIRMED"))} onClick={(e) => e.stopPropagation()}
-          style={{ ...s.input, width: "auto", padding: "3px 6px", fontSize: 12.5 }}>
+          style={{ ...s.input, width: "auto", padding: "4px 8px", fontSize: 13 }}>
           <option value="">Inconnu</option>
           {OPTIONS_USAGE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </td>
       <td style={cell}>
-        {x.statut ? <Pastille genre={GENRE_STATUT[x.statut]}>{libelleStatut(x)}</Pastille> : <span style={{ color: T.textMuted, fontSize: 11.5 }}>{libelleStatut(x)}</span>}
+        {x.statut ? <Pastille genre={GENRE_STATUT[x.statut]}>{libelleStatut(x)}</Pastille> : <span style={{ color: T.textSub, fontSize: 12 }}>{libelleStatut(x)}</span>}
         {x.verrouille && <span style={{ marginLeft: 4 }}><Pastille genre="info">verrouillé</Pastille></span>}
         {x.a_revoir && <span style={{ marginLeft: 4 }} title={x.a_revoir.reason ?? ""}><Pastille genre="bloquant">à revoir</Pastille></span>}
       </td>
@@ -48,10 +48,10 @@ export default function SaisieUsages({ T, s, variante, choisie, occupe, lectureS
   const liste = usagesDesEspaces(st);
   const b = bilanSaisie(st);
   const enregistree = variante.saved_revision === variante.current_revision;
-  const th = { textAlign: "left", fontSize: 11.5, color: T.textMuted, padding: "2px 6px", fontWeight: 700 };
+  const th = { textAlign: "left", fontSize: 12, color: T.textSub, padding: "2px 8px", fontWeight: 700 };
   return (
     <div data-plan-v2-saisie-usages="" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 12 }} data-plan-v2-bilan-usages={JSON.stringify(b)}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12 }} data-plan-v2-bilan-usages={JSON.stringify(b)}>
         <Pastille genre="inconnu">{b.inconnus} inconnu(s)</Pastille>
         <Pastille genre="conditionnel">{b.proposes} proposé(s)</Pastille>
         <Pastille genre="valide">{b.confirmes} projeté(s) confirmé(s)</Pastille>

@@ -31,7 +31,7 @@ export function VerrouCommentaire({ T, s, id, verrouille, commentaire, lectureSe
         {verrouille && <span style={{ fontSize: 12 }}>Verrouillé : aucune modification possible.</span>}
       </div>
       <textarea aria-label="Commentaire technique" rows={2} value={texte} disabled={lectureSeule || verrouille}
-        onChange={(e) => setTexte(e.target.value)} placeholder="Commentaire technique" style={{ ...champStyle(T), marginTop: 6 }}/>
+        onChange={(e) => setTexte(e.target.value)} placeholder="Commentaire technique" style={{ ...champStyle(T), marginTop: 8 }}/>
       <button type="button" disabled={lectureSeule || verrouille || texte === (commentaire ?? "")}
         onClick={() => onOps([opCommentaire(id, texte)])} style={{ ...s.boutonDiscret, marginTop: 4 }}>Enregistrer le commentaire</button>
     </Section>
@@ -46,18 +46,18 @@ function Verdicts({ T, etat, id, configGammes, gamme }) {
   return (
     <Section T={T} titre={`Moteur de règles (gamme ${LIBELLE_GAMME[gamme] || gamme})`} data-plan-v2-verdicts={id}>
       {liste.map(({ action, resultat: r }) => (
-        <div key={action} style={{ marginBottom: 6 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 6, fontSize: 12.5, fontWeight: 700 }}>
+        <div key={action} style={{ marginBottom: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, fontWeight: 700 }}>
             {LIBELLE_ACTION[action]} <Pastille genre={GENRE_VERDICT[r.verdict]} data-plan-v2-verdict={r.verdict}>{LIBELLE_VERDICT[r.verdict]}</Pastille>
           </div>
-          <ul style={{ margin: "2px 0 0", paddingLeft: 16, fontSize: 11.5, color: T.textSub }}>
+          <ul style={{ margin: "2px 0 0", paddingLeft: 16, fontSize: 12, color: T.textSub }}>
             {r.evaluations.filter((x) => x.status !== "PASS" || x.severity !== "INFO").map((x, i) => (
               <li key={i}>{traduireTexte(x.explanation)}{x.required_validation ? ` — à obtenir : ${x.required_validation}` : ""}</li>
             ))}
           </ul>
         </div>
       ))}
-      <div style={{ fontSize: 11, color: T.textMuted }}>Règles internes de préfaisabilité : jamais une attestation de conformité ; une inconnue n'est jamais « possible ».</div>
+      <div style={{ fontSize: 12, color: T.textSub }}>Règles internes de préfaisabilité : jamais une attestation de conformité ; une inconnue n'est jamais « possible ».</div>
     </Section>
   );
 }

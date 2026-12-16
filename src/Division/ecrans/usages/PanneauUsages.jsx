@@ -142,12 +142,12 @@ export default function PanneauUsages({ T, s, etude, niveau, lectureSeule = fals
   if (!ctx) return <div style={s.vide}>Chargement des usages…</div>;
   if (ctx.erreur) return <div style={s.erreur}>Usages indisponibles : {ctx.erreur}.</div>;
   return (
-    <div data-plan-v2-usages={niveau.id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: 12.5 }}>
+    <div data-plan-v2-usages={niveau.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: 13 }}>
         <span style={{ fontWeight: 700 }}>Découpe :</span>
         {ctx.variantes.length ? (
           <select aria-label="Découpe" value={choisie ?? ""} onChange={(e) => { setChoisie(e.target.value); setLot(null); setPiece(null); }}
-            style={{ ...s.input, width: "auto", padding: "5px 8px" }}>
+            style={{ ...s.input, width: "auto", padding: "4px 8px" }}>
             {ctx.variantes.map((l) => <option key={l.id} value={l.id}>{libelles[l.id]}</option>)}
           </select>
         ) : <span style={s.vide}>aucune variante pour ce niveau</span>}
@@ -162,10 +162,10 @@ export default function PanneauUsages({ T, s, etude, niveau, lectureSeule = fals
       {courant?.erreur && <div style={s.erreur}>Variante illisible : {courant.erreur}.</div>}
       {calc?.erreur && <div style={s.erreur}>Calcul impossible sur cette variante : {calc.erreur}.</div>}
       {v && calc?.env && (
-        <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}>
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
           <div style={{ flex: "3 1 420px", minWidth: 0 }}>
             <PlanKonva T={T} objets={objets} cleCadrage={`usages:${v.id}`} superposition={superposition}
-              bandeau={<div style={{ fontSize: 12.5, marginBottom: 6 }}><b>{v.label}</b> · version {v.version} · affectation d’usages : aucune géométrie modifiée.</div>}/>
+              bandeau={<div style={{ fontSize: 13, marginBottom: 8 }}><b>{v.label}</b> · version {v.version} · affectation d’usages : aucune géométrie modifiée.</div>}/>
           </div>
           <div style={{ flex: "2 1 320px", minWidth: 300, display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ ...s.titre, fontSize: 14, marginBottom: 0 }}>Usages des pièces</div>

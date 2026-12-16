@@ -24,21 +24,21 @@ function Refs({ refs, etat, localiser }) {
   const ok = (refs || []).filter((r) => etat.objects[r] || etat.constraints[r]);
   if (!ok.length) return null;
   return (
-    <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", marginTop: 2 }}>
+    <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
       {ok.slice(0, 8).map((r, i) => (
-        <button key={r} type="button" title="Sélectionner et localiser sur le plan" style={{ ...lienStyle, fontSize: 11.5 }} onClick={() => localiser(r)}>
+        <button key={r} type="button" title="Sélectionner et localiser sur le plan" style={{ ...lienStyle, fontSize: 12 }} onClick={() => localiser(r)}>
           {i === 0 ? "Localiser " : ""}#{i + 1}
         </button>
       ))}
-      {ok.length > 8 && <span style={{ fontSize: 11 }}>+{ok.length - 8}</span>}
+      {ok.length > 8 && <span style={{ fontSize: 12 }}>+{ok.length - 8}</span>}
     </span>
   );
 }
 
 function Stat({ T, libelle, valeur }) {
   return (
-    <div style={{ flex: "1 1 70px", border: `1px solid ${T.border}`, borderRadius: 10, padding: "6px 8px" }}>
-      <div style={{ fontSize: 18, fontWeight: 800 }}>{valeur}</div><div style={{ fontSize: 11, color: T.textMuted }}>{libelle}</div>
+    <div style={{ flex: "1 1 70px", border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 8px" }}>
+      <div style={{ fontSize: 18, fontWeight: 800 }}>{valeur}</div><div style={{ fontSize: 12, color: T.textSub }}>{libelle}</div>
     </div>
   );
 }
@@ -46,15 +46,15 @@ function Stat({ T, libelle, valeur }) {
 function ListeContraintes({ T, etat, localiser }) {
   const liste = Object.entries(etat.constraints).map(([id, c]) => ({ id, ...c }));
   return (
-    <Section T={T} titre="Contraintes saisies" compte={<span style={{ fontSize: 11, color: T.textMuted }}>{liste.length}</span>} ouverte={false} data-plan-v2-liste-contraintes={liste.length}>
-      {!liste.length && <div style={{ fontSize: 12, color: T.textMuted }}>Aucune contrainte. Outils Point, Ligne ou Zone dans la barre du plan.</div>}
+    <Section T={T} titre="Contraintes saisies" compte={<span style={{ fontSize: 12, color: T.textSub }}>{liste.length}</span>} ouverte={false} data-plan-v2-liste-contraintes={liste.length}>
+      {!liste.length && <div style={{ fontSize: 12, color: T.textSub }}>Aucune contrainte. Outils Point, Ligne ou Zone dans la barre du plan.</div>}
       {Object.entries(CATEGORIES).map(([k, lib]) => {
         const items = liste.filter((c) => c.category === k);
         if (!items.length) return null;
         return (
           <div key={k}>
             <div style={{ fontWeight: 700, fontSize: 12, marginTop: 4 }}>{lib}</div>
-            <ul style={{ margin: 0, paddingLeft: 16, fontSize: 12.5 }}>
+            <ul style={{ margin: 0, paddingLeft: 16, fontSize: 13 }}>
               {items.map((c) => (
                 <li key={c.id}><button type="button" style={lienStyle} onClick={() => localiser(c.id, c.target_stable_id)}>{BY_TYPE[c.type]?.label ?? c.type}</button>
                   {" · "}{c.confirmation === "CONFIRMED" ? "confirmée" : LIBELLE_CONFIRMATION[c.confirmation].toLowerCase()}{c.locked ? " · 🔒" : ""}</li>
@@ -72,17 +72,17 @@ export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, 
   const n = comptesRevue(groupes);
   return (
     <div data-plan-v2-revue-guidee="">
-      {analyse.erreur && <div style={{ ...s.erreur, fontSize: 12, marginBottom: 6 }}>{analyse.erreur} — les informations qui en dépendent restent inconnues.</div>}
-      <div style={{ display: "flex", gap: 6, marginBottom: 8 }} data-plan-v2-revue-comptes={`${n.blocages}/${n.aConfirmer}/${n.reserves}/${n.complements}`}>
+      {analyse.erreur && <div style={{ ...s.erreur, fontSize: 12, marginBottom: 8 }}>{analyse.erreur} — les informations qui en dépendent restent inconnues.</div>}
+      <div style={{ display: "flex", gap: 8, marginBottom: 8 }} data-plan-v2-revue-comptes={`${n.blocages}/${n.aConfirmer}/${n.reserves}/${n.complements}`}>
         <Stat T={T} libelle="Blocages" valeur={n.blocages}/><Stat T={T} libelle="À confirmer" valeur={n.aConfirmer}/>
         <Stat T={T} libelle="Réserves" valeur={n.reserves}/><Stat T={T} libelle="Compléments" valeur={n.complements}/>
       </div>
       {NIVEAUX_REVUE.map((l) => (
         <Section key={l.cle} T={T} titre={l.titre} ouverte={l.cle !== "info" && groupes[l.cle].length > 0}
           compte={<Pastille genre={groupes[l.cle].length ? l.genre : "validated"}>{groupes[l.cle].length}</Pastille>} data-plan-v2-revue={l.cle}>
-          {!groupes[l.cle].length && <div style={{ fontSize: 12, color: T.textMuted }}>Rien à signaler.</div>}
+          {!groupes[l.cle].length && <div style={{ fontSize: 12, color: T.textSub }}>Rien à signaler.</div>}
           {groupes[l.cle].map((it) => (
-            <div key={it.cle} style={{ borderLeft: `3px solid ${COULEUR[l.genre]}`, padding: "3px 8px", margin: "4px 0", fontSize: 12.5 }}>
+            <div key={it.cle} style={{ borderLeft: `3px solid ${COULEUR[l.genre]}`, padding: "4px 8px", margin: "4px 0", fontSize: 13 }}>
               {traduireTexte(it.texte)}
               {it.cle === "GEOMETRY_INVALID" ? <ContoursInvalides contours={contoursInvalides(etat)} localiser={localiser}/>
                 : <div><Refs refs={it.refs} etat={etat} localiser={localiser}/></div>}
@@ -91,7 +91,7 @@ export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, 
         </Section>
       ))}
       <Section T={T} titre="Revue par thème" data-plan-v2-themes="">
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}><tbody>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><tbody>
           {themes.map((t) => (
             <tr key={t.nom} style={{ borderBottom: `1px solid ${T.border}` }}>
               <td style={{ padding: "4px 4px", fontWeight: 700, verticalAlign: "top" }}>{t.nom}</td>
@@ -102,7 +102,7 @@ export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, 
         </tbody></table>
       </Section>
       {rv.unconfirmed_count > 0 && (
-        <button type="button" disabled={lectureSeule} style={{ ...s.boutonPrincipal(!lectureSeule), margin: "6px 0" }} data-plan-v2-confirmer-tout={rv.unconfirmed_count}
+        <button type="button" disabled={lectureSeule} style={{ ...s.boutonPrincipal(!lectureSeule), margin: "8px 0" }} data-plan-v2-confirmer-tout={rv.unconfirmed_count}
           onClick={() => window.confirm(`Confirmer les ${rv.unconfirmed_count} éléments proposés (types inchangés) ? Annulable.`) && onOps([operationConfirmerTout(rv)])}>
           Confirmer les {rv.unconfirmed_count} éléments proposés
         </button>

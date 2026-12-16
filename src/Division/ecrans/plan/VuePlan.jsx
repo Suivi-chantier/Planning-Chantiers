@@ -27,7 +27,7 @@ export default function VuePlan({ T, s, etat, niveau, version = 1, cleCadrage = 
   const objets = useMemo(() => Object.entries(etat?.objects || {}).map(([id, o]) => ({ id, ...o })), [etat]);
   return (
     <>
-      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}>
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
         <div style={{ flex: "3 1 420px", minWidth: 0 }}><PlanKonva T={T} objets={objets} cleCadrage={cleCadrage} onMesure={setMesure} focus={focus}/></div>
         <div style={{ flex: "1 1 240px", minWidth: 220 }}><ResumePlan T={T} s={s} resume={resume} niveau={niveau}/></div>
       </div>
