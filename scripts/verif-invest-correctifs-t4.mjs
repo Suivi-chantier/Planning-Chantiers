@@ -94,7 +94,9 @@ ok("Biens.jsx : le formulaire n'envoie plus ni ne recalcule le coût total", () 
   const debut = src.indexOf("function FormulaireBien(");
   const fin = src.indexOf("\n  return (", debut);
   assert.ok(debut > 0 && fin > debut, "FormulaireBien introuvable");
-  const corps = src.slice(debut, fin);
+  // L'enregistrement du formulaire vit dans bienEnregistrement.js (projet
+  // invest-mobile, lot 3) : les interdits ci-dessous le couvrent aussi.
+  const corps = src.slice(debut, fin) + lire("src/Invest/bienEnregistrement.js");
   assert.doesNotMatch(corps, /cout_total\s*:\s*parseFloat/);
   assert.doesNotMatch(corps, /rendement_brut\s*:\s*parseFloat/);
   assert.doesNotMatch(corps, /cashflow_estime\s*:\s*parseFloat/);

@@ -115,7 +115,9 @@ test("9. formulaire « Modifier le bien » : Archiver, menu conseiller, plus de 
   const debut = src.indexOf("function FormulaireBien(");
   const fin = src.indexOf("\n// ─── FICHE VISITE BIEN", debut);
   assert.ok(debut > 0 && fin > debut, "FormulaireBien introuvable");
-  const corps = sansCommentaires(src.slice(debut, fin));
+  // L'enregistrement du formulaire vit dans bienEnregistrement.js (projet
+  // invest-mobile, lot 3) : les interdits ci-dessous le couvrent aussi.
+  const corps = sansCommentaires(src.slice(debut, fin)) + sansCommentaires(lire("src/Invest/bienEnregistrement.js"));
   assert.doesNotMatch(corps, /Travaux estimés/);
   assert.doesNotMatch(corps, /Offre cible/);
   assert.doesNotMatch(corps, /prix_travaux\s*:/, "le formulaire ne réécrit plus les travaux");

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useImperativeHandle, useMemo } from "react";
 import { supabase } from "../supabase";
-import { loadDraft, saveDraft, clearDraft } from "../hooks";
+import { loadDraft, saveDraft, clearDraft, useIsMobile } from "../hooks";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
 import AdresseInput from "../AdresseAutocomplete";
@@ -38,6 +38,7 @@ import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint,
 import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
 import { champsArchivageBien } from "./decisionBien.js";
 import { clientFinalDuBien } from "./clientFinalBien.js";
+import { enregistrerBien, formulaireDepuisBien } from "./bienEnregistrement.js";
 import { SECTIONS as SECTIONS_RELEVE, STATUT_LIBELLE as STATUT_RELEVE, ETATS as ETATS_RELEVE, NIVEAU_TOUS, libelleOption as libelleOptionReleve, saisirValeur as saisirValeurReleve, lireNombre as lireNombreReleve, normaliserReleveTechnique, majChamp, champReleve, progressionReleve, progressionRubrique, texteProgression, rappelsChecklist, suggestionNombreLogements, entreeSuggestion } from "./releveTechniqueVisite.js";
 import { normaliserReleveLaser, nouveauNiveau, ajouterNiveau, majNiveau, retirerNiveau, lireHsp, saisieHsp, texteHsp, cheminReleveVisite, cheminReleveDuBien, cheminsFichiersNiveau, extensionFichier, analyserDxfNiveau, alertesNiveau, totauxReleveLaser, texteSurface, fusionnerReleveLaser, TYPES_PIECE as TYPES_PIECE_RELEVE, HSP_MESUREE } from "./releveLaserVisite.js";
 import { pretPourPlanDecoupe } from "./pretPlanDecoupe.js";
@@ -745,7 +746,9 @@ function PretPlanDecoupeCard({ etat, T=THEMES_INV.dark }) {
   );
 }
 
-function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
+function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved, photoDirecte=null, onPhotoDirectePrise=null }) {
+  // Téléphone (projet invest-mobile, lot 3) : une seule colonne, saisie d'abord.
+  const tel = useIsMobile();
   const [data, setData] = useState(() => normaliseModeVisiteTerrain(bien));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -828,6 +831,18 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     if (cheminDuBien(bien?.id, chemin)) await supabase.storage.from("invest-documents").remove([chemin]);
     await appliquerPhotos(prev => ({ ...prev, photos:retirerPhoto(prev.photos, chemin) }));
   };
+  // Photo prise par le bouton « Photo » de l'en-tête de la fiche (téléphone) :
+  // elle suit le MÊME chemin que « Ajouter des photos » (envoyerPhotos), sans
+  // point de contrôle particulier. Traitée une seule fois.
+  const photoDirecteTraitee = useRef(0);
+  useEffect(() => {
+    if (!photoDirecte?.ts || photoDirecteTraitee.current === photoDirecte.ts) return;
+    photoDirecteTraitee.current = photoDirecte.ts;
+    onPhotoDirectePrise?.();
+    pointPhotoRef.current = POINT_GENERAL;
+    envoyerPhotos(photoDirecte.fichiers);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoDirecte?.ts]);
   // ── Relevé laser iMapper (règles : releveLaserVisite.mjs) ─────────────────
   // Fichiers d'origine dans invest-documents/biens/{id}/releve/, liste dans
   // visite_data.mode_visite_terrain.releve_laser. Même garde-fous que les
@@ -1186,9 +1201,9 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   };
 
   return (
-    <div style={{display:"grid",gridTemplateColumns:"300px 1fr",gap:16,alignItems:"start"}}>
+    <div className="inv-tel-1col" style={{display:"grid",gridTemplateColumns:"300px 1fr",gap:16,alignItems:"start"}}>
       <input ref={inputPhotoRef} type="file" accept="image/*" multiple style={{display:"none"}} onChange={e => envoyerPhotos(e.target.files)}/>
-      <div style={{position:"sticky",top:14,display:"flex",flexDirection:"column",gap:12}}>
+      <div className="inv-visite-resume" style={{position:"sticky",top:14,display:"flex",flexDirection:"column",gap:12}}>
         <div className="inv-card">
           <div className="inv-card-hd blue"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={PhoneIcon} size={13}/>Visite terrain rapide</span></div>
           <div className="inv-card-bd">
@@ -1233,7 +1248,22 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
         </div>
       </div>
 
-      <div style={{display:"flex",flexDirection:"column",gap:16}}>
+      <div className="inv-visite-saisie" style={{display:"flex",flexDirection:"column",gap:16}}>
+        {tel && (
+          <div data-visite-barre-tel="oui" style={{display:"grid",gap:8}}>
+            {(envoiPhotos || msg) && (
+              <div role="status" style={{fontSize:14,fontWeight:800,color:envoiPhotos ? T.accent : msg.startsWith("Erreur") ? DA : SU,overflowWrap:"anywhere"}}>{envoiPhotos || msg}</div>
+            )}
+            <div style={{display:"grid",gridTemplateColumns:"minmax(0,1.3fr) minmax(0,1fr)",gap:8}}>
+              <button type="button" className="inv-btn inv-btn-blue" style={{minHeight:46,justifyContent:"center",whiteSpace:"normal"}} onClick={() => ouvrirAjoutPhoto(POINT_GENERAL)} disabled={!!envoiPhotos}>
+                <Icon as={Camera} size={15}/> Ajouter des photos ({(data.photos || []).length})
+              </button>
+              <button type="button" className="inv-btn inv-btn-out" style={{minHeight:46,justifyContent:"center",whiteSpace:"normal"}} onClick={() => save({ silent:false })} disabled={saving}>
+                <Icon as={saving ? RefreshCw : Save} size={15}/> {saving ? "Sauvegarde…" : saved ? "Sauvegardé" : "Enregistrer la visite"}
+              </button>
+            </div>
+          </div>
+        )}
         <div className="inv-card">
           <div className="inv-card-hd gold"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Sparkles} size={13}/>Décision en 30 secondes</span></div>
           <div className="inv-card-bd">
@@ -1348,7 +1378,7 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
           onPhoto={point => ouvrirAjoutPhoto(point)}
           rendreVignettes={point => <Vignettes liste={photosDuPoint(data.photos, point)} taille={40}/>}/>
 
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+        <div className="inv-tel-1col" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
           <div className="inv-card">
             <div className="inv-card-hd mid"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Building2} size={13}/>Potentiel & chiffres à chaud</span></div>
             <div className="inv-card-bd">
@@ -1394,7 +1424,7 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
                 {VISITE_TERRAIN_ACTIONS_RAPIDES.map(v => <ChoiceButton key={v} value={v} activeValue={data.prochaine_action} onClick={() => updateData({prochaine_action:v})} tone={v === "Abandonner" ? "danger" : v === "Faire offre" ? "success" : "blue"} style={{fontSize:FONT.xs.size+1}}>{v}</ChoiceButton>)}
               </div>
             </div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr 160px",gap:10,marginBottom:10}}>
+            <div className="inv-tel-1col" style={{display:"grid",gridTemplateColumns:"1fr 160px",gap:10,marginBottom:10}}>
               <QuickInput label="Prochaine action personnalisée" value={data.prochaine_action} onChange={v=>updateData({prochaine_action:v})} placeholder="Ex : rappeler agent, demander plans…"/>
               <QuickInput label="Date relance" type="date" value={data.prochaine_action_date} onChange={v=>updateData({prochaine_action_date:v})}/>
             </div>
@@ -1634,6 +1664,15 @@ function resolveCoordinatesFromGeocode(geocoded, fallbackBien, address, previous
 
   return { lat:null, lng:null };
 }
+
+// Outils de géocodage passés à l'enregistrement commun d'un bien
+// (bienEnregistrement.js) : les mêmes pour le formulaire, pour le statut changé
+// depuis une carte sur téléphone et pour « Bien repéré » du bouton « + ».
+const GEOCODAGE_BIEN = {
+  adresseDuBien: getBienGoogleAddress,
+  coordonneesDepuisAdresse: getCoordinatesFromAddress,
+  resoudreCoordonnees: resolveCoordinatesFromGeocode,
+};
 
 function CarteBiens({ biens, T=THEMES_INV.dark, onOpenBien }) {
   const [selectedId, setSelectedId] = useState(null);
@@ -2000,7 +2039,7 @@ function BienGoogleMapCard({ bien, T = THEMES_INV.dark, title = "Localisation du
 }
 
 
-function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites=false, onNavigate=null }) {
+function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites=false, onNavigate=null, rechargement=0 }) {
   const [biens, setBiens]       = useState([]);
   const [loading, setLoading]   = useState(true);
   const [ficheId, setFicheId]   = useState(null);
@@ -2023,6 +2062,18 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   // Biens archivés : masqués de la liste principale (et de la carte), visibles
   // seulement via le bouton « Biens archivés ». archive_le null = bien actif.
   const [voirArchives, setVoirArchives] = useState(false);
+  // Téléphone (projet invest-mobile, lot 3) : liste en cartes, carte Google
+  // Maps et filtres repliés derrière un bouton. Rien de cela sur ordinateur.
+  const tel = useIsMobile();
+  const [carteOuverte, setCarteOuverte] = useState(false);
+  const [filtresOuverts, setFiltresOuverts] = useState(false);
+  const [erreurLecture, setErreurLecture] = useState("");
+  const [statutEnCours, setStatutEnCours] = useState(null);   // id du bien dont le statut s'enregistre
+  const [erreurStatut, setErreurStatut] = useState(null);     // { id, message }
+  // Client final de chaque bien, même règle que la fiche (clientFinalBien.mjs).
+  // etat : en_cours | erreur | ok — une liste illisible ne s'affiche jamais
+  // comme « pas de client ».
+  const [clientsFinaux, setClientsFinaux] = useState({ etat:"en_cours", parBien:new Map() });
 
   const basculerArchive = async (b) => {
     const archiver = !b.archive_le;
@@ -2035,16 +2086,51 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
 
   const charger = async () => {
     setLoading(true);
-    const [{ data }, { data: props, error: errProps }] = await Promise.all([
+    const [{ data, error: errBiens }, { data: props, error: errProps }] = await Promise.all([
       supabase.from("invest_biens").select("*").order("created_at", { ascending: false }),
       supabase.from("invest_propositions").select("bien_id"),
     ]);
     if (errProps) console.warn("[Biens] propositions illisibles :", errProps.message);
+    setErreurLecture(errBiens ? (errBiens.message || "erreur inconnue") : "");
     setBiens(data || []);
     setPropositionsBiens(props || []);
     setLoading(false);
   };
   useEffect(() => { charger(); }, []);
+  // Un bien vient d'être créé par le bouton « + » (téléphone) : la liste est relue.
+  useEffect(() => { if (rechargement) charger(); }, [rechargement]);
+  // Lecture seule, téléphone seulement : les propositions avec le nom du client
+  // (la même lecture que la fiche d'un bien), pour afficher le client final.
+  useEffect(() => {
+    if (!tel) return undefined;
+    let annule = false;
+    supabase.from("invest_propositions").select("*, client:invest_clients(nom,prenom)").then(({ data: lignes, error }) => {
+      if (annule) return;
+      if (error) { setClientsFinaux({ etat:"erreur", parBien:new Map() }); return; }
+      const groupes = new Map();
+      (lignes || []).forEach(p => { if (p?.bien_id != null) { const k = String(p.bien_id); groupes.set(k, [...(groupes.get(k) || []), p]); } });
+      setClientsFinaux({ etat:"ok", parBien:new Map([...groupes].map(([k, liste]) => [k, clientFinalDuBien(liste).final])) });
+    });
+    return () => { annule = true; };
+  }, [tel, rechargement]);
+
+  // Statut changé depuis la carte d'un bien (téléphone) : le MÊME enregistrement
+  // que « Modifier le bien » → « Enregistrer » (bienEnregistrement.js), avec les
+  // valeurs de la fiche telles qu'elles sont, seul le statut change.
+  const changerStatutCarte = async (b, avis) => {
+    if (avis === avisDuBien(b.statut)) return;
+    setStatutEnCours(b.id);
+    setErreurStatut(null);
+    const r = await enregistrerBien({ supabase, geocodage: GEOCODAGE_BIEN }, { bien: b, form: { ...formulaireDepuisBien(b), statut: avis } });
+    setStatutEnCours(null);
+    if (r.erreur) {
+      setErreurStatut({ id:b.id, message: r.etape === "lecture"
+        ? `Lecture du bien impossible (${r.erreur}). Rien n'a été modifié.`
+        : `Statut non enregistré : ${r.erreur}` });
+      return;
+    }
+    setBiens(prev => prev.map(x => x.id === b.id ? { ...x, ...r.payload } : x));
+  };
 
   // Réception d'une cible de navigation (contrat NAV de _shared.jsx).
   // `open` ouvre la fiche du bien — le Dashboard l'envoyait déjà sous le nom
@@ -2109,6 +2195,8 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   const fmtEur  = v => v > 0 ? new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(v)+" €" : "—";
   const aRelancer = biens.filter(b => !b.archive_le && b.date_relance && b.date_relance <= today).length;
   const gridCols = "46px .85fr 2fr 1.15fr 1fr 1fr 1fr 1fr 150px";
+  // Nombre de filtres posés (bouton « Filtres (n) » du téléphone).
+  const nbFiltres = [filtreStatut, filtreAvancement, filtreVille, filtreAgentImmobilier, specialFilter].filter(Boolean).length;
 
   const toggleCompareBien = (bienId) => {
     setCompareIds(prev => {
@@ -2137,7 +2225,7 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   if (ficheId) return <FicheBien key={`${ficheId}-${ouvertureFiche?.ts || 0}`} ongletInitial={ouvertureFiche?.onglet || null} simulationInitiale={ouvertureFiche?.simulationId || null} id={ficheId} profil={profil} T={T} peutOpportunites={peutOpportunites} onNavigate={onNavigate} onRetour={() => { setFicheId(null); charger(); }} />;
 
   return (
-    <div style={{ padding:`${SPACING.xl}px ${SPACING.xl+4}px`, maxWidth:1500, margin:"0 auto" }}>
+    <div className="inv-biens-page" style={{ padding:`${SPACING.xl}px ${SPACING.xl+4}px`, maxWidth:1500, margin:"0 auto" }}>
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:SPACING.xl-4, flexWrap:"wrap", gap:SPACING.sm+2 }}>
         <div style={{ display:"flex", alignItems:"center", gap:SPACING.md }}>
           <div style={{
@@ -2174,16 +2262,27 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
         </div>
       </div>
 
-      <CarteBiens biens={filtered} T={T} onOpenBien={setFicheId} />
+      {!tel && <CarteBiens biens={filtered} T={T} onOpenBien={setFicheId} />}
 
       {/* Filtres */}
-      <div style={{ display:"flex", gap:SPACING.sm+2, marginBottom:SPACING.lg, flexWrap:"wrap" }}>
+      <div className="inv-biens-filtres" style={{ display:"flex", gap:SPACING.sm+2, marginBottom:SPACING.lg, flexWrap:"wrap" }}>
         <div style={{position:"relative", width:240}}>
           <Icon as={Search} size={13} color={T.textMuted}
             style={{position:"absolute", left:10, top:"50%", transform:"translateY(-50%)", pointerEvents:"none"}}/>
           <input className="inv-inp" placeholder="Rechercher…" value={search} onChange={e=>setSearch(e.target.value)}
             style={{ width:"100%", textAlign:"left", paddingLeft:30, fontSize:FONT.sm.size+1 }}/>
         </div>
+        {tel && (
+          <>
+            <button type="button" className="inv-btn inv-btn-out" data-biens-filtres="oui" aria-expanded={filtresOuverts} style={{justifyContent:"center",minHeight:44}} onClick={() => setFiltresOuverts(v => !v)}>
+              <Icon as={Filter} size={14} strokeWidth={2.2}/> Filtres ({nbFiltres})
+            </button>
+            <button type="button" className="inv-btn inv-btn-out" data-biens-carte="oui" aria-expanded={carteOuverte} style={{justifyContent:"center",minHeight:44}} onClick={() => setCarteOuverte(v => !v)}>
+              <Icon as={MapPin} size={14} strokeWidth={2.2}/> {carteOuverte ? "Masquer la carte" : "Carte"}
+            </button>
+          </>
+        )}
+        {(!tel || filtresOuverts) && (<>
         <select className="inv-sel" value={filtreStatut} onChange={e=>{setFiltreStatut(e.target.value); setSpecialFilter("");}}>
           <option value="">Tous avis</option>
           {STATUTS_BIEN.map(s=><option key={s}>{s}</option>)}
@@ -2228,7 +2327,10 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
             <Icon as={Trash2} size={12} strokeWidth={2.2}/> Vider comparateur
           </button>
         )}
+        </>)}
       </div>
+
+      {tel && carteOuverte && <CarteBiens biens={filtered} T={T} onOpenBien={setFicheId} />}
 
       {/* Liste */}
       {loading ? (
@@ -2236,6 +2338,11 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
           <Icon as={RefreshCw} size={14} style={{animation:"spin 1s linear infinite"}}/>
           Chargement…
         </div>
+      ) : tel ? (
+        <ListeBiensTelephone biens={filtered} T={T} today={today} statutDe={statutDe} voirArchives={voirArchives}
+          recherche={search} nbFiltres={nbFiltres} erreurLecture={erreurLecture} onRelire={charger}
+          compareIds={compareIds} onComparer={toggleCompareBien} onOuvrir={setFicheId} onArchiver={basculerArchive}
+          onStatut={changerStatutCarte} statutEnCours={statutEnCours} erreurStatut={erreurStatut} clientsFinaux={clientsFinaux}/>
       ) : (
         <div style={{ background:T.card, borderRadius:RADIUS.xl, border:`1px solid ${T.border}`, overflowX:"auto", boxShadow:T.shadowSm }}>
           <div style={{minWidth:1240}}>
@@ -2345,6 +2452,100 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   );
 }
 
+// Liste des biens sur téléphone (projet invest-mobile, lot 3) : une carte par
+// bien à la place du tableau de 1 240 px. Affichage seulement : le statut passe
+// par onStatut (enregistrement commun), l'archivage par onArchiver (le même que
+// le tableau), la comparaison par onComparer.
+function ListeBiensTelephone({ biens, T, today, statutDe, voirArchives, recherche, nbFiltres, erreurLecture, onRelire, compareIds, onComparer, onOuvrir, onArchiver, onStatut, statutEnCours, erreurStatut, clientsFinaux }) {
+  const fmtEur = v => new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(v)+" €";
+  const fmtJour = d => new Date(d).toLocaleDateString("fr-FR",{day:"2-digit",month:"short"});
+  // Lecture impossible : on ne sait pas s'il y a des biens. Jamais affiché
+  // comme une liste vide.
+  if (erreurLecture) {
+    return (
+      <div data-biens-etat="erreur" role="alert" style={{ display:"grid", gap:10, padding:14, borderRadius:RADIUS.lg, border:`1px solid ${DA}`, color:T.text }}>
+        <div style={{ fontWeight:800, color:DA, overflowWrap:"anywhere" }}>La liste des biens n'a pas pu être lue ({erreurLecture}). On ne sait pas s'il y a des biens : réessaie.</div>
+        <button type="button" className="inv-btn inv-btn-out" style={{ minHeight:44, justifyContent:"center" }} onClick={onRelire}>Réessayer</button>
+      </div>
+    );
+  }
+  if (biens.length === 0) {
+    const filtre = Boolean(String(recherche || "").trim()) || nbFiltres > 0;
+    return (
+      <div data-biens-etat={filtre ? "sans-correspondance" : "vide"} style={{ textAlign:"center", padding:`${SPACING.xl}px 0`, color:T.textMuted, fontSize:FONT.base.size }}>
+        {filtre
+          ? `Aucun bien ${voirArchives ? "archivé " : ""}ne correspond à la recherche ou aux filtres.`
+          : voirArchives ? "Aucun bien archivé." : "Aucun bien dans le stock."}
+      </div>
+    );
+  }
+  return (
+    <div data-biens-cartes="oui" style={{ display:"grid", gap:10 }}>
+      {biens.map(b => {
+        const { avis, avancement } = statutDe(b);
+        const couleur = STATUT_BIEN_COLORS[avis] || T.textMuted;
+        const enRelance = b.date_relance && b.date_relance <= today;
+        const inCompare = compareIds.includes(b.id);
+        const final = clientsFinaux.etat === "ok" ? clientsFinaux.parBien.get(String(b.id)) : null;
+        const nomClient = final ? `${final.client?.prenom||""} ${final.client?.nom||""}`.trim() : "";
+        // Même chiffre que « Prix affiché » de la fiche du bien.
+        const prix = b.prix_vente || b.visite_data?.general?.prix_affiche;
+        return (
+          <div key={b.id} data-bien-carte="oui" style={{ background:T.card, border:`1px solid ${T.border}`, borderLeft:`4px solid ${couleur}`, borderRadius:RADIUS.lg, padding:12, display:"grid", gap:8, minWidth:0 }}>
+            <button type="button" onClick={() => onOuvrir(b.id)} aria-label={`Ouvrir la fiche : ${b.adresse || "bien sans adresse"}`}
+              style={{ all:"unset", boxSizing:"border-box", cursor:"pointer", display:"grid", gap:3, minWidth:0, minHeight:44 }}>
+              <span style={{ fontSize:16, fontWeight:800, color:T.text, overflowWrap:"anywhere" }}>{b.adresse || "Adresse non renseignée"}</span>
+              <span style={{ fontSize:13, color:T.textMuted, overflowWrap:"anywhere" }}>
+                {[b.ville ? `${b.ville}${b.code_postal ? ` ${b.code_postal}` : ""}` : "Ville non renseignée", b.agence].filter(Boolean).join(" · ")}
+              </span>
+            </button>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8, flexWrap:"wrap" }}>
+              <span style={{ fontSize:13, color:T.textMuted }}>Prix affiché : {prix > 0
+                ? <b style={{ fontSize:16, color:T.text }}>{fmtEur(prix)}</b>
+                : <span style={{ fontStyle:"italic" }}>non renseigné</span>}</span>
+              <span style={{ fontSize:12.5, color:T.textMuted }} title="Avancement, calculé à partir de la visite, des propositions et de la carte « Offre d'achat »">{avancement}</span>
+            </div>
+            {(nomClient || b.conseiller_profero || clientsFinaux.etat === "erreur") && (
+              <div style={{ fontSize:13, color:T.textSub, display:"grid", gap:2, overflowWrap:"anywhere" }}>
+                {nomClient && <span>Client final : <b style={{ color:T.text }}>{nomClient}</b></span>}
+                {clientsFinaux.etat === "erreur" && <span style={{ color:WA }}>Client final : non lu (propositions illisibles)</span>}
+                {b.conseiller_profero && <span>Conseiller : <b style={{ color:T.text }}>{b.conseiller_profero}</b></span>}
+              </div>
+            )}
+            {enRelance && (
+              <div style={{ fontSize:13, color:DA, fontWeight:700, display:"inline-flex", alignItems:"center", gap:4 }}>
+                <Icon as={Bell} size={12} strokeWidth={2.2}/> À relancer depuis le {fmtJour(b.date_relance)}
+              </div>
+            )}
+            <div style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr) auto", gap:8, alignItems:"end" }}>
+              <label style={{ display:"grid", gap:3, minWidth:0 }}>
+                <span style={{ fontSize:11, fontWeight:800, color:T.textMuted, textTransform:"uppercase", letterSpacing:.8 }}>Statut</span>
+                <select className="inv-sel" data-bien-statut="oui" value={avis} disabled={statutEnCours === b.id}
+                  onChange={e => onStatut(b, e.target.value)} style={{ width:"100%", minHeight:44, color:couleur, fontWeight:800 }}>
+                  {STATUTS_BIEN.map(s=><option key={s}>{s}</option>)}
+                </select>
+              </label>
+              <button type="button" className="inv-btn inv-btn-gold" style={{ minHeight:44, justifyContent:"center" }} onClick={() => onOuvrir(b.id)}>
+                Ouvrir <Icon as={ChevronRight} size={14} strokeWidth={2.5}/>
+              </button>
+            </div>
+            {statutEnCours === b.id && <div role="status" style={{ fontSize:13, color:T.textMuted }}>Enregistrement du statut…</div>}
+            {erreurStatut?.id === b.id && <div role="alert" style={{ fontSize:13.5, fontWeight:800, color:DA, overflowWrap:"anywhere" }}>{erreurStatut.message}</div>}
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8, flexWrap:"wrap" }}>
+              <label style={{ display:"inline-flex", alignItems:"center", gap:8, minHeight:44, fontSize:13, color:T.textSub, cursor:"pointer" }}>
+                <input type="checkbox" checked={inCompare} onChange={() => onComparer(b.id)} style={{ width:20, height:20 }}/> Comparer
+              </label>
+              <button type="button" className="inv-btn inv-btn-out inv-btn-sm" onClick={() => onArchiver(b)}>
+                <Icon as={b.archive_le ? ArchiveRestore : Archive} size={12} strokeWidth={2.2}/> {b.archive_le ? "Désarchiver" : "Archiver"}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // Archiver / désarchiver un bien : UNE seule écriture, partagée par le bouton
 // de la liste (Stock de biens), celui de l'en-tête de la fiche et celui du
 // formulaire « Modifier le bien ».
@@ -2402,22 +2603,7 @@ function FormulaireBien({ bien, profil, onSave, onClose, onArchive, T=THEMES_INV
   // Coût total, rendement brut et cash-flow : affichés pour information, jamais
   // recalculés ni enregistrés par ce formulaire (aucun champ de saisie) ; c'est
   // le Simulateur qui les écrit (règle : calcul/ecritureChiffresBien.mjs).
-  const pristine = useMemo(() => {
-    const p = {
-      adresse: bien?.adresse||"", ville: bien?.ville||"", code_postal: bien?.code_postal||"",
-      latitude: bien?.latitude||"", longitude: bien?.longitude||"",
-      commentaire: bien?.commentaire||"", interlocuteur: bien?.interlocuteur||"",
-      telephone_interlocuteur: bien?.telephone_interlocuteur||"", agence: bien?.agence||"",
-      lien_annonce: bien?.lien_annonce||"", lien_drive: bien?.lien_drive||"", lien_rentabilite: bien?.lien_rentabilite||"",
-      // Avis du conseiller : un bien pas encore repris arrive avec la traduction
-      // de son ancien statut ; un nouveau bien est « À qualifier ».
-      statut: bien ? avisDuBien(bien.statut) : AVIS_PAR_DEFAUT, prix_vente: bien?.prix_vente||0,
-      date_relance: bien?.date_relance||"", statut_relance: bien?.statut_relance||"",
-      date_visite: bien?.date_visite||"",
-      reference_interne: bien?.reference_interne||"", conseiller_profero: bien?.conseiller_profero||"", source_bien: bien?.source_bien||"",
-    };
-    return p;
-  }, [bien]);
+  const pristine = useMemo(() => formulaireDepuisBien(bien), [bien]);
   // Brouillon : seules les clés encore présentes dans le formulaire sont
   // reprises (un ancien brouillon contenait les travaux estimés et l'offre cible).
   // Un ancien brouillon peut contenir un ancien statut : traduit en avis.
@@ -2440,68 +2626,15 @@ function FormulaireBien({ bien, profil, onSave, onClose, onArchive, T=THEMES_INV
     else clearDraft(draftKey);
   }, [form, draftKey, pristine]);
 
+  // Même enregistrement que le statut changé depuis une carte et que « Bien
+  // repéré » du bouton « + » : bienEnregistrement.js.
   const sauvegarder = async () => {
     setSaving(true);
-    const fullAddress = [form.adresse, form.code_postal, form.ville].filter(Boolean).join(", ").trim();
-    const previousAddress = getBienGoogleAddress(bien || {});
-    const geocoded = fullAddress ? await getCoordinatesFromAddress(fullAddress) : null;
-    const coords = resolveCoordinatesFromGeocode(geocoded, bien, fullAddress, previousAddress);
-
-    const payload = {
-      adresse:                 form.adresse?.trim() || null,
-      ville:                   form.ville?.trim() || null,
-      code_postal:             form.code_postal?.trim() || null,
-      latitude:                coords.lat,
-      longitude:               coords.lng,
-      commentaire:             form.commentaire?.trim() || null,
-      interlocuteur:           form.interlocuteur?.trim() || null,
-      telephone_interlocuteur: form.telephone_interlocuteur?.trim() || null,
-      agence:                  form.agence?.trim() || null,
-      lien_annonce:            form.lien_annonce?.trim() || null,
-      lien_drive:              form.lien_drive?.trim() || null,
-      lien_rentabilite:        form.lien_rentabilite?.trim() || null,
-      statut_relance:          form.statut_relance?.trim() || null,
-      statut:                  avisDuBien(form.statut),
-      prix_vente:              parseFloat(form.prix_vente) || 0,
-      // Travaux estimés et offre cible : retirés du formulaire (décision du
-      // 15/12/2026). Ils sont écrits par le Simulateur et la carte « Offre
-      // d'achat » ; les renvoyer ici écraserait leurs chiffres.
-      // Coût total, rendement brut, cash-flow : volontairement absents. Le
-      // formulaire n'a aucun champ pour les saisir ; les renvoyer écrasait les
-      // chiffres du Simulateur (règle doitEcrireCoutTotal, source "formulaire",
-      // sans saisie manuelle → jamais).
-      date_relance:            form.date_relance || null,
-      date_visite:             form.date_visite || null,
-      reference_interne:       form.reference_interne?.trim() || null,
-      conseiller_profero:      form.conseiller_profero?.trim() || null,
-      source_bien:             form.source_bien || null,
-    };
-    // Bien pas encore repris dont l'ancien statut portait une étape d'offre
-    // (ex. « En cours d'acquisition ») : l'avis le remplace, donc l'étape est
-    // gardée dans la carte « Offre d'achat » si celle-ci est vide. visite_data
-    // est relu en base juste avant (jamais écrasé par un objet partiel).
-    const offreAncienne = isEdit ? offreDepuisAncienStatut(bien.statut) : null;
-    if (offreAncienne) {
-      const { data: frais, error: errLecture } = await supabase.from("invest_biens").select("visite_data").eq("id", bien.id).single();
-      if (errLecture) { setSaving(false); alert("Erreur : lecture du bien impossible avant l'enregistrement (" + errLecture.message + "). Rien n'a été modifié."); return; }
-      const vd = frais?.visite_data && typeof frais.visite_data === "object" ? frais.visite_data : {};
-      if (!statutOffreDuBien({ visite_data: vd })) {
-        payload.visite_data = { ...vd, offre_achat: { ...(vd.offre_achat || {}), statut: offreAncienne } };
-      }
-    }
-    const write = async (p) => isEdit
-      ? await supabase.from("invest_biens").update(p).eq("id", bien.id)
-      : await supabase.from("invest_biens").insert(p);
-    let { error } = await write(payload);
-    if (error && (error.code === "42703" || error.code === "PGRST204" || String(error.message||"").includes("latitude") || String(error.message||"").includes("longitude"))) {
-      const { latitude, longitude, ...fallbackPayload } = payload;
-      const retry = await write(fallbackPayload);
-      error = retry.error;
-      if (!error) console.warn("Colonnes latitude/longitude absentes. Lancez la migration SQL pour activer la carte.");
-    }
-    if (error) { console.error("Erreur bien:", error); alert("Erreur : " + error.message); }
+    const r = await enregistrerBien({ supabase, geocodage: GEOCODAGE_BIEN }, { bien, form });
     setSaving(false);
-    if (!error) { clearDraft(draftKey); onSave(); }
+    if (r.etape === "lecture") { alert("Erreur : lecture du bien impossible avant l'enregistrement (" + r.erreur + "). Rien n'a été modifié."); return; }
+    if (r.erreur) { alert("Erreur : " + r.erreur); return; }
+    clearDraft(draftKey); onSave();
   };
 
   return (
@@ -4679,6 +4812,12 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
   const [clients, setClients] = useState([]);
   const [showEdit, setShowEdit] = useState(false);
   const [archivageFiche, setArchivageFiche] = useState(false);
+  // Téléphone (projet invest-mobile, lot 3) : actions principales en gros,
+  // les autres derrière « ••• », et un bouton « Photo » qui ouvre l'appareil.
+  const tel = useIsMobile();
+  const [menuFicheOuvert, setMenuFicheOuvert] = useState(false);
+  const inputPhotoDirecteRef = useRef(null);
+  const [photoDirecte, setPhotoDirecte] = useState(null);   // { fichiers, ts } en attente d'envoi par la Visite terrain
   const [showProp, setShowProp] = useState(false);
   const [historiquePropsOuvert, setHistoriquePropsOuvert] = useState(false);
   const [newProp, setNewProp] = useState(() => loadDraft("invest-bien-prop-" + id) || { client_id:"", statut:"proposé", commentaire:"", lien_dossier:"" });
@@ -5188,8 +5327,21 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
     );
   };
 
+  // « Supprimer » : un seul geste, toujours confirmé, pour le bouton de
+  // l'ordinateur et pour celui du menu « ••• » du téléphone.
+  const supprimerBien = async () => {
+    if (!window.confirm(`Supprimer ce bien (${bien.adresse||"sans adresse"}) ? Cette action est irréversible.`)) return;
+    // Un bien qui a une étude de découpe dans Profero Plan ne se supprime pas (la base le refuse) :
+    // on le dit AVANT de toucher aux propositions. Colonne absente (base pas encore à jour) : rien à vérifier.
+    const etudes = await supabase.from("division_etudes").select("id").eq("invest_bien_id", id).limit(1);
+    if (!etudes.error && etudes.data?.length) { alert("Ce bien a une étude de découpe dans Profero Plan : il ne peut pas être supprimé. Archivez-le plutôt."); return; }
+    await supabase.from("invest_propositions").delete().eq("bien_id", id);
+    await supabase.from("invest_biens").delete().eq("id", id);
+    onRetour();
+  };
+
   return (
-    <div style={{ padding:"24px 28px", maxWidth:1420, margin:"0 auto" }}>
+    <div className="inv-biens-page" style={{ padding:"24px 28px", maxWidth:1420, margin:"0 auto" }}>
       <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:24, flexWrap:"wrap" }}>
         <button className="inv-btn inv-btn-out inv-btn-sm" onClick={quitterFicheBien}>← Stock de biens</button>
         <div style={{ flex:"1 1 260px", minWidth:0 }}>
@@ -5200,6 +5352,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
           </div>
         </div>
         <span style={{ background:`${couleur}18`, color:couleur, border:`1px solid ${couleur}33`, borderRadius:20, padding:"4px 14px", fontSize:12, fontWeight:700 }} title="Avis du conseiller · avancement calculé">{avisFiche} · {avancementFiche}</span>
+        {!tel && (<>
         <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => setFicheTab("dossier")} title="Préparer le dossier investisseur">
           <Icon as={Briefcase} size={12} strokeWidth={2.2}/> Dossier investisseur
         </button>
@@ -5219,16 +5372,52 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
           <Icon as={geolocatingBien ? RefreshCw : MapPin} size={12} strokeWidth={2.2} style={geolocatingBien ? {animation:"spin 1s linear infinite"} : undefined}/>
           {geolocatingBien ? "Géoloc…" : "Valider géoloc."}
         </button>
-        <button className="inv-btn inv-btn-danger inv-btn-sm" onClick={async () => {
-          if (!window.confirm(`Supprimer ce bien (${bien.adresse||"sans adresse"}) ? Cette action est irréversible.`)) return;
-          // Un bien qui a une étude de découpe dans Profero Plan ne se supprime pas (la base le refuse) :
-          // on le dit AVANT de toucher aux propositions. Colonne absente (base pas encore à jour) : rien à vérifier.
-          const etudes = await supabase.from("division_etudes").select("id").eq("invest_bien_id", id).limit(1);
-          if (!etudes.error && etudes.data?.length) { alert("Ce bien a une étude de découpe dans Profero Plan : il ne peut pas être supprimé. Archivez-le plutôt."); return; }
-          await supabase.from("invest_propositions").delete().eq("bien_id", id);
-          await supabase.from("invest_biens").delete().eq("id", id);
-          onRetour();
-        }}><Icon as={Trash2} size={12} strokeWidth={2.2}/> Supprimer</button>
+        <button className="inv-btn inv-btn-danger inv-btn-sm" onClick={supprimerBien}><Icon as={Trash2} size={12} strokeWidth={2.2}/> Supprimer</button>
+        </>)}
+        {tel && (
+          <div data-fiche-actions-tel="oui" style={{ flex:"1 1 100%", display:"grid", gap:8, minWidth:0 }}>
+            <input ref={inputPhotoDirecteRef} type="file" accept="image/*" capture="environment" style={{display:"none"}}
+              onChange={e => {
+                const fichiers = Array.from(e.target.files || []);
+                e.target.value = "";
+                if (!fichiers.length) return;
+                setPhotoDirecte({ fichiers, ts: Date.now() });
+                setMenuFicheOuvert(false);
+                setFicheTab("terrain");
+              }}/>
+            <div style={{ display:"grid", gridTemplateColumns:"minmax(0,1.2fr) minmax(0,1fr) 56px", gap:8 }}>
+              <button type="button" className="inv-btn inv-btn-gold" data-fiche-photo="oui" style={{ minHeight:48, justifyContent:"center", fontSize:15 }}
+                onClick={() => inputPhotoDirecteRef.current?.click()}>
+                <Icon as={Camera} size={17} strokeWidth={2.2}/> Photo
+              </button>
+              <button type="button" className="inv-btn inv-btn-out" style={{ minHeight:48, justifyContent:"center", fontSize:15 }} onClick={() => setShowEdit(true)}>
+                <Icon as={Pencil} size={15} strokeWidth={2.2}/> Modifier
+              </button>
+              <button type="button" className="inv-btn inv-btn-out" data-fiche-menu="oui" aria-label="Autres actions" aria-expanded={menuFicheOuvert}
+                style={{ minHeight:48, justifyContent:"center", fontSize:18, letterSpacing:1 }} onClick={() => setMenuFicheOuvert(v => !v)}>•••</button>
+            </div>
+            <div style={{ fontSize:12, color:T.textMuted, lineHeight:1.35 }}>« Photo » ouvre l'appareil photo ; la photo est rangée tout de suite dans les photos de la Visite terrain de ce bien.</div>
+            {menuFicheOuvert && (
+              <div data-fiche-menu-contenu="oui" style={{ display:"grid", gap:8, padding:10, borderRadius:RADIUS.md, border:`1px solid ${T.border}`, background:T.card }}>
+                <button type="button" className="inv-btn inv-btn-blue" style={{ minHeight:44, justifyContent:"flex-start" }} onClick={() => { setMenuFicheOuvert(false); setFicheTab("dossier"); }}>
+                  <Icon as={Briefcase} size={14} strokeWidth={2.2}/> Dossier investisseur
+                </button>
+                <button type="button" className="inv-btn inv-btn-out" style={{ minHeight:44, justifyContent:"flex-start" }} onClick={archiverDepuisFiche} disabled={archivageFiche}>
+                  <Icon as={bien.archive_le ? ArchiveRestore : Archive} size={14} strokeWidth={2.2}/> {archivageFiche ? "…" : bien.archive_le ? "Désarchiver (remettre dans le stock)" : "Archiver (retirer du stock sans supprimer)"}
+                </button>
+                <button type="button" className="inv-btn inv-btn-out" style={{ minHeight:44, justifyContent:"flex-start" }} onClick={validerGeolocalisationBien} disabled={geolocatingBien}>
+                  <Icon as={geolocatingBien ? RefreshCw : MapPin} size={14} strokeWidth={2.2}/> {geolocatingBien ? "Géolocalisation…" : "Valider la géolocalisation"}
+                </button>
+                {/* « Supprimer » : à part, sous un trait, et toujours confirmé. */}
+                <div data-fiche-supprimer="oui" style={{ borderTop:`1px solid ${T.border}`, marginTop:10, paddingTop:14 }}>
+                  <button type="button" className="inv-btn inv-btn-danger" style={{ minHeight:44, width:"100%", justifyContent:"center" }} onClick={supprimerBien}>
+                    <Icon as={Trash2} size={14} strokeWidth={2.2}/> Supprimer ce bien
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {geoMessageBien && (
@@ -5259,6 +5448,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
               background: ficheTab===key ? T.accent : "transparent",
               color: ficheTab===key ? T.onAccent : T.textSub,
               transition:"all .15s",
+              ...(tel ? { minHeight:44, padding:"8px 12px", fontSize:13, flex:"1 1 44%", justifyContent:"center" } : null),
             }}>
             <Icon as={IconComp} size={13} strokeWidth={2.2}/> {label}
           </button>
@@ -5317,7 +5507,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
               <span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={BarChart3} size={13}/>Simulations du bien</span>
             </div>
             <div className="inv-card-bd">
-              <div style={{ display:"grid", gridTemplateColumns:"minmax(260px, 1fr) auto auto auto auto", gap:8, alignItems:"end" }}>
+              <div className="inv-tel-1col" style={{ display:"grid", gridTemplateColumns:"minmax(260px, 1fr) auto auto auto auto", gap:8, alignItems:"end" }}>
                 <div>
                   <label className="inv-kpi-lbl">Simulation active</label>
                   <select className="inv-sel" value={activeSimulationId} onChange={e=>setSelectedSimulationId(e.target.value)} style={{ width:"100%" }}>
@@ -5351,7 +5541,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
           />
         </>
       ) : ficheTab === "terrain" ? (
-        <ModeVisiteTerrainOnglet bien={bien} profil={profil} T={T} onSaved={charger} />
+        <ModeVisiteTerrainOnglet bien={bien} profil={profil} T={T} onSaved={charger} photoDirecte={photoDirecte} onPhotoDirectePrise={() => setPhotoDirecte(null)} />
       ) : ficheTab === "dossier" ? (
         <DossierPresentationInvestisseurCard bien={bien} T={T} onSaved={charger} selectedSimulationId={activeSimulationId} />
       ) : (
@@ -5484,4 +5674,4 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
 // ─── ADMIN INVEST ─────────────────────────────────────────────────────────────
 
 export default StockBiens;
-export { StockBiens, FicheBien, FormulaireBien, FicheVisiteBien, CarteBiens };
+export { StockBiens, FicheBien, FormulaireBien, FicheVisiteBien, CarteBiens, GEOCODAGE_BIEN };

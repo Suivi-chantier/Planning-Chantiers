@@ -876,6 +876,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-mobile-invest-accueil-crm.mjs
 
+      # --- Profero Invest sur téléphone (projet invest-mobile, lot 3 : tâches 9a, 9b, 6a et 5c)
+      - name: 'Biens sur téléphone (liste en cartes, carte et filtres repliés, statut changé par l''enregistrement du formulaire, fiche : actions principales et « Supprimer » à part, Visite terrain sur une colonne, photo en un geste par l''envoi existant, « Bien repéré » réservé à qui a déjà Biens, liste illisible ≠ liste vide, ordinateur inchangé — données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-invest-biens.mjs
+
       # --- Profero Invest sur téléphone (projet invest-mobile, tâche 5a)
       - name: 'Enregistrements de Prospection regroupés (création, appel, relance : mêmes écritures, même historique, même mail qu''avant ; jamais deux fois la même personne ; la page passe par le module commun — données fictives)'
         if: ${{ !cancelled() }}
