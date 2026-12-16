@@ -515,15 +515,16 @@ for (const f of ["protocole.mjs", "outils.mjs", "affichage.mjs"]) {
 const conv = lire("src/Division/assistant/conversation.js");
 ok(/executerActionPlan/.test(conv) && /enregistrerReglagesReglesPro/.test(conv) && /enregistrerGeneration/.test(conv) && /proposerAction/.test(conv) && /deciderAction/.test(conv)
   && /journaliserAppel/.test(conv), "écritures uniquement par les fonctions existantes (executerActionPlan, réglages, recherche) et le journal division_assistant_*");
-ok(/PanneauAssistant/.test(lire("src/Division/ecrans/EcranEtude.jsx")), "EcranEtude.jsx : carte « Assistant IA » de l'étude");
+ok(/<AssistantLateral /.test(lire("src/Division/ecrans/EcranEtude.jsx")) && /<PanneauAssistant /.test(lire("src/Division/ecrans/etude/AssistantLateral.jsx")),
+  "EcranEtude.jsx : assistant IA de l'étude (panneau latéral repliable, etude/AssistantLateral.jsx)");
 // Espace Profero Plan ouvert à tout le bureau (10/12/2026), assistant toujours réservé.
 ok(egal([...P.ROLES_ASSISTANT], T.roles) && P.peutUtiliserAssistant("admin") && P.peutUtiliserAssistant("conducteur")
   && ["commercial", "comptable", "charge_affaires", "ouvrier", "super_admin", "", null].every((r) => !P.peutUtiliserAssistant(r)),
   "ROLES_ASSISTANT de l'écran = rôles de la tâche serveur (admin + conducteur) ; les autres rôles ne l'ont pas");
 {
-  const E = lire("src/Division/ecrans/EcranEtude.jsx");
+  const E = lire("src/Division/ecrans/etude/AssistantLateral.jsx");
   ok(/peutUtiliserAssistant\(role\)\s*\?\s*<PanneauAssistant/.test(E) && /réservé aux administrateurs et conducteurs/.test(E),
-    "EcranEtude.jsx : pour un autre rôle, la carte « Assistant IA » affiche « réservé aux administrateurs et conducteurs » au lieu d'appeler le serveur");
+    "AssistantLateral.jsx : pour un autre rôle, la carte « Assistant IA » affiche « réservé aux administrateurs et conducteurs » au lieu d'appeler le serveur");
 }
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 ok(!S.ETAPES_A_VENIR.some((e) => /assistant/i.test(`${e.cle} ${e.titre} ${e.detail}`)), "l'assistant n'est plus affiché « à venir » (exports livrés à la tâche 18 : plus aucune étape à venir)");

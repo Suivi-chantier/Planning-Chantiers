@@ -354,9 +354,10 @@ const json = E.lecturesDepuisJson("ref.json", { rooms: CMP.reference });
 ok(ecarts(E.referenceDepuisPdf(json).reference, CMP.reference).length === 0, "fichier JSON de référence (format t29 de Profero Plan) : mêmes pièces");
 
 // ── 6. Intégration ───────────────────────────────────────────────────────────
-const ECRAN = lire("src/Division/ecrans/EcranEtude.jsx");
-ok(/import PanneauReleve from "\.\/releve\/PanneauReleve\.jsx"/.test(ECRAN) && /<PanneauReleve key=\{niveauOuvert\.id\}/.test(ECRAN) && /setRevisionPlan/.test(ECRAN),
-  "EcranEtude.jsx : relevé technique sous le plan du niveau ouvert ; plan relu après un équipement");
+// Étude en onglets (projet design-profero-plan, tâche 3) : le relevé est l'onglet « Relevé technique » (etude/ContenuOngletEtude.jsx).
+const ECRAN = lire("src/Division/ecrans/EcranEtude.jsx") + lire("src/Division/ecrans/etude/ContenuOngletEtude.jsx");
+ok(/import PanneauReleve from "\.\.\/releve\/PanneauReleve\.jsx"/.test(ECRAN) && /<PanneauReleve key=\{niveauOuvert\.id\}/.test(ECRAN) && /setRevisionPlan/.test(ECRAN),
+  "EcranEtude.jsx : relevé technique du niveau courant (onglet « Relevé technique ») ; plan relu après un équipement");
 const PK = lire("src/Division/ecrans/plan/PlanKonva.jsx");
 ok(/onClicMonde = null, onDepotMonde = null, dessinSaisie = null/.test(PK) && /if \(onClicMonde\) \{ onClicMonde\(versMonde\(vue, ecran\)\); return; \}/.test(PK),
   "PlanKonva.jsx : saisie facultative (clic, dépôt, superposition) ; affichage inchangé sans ces options");

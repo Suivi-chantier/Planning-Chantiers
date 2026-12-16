@@ -137,6 +137,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-couleurs.mjs
 
+      # --- Profero Plan : une étude en onglets (projet design-profero-plan, tâche 3)
+      - name: 'Profero Plan — une étude en onglets (Niveaux, Plan, Relevé technique, Découpes, Usages, Exports ; un seul contenu affiché à la fois, « faire d''abord » sans niveau ou sans plan, position mémorisée, assistant en panneau latéral repliable ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-onglets.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest
