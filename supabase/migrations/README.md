@@ -564,8 +564,8 @@ policy. Retour arrière : `sql/202612_collaborateurs_seulement_4_tables_rollback
 Vérification : `node scripts/verif-collaborateurs-seulement-4-tables.mjs`.
 Fichier préparé sous 20261212200000, renommé.
 
-`20261216120000_division_etudes_bien_invest.sql` — **NON APPLIQUÉE, en attente
-de l'accord de Matthieu** (projet « Visite terrain → Plan et Découpe », tâche 5 ;
+`20261216125301_division_etudes_bien_invest.sql` — **appliquée le 16/12/2026
+après accord de Matthieu** (préparée sous 20261216120000, renommée ; projet « Visite terrain → Plan et Découpe », tâche 5 ;
 arrêt obligatoire : structure de Profero Plan). Étude de découpe d'un bien
 AVANT l'achat : colonne facultative `division_etudes.invest_bien_id`
 (→ `invest_biens(id)`, ON DELETE RESTRICT) et son index partiel ;

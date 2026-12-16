@@ -6,9 +6,10 @@
 -- découpe avant l'achat » — une étude de découpe doit pouvoir exister sur un
 -- bien du Stock de biens qui n'est pas (encore) une opération / un chantier.
 --
--- ÉTAT : NON APPLIQUÉE. Arrêt obligatoire (CLAUDE.md, mode projet) : touche la
--- structure de Profero Plan ; à montrer à Matthieu avant application.
--- Numéro provisoire, à renommer à la version enregistrée lors de l'application.
+-- ÉTAT : APPLIQUÉE le 16/12/2026 (version enregistrée 20261216125301), après
+-- accord de Matthieu (« Oui, applique la modification et mets l'étape 5 en
+-- ligne »). Vérifié après : 1 étude, 0 sans chantier, 0 rattachée à un bien,
+-- colonne et contrainte présentes, policies inchangées.
 --
 -- CE QUE CE FICHIER CHANGE (une seule table : public.division_etudes)
 --   1. nouvelle colonne invest_bien_id uuid NULL → invest_biens(id)

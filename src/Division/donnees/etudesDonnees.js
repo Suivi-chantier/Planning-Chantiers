@@ -23,7 +23,7 @@ export async function listerEtudesChantier(client, chantierId, { avecArchivees =
 
 // ── Études d'un bien (avant l'achat) ─────────────────────────────────────────
 // La colonne invest_bien_id n'existe qu'une fois la migration
-// 20261216120000_division_etudes_bien_invest.sql appliquée : tant qu'elle
+// 20261216125301_division_etudes_bien_invest.sql appliquée : tant qu'elle
 // manque, ces fonctions renvoient l'erreur telle quelle (avec son code) et
 // l'écran affiche « en attente de mise à jour de la base ». Les fonctions des
 // études de chantier ci-dessus ne lisent PAS cette colonne : elles marchent

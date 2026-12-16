@@ -89,7 +89,7 @@ Règle par défaut de `CLAUDE.md`.
 | 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | en ligne | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | #745 |
 | 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | en ligne | défaut | test : nouveaux points, anciennes photos inchangées | #748 |
 | 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en ligne | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | #751 |
-| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | en attente de François | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
+| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | en cours | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
 
 ## Journal des décisions
 
@@ -119,6 +119,8 @@ Règle par défaut de `CLAUDE.md`.
   plus lisibles, change Renseigné en Connu ». Fait à la source commune
   (`src/Division/ecrans/releve/ecranReleve.mjs`, table `LIBELLES_OPTIONS`) :
   Profero Plan et la visite terrain affichent les mêmes mots.
+- 16/12/2026 — Matthieu : « Oui, applique la modification et mets l'étape 5
+  en ligne » → migration de la tâche 5 appliquée (20261216125301).
 - 16/12/2026 — Matthieu : « Continue jusqu'à l'étape 5 ». Tâches 2 à 4
   menées sans arrêt ; arrêt obligatoire maintenu avant la migration de la
   tâche 5 (structure et droits d'accès de Profero Plan).
@@ -245,3 +247,10 @@ Points pour décider :
 Question à Matthieu : « J'applique la modification de la base (étude de
 découpe possible sur un bien avant l'achat, aucune donnée réécrite, aucun
 droit changé) et je mets l'étape 5 en ligne ? »
+
+Réponse de Matthieu (16/12/2026) : « Oui, applique la modification et mets
+l'étape 5 en ligne ». Migration appliquée (version enregistrée
+20261216125301, fichier renommé). Vérifié après : 1 étude, 0 sans chantier,
+0 rattachée à un bien, colonne `invest_bien_id` et contrainte
+`division_etudes_rattachement` présentes, policies inchangées
+(`bureau_all`, `profero_collaborateurs_seulement`).

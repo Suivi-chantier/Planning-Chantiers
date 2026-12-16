@@ -1,4 +1,4 @@
--- Retour arrière de supabase/migrations/20261216120000_division_etudes_bien_invest.sql
+-- Retour arrière de supabase/migrations/20261216125301_division_etudes_bien_invest.sql
 -- (projet visite-terrain-plan-decoupe, tâche 5 : étude de découpe d'un bien
 -- avant l'achat). Rétablit division_etudes.chantier_id obligatoire et retire
 -- invest_bien_id. Aucune autre table touchée.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Vérifie la migration 20261216120000_division_etudes_bien_invest.sql (projet
+// Vérifie la migration 20261216125301_division_etudes_bien_invest.sql (projet
 // visite-terrain-plan-decoupe, tâche 5 : étude de découpe d'un bien AVANT
 // l'achat) sur un VRAI PostgreSQL embarqué (PGlite, en mémoire).
 //
@@ -37,7 +37,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
 const DIVISION = lire("supabase/migrations/20261209132742_division_batiments.sql");
-const MIGRATION = lire("supabase/migrations/20261216120000_division_etudes_bien_invest.sql");
+const MIGRATION = lire("supabase/migrations/20261216125301_division_etudes_bien_invest.sql");
 const ROLLBACK = lire("sql/202612_division_etudes_bien_invest_rollback.sql");
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"
