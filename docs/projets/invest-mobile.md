@@ -86,7 +86,8 @@ Chaque étape est mise en ligne séparément.
 Statuts : à faire, en cours, en attente de François, en ligne, bloquée, abandonnée.
 
 Découpage affiné le 16/12/2026 d'après le relevé (`invest-mobile-releve.md`).
-Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b → 5b → 4b → 8 →
+Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c →
+4a → 7a → 5a → 7b → 5b → 3 → 4b → 4c → 8 →
 9a → 9b → 5c → 6a → 9c → 9d → 10a → 10b → 6b → 11a → 11b → 12.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
@@ -186,6 +187,9 @@ Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b �
   menu du bas quand une fenêtre est ouverte → 5b. D'autres sessions fusionnent
   en parallèle (CRM) : conflits attendus sur le Journal des MAJ, résolus en
   gardant toutes les entrées.
+- **16/12/2026** — Demande de Matthieu : « Continue avec Prospection ».
+  Ordre revu : après 2c, tout Prospection s'enchaîne (4a, 7a, 5a, 7b, 5b) ;
+  l'accueil « ma journée » (3) passe après.
 
 ## Comptes rendus
 
