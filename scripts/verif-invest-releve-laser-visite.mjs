@@ -296,10 +296,13 @@ test("11. écran : carte après le relevé technique, import écrit tout de suit
 
 test("12. journal des MAJ et branchement dans la série de vérifications", () => {
   const j = lire("src/Renovation/journalMaj.js");
-  const premiere = j.slice(j.indexOf("export const JOURNAL_MAJ = ["), j.indexOf("\n  },", j.indexOf("export const JOURNAL_MAJ = [")));
-  assert.match(premiere, /Visite terrain : relevé laser iMapper/, "entrée en tête du journal");
-  assert.match(premiere, /date: "2026-12-16"/);
-  assert.match(premiere, /\{ id: "biens", label: "Biens" \}/);
+  // Entrée présente (pas forcément la première : d'autres mises à jour du jour
+  // peuvent passer devant).
+  const i = j.indexOf("Visite terrain : relevé laser iMapper");
+  assert.ok(i > 0, "entrée présente dans le journal");
+  const entree = j.slice(j.lastIndexOf("\n  {", i), j.indexOf("\n  },", i));
+  assert.match(entree, /date: "2026-12-16"/);
+  assert.match(entree, /\{ id: "biens", label: "Biens" \}/);
   const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-invest-releve-technique-visite\.mjs\n\s+- name: 'Visite terrain : relevé laser iMapper joint à la visite, par niveau \(cas fictifs\)'\n\s+if: \$\{\{ !cancelled\(\) \}\}\n\s+run: node scripts\/verif-invest-releve-laser-visite\.mjs/);
 });
