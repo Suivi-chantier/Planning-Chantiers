@@ -578,7 +578,8 @@ provisoire, à renommer à la version enregistrée lors de l'application.
 Retour arrière : `sql/202612_division_etudes_bien_invest_rollback.sql`.
 Vérification : `node scripts/verif-plan-etude-bien-base.mjs`.
 
-`20261216180000_division_etudes_operation.sql` — projet « Visite terrain →
+`20261216141058_division_etudes_operation.sql` — **appliquée le 16/12/2026**
+(préparée sous 20261216180000, renommée) — projet « Visite terrain →
 Plan et Découpe », tâche 5a (décision de François du 16/12/2026 ; mode
 projet : appliquée sans arrêt une fois vérifiée). Une étude de découpe est
 rattachée à un BIEN Invest ou à une OPÉRATION Réno, exactement l'un des deux,
@@ -593,4 +594,5 @@ authenticated). Aucune autre policy, aucun droit, aucune fonction. Vérifié
 avant : colonne absente, 1 ligne à réécrire, essai dans une transaction
 annulée. Retour arrière : `sql/202612_division_etudes_operation_rollback.sql`.
 Vérification : `node scripts/verif-plan-etude-operation-base.mjs`.
-Numéro provisoire, à renommer à la version enregistrée lors de l'application.
+Vérifié après : migration enregistrée, étude « TEST » sur l'opération DÉPOT,
+sauvegarde 1 ligne, policies de `division_etudes` inchangées.

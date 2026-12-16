@@ -1,4 +1,4 @@
--- Retour arrière de supabase/migrations/20261216180000_division_etudes_operation.sql
+-- Retour arrière de supabase/migrations/20261216141058_division_etudes_operation.sql
 -- (projet visite-terrain-plan-decoupe, tâche 5a : étude rattachée à un bien
 -- ou à une opération). Rétablit la contrainte « chantier ou bien » et retire
 -- operation_id. Les études réécrites gardaient leur chantier_id : elles
