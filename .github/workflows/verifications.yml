@@ -941,6 +941,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-fiche-client-dabord.mjs
 
+      # --- CRM : « Faire le point » en un seul formulaire (projet completion-avancement, tâche 1)
+      - name: 'CRM Clients — « Faire le point » sur une étape en un seul formulaire (où en est l''étape parmi les seuls statuts permis, qui doit agir, prochaine action, pour quand, note ; un seul Enregistrer = une seule modification, identique au geste correspondant ; motif obligatoire pour Bloquée, note ajoutée au commentaire sans l''écraser ; Non applicable, Rouvrir et Confirmer la reprise derrière « Autres actions » ; « Qui doit agir » au lieu de « Balle » ; ouverture depuis la mission conservée ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-faire-le-point.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
