@@ -266,6 +266,24 @@ const FOND_MARQUE = [
 // (brightness) pour rester lisible sur les cartes bleu nuit.
 const OMBRE_LOGO = "drop-shadow(0 2px 12px rgba(0,0,0,0.65))";
 
+// Slogan du Groupe, sous la connexion et en pied du portail (texte, pas image :
+// il passe à la ligne proprement sur téléphone).
+const SLOGAN_GROUPE = ["Investissement immobilier", "Rénovation", "Accompagnement"];
+function SloganGroupe({ style }) {
+  return (
+    <div style={{ display:"flex", flexWrap:"wrap", justifyContent:"center", alignItems:"center", columnGap:14, rowGap:6,
+      fontSize:13, letterSpacing:3, textTransform:"uppercase", color:"rgba(236,224,196,0.9)",
+      textShadow:"0 1px 8px rgba(0,0,0,0.85)", textAlign:"center", ...style }}>
+      {SLOGAN_GROUPE.map((m, i) => (
+        <React.Fragment key={m}>
+          {i > 0 && <span aria-hidden="true" style={{ width:5, height:5, borderRadius:"50%", background:"#d6a84c", display:"inline-block" }}/>}
+          <span>{m}</span>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
 const CSS_BASE = `
   @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -488,6 +506,7 @@ function PageLogin({ onLogin }) {
         <div style={{ textAlign:"center", marginTop:20, fontSize:12, color:"rgba(255,255,255,0.6)", textShadow:"0 1px 6px rgba(0,0,0,0.8)" }}>
           Problème de connexion ? Contactez l'administrateur.
         </div>
+        <SloganGroupe style={{ marginTop:40 }}/>
       </div>
     </div>
   );
@@ -579,7 +598,8 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
             }
           </div>
         </div>
-        <div style={{ marginTop:48, fontSize:12, color:"rgba(255,255,255,0.45)", letterSpacing:1, textShadow:"0 1px 6px rgba(0,0,0,0.8)" }}>GROUPE PROFERO · ESPACE INTERNE</div>
+        <SloganGroupe style={{ marginTop:48 }}/>
+        <div style={{ marginTop:14, fontSize:12, color:"rgba(255,255,255,0.45)", letterSpacing:1, textShadow:"0 1px 6px rgba(0,0,0,0.8)" }}>GROUPE PROFERO · ESPACE INTERNE</div>
       </div>
     </div>
   );

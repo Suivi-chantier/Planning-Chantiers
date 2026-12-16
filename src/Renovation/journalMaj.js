@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Slogan du Groupe sur l'écran de connexion et le portail",
+    pages: [],
+    quoi: "Le slogan du Groupe « Investissement immobilier • Rénovation • Accompagnement » apparaît désormais sous la carte de connexion et en bas du portail « Choisissez votre espace ».",
+    comment: "Rien à faire : il s'affiche automatiquement, en lettres capitales dorées. Sur téléphone, il passe proprement sur deux lignes.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Écran de connexion et portail : Angers de nuit en fond",
     pages: [],
     quoi: "L'écran de connexion, l'écran de création du mot de passe et le portail « Choisissez votre espace » ont désormais pour fond une vue d'Angers de nuit (château, cathédrale et pont sur la Maine), dans les tons or et bleu nuit du Groupe. Le logo du Groupe n'apparaît plus qu'une fois sur le portail, et le logo Profero Invest est éclairci pour bien se lire sur sa carte.",
