@@ -311,7 +311,8 @@ const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 // Tâche 15 : le mode B est disponible, l'étape « Découpes » n'est plus « à venir ».
 ok(!S.ETAPES_A_VENIR.some((e) => e.cle === "decoupes"), "étape « Découpes » plus affichée « à venir » (modes A et B disponibles)");
 const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
-const entree = JOURNAL_MAJ.find((e) => e.pages?.some((x) => x.id === "plan_v2") && /découpe/i.test(e.titre));
+// Entrée de la tâche 13 (09/12/2026) : d'autres entrées « découpe » de Profero Plan sont venues après.
+const entree = JOURNAL_MAJ.find((e) => e.date === "2026-12-09" && e.pages?.some((x) => x.id === "plan_v2") && /découpe/i.test(e.titre));
 // En tête des entrées du jour (d'autres tâches livrées le même jour peuvent la précéder).
 const rang = JOURNAL_MAJ.indexOf(entree);
 // Avant elle, uniquement des entrées du même jour ou plus récentes (Profero Plan devenu un espace, 10/12/2026).

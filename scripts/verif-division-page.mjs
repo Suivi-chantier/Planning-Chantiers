@@ -161,9 +161,27 @@ for (const m of modulesDonnees) {
   const src = lire(`src/Division/donnees/${m}`);
   const tables = [...src.matchAll(/\.from\("([^"]+)"\)/g)].map((x) => x[1]);
   const dynamiques = [...src.matchAll(/\.from\(([^")][^)]*)\)/g)].map((x) => x[1]);
-  ok(tables.length > 0 && tables.every((t) => t.startsWith("division_")), `${m} : tables adressées toutes division_* (${[...new Set(tables)].join(", ")})`);
+  // Un module sans .from( délègue à d'autres modules de données (vérifiés pour eux-mêmes), ex. repriseDonnees.js.
+  const delegue = tables.length === 0 && !/\.from\(/.test(src);
+  ok((delegue || tables.length > 0) && tables.every((t) => t.startsWith("division_")),
+    `${m} : tables adressées toutes division_* (${[...new Set(tables)].join(", ") || "aucune : délègue à d'autres modules de données"})`);
   ok(dynamiques.length === 0, `${m} : aucune table choisie dynamiquement`);
   ok(!/\.rpc\(|\.storage\b/.test(src), `${m} : aucune fonction en base ni stockage`);
+}
+// Étude d'un bien avant l'achat (projet visite-terrain-plan-decoupe, tâche 5) :
+// le SEUL module qui lit hors division_* est src/Division/visite/lectureVisiteBien.js,
+// en LECTURE SEULE (invest_biens, operations, téléchargement dans invest-documents).
+{
+  const autres = new Set();
+  for (const f of ecrans) for (const m of lire(`${DOSSIER_ECRANS}/${f}`).matchAll(/from\s+"\.\.\/visite\/([^"]+)"/g)) autres.add(m[1]);
+  ok([...autres].every((m) => ["lectureVisiteBien.js", "repriseVisite.js"].includes(m)), `écrans : modules visite/ utilisés (${[...autres].join(", ")})`);
+  const L = lire("src/Division/visite/lectureVisiteBien.js");
+  const tablesL = [...L.matchAll(/\.from\("([^"]+)"\)/g)].map((x) => x[1]);
+  ok(tablesL.length > 0 && tablesL.every((t) => ["invest_biens", "operations", "invest-documents"].includes(t)),
+    `lectureVisiteBien.js : invest_biens, operations, invest-documents seulement (${[...new Set(tablesL)].join(", ")})`);
+  ok(!/\.(insert|update|upsert|delete|remove|upload|rpc)\(/.test(L) && /\.download\(/.test(L), "lectureVisiteBien.js : lecture seule (aucune écriture, aucun dépôt, aucune fonction en base)");
+  const RV = lire("src/Division/visite/repriseVisite.mjs");
+  ok(!/supabase|\.from\(|fetch\(|Date\.now|new Date/.test(RV), "repriseVisite.mjs : module pur");
 }
 // Les fonctions effectivement appelées par les écrans (simulation d'un client
 // Supabase fictif) n'écrivent que dans division_*.

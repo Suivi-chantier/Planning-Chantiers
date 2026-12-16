@@ -88,8 +88,8 @@ Règle par défaut de `CLAUDE.md`.
 | 1 | Relevé technique A–F dans la visite (réutilise `src/Division/releve/catalogue.mjs`), stocké dans `visite_data.mode_visite_terrain.releve_technique` ; points existants reliés | en ligne | défaut (aucune migration) | test : mêmes champs que Profero Plan, état inconnu par défaut, anciennes visites relues sans perte | #739 |
 | 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | en ligne | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | #745 |
 | 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | en ligne | défaut | test : nouveaux points, anciennes photos inchangées | #748 |
-| 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en cours | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | — |
-| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | à faire | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
+| 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en ligne | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | #751 |
+| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | en cours | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
 
 ## Journal des décisions
 
@@ -119,6 +119,8 @@ Règle par défaut de `CLAUDE.md`.
   plus lisibles, change Renseigné en Connu ». Fait à la source commune
   (`src/Division/ecrans/releve/ecranReleve.mjs`, table `LIBELLES_OPTIONS`) :
   Profero Plan et la visite terrain affichent les mêmes mots.
+- 16/12/2026 — Matthieu : « Oui, applique la modification et mets l'étape 5
+  en ligne » → migration de la tâche 5 appliquée (20261216125301).
 - 16/12/2026 — Matthieu : « Continue jusqu'à l'étape 5 ». Tâches 2 à 4
   menées sans arrêt ; arrêt obligatoire maintenu avant la migration de la
   tâche 5 (structure et droits d'accès de Profero Plan).
@@ -184,3 +186,71 @@ Règle par défaut de `CLAUDE.md`.
 - Premier lancement de la tâche interrompu par une erreur du service (rien
   modifié), relancé.
 - Aucune migration, aucun droit d'accès, aucun chiffre financier.
+
+### Tâche 4 — Indicateur « Prêt pour Plan et Découpe » (en ligne le 16/12/2026, #751)
+
+- Carte en tête de la colonne de droite de la visite : Pas prêt / Partiel /
+  Prêt avec réserves / Prêt côté visite, liste des manques avec où les
+  compléter, blocs repliables « À confirmer », « À faire dans Profero
+  Plan », « Déjà recueilli ».
+- `bilanPreparation` (src/Division/releve/bilan.mjs) appelé tel quel par
+  niveau, sans géométrie simulée (`plan: null`) ; champs indispensables lus
+  dans sa sortie (donc dans le catalogue) ; hauteur non mesurée = manque.
+- Entrée : sans photo `tech_entree` → « Pas prêt » ; avec photo → en tête de
+  « À faire dans Profero Plan » (confirmer l'entrée sur le plan), avec le
+  message de Profero Plan. Choix fait pour qu'une visite complète puisse
+  être « prête côté visite » sans jamais cacher ce rappel.
+- Affichage seul, rien en base. Aucune migration, aucun droit d'accès.
+- Limite signalée à Matthieu : libellés « à faire dans Profero Plan » repris
+  tels quels de Profero Plan (un peu techniques).
+
+### Tâche 5 — Étude avant achat + reprise de la visite (ARRÊT avant migration, 16/12/2026)
+
+Statut : code prêt sur la branche `claude/visite-plan-decoupe-t5-1797422580`,
+migration NON appliquée, en attente de l'accord de Matthieu.
+
+Fait :
+- Migration `supabase/migrations/20261216120000_division_etudes_bien_invest.sql`
+  (retour arrière : `sql/202612_division_etudes_bien_invest_rollback.sql`) :
+  colonne `division_etudes.invest_bien_id` (uuid → invest_biens, on delete
+  restrict) + index ; `chantier_id` n'est plus obligatoire ; contrainte « au
+  moins un des deux » (les deux possibles, pour garder le lien d'origine quand
+  le bien devient une opération). Aucune donnée réécrite, aucune policy,
+  aucun droit, aucune fonction ajoutée.
+- Vérifié sur la vraie base (lecture seule) : 1 étude, 0 sans chantier ;
+  colonne, contrainte et index absents ; policies de `division_etudes` :
+  `bureau_all` (permissive) + `profero_collaborateurs_seulement`
+  (restrictive), aucune ne lit `chantier_id` ; aucune fonction SECURITY
+  DEFINER sur la table ; `invest_biens.id` est un uuid.
+- Essai dans une transaction annulée : migration passée, après = 1 étude,
+  0 sans chantier, 0 rattachée à un bien ; annulation vérifiée (colonne
+  absente, `chantier_id` toujours obligatoire).
+- Code (fonctionne avant la migration avec le message « Étude avant achat :
+  en attente de mise à jour de la base ») : choix « Un bien (avant achat) »
+  dans Profero Plan, bouton « Étudier la découpe dans Profero Plan » dans la
+  visite (rôles de Profero Plan seulement), carte « Reprendre la visite
+  terrain » dans l'étude (fiche bâtiment, fiches de niveau, niveaux avec
+  hauteur seulement si mesurée, import du plan de la visite par niveau sur
+  clic ; rien n'est écrasé). Chemin de dépôt du DXF corrigé pour une étude
+  sans chantier (`division/bien-<id>/<étude>/`).
+- Vérifications : `verif-plan-reprise-visite` (rapides-3, 20 OK) et
+  `verif-plan-etude-bien-base` (base-embarquee-6, PGlite, 41 OK).
+
+Points pour décider :
+- Visibilité : les études d'un bien sont visibles par tout le bureau, comme
+  les études de chantier aujourd'hui (aucun changement de droits). Le bouton
+  n'apparaît que pour les rôles de Profero Plan (admin, conducteur,
+  commercial, comptable, chargé d'affaires).
+- Un bien qui a une étude ne peut plus être supprimé (il faut l'archiver) ;
+  la fiche l'annonce.
+
+Question à Matthieu : « J'applique la modification de la base (étude de
+découpe possible sur un bien avant l'achat, aucune donnée réécrite, aucun
+droit changé) et je mets l'étape 5 en ligne ? »
+
+Réponse de Matthieu (16/12/2026) : « Oui, applique la modification et mets
+l'étape 5 en ligne ». Migration appliquée (version enregistrée
+20261216125301, fichier renommé). Vérifié après : 1 étude, 0 sans chantier,
+0 rattachée à un bien, colonne `invest_bien_id` et contrainte
+`division_etudes_rattachement` présentes, policies inchangées
+(`bureau_all`, `profero_collaborateurs_seulement`).

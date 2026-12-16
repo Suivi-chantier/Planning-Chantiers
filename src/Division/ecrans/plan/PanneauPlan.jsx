@@ -27,7 +27,7 @@ import PanneauExports from "../exports/PanneauExports.jsx";
 const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
 const ORIGINE = { IMPORT: "import du relevé", USER_EDIT: "modification", UNDO: "annulation", REDO: "rétablissement", CHECKPOINT: "jalon" };
 
-export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion, onNiveauModifie, onStatut }) {
+export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion, onNiveauModifie, onStatut, fichierPropose = null }) {
   const [plan, setPlan] = useState({ charge: false, version: null, erreur: null });
   const [rapport, setRapport] = useState({ import: null, fichier: null, erreur: null });
   const [message, setMessage] = useState(null);
@@ -74,7 +74,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
         <EcranContraintes T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule} onVersion={versionContraintes}/>
       ) : (<>
       {!lectureSeule && !plan.erreur && plan.charge && (
-        <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe}/>
+        <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe} fichierPropose={fichierPropose}/>
       )}
       {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub }}>Étude archivée : consultation seule.</div>}
       <div style={{ marginTop: 12 }}>

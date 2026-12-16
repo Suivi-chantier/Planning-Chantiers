@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "nouveaute",
+    titre: "Profero Plan : étudier la découpe avant l'achat, directement sur un bien, et reprendre la visite terrain",
+    pages: [{ id: "biens", label: "Biens" }, { id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Pour décider d'une offre, on peut lancer une étude de découpe sur un bien du Stock de biens avant qu'il ne devienne une opération. Ce que le conseiller a recueilli pendant la visite (relevé technique du bâtiment, niveaux et hauteurs mesurées au laser, plans iMapper) est repris dans l'étude au lieu d'être ressaisi. Rien de ce qui est déjà saisi dans une étude n'est remplacé, et une hauteur sous plafond non mesurée reste « inconnue ».",
+    comment: "Fiche du bien → onglet Visite terrain → bouton « Étudier la découpe dans Profero Plan » (sous la carte « Prêt pour Plan et Découpe », visible pour les rôles qui ouvrent Profero Plan) : la visite est enregistrée et Profero Plan s'ouvre sur le bien. Dans Profero Plan, « Un bien (avant achat) » permet aussi de chercher un bien par référence ou adresse, de voir ses études et d'en créer une (nom proposé « Découpe — référence »). Dans l'étude, la carte « Visite terrain du bien » montre ce qui sera repris ; « Reprendre la visite terrain » remplit les réponses vides de la fiche du bâtiment, crée les niveaux manquants et affiche le résumé de ce qui a été repris ; « Importer le plan de la visite » ouvre le plan du niveau avec le fichier iMapper déjà choisi, il reste à cliquer « Lancer l'import ». Une étude d'un chantier issu d'un bien propose aussi la reprise. Tant que la mise à jour de la base n'est pas faite, Profero Plan affiche « Étude avant achat : en attente de mise à jour de la base ».",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
     titre: "Visite terrain : indicateur « Prêt pour Plan et Découpe », avec la liste de ce qui manque",
     pages: [{ id: "biens", label: "Biens" }],
     quoi: "Pendant ou après la visite d'un bien, le conseiller voit tout de suite si la visite a recueilli ce qu'il faut pour lancer les plans et la découpe dans Profero Plan, sans retourner sur place. Les critères sont exactement ceux du bilan de préparation de Profero Plan : plan iMapper déposé, hauteur sous plafond mesurée à chaque niveau, questions indispensables du relevé technique (type de bâtiment, murs porteurs, fenêtres, chutes, typologies et nombre de logements visés…), entrée, chutes d'évacuation et fenêtres photographiées.",

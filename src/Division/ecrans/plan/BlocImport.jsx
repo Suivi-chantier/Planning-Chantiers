@@ -54,8 +54,10 @@ function Progression({ T, etape, debut }) {
  * versionCourante : version courante du niveau (null = aucun plan) ;
  * importCourant : ligne division_imports de ce plan (options et calques repris) ;
  * onImporte({ version, etat, importLigne, fichier, message }) : nouveau plan à afficher.
+ * fichierPropose : DXF de la visite terrain du bien (« Importer le plan de la visite »),
+ * présélectionné ; l'import ne part qu'au clic sur « Lancer l'import », comme un fichier choisi.
  */
-export default function BlocImport({ s, T, etude, niveau, versionCourante, importCourant = null, onImporte }) {
+export default function BlocImport({ s, T, etude, niveau, versionCourante, importCourant = null, onImporte, fichierPropose = null }) {
   const [fichier, setFichier] = useState(null);       // File choisi
   const [source, setSource] = useState(null);         // ligne division_fichiers_sources
   const [etat, setEtat] = useState({ etape: "repos" }); // repos | depot | calcul | enregistrement | unite | choixPlan | erreur | fini
@@ -73,6 +75,8 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
     const o = optionsDeCle(importCourant?.cle_options);
     setOptions(o); setCorrespondance(o.correspondance);
   }, [importCourant?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // DXF de la visite terrain proposé : présélectionné, rien n'est lancé sans clic.
+  useEffect(() => { if (fichierPropose) choisirFichier(fichierPropose); }, [fichierPropose]); // eslint-disable-line react-hooks/exhaustive-deps
   const choisirFichier = (f) => { setFichier(f || null); setSource(null); setUnite(""); setRapportLu(null); setOptions(optionsImport({ correspondance })); setEtat({ etape: "repos" }); };
   const rapport = rapportLu || importCourant?.rapport || null;
   const calques = calquesDuRapport(rapport);
@@ -98,7 +102,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
     let src = source, infoFichier = null;
     if (!src) {
       setEtat({ etape: "depot", debut });
-      const f = await enregistrerFichierSource(supabase, { etudeId: etude.id, chantierId: etude.chantier_id, niveauId: niveau.id, fichier });
+      const f = await enregistrerFichierSource(supabase, { etudeId: etude.id, chantierId: etude.chantier_id, bienId: etude.invest_bien_id || null, niveauId: niveau.id, fichier });
       if (f.erreur || !f.fichier) { setEtat({ etape: "erreur", message: `Dépôt du fichier impossible : ${f.erreur || "réponse vide"}` }); return; }
       src = f.fichier;
       setSource(src);
@@ -129,6 +133,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
         <button onClick={() => entree.current?.click()} disabled={occupe} style={s.bouton(!occupe)}>
           <Icon as={Upload} size={14}/> {versionCourante ? "Réimporter un relevé iMapper (DXF)" : "Importer le relevé iMapper (DXF)"}
         </button>
+        {fichier && fichier === fichierPropose && <span style={{ fontSize: 12.5, fontWeight: 700 }} data-plan-v2-fichier-visite="">Plan de la visite terrain :</span>}
         {fichier && <span style={{ fontSize: 13 }}>Fichier : <b>{fichier.name}</b> ({Math.round(fichier.size / 1024).toLocaleString("fr-FR")} Ko)</span>}
         {fichier && etat.etape === "repos" && <button onClick={() => lancer({ correspondance })} style={s.bouton()} data-plan-v2-lancer="">Lancer l'import</button>}
         {calques.length > 0 && !occupe && (
