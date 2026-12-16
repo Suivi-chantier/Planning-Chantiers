@@ -9,6 +9,7 @@ import { ETAPES_PARCOURS, CLES_ETAPES, etapePourNouvelleTache } from "./dossiers
 import { A_CLASSER, champsNouvelleTache } from "./dossiers/dossierVue";
 import FicheDossier from "./dossiers/FicheDossier";
 import CrmV2 from "./crm/CrmV2";
+import { horodatageStatut } from "./crm/tacheEtat";
 import { chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
 // CRM rigueur 1c : Fluidify (arrêté) n'est plus proposé pour un nouveau client ; une fiche qui l'a le garde.
 import { sourcesClientPourFiche, sourcesClientPourFiltre } from "./prospectionSources.mjs";
@@ -2453,9 +2454,9 @@ function MissionParcoursClientCard({ client, T=THEMES_INV.dark, profil, onClient
 
     // La date saisie dans la tâche reste la DATE D'ÉCHÉANCE.
     // Quand la tâche est validée, on enregistre automatiquement la date du jour.
+    // Règle partagée avec le panneau d'étape (crm/tacheEtat.mjs) : mêmes dates, quel que soit l'écran.
     if (Object.prototype.hasOwnProperty.call(cleanPatch, "status")) {
-      if (cleanPatch.status === "fait") cleanPatch.completed_at = nowIso;
-      else if (action.status === "fait") cleanPatch.completed_at = null;
+      Object.assign(cleanPatch, horodatageStatut(action.status, cleanPatch.status, nowIso));
     }
 
     const optimistic = { ...action, ...cleanPatch };
