@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : chaque étude montre où elle en est et l'étape suivante",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Sous le nom de l'étude, une barre d'avancement résume le parcours en 6 étapes : niveaux et plan importé, géométrie validée, contraintes et relevé technique, découpe (scénario retenu), usages des pièces, export. Chaque étape affiche son état : fait, en cours, à faire, bloqué (avec la raison écrite en clair) ou non lu quand l'information n'a pas pu être lue. Un conseiller ou un conducteur sait ainsi où il en est sans chercher. Rien ne change dans les calculs : les états reprennent ce que l'application calculait déjà (validation de la géométrie, bilan du relevé, scénario retenu, usages). Au mieux, une étude est « préfaisable à confirmer », jamais présentée comme terminée.",
+    comment: "Le bouton « Étape suivante : … » ouvre directement l'onglet et le niveau où agir (par exemple « Valider la géométrie » ou « Affecter les usages des pièces »). Avec plusieurs niveaux, l'étape indique « 1 niveau sur 2 » et le bouton vise le premier niveau en retard. Cliquer sur une étape ouvre aussi son onglet ; « Détail » déplie l'état de chaque niveau. Sur une étude vide, un message dit par où commencer : ajouter le bâtiment et ses niveaux, puis importer le relevé iMapper. Sur téléphone, les étapes défilent de côté et le bouton passe dessous.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan : une étude se lit en onglets, un sujet à la fois",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Une étude ne s'affiche plus sur une seule longue page où s'empilaient visite, niveaux, plan, relevé technique et assistant. Sous le nom de l'étude, une barre d'onglets montre un sujet à la fois : Niveaux, Plan, Relevé technique, Découpes, Usages, Exports. La page devient bien plus courte et l'onglet ouvert reste visible en haut quand on fait défiler. Rien ne change dans les calculs ni dans les données : mêmes blocs, mêmes surfaces, mêmes scénarios.",
