@@ -11,7 +11,7 @@
 //      d'accent (onglet actif, liens) sur les cartes et le fond ; le bouton principal se détache du fond (≥ 3:1) ;
 //   3. boutons : un style « principal » plein et un style « secondaire » ; un bouton désactivé n'a ni fond ni
 //      contour plein ; les actions attendues (Importer le relevé, Valider la géométrie, Lancer la recherche,
-//      Retenir pour édition, Enregistrer…) utilisent le bouton principal ; « Masquer » n'est plus bleu vif ;
+//      Retenir ce scénario, Enregistrer…) utilisent le bouton principal ; « Masquer » n'est plus bleu vif ;
 //   4. onglets : l'onglet actif est souligné (Plan, Relevé technique, Découpes) ;
 //   5. couleurs de dessin du plan : mêmes valeurs qu'avant la tâche 2 (sens inchangé), regroupées dans
 //      couleursPlan.mjs et utilisées par affichagePlan, decoupes, modeB et usagesEcran.
@@ -132,7 +132,7 @@ const PRINCIPAUX = [
   ["plan/ValidationGeometrie.jsx", /s\.boutonPrincipal\([^)]*\), marginTop: 8 \}\} data-plan-v2-valider-geometrie/, "Valider la géométrie"],
   ["decoupes/ParametresGeneration.jsx", /s\.boutonPrincipal\(!!typos\.length && peutLancer && !enCours\)/, "Lancer la recherche"],
   ["decoupes/ParametresGeneration.jsx", /s\.boutonPrincipal\(!!typos\.length && modeB\.peutLancer && !modeB\.enCours\)/, "Lancer le redécoupage"],
-  ["decoupes/CarteScenario.jsx", /s\.boutonPrincipal\(\)\} data-plan-v2-retenir/, "Retenir pour édition"],
+  ["decoupes/CarteScenario.jsx", /s\.boutonPrincipal\(\)\} data-plan-v2-retenir/, "Retenir ce scénario"],
   ["PagePlanV2.jsx", /s\.boutonPrincipal\(!envoi\.enCours\)\}>\{envoi\.enCours \? "Création…" : "Créer l'étude"\}/, "Créer l'étude"],
   ["PagePlanV2.jsx", /onClick=\{nouvelleEtude\} style=\{s\.boutonPrincipal\(\)\}/, "Nouvelle étude"],
   ["BlocBatiments.jsx", /style=\{donnees\.batiments\.length === 0 \? s\.boutonPrincipal\(\) : s\.bouton\(\)\} data-plan-v2-ajouter-batiment=""><Icon as=\{Plus\} size=\{14\}\/> Ajouter un bâtiment/, "Ajouter un bâtiment (étude sans bâtiment)"],
@@ -145,8 +145,9 @@ const PRINCIPAUX = [
 ];
 for (const [f, re, libelle] of PRINCIPAUX) ok(re.test(lire(`${DOSSIER}/${f}`)), `bouton principal : « ${libelle} » (${f})`);
 const CARTE = lire(`${DOSSIER}/decoupes/CarteScenario.jsx`);
-ok(/style=\{s\.choix\(affiche\)\} aria-pressed=\{affiche\} data-plan-v2-afficher/.test(CARTE) && !/2563eb/i.test(CARTE),
-  "« Afficher sur le plan / Masquer » : bouton à bascule gris (plus de bleu vif hors charte)");
+// Tâche 7 : bouton secondaire (le seul bouton principal de la carte est « Retenir ce scénario »).
+ok(/style=\{s\.bouton\(\)\} aria-pressed=\{affiche\} data-plan-v2-afficher/.test(CARTE) && !/2563eb/i.test(CARTE),
+  "« Afficher sur le plan / Masquer du plan » : bouton secondaire gris (plus de bleu vif hors charte)");
 const annulerFaux = JSX.filter((f) => /s\.bouton\(false\)/.test(lire(f)));
 ok(annulerFaux.length === 0, `aucun bouton actif (ex. « Annuler ») dessiné avec le style désactivé${annulerFaux.length ? ` : ${annulerFaux.join(", ")}` : ""}`);
 const malDesactives = JSX.filter((f) => /disabled=\{[^}]+\}[^>]*style=\{s\.bouton(?:Principal)?\(true\)\}/.test(lire(f)));

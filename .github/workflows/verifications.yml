@@ -157,6 +157,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-vocabulaire.mjs
 
+      # --- Profero Plan : découpe plus simple à lancer (projet design-profero-plan, tâche 7)
+      - name: 'Profero Plan — découpe plus simple à lancer (« Exploration » proposée pour une nouvelle recherche, réglages enregistrés relus tels quels, au moins un scénario sur le plan de test plateau_m, scénarios identiques aux références, « aucune découpe » expliqué avec « Relancer en exploration », un seul bouton principal par scénario et pastille « Retenu », réglages avancés repliés ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-decoupe.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest

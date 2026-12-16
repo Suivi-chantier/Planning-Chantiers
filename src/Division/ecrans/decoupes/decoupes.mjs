@@ -49,7 +49,44 @@ export const SAISIE_PAR_DEFAUT = Object.freeze({
   confort: { T1: "18", T2: "30", T3: "45", "T4+": "60", principal_room_m2: "9" }, circulationAuto: true, graine: "0",
 });
 
+/**
+ * Valeurs proposées pour une NOUVELLE recherche (aucune recherche enregistrée
+ * sur le niveau) : mêmes valeurs, mais « Exploration » (de 2 à N logements)
+ * plutôt que « 3 logements exacts », qui échoue souvent sur un petit plan
+ * (projet design, tâche 7). Le générateur, lui, ne change pas.
+ */
+export const SAISIE_NOUVELLE_RECHERCHE = Object.freeze({ ...SAISIE_PAR_DEFAUT, mode: "auto" });
+
 const nombre = (s) => Number(String(s ?? "").trim().replace(",", "."));
+const texte = (v, d) => (v === null || v === undefined ? d : String(v).replace(".", ","));
+
+/**
+ * Formulaire relu depuis les paramètres ENREGISTRÉS d'une recherche (inverse de
+ * parametresDepuisSaisie) : les réglages déjà utilisés sur un niveau sont repris
+ * tels quels, jamais remplacés par les valeurs proposées. Paramètres absents → null.
+ */
+export function saisieDepuisParametres(p) {
+  if (!p || typeof p !== "object") return null;
+  const d = SAISIE_PAR_DEFAUT;
+  const c = p.comfort || {};
+  const exact = p.n_units !== null && p.n_units !== undefined;
+  return {
+    mode: exact ? "exact" : "auto", n: exact ? texte(p.n_units, d.n) : d.n, nMax: exact ? d.nMax : texte(p.n_max, d.nMax),
+    typologies: Array.isArray(p.typologies) ? [...p.typologies] : [...d.typologies], gamme: p.tier ?? d.gamme,
+    confort: {
+      T1: texte(c.T1, d.confort.T1), T2: texte(c.T2, d.confort.T2), T3: texte(c.T3, d.confort.T3),
+      "T4+": texte(c.T4_PLUS ?? c["T4+"], d.confort["T4+"]), principal_room_m2: texte(c.principal_room_m2, d.confort.principal_room_m2),
+    },
+    circulationAuto: p.allow_auto_circulation ?? d.circulationAuto, graine: texte(p.seed, d.graine),
+  };
+}
+
+/**
+ * Formulaire à l'ouverture de l'écran : réglages de la dernière recherche
+ * enregistrée du niveau (la plus récente, refus compris), sinon ceux d'une
+ * nouvelle recherche (« Exploration »). `generations` : du plus récent au plus ancien.
+ */
+export const saisieInitiale = (generations) => saisieDepuisParametres(generations?.[0]?.parametres) || SAISIE_NOUVELLE_RECHERCHE;
 
 /**
  * Paramètres du générateur depuis le formulaire (construction de `params`
@@ -183,6 +220,28 @@ export const generationAffichable = (generations) => (generations || []).find((g
 export function resumeGeneration(run) {
   const debut = run.status === "COMPLETED" ? `${run.scenarios.length} scénario(s)` : "Aucune solution";
   return `${debut}${run.exhaustive ? "" : " · recherche non exhaustive"} · plan version ${run.plan_version}`;
+}
+
+/**
+ * Recherche sans aucun scénario (NO_SOLUTION) : ce que l'écran dit, sans
+ * nouveau calcul. Titre selon que la recherche est allée au bout ou a été
+ * coupée par sa limite (temps, ou regroupements examinés) ; raisons = celles du générateur ;
+ * `relancerExploration` seulement si la recherche visait un nombre exact.
+ * Toute autre recherche → null.
+ */
+export function aucunScenario(run) {
+  if (!run || run.status !== "NO_SOLUTION") return null;
+  const limite = run.params?.time_limit_s;
+  const raisons = run.diagnostics?.reasons || [];
+  const parLimite = run.diagnostics?.enumeration_capped ? "sa limite de regroupements de pièces examinés"
+    : `sa limite de temps${limite ? ` (${limite} s)` : ""}`;
+  return {
+    titre: run.exhaustive ? "Aucune découpe ne respecte les paramètres et les données"
+      : `Recherche arrêtée par ${parLimite} avant d'avoir trouvé une découpe (d'autres découpes peuvent exister)`,
+    coupee: !run.exhaustive,
+    raisons: raisons.length ? raisons : ["Le générateur n'a pas indiqué de raison."],
+    relancerExploration: !(run.params && (run.params.n_units === null || run.params.n_units === undefined)),
+  };
 }
 
 /** Détails techniques d'une génération (bloc replié « Détails techniques ») : version du générateur, durée du calcul. */

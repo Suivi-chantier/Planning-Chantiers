@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : la découpe se lance plus simplement, un seul bouton par scénario",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Lancer une découpe ne demande plus de deviner le bon réglage. Pour une première recherche sur un niveau, Profero Plan propose « Exploration » : il cherche lui-même les meilleures découpes pour plusieurs nombres de logements, au lieu d'exiger « 3 logements exacts », qui ne donnait souvent aucun résultat sur un petit plan. Quand une recherche ne trouve rien, l'écran dit pourquoi (raisons du calcul, ou recherche arrêtée par sa limite de temps) et propose « Relancer en exploration ». Sur chaque proposition, une seule action ressort : « Retenir ce scénario » ; une fois retenue, elle porte la pastille « ✓ Retenu ». Les calculs ne changent pas : pour les mêmes réglages, mêmes propositions qu'avant.",
+    comment: "Ouvrez une étude, onglet « Découpe ». En haut des paramètres : le type de découpe, le nombre de logements (« Exploration » ou « Nombre exact ») et la gamme de travaux. Les typologies, surfaces de confort, circulations et le numéro de tirage sont rangés dans « Réglages avancés », replié. Si le niveau a déjà une recherche enregistrée, ses réglages sont repris tels quels. Dans les résultats, « Afficher sur le plan » reste à côté du bouton principal ; « Comparer » et « Modifier la distribution » sont dans « Plus… ». Une proposition cochée pour la comparaison porte la pastille « à comparer ».",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan parle le langage des conseillers et des conducteurs : plus de codes techniques à l'écran",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Les écrans d'une étude n'affichent plus les codes internes des calculs : « débloque 3A / USAGES / PRO-002 » devient « débloque : la découpe (regroupement des pièces), les usages des pièces, la règle « Proximité des évacuations EU/EV » » ; les usages s'écrivent Chambre, Séjour, Cuisine au lieu de BEDROOM, LIVING ; les équipements gardent leur nom (« Colonne d'évacuation EU/EV » au lieu de SOIL_STACK). Le choix « A — Regroupement / B — Redécoupage » devient « Regrouper les pièces » / « Redécouper avec de nouvelles cloisons », et les onglets s'appellent « Découpe » et « Export ». Une même information à compléter n'apparaît plus deux fois. Les calculs ne changent pas : seuls les mots affichés changent.",

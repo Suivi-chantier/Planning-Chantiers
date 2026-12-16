@@ -1,23 +1,16 @@
 // Écran « Découpes » (mode A) — paramètres de la recherche (onglet
-// « Paramètres » de CutsInspector) : nombre exact de logements ou
-// exploration, typologies, gamme de travaux, seuils de confort, circulation
-// automatique, graine. Le lancement est refusé tant que la préparation est
-// bloquée (comme l'original). Mode B (redécoupage) : mêmes paramètres, plus
-// l'explication et les réglages des gabarits fournis par l'écran mode B.
+// « Paramètres » de CutsInspector). Visibles : type de découpe, nombre de
+// logements (« Exploration » de 2 à N, proposée pour une nouvelle recherche,
+// ou nombre exact), gamme de travaux. Repliés dans « Réglages avancés »
+// (projet design, tâche 7) : typologies, seuils de confort, circulation
+// automatique, numéro de tirage. Le lancement est refusé tant que la
+// préparation est bloquée (comme l'original). Mode B (redécoupage) : mêmes
+// paramètres, plus l'explication et les réglages des gabarits de l'écran mode B.
 import React from "react";
-import { GAMMES, TYPOLOGIES } from "./decoupes.js";
-import { Alerte, Repli } from "./elements.jsx";
+import { GAMMES } from "./decoupes.js";
+import { Alerte } from "./elements.jsx";
+import ReglagesAvances, { Champ } from "./ReglagesAvances.jsx";
 import { MODES_DECOUPE } from "../vocabulaire.js";
-
-function Champ({ T, libelle, aide, children }) {
-  return (
-    <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 12.5 }}>
-      <span style={{ fontWeight: 700, color: T.textSub }}>{libelle}</span>
-      {children}
-      {aide && <span style={{ fontSize: 11, color: T.textMuted }}>{aide}</span>}
-    </label>
-  );
-}
 
 function Segments({ T, valeur, options, onChange, libelle }) {
   return (
@@ -46,50 +39,20 @@ export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLance
           { valeur: "B", libelle: MODES_DECOUPE.B.libelle, titre: MODES_DECOUPE.B.aide, inactif: !modeB }]}/>
       </Champ>
       {genMode === "B" && modeB?.info}
-      <Champ T={T} libelle="Nombre de logements : mode">
-        <Segments T={T} libelle="Mode du nombre de logements" valeur={saisie.mode} onChange={(v) => maj("mode", v)}
-          options={[{ valeur: "exact", libelle: "Nombre exact" }, { valeur: "auto", libelle: "Exploration" }]}/>
+      <Champ T={T} libelle="Nombre de logements" aide={saisie.mode === "auto" ? "Le générateur propose les meilleures découpes pour chaque nombre de logements possible." : null}>
+        <Segments T={T} libelle="Exploration ou nombre exact de logements" valeur={saisie.mode} onChange={(v) => maj("mode", v)}
+          options={[{ valeur: "auto", libelle: "Exploration" }, { valeur: "exact", libelle: "Nombre exact" }]}/>
       </Champ>
       {saisie.mode === "exact"
         ? <Champ T={T} libelle="Logements"><input style={court} aria-label="Nombre de logements" value={saisie.n} onChange={(e) => maj("n", e.target.value)}/></Champ>
         : <Champ T={T} libelle="De 2 à"><input style={court} aria-label="Nombre maximal de logements" value={saisie.nMax} onChange={(e) => maj("nMax", e.target.value)}/></Champ>}
-      <Champ T={T} libelle="Typologies">
-        <div style={{ display: "flex", gap: 12 }}>
-          {TYPOLOGIES.map((t) => (
-            <label key={t} style={{ display: "flex", gap: 4, alignItems: "center" }}>
-              <input type="checkbox" aria-label={`Typologie ${t}`} checked={typos.includes(t)}
-                onChange={(e) => maj("typologies", e.target.checked ? TYPOLOGIES.filter((x) => x === t || typos.includes(x)) : typos.filter((x) => x !== t))}/> {t}
-            </label>
-          ))}
-        </div>
-      </Champ>
       <Champ T={T} libelle="Gamme de travaux">
         <select style={{ ...s.input, padding: "6px 8px" }} aria-label="Gamme de travaux" value={saisie.gamme} onChange={(e) => maj("gamme", e.target.value)}>
           {GAMMES.map((g) => <option key={g.valeur} value={g.valeur}>{g.libelle}</option>)}
         </select>
       </Champ>
-      <Repli T={T} titre="Surfaces minimales de confort">
-        <div style={{ fontSize: 11, color: T.textMuted }}>Préférences du projet, pas des minima légaux. Le minimum légal présumé (14 m², à valider) s’applique toujours.</div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {["T1", "T2", "T3", "T4+", "principal_room_m2"].map((k) => (
-            <Champ key={k} T={T} libelle={k === "principal_room_m2" ? "Pièce principale" : k}>
-              <input style={{ ...court, width: 64 }} aria-label={`Confort ${k}`} value={saisie.confort[k]}
-                onChange={(e) => maj("confort", { ...saisie.confort, [k]: e.target.value })}/>
-            </Champ>
-          ))}
-        </div>
-      </Repli>
-      <Repli T={T} titre="Circulations">
-        <label style={{ display: "flex", gap: 6, fontSize: 12.5 }}>
-          <input type="checkbox" checked={saisie.circulationAuto} onChange={(e) => maj("circulationAuto", e.target.checked)}/>
-          Autoriser la transformation d’une pièce desservie en circulation commune (avec réserve)
-        </label>
-      </Repli>
-      <Repli T={T} titre="Paramètres avancés">
-        <Champ T={T} libelle="Numéro de tirage" aide="Mêmes données + mêmes paramètres + même numéro = mêmes résultats.">
-          <input style={court} aria-label="Graine" value={saisie.graine} onChange={(e) => maj("graine", e.target.value)}/>
-        </Champ>
-      </Repli>
+      <ReglagesAvances T={T} s={s} saisie={saisie} maj={maj}/>
+      {!typos.length && <Alerte genre="bloquant">Aucune typologie cochée : ouvrez « Réglages avancés » et cochez-en au moins une.</Alerte>}
       {genMode === "B" && modeB?.gabarits}
       {lectureSeule
         ? <Alerte genre="info">Étude archivée : consultation seule, aucune recherche ne peut être lancée.</Alerte>
@@ -99,7 +62,7 @@ export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLance
             {modeB.enCours ? "Redécoupage en cours… (la page reste utilisable)" : "Lancer le redécoupage"}
           </button>
         ) : (
-          <button type="button" data-plan-v2-lancer="" disabled={!typos.length || !peutLancer || enCours} onClick={onLancer}
+          <button type="button" data-plan-v2-lancer="" disabled={!typos.length || !peutLancer || enCours} onClick={() => onLancer()}
             style={{ ...s.boutonPrincipal(!!typos.length && peutLancer && !enCours), justifyContent: "center", width: "100%" }}>
             {enCours ? "Recherche en cours… (la page reste utilisable)" : "Lancer la recherche"}
           </button>
