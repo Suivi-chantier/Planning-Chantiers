@@ -454,7 +454,7 @@ function FinanceMetricRow({ label, value, sub, color, icon: IconComp, T=THEMES_I
 function FinanceBar({ label, value, max, color, T=THEMES_INV.dark, displayValue }) {
   const pct = max > 0 ? Math.min(100, Math.round((Number(value || 0) / max) * 100)) : 0;
   return (
-    <div style={{display:"grid",gridTemplateColumns:"170px 1fr 110px",gap:10,alignItems:"center",fontSize:FONT.sm.size+1,color:T.textSub}}>
+    <div className="inv-fin-barre" style={{display:"grid",gridTemplateColumns:"170px 1fr 110px",gap:10,alignItems:"center",fontSize:FONT.sm.size+1,color:T.textSub}}>
       <div style={{fontWeight:700,color:T.text}}>{label}</div>
       <div style={{height:10,borderRadius:RADIUS.pill,background:T.input,border:`1px solid ${T.border}`,overflow:"hidden"}}>
         <div style={{height:"100%",width:`${pct}%`,background:color || T.accent,borderRadius:RADIUS.pill}}/>
@@ -561,7 +561,7 @@ function DashboardFinancier({ profil, T=THEMES_INV.dark }) {
             </div>
           </DashboardPanel>
 
-          <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:SPACING.md,alignItems:"start"}}>
+          <div className="inv-tel-1col" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:SPACING.md,alignItems:"start"}}>
             <DashboardPanel title="Pipeline pondéré 30 / 60 / 90 jours" icon={Calendar} subtitle="Prévision HT probable selon les étapes, actions et offres" T={T}>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr))",gap:SPACING.md,marginBottom:SPACING.lg}}>
                 <FinanceMetricRow T={T} icon={Calendar} label="Prévision 30 jours" value={fmtDashboardEur(stats.forecast30)} color={SU} sub="Court terme"/>
@@ -586,7 +586,7 @@ function DashboardFinancier({ profil, T=THEMES_INV.dark }) {
             </DashboardPanel>
           </div>
 
-          <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:SPACING.md,alignItems:"start"}}>
+          <div className="inv-tel-1col" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:SPACING.md,alignItems:"start"}}>
             <DashboardPanel title="Performance commerciale" icon={BarChart3} subtitle="Conversion, rythme et efficacité commerciale" T={T}>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr))",gap:SPACING.md,marginBottom:SPACING.lg}}>
                 <FinanceMetricRow T={T} icon={Users} label="Contacts" value={stats.totalContacts} color={T.accent} sub={`${stats.prospects} prospects · ${stats.clientsReels} clients réels`}/>
@@ -630,7 +630,7 @@ function DashboardFinancier({ profil, T=THEMES_INV.dark }) {
             </div>
           </DashboardPanel>
 
-          <div style={{display:"grid",gridTemplateColumns:"minmax(0,.95fr) minmax(0,1.05fr)",gap:SPACING.md,alignItems:"start"}}>
+          <div className="inv-tel-1col" style={{display:"grid",gridTemplateColumns:"minmax(0,.95fr) minmax(0,1.05fr)",gap:SPACING.md,alignItems:"start"}}>
             <DashboardPanel title="Pilotage à surveiller" icon={AlertTriangle} subtitle="Points financiers et commerciaux à traiter" T={T}>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:SPACING.sm+2,marginBottom:SPACING.md}}>
                 {pointsPilotage.map(p => <FinanceMetricRow key={p.title} T={T} icon={p.icon} label={p.title} value={p.value} color={p.color} sub={p.sub}/>) }
@@ -644,7 +644,7 @@ function DashboardFinancier({ profil, T=THEMES_INV.dark }) {
               ) : (
                 <div style={{display:"flex",flexDirection:"column",gap:7,maxHeight:420,overflowY:"auto"}}>
                   {stats.offresActives.slice(0,14).map((o,idx)=>(
-                    <div key={idx} style={{display:"grid",gridTemplateColumns:"1fr 120px 105px",gap:10,alignItems:"center",padding:"9px 10px",borderRadius:RADIUS.md,background:T.input,border:`1px solid ${T.border}`}}>
+                    <div key={idx} className="inv-fin-offre" style={{display:"grid",gridTemplateColumns:"1fr 120px 105px",gap:10,alignItems:"center",padding:"9px 10px",borderRadius:RADIUS.md,background:T.input,border:`1px solid ${T.border}`}}>
                       <div style={{minWidth:0}}>
                         <div style={{fontSize:FONT.sm.size+1,fontWeight:800,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{o.label}</div>
                         <div style={{fontSize:FONT.xs.size+1,color:T.textMuted,marginTop:2}}>{o.source} · {o.statut || "—"}</div>

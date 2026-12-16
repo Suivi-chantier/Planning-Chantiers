@@ -839,6 +839,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-mobile-invest-fenetres.mjs
 
+      # --- Profero Invest sur téléphone (projet invest-mobile, tâche 2c)
+      - name: 'Débordements de Profero Invest sur téléphone (onglets du Suivi financier tous atteignables, Urbanisme, Finance, Admin et fiche d''un bien dans la largeur de l''écran, tableaux larges dans leur cadre, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-invest-debordements.mjs
+
       # --- verify-passerelles-lot4.yml (14/12/2026 : l'étape « aucun fichier de calcul financier modifié »,
       # qui ne tournait que sur l'ancienne branche du lot 4, est retirée — elle ne se lançait plus jamais)
       - name: 'Passerelles lot 4 (budget Invest, devis et coût réel, même chargement que la page Opération, jamais de détail de coût, cas fictifs)'

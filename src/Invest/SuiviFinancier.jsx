@@ -1590,7 +1590,7 @@ function SuiviFinanceTable({ title, rows, sectionPath, data, setData, scheduleSa
         <span>{title}</span>
         {canAdd && <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={addRow}><Icon as={Plus} size={12}/> Ajouter</button>}
       </div>
-      <div className="inv-card-bd" style={{ padding:0, overflowX:"auto" }}>
+      <div className="inv-card-bd inv-defile-x" style={{ padding:0, overflowX:"auto" }}>
         <div style={{ width:"100%", minWidth:Math.max(760, 250 + monthIndices.length * 58) }}>
           <div style={{ display:"grid", gridTemplateColumns:gridCols, gap:0, background:T.sectionHd, borderBottom:`1px solid ${T.border}` }}>
             <div style={{ padding:"8px 8px", fontSize:FONT.xs.size-1, color:T.textMuted, fontWeight:800, textTransform:"uppercase", letterSpacing:.8 }}>Poste</div>
@@ -1665,7 +1665,7 @@ function SuiviTvaAutoTable({ rows, T, validatedMonths=null, visibleMonthIndices=
   return (
     <div className="inv-card" style={{ marginBottom:SPACING.lg }}>
       <div className="inv-card-hd blue"><span>TVA déductible automatique · TOM sans TVA</span></div>
-      <div className="inv-card-bd" style={{ padding:0, overflowX:"auto" }}>
+      <div className="inv-card-bd inv-defile-x" style={{ padding:0, overflowX:"auto" }}>
         <div style={{ width:"100%", minWidth:Math.max(760, 250 + monthIndices.length * 58) }}>
           <div style={{ display:"grid", gridTemplateColumns:gridCols, background:T.sectionHd }}>
             <div style={{ padding:"8px", color:T.textMuted, fontWeight:800, fontSize:FONT.xs.size }}>Poste / taux</div>
@@ -1939,7 +1939,7 @@ function SuiviFinancier({ profil, T=THEMES_INV.dark }) {
     return (
       <div className="inv-card">
         <div className="inv-card-hd blue"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={BarChart3} size={13}/>Synthèse calculée · {selectedPeriodLabel}</span></div>
-        <div className="inv-card-bd" style={{ padding:0, overflowX:"auto" }}>
+        <div className="inv-card-bd inv-defile-x" style={{ padding:0, overflowX:"auto" }}>
           <div style={{ width:"100%", minWidth:Math.max(860, 290 + selectedMonthIndices.length * 70) }}>
             <div style={{ display:"grid", gridTemplateColumns:gridCols, background:T.sectionHd, borderBottom:`1px solid ${T.border}` }}>
               <div style={{ padding:"8px 9px", color:T.textMuted, fontWeight:800, fontSize:FONT.xs.size, textTransform:"uppercase" }}>Indicateur</div>

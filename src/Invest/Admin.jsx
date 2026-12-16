@@ -234,7 +234,7 @@ function OngletUtilisateursInvest({ T, monId }) {
   return (
     <div>
       {/* Header */}
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:16 }}>
+      <div className="inv-tel-retour" style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:16 }}>
         <div>
           <div style={{ fontWeight:700, fontSize:16, color:T.text, marginBottom:3 }}>Collaborateurs</div>
           <div style={{ color:T.textSub, fontSize:13 }}>Gérez les accès, rôles et branches.</div>
@@ -252,7 +252,7 @@ function OngletUtilisateursInvest({ T, monId }) {
       {showForm && (
         <div style={{ ...cardStyle, marginBottom:20 }}>
           <div style={{ fontWeight:700, fontSize:14, color:T.text, marginBottom:16 }}>Nouveau collaborateur</div>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
+          <div className="inv-tel-1col" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
             <div><label style={labelStyle}>Nom complet *</label><input style={inputStyle} value={invNom} onChange={e=>setInvNom(e.target.value)} placeholder="Prénom Nom"/></div>
             <div><label style={labelStyle}>Email *</label><input style={{...inputStyle,textAlign:"left"}} type="email" value={invEmail} onChange={e=>setInvEmail(e.target.value)} placeholder="email@profero.fr"/></div>
             <div>
@@ -295,7 +295,7 @@ function OngletUtilisateursInvest({ T, monId }) {
             <div key={u.id} style={rowStyle}>
               {editId === u.id ? (
                 <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
-                  <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+                  <div className="inv-tel-1col" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
                     <div><label style={labelStyle}>Nom</label><input style={inputStyle} value={editData.nom} onChange={e=>setEditData({...editData,nom:e.target.value})}/></div>
                     <div>
                       <label style={labelStyle}>Rôle</label>
@@ -347,7 +347,7 @@ function OngletUtilisateursInvest({ T, monId }) {
                     </div>
                   </div>
                   {/* Actions */}
-                  <div style={{ display:"flex", gap:6, flexShrink:0, flexWrap:"wrap" }}>
+                  <div className="inv-tel-large" style={{ display:"flex", gap:6, flexShrink:0, flexWrap:"wrap" }}>
                     <button className="inv-btn inv-btn-out inv-btn-sm" onClick={()=>{ setEditId(u.id); setEditData({nom:u.nom,role:u.role,branches:u.branches||["invest"]}); }}>✏️ Modifier</button>
                     <button className="inv-btn inv-btn-out inv-btn-sm" aria-expanded={carteId===u.id} onClick={()=>setCarteId(carteId===u.id ? null : u.id)}>{carteId===u.id ? "Fermer la carte client" : "Carte espace client"}</button>
                     <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={()=>{ setResetId(u.id); setResetEmail(u.email); }}><Icon as={RefreshCw} size={12} strokeWidth={2.2}/> Réinit.</button>

@@ -4839,7 +4839,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
       ) : ficheTab === "dossier" ? (
         <DossierPresentationInvestisseurCard bien={bien} T={T} onSaved={charger} selectedSimulationId={activeSimulationId} />
       ) : (
-        <div style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr) 360px", gap:16, alignItems:"start" }}>
+        <div className="inv-tel-1col" style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr) 360px", gap:16, alignItems:"start" }}>
           <div className="inv-grid-safe" style={{ display:"flex", flexDirection:"column", gap:16, minWidth:0 }}>
             <div className="inv-card">
               <div className="inv-card-hd blue" style={{justifyContent:"space-between"}}>
@@ -4850,7 +4850,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
                 <div style={{padding:"10px 12px",borderRadius:RADIUS.md,background:T.accentBg,border:`1px solid ${T.accentBorder}`,color:T.textSub,fontSize:FONT.sm.size+1,lineHeight:1.5,marginBottom:12}}>
                   Cette fiche garde les éléments principaux pour décider vite. Les détails techniques, DPE, urbanisme, photos, risques et questions à l’agent sont regroupés dans l’onglet <strong style={{color:T.accent}}>Visite terrain</strong>.
                 </div>
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                <div className="inv-tel-1col" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
                   <div>
                     <div style={{fontSize:FONT.xs.size,fontWeight:900,color:T.accent,textTransform:"uppercase",letterSpacing:1.2,marginBottom:8}}>Identification</div>
                     {[
