@@ -87,7 +87,7 @@ GitHub sont verts. Aucune migration attendue.
 | 5 | Entrée `journalMaj.js` + synthèse de fin | en ligne | contrôles verts | entrée en langage métier | n° 725 — en ligne |
 | 6 | Écran mission : un clic sur une étape du chemin ouvre une **sous-section dépliée sous le chemin** (statut, balle, prochaine action, informations clés de l'étape, boutons pour agir) au lieu de changer d'onglet ou de page ; second clic = refermer | en ligne | contrôles verts | plus aucun clic du chemin ne change d'onglet ; chaque étape a son contenu déplié | n° 733 — en ligne |
 | 7 | Vue d'ensemble de la mission allégée : suppression de la grille « Avancement » (doublon du chemin), regroupement des blocs Projet / Recherche / État du dossier qui répètent le chemin ; garder « À faire maintenant » et les alertes | en ligne | contrôles verts | un seul affichage de l'avancement ; aucune information perdue | n° 735 — en ligne |
-| 8 | Vue « Avancement » du tableau CRM simplifiée : une ligne lisible par dossier (client, mission, barre de progression compacte avec l'étape en cours nommée, qui a la main, prochaine action + échéance, alerte) au lieu des 11 colonnes ; un clic sur la ligne déplie sous elle le chemin de la mission et l'étape choisie s'ouvre sur place (plus de panneau latéral) ; « Ouvrir la mission » pour la pleine page | en cours | contrôles verts | plus de grille à 11 colonnes ; plus de panneau latéral depuis l'Avancement ; mêmes données (même service) | — |
+| 8 | Vue « Avancement » du tableau CRM simplifiée : une ligne lisible par dossier (client, mission, barre de progression compacte avec l'étape en cours nommée, qui a la main, prochaine action + échéance, alerte) au lieu des 11 colonnes ; un clic sur la ligne déplie sous elle le chemin de la mission et l'étape choisie s'ouvre sur place (plus de panneau latéral) ; « Ouvrir la mission » pour la pleine page | en ligne | contrôles verts | plus de grille à 11 colonnes ; plus de panneau latéral depuis l'Avancement ; mêmes données (même service) | n° 746 — en ligne |
 
 ## Journal des décisions
 
@@ -288,4 +288,26 @@ suivi d'un client à portée de main »).
 - Aucune donnée, aucun droit, aucune migration, aucun calcul modifié.
 - Journal des mises à jour : 2 nouvelles entrées (bandeau Offre 3 ; mission
   plus simple, chaque étape s'ouvre sur place).
+
+### Hors tâches — Offre 3 (16/12/2026)
+
+- n° 731 : l'étape du bandeau client suit le chemin de la mission (Offre 3).
+- n° 738 : « Ouvrir » Projet et Situation patrimoniale (vue d'ensemble Offre 3)
+  déplie l'étape Collecte sur place.
+
+### Tâche 8 — Vue Avancement du tableau CRM simplifiée (en ligne, n° 746, 16/12/2026)
+
+- Une ligne par dossier : client, référence · offre · conseiller ; barre de
+  progression compacte avec l'étape en cours nommée et « x/y étapes » ; qui a
+  la main, prochaine action, échéance (rouge dépassée, orange aujourd'hui),
+  alerte. Plus de grille à 11 colonnes ni de titres verticaux.
+- Clic sur la ligne : dépliée sur place (une seule à la fois) avec le chemin
+  de la mission et l'étape en cours ouverte (mêmes boutons que la mission).
+  Plus de panneau latéral ; « Ouvrir la mission » est la seule navigation.
+- Choix : pour l'Offre 2, la barre suit les 11 étapes du parcours (les 8
+  jalons demandent des données que le tableau ne lit pas : pas de calcul en
+  double).
+- Filtres, tuiles, compteurs, tri inchangés. Aucune donnée, aucun droit,
+  aucune migration, aucun calcul.
+- Contrôles : 18/18 verts. Déploiement réussi, l'application répond.
 
