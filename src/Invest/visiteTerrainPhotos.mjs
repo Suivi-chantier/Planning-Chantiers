@@ -88,3 +88,60 @@ export function ajouterPhotos(liste, entrees) {
 export function retirerPhoto(liste, chemin) {
   return normaliserPhotosVisite(liste).filter((e) => e.chemin !== chemin);
 }
+
+// ── Rattrapage et fusion (correctif du 16/12/2026) ─────────────────────────
+// Constat : des photos étaient bien déposées dans le dossier du bien mais
+// absentes de la liste de la visite (liste écrasée par une sauvegarde faite
+// depuis un écran qui ne les connaissait pas encore). Deux garde-fous :
+//  1. une photo déposée dans le dossier sous le nom `visite_{point}_{h}.jpg`
+//     est retrouvée et rattachée à la visite (le nom porte le point) ;
+//  2. à chaque sauvegarde, la liste écrite réunit les photos de l'écran et
+//     celles déjà enregistrées, sauf celles supprimées depuis l'écran.
+
+const RE_NOM_VISITE = /^visite_([a-z][a-z0-9_]{0,40})_(\d{13})\.jpg$/;
+
+/**
+ * Entrée de photo reconstituée à partir d'un nom de fichier du dossier
+ * photos du bien (`visite_toiture_1797411092356.jpg`), sinon null.
+ * Date et auteur d'ajout inconnus (null / "") : le module n'utilise pas
+ * d'horloge ; l'ordre suit l'horodatage du nom.
+ */
+export function entreeDepuisNomFichier(bienId, nom) {
+  if (!RE_UUID.test(String(bienId ?? ""))) return null;
+  const m = RE_NOM_VISITE.exec(String(nom ?? "").trim());
+  if (!m) return null;
+  const h = Number(m[2]);
+  if (!(h >= 1e12 && h < 1e13)) return null;
+  return {
+    chemin: `biens/${String(bienId)}/photos/${m[0]}`,
+    point: pointValide(m[1]),
+    ajoute_le: null,
+    ajoute_par: "",
+  };
+}
+
+const horodatageDuChemin = (chemin) => Number((/_(\d{13})\.jpg$/.exec(chemin) || [])[1] || 0);
+
+/**
+ * Photos du dossier absentes de la liste : entrées à rattacher.
+ * `noms` : noms de fichiers du dossier `biens/{id}/photos/`.
+ */
+export function photosOrphelines(bienId, liste, noms) {
+  const connus = new Set(normaliserPhotosVisite(liste).map((e) => e.chemin));
+  return (Array.isArray(noms) ? noms : [])
+    .map((n) => entreeDepuisNomFichier(bienId, n))
+    .filter((e) => e && !connus.has(e.chemin))
+    .sort((a, b) => horodatageDuChemin(a.chemin) - horodatageDuChemin(b.chemin));
+}
+
+/**
+ * Liste à écrire : photos de l'écran, puis photos déjà enregistrées que
+ * l'écran ne connaît pas, moins les chemins supprimés depuis l'écran.
+ */
+export function fusionnerPhotosVisite(locales, enregistrees, supprimees = []) {
+  const retirees = new Set(Array.isArray(supprimees) ? supprimees : []);
+  return normaliserPhotosVisite([
+    ...normaliserPhotosVisite(locales),
+    ...normaliserPhotosVisite(enregistrees),
+  ]).filter((e) => !retirees.has(e.chemin)).slice(0, MAX_PHOTOS_VISITE);
+}
