@@ -674,3 +674,71 @@ mises à jour. Captures (exemple issu des tests, données fictives) :
 avant / après ; LISEZMOI.txt). Points en suspens : essai réel au doigt par un
 conseiller ; « Équipements sur le plan » garde sa pose « choisir puis toucher » (avec
 aperçu à valider), non passée au viseur.
+
+## Synthèse finale (16/12/2026)
+
+Projet terminé : les 11 tâches sont en ligne (#781, #784, #785, #786, #787,
+#788, #789, #790, #791, #792, #794). Aucun calcul, aucune donnée, aucune
+migration, aucun droit d'accès modifié ; les scénarios de découpe restent
+identiques aux réponses de référence de Profero Plan.
+
+Ce qui a changé pour les conseillers Invest et les conducteurs Réno :
+- une étude se lit en onglets (Niveaux, Plan, Relevé technique, Découpe,
+  Usages, Export), page environ 3 fois moins haute ; l'assistant s'ouvre
+  dans un panneau latéral ;
+- une barre d'avancement en 6 étapes dit où en est l'étude et propose
+  « Étape suivante » ; une étape bloquée ou non lue est dite comme telle ;
+  au mieux « préfaisable à confirmer », jamais « terminé » ;
+- niveaux en cartes avec un gros bouton « Importer le relevé » / « Ouvrir
+  le plan » ;
+- langage métier : plus de codes (PRO-003, 3A, BEDROOM, jetons, versions)
+  à l'écran, rangés dans « Détails techniques » ; fiches A–F avec une
+  seule liste par question ;
+- découpe : « Exploration » par défaut (sur le plan de test, 0 → 1
+  scénario à la première recherche), « Relancer en exploration », un seul
+  bouton par scénario, réglages avancés repliés ;
+- plan allégé : « Calques » repliés, abréviations expliquées, fond sombre en
+  thème sombre, « Que voulez-vous placer ? » qui choisit l'outil ;
+- boutons pleins bien visibles, couleurs d'état lisibles en clair comme en
+  sombre, textes ≥ 12 px (contraste minimal 2,1 → 5,2 en sombre) ;
+- téléphone : consultation de l'étude, fiches A–F une question par ligne,
+  pose des éléments ponctuels au viseur (« Placer ici ») et mur porteur au
+  toucher ; zones et lignes réservées à l'ordinateur, et le téléphone le
+  dit.
+- Correctifs : barres du bilan pleines à 0 %, « Renseigner :e », bouton
+  « Confirmer les 0 usage(s) », variantes au même nom.
+
+Chiffres financiers : aucun concerné.
+
+Points en suspens :
+- tout a été vérifié sur des données fictives (aucune vraie étude n'existe
+  encore, seulement « TEST ») : le premier essai réel d'un conseiller ou
+  d'un conducteur reste à faire, en particulier au doigt sur iPhone ;
+- « Équipements sur le plan » (relevé technique) n'utilise pas le viseur ;
+- les cartes de niveau n'affichent ni nombre de pièces ni surface (donnée
+  non enregistrée, il faudrait un calcul) ;
+- les étiquettes dessinées sur le plan restent petites (échelle du dessin) ;
+- les intitulés partagés avec la visite terrain Invest (« Affectations
+  d'usages »…) n'ont pas changé (hors périmètre).
+
+Entrées du Journal des MAJ (16/12/2026) :
+- « Profero Plan : cinq défauts d'affichage corrigés (barres de complétude,
+  textes, boutons) »
+- « Profero Plan : boutons et couleurs plus lisibles, en clair comme en
+  sombre »
+- « Profero Plan : une étude se lit en onglets, un sujet à la fois »
+- « Profero Plan : chaque étude montre où elle en est et l'étape suivante »
+- « Profero Plan : les niveaux d'une étude en cartes, utilisables sur
+  téléphone »
+- « Profero Plan parle le langage des conseillers et des conducteurs : plus
+  de codes techniques à l'écran »
+- « Profero Plan : la découpe se lance plus simplement, un seul bouton par
+  scénario »
+- « Profero Plan : un plan plus léger à lire, sur fond sombre en thème
+  sombre, et des éléments posés en deux clics »
+- « Profero Plan : des écrans plus lisibles, textes plus grands et moins de
+  cadres dans les cadres »
+- « Profero Plan sur téléphone : consulter une étude et remplir les fiches A
+  à F sur place, d'une main »
+- « Profero Plan : poser une chute, une arrivée d'eau ou un compteur au
+  viseur, depuis un téléphone »
