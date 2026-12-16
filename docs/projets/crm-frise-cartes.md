@@ -98,5 +98,31 @@ migration attendue.
   partir du code existant, et noté ici.
 - 16/12/2026 — La nouvelle vue s'ajoute dans la page CRM existante : pas de
   nouvelle page, donc pas de changement de `src/access.js`.
+- 16/12/2026 — Tâche 1 : regroupement des 11 étapes du parcours en 7 grandes
+  étapes, dans l'ordre RÉEL du parcours (Recherche, n° 6, avant Opportunités,
+  n° 7 — la maquette les inversait) : 1 Collecte = signature, collecte,
+  documents · 2 Stratégie = analyse, stratégie (phase Patrimoine de l'audit
+  patrimonial / Offre 3) · 3 Recherche · 4 Opportunités · 5 Financement ·
+  6 Acquisition = structuration, acquisition · 7 Après signature = suivi.
+  Chaque étape tombe dans exactement un groupe (contrôlé par
+  `verif-crm-frise-cartes`). Les jalons « Rapport & restitution » et
+  « Cadrage » de l'Offre 3 ne sont pas des étapes : un dossier dans cet
+  entre-deux n'a pas d'étape en cours et va, comme une étape inconnue, dans
+  une tuile « Étape non renseignée » affichée dès qu'elle compte un dossier.
+  Source : `src/Invest/crm/friseCartes.mjs`.
+- 16/12/2026 — Tâche 1 : urgence d'une carte = bloqué > en retard (jours
+  décroissants) > sans date ou sans action > sans étape en cours (« à
+  clore ? » si toutes les étapes sont finies) > dans les temps ; « à traiter »
+  = tout sauf « dans les temps ». Les jours de retard sont ceux déjà calculés
+  par le pilotage (`missionPilotee.retardJours`), désormais transmis tels
+  quels par `lignesAvancement` (champ `retardJours` ajouté, aucun calcul
+  nouveau). La prochaine action affichée est celle de l'Avancement : quand
+  rien n'est écrit, le pilotage propose déjà un texte (« Définir la prochaine
+  action (…) », « Suivre l'attente : … ») ; « Aucune prochaine action — à
+  écrire » ne s'affiche que si la ligne n'a aucune action.
+- 16/12/2026 — Tâche 1 : mesure en lecture seule sur la base — 19 dossiers en
+  cours hors clients test (21 moins 2) : Collecte 1, Stratégie 3,
+  Recherche 7, Opportunités 0, Financement 3, Acquisition 4, Après
+  signature 0, Étape non renseignée 1.
 
 ## Comptes rendus

@@ -18,10 +18,10 @@ let n = 0;
 const ok = (libelle, fn) => { fn(); n++; console.log(`  ✓ ${libelle}`); };
 const AUJ = "2026-12-03";
 
-ok("le CRM s'ouvre sur l'Avancement, puis Synthèse, puis Actions & planning (les libellés ne changent pas)", () => {
+ok("le CRM s'ouvre sur l'Avancement, puis Synthèse, puis Actions & planning, puis Frise & cartes (projet crm-frise-cartes, tâche 1 ; les libellés ne changent pas)", () => {
   assert.equal(P.VUE_PAR_DEFAUT, "avancement");
-  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.cle), ["avancement", "synthese", "planning"]);
-  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.libelle), ["Avancement", "Synthèse", "Actions & planning"]);
+  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.cle), ["avancement", "synthese", "planning", "frise"]);
+  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.libelle), ["Avancement", "Synthèse", "Actions & planning", "Frise & cartes"]);
 });
 
 ok("compteur de l'onglet Actions : le nombre d'actions en retard ; actions illisibles -> rien (jamais 0)", () => {

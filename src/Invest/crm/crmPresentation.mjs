@@ -9,8 +9,8 @@
 
 import { BALLES, ETAPES_PARCOURS } from "../dossiers/parcours.mjs";
 
-/** Ordre des vues : le CRM s'ouvre sur l'Avancement. */
-export const VUES_ORDRE = Object.freeze(["avancement", "synthese", "planning"]);
+/** Ordre des vues : le CRM s'ouvre sur l'Avancement (la « Frise & cartes » deviendra la vue d'arrivée à la tâche 3 du projet crm-frise-cartes). */
+export const VUES_ORDRE = Object.freeze(["avancement", "synthese", "planning", "frise"]);
 export const VUE_PAR_DEFAUT = "avancement";
 
 /** Les vues dans l'ordre voulu ; une vue inconnue part en fin de liste (rien n'est perdu). */

@@ -22,6 +22,8 @@ export const VUES_CRM = Object.freeze([
   { cle: "synthese", libelle: "Synthèse" },
   { cle: "avancement", libelle: "Avancement" },
   { cle: "planning", libelle: "Actions & planning" },
+  // Projet crm-frise-cartes, tâche 1 : frise des grandes étapes + cartes par dossier (friseCartes.mjs).
+  { cle: "frise", libelle: "Frise & cartes" },
 ]);
 
 // Fiche client en trois onglets (projet simplification-crm, tâche 2, 15/12/2026). La clé « ensemble » est conservée
