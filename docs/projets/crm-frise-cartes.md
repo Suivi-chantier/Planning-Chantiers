@@ -82,7 +82,7 @@ migration attendue.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Vue « Frise & cartes » : module pur (regroupement en grandes étapes, urgence, tri) construit sur `lignesAvancement` ; frise cliquable + cartes + « Fiche → » | en ligne | contrôles verts | `verif-crm-frise-cartes` : comptes de la frise = cartes ; urgence identique à Avancement ; budget absent / sans étape visibles || #773 |
 | 2 | « Faire le point » et « Appeler » depuis la carte | en ligne | contrôles verts | `verif-crm-carte-faire-le-point` : même panneau d'étape, aucun autre chemin d'écriture || #774 |
-| 3 | Vue par défaut à l'arrivée (choix retenu) + mise en page téléphone | en cours | contrôles verts | verif : vue par défaut, choix mémorisé, lien direct vers les autres vues intact | — |
+| 3 | Vue par défaut à l'arrivée (choix retenu) + mise en page téléphone | en cours | contrôles verts | verif : vue par défaut, choix mémorisé, lien direct vers les autres vues intact | #775 |
 | 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide mis à jour | — |
 
 ## Journal des décisions
