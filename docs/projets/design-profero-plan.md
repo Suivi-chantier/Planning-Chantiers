@@ -80,7 +80,7 @@ Repères C1, B3, A6… : constats de l'audit.
 | 6 | Vocabulaire : codes 3A/3B/PRO/BEDROOM/UNKNOWN remplacés ou repliés dans « Détails techniques », une seule commande par question dans les fiches A–F (B1–B6) | en ligne | défaut + liste avant / après dans le compte rendu | vérification : codes listés absents hors « Détails techniques » | #788 |
 | 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | en ligne | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | #789 |
 | 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | en ligne | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | #790 |
-| 9 | Lisibilité alignée sur Rénovation (D5, D6) | en ligne | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | #NUM |
+| 9 | Lisibilité alignée sur Rénovation (D5, D6) | en ligne | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | #791 |
 | 10 | Téléphone pour les conseillers (F3, F4) | en attente de François | question : consulter et remplir le relevé seulement, ou aussi dessiner les contraintes ? | parcours complet sur 390 px capturé | — |
 
 ## Journal des décisions
@@ -506,7 +506,7 @@ tests, données fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-t8/`
 (plan sombre et clair 1 440 px, calques ouverts, assistant ouvert, contraintes
 avec « Que voulez-vous placer ? », plan 390 px ; LISEZMOI.txt).
 
-### Tâche 9 — Lisibilité alignée sur Rénovation (demande de fusion #NUM)
+### Tâche 9 — Lisibilité alignée sur Rénovation (demande de fusion #791)
 
 Ce qui change à l'écran (Profero Plan, tous les onglets d'une étude) :
 - plus aucun texte de 11 px : texte courant à 13 px et plus (boutons, onglets,
