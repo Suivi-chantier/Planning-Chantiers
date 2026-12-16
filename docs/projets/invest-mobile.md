@@ -85,21 +85,36 @@ Chaque étape est mise en ligne séparément.
 
 Statuts : à faire, en cours, en attente de François, en ligne, bloquée, abandonnée.
 
-Premier découpage, à affiner après le relevé (tâche 1).
+Découpage affiné le 16/12/2026 d'après le relevé (`invest-mobile-releve.md`).
+Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b → 5b → 4b → 8 →
+9a → 9b → 5c → 6a → 9c → 9d → 10a → 10b → 6b → 11a → 11b → 12.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Relevé de départ : toutes les pages Invest en 390 × 844, défauts d'affichage + nombre d'étapes des gestes courants | en cours | présenté à Matthieu | Relevé écrit dans ce dossier, page par page | — |
-| 2 | Base commune Invest (défilement, débordements, taille des boutons, fenêtres plein écran, menu du bas) | à faire | automatique | Contrôles verts ; plus aucun bloquant du relevé sur la base commune | |
-| 3 | Accueil « ma journée » sur téléphone | à faire | automatique, sauf si une nouvelle page doit être déclarée dans les accès (arrêt obligatoire) | Contrôles verts ; rendez-vous, relances et actions du jour affichés depuis les données existantes | |
-| 4 | Appeler / SMS / e-mail en un geste + note de résultat (Prospection, CRM) | à faire | automatique | Contrôles verts ; l'échange noté apparaît dans l'historique existant | |
-| 5 | Bouton « + » de saisie rapide (prospect, compte rendu d'appel, relance, bien repéré) | à faire | automatique | Contrôles verts ; chaque saisie retrouvée dans la page classique | |
-| 6 | Photo et dictée vocale dans une fiche | à faire | automatique ; migration seulement si un rangement de photos manque | Contrôles verts | |
-| 7 | Prospection repensée | à faire | automatique | Défauts du relevé levés | |
-| 8 | CRM Clients et fiche client repensés | à faire | automatique | Idem | |
-| 9 | Sourcing, Biens, Opportunités repensés | à faire | automatique | Idem | |
-| 10 | État des lieux et Urbanisme repensés | à faire | automatique | Idem | |
-| 11 | Autres pages : Tableau de bord, Simulateur, Finance, Suivi financier, Actualités, Admin | à faire | automatique | Plus aucun bloquant au relevé | |
+| 1 | Relevé de départ : toutes les pages Invest en 390 × 844 | en ligne (document) | présenté à Matthieu | `invest-mobile-releve.md` | — |
+| 2a | Coque : bouton Profero AI qui ne recouvre plus les fenêtres, boutons et champs ≥ 40 px, barre du haut, libellés de la barre du bas, tuiles compactes | en cours | automatique | Contrôles verts ; bloquant n° 1 du relevé levé | |
+| 2b | Règle unique « fenêtre plein écran sur téléphone » pour la trentaine de fenêtres Invest | à faire | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | |
+| 2c | Débordements : Suivi financier (onglets inatteignables), Urbanisme (en-tête), Admin, Finance, fiche bien | à faire | automatique | Bloquant n° 5 levé | |
+| 2d | Ordre de la barre du bas | en attente de Matthieu (question 1) | automatique après réponse | Prospection accessible sans passer par « Plus » | |
+| 4a | Prospects : « Appelé » depuis la fiche et le pipeline, lien SMS | à faire | automatique | L'échange noté apparaît dans l'historique existant | |
+| 3 | Accueil « ma journée » = vue téléphone du Tableau de bord | à faire | automatique ; arrêt si nouvelle page à déclarer dans les accès | Rendez-vous, relances et actions du jour depuis les données existantes | |
+| 7a | Prospection : listes repensées (en-tête compact, cartes) | à faire | automatique | Première fiche visible dès le premier écran | |
+| 5a | Regrouper les enregistrements création / appel / relance de Prospection dans un module commun (préalable au « + ») | à faire | automatique | Contrôles verts ; aucun changement visible | |
+| 7b | Prospection : fiche prospect repensée | à faire | automatique | Bloquant n° 4 levé | |
+| 5b | Bouton « + » : prospect, compte rendu d'appel, relance | à faire | automatique (emplacement : question 5) | Chaque saisie retrouvée dans la page classique | |
+| 4b | Clients : appel depuis la liste, puis note | à faire | automatique | Idem 4a | |
+| 8 | CRM Clients : finitions | à faire | automatique | Défauts du relevé levés | |
+| 9a | Biens : liste en cartes, statut modifiable depuis la liste | à faire | automatique | Bloquant n° 3 levé | |
+| 9b | Biens : fiche et Visite terrain | à faire | automatique | Bloquant n° 2 levé | |
+| 5c | Bouton « + » : bien repéré | à faire | automatique | Bien retrouvé dans la page Biens | |
+| 6a | Photo dans une fiche (biens : rangement existant ; prospects et clients : question 3, arrêt obligatoire si règle d'accès) | à faire | automatique pour les biens | Photo retrouvée dans la fiche | |
+| 9c | Dossier investisseur | à faire | automatique | Page tenant dans l'écran | |
+| 9d | Sourcing et Opportunités | à faire | automatique | Défauts du relevé levés | |
+| 10a | État des lieux : finitions | à faire | automatique | Idem | |
+| 10b | Urbanisme | à faire | automatique | Idem | |
+| 6b | Dictée vocale (repli : dictée du clavier si non fiable sur iPhone) | à faire | automatique | Note dictée enregistrée dans la fiche | |
+| 11a | Tableau de bord, Actualités, Simulateur, Admin | à faire | automatique (Admin : lisibilité seulement, aucun droit modifié) | Plus aucun bloquant | |
+| 11b | Finance et Suivi financier | à faire | automatique | Idem | |
 | 12 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
 
 ## Journal des décisions
@@ -129,7 +144,33 @@ Premier découpage, à affiner après le relevé (tâche 1).
   peux enchaîner ». Les étapes 2 à 6 sont menées en autonomie une fois le
   relevé présenté ; les arrêts obligatoires de `CLAUDE.md` restent valables.
   Tâche 1 (relevé) lancée, livrable attendu : `invest-mobile-releve.md`.
+- **16/12/2026** — Relevé terminé. Découpage affiné (tâches 2, 4, 5, 6, 7, 9,
+  10, 11 scindées) et ordre revu : la coque d'abord, puis Prospection, car
+  c'est la priorité n° 1 et la page la plus touchée. Raison de la tâche 5a :
+  le bouton « + » doit écrire par le même chemin que la page, sinon on crée
+  des doublons de logique.
+- **16/12/2026** — Questions posées à Matthieu (réponses attendues) :
+  1. barre du bas « Accueil, Prospection, CRM, Biens, Plus », État des lieux
+     passant dans « Plus » ? 2. « visite sur place » = visite d'un bien à
+  acheter, état des lieux d'un logement loué, ou les deux ? 3. photos sur les
+  biens seulement, ou aussi sur prospects et clients ? 4. relance datée
+  directement sur la fiche client ? 5. bouton AI ou bouton « + » en bas à
+  droite ?
 
 ## Comptes rendus
 
-(aucun pour l'instant)
+### Tâche 1 — Relevé de départ (16/12/2026)
+
+Relevé complet dans `invest-mobile-releve.md`. Méthode : lecture du code et
+affichage en 390 × 844 avec données fictives (toutes les mesures sont des
+exemples issus des tests, données fictives). Non vérifié : vraies données,
+autres rôles qu'admin, vrai téléphone.
+
+Principaux constats : toutes les pages défilent et le CRM Clients est déjà
+correct ; cinq bloquants (bouton Profero AI par-dessus les boutons
+d'enregistrement, Visite terrain hors écran, liste des biens de 1 240 px de
+large, fiche prospect de plus de 4 écrans, onglets du Suivi financier
+inatteignables) ; Prospection rangée derrière « Plus » ; 6 à 9 boutons sur 10
+de moins de 40 px. Gestes les plus longs : enregistrer un bien repéré (9 à 15
+étapes), créer un prospect (7 à 8), ajouter une photo de visite (6 à 7),
+changer le statut d'un bien (6), noter un appel depuis la fiche prospect (6).
