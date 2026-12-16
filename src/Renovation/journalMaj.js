@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "amelioration",
+    titre: "Écran de connexion et portail : Angers de nuit en fond",
+    pages: [],
+    quoi: "L'écran de connexion, l'écran de création du mot de passe et le portail « Choisissez votre espace » ont désormais pour fond une vue d'Angers de nuit (château, cathédrale et pont sur la Maine), dans les tons or et bleu nuit du Groupe. Le logo du Groupe n'apparaît plus qu'une fois sur le portail, et le logo Profero Invest est éclairci pour bien se lire sur sa carte.",
+    comment: "Rien à faire. Un voile sombre garde les textes et les logos lisibles ; tant que la photo charge (connexion lente), le fond bleu nuit habituel s'affiche.",
+  },
+  {
+    date: "2026-12-16",
     type: "correctif",
     titre: "Documents de chantier : l'import fonctionne à nouveau sur les chantiers dont le nom porte des accents",
     pages: [{ id: "chantiers", label: "Opérations" }],
