@@ -9,7 +9,7 @@ visite est faite par le conseiller ; les conseillers ont un télémètre laser.
 ---
 
 <!-- Sections de François : Claude ne les modifie jamais. -->
-<!-- Rédigées par Claude le 16/12/2026 comme proposition, à valider par Matthieu. -->
+<!-- Rédigées par Claude le 16/12/2026, validées par Matthieu le 16/12/2026. -->
 
 ## Objectif métier
 
@@ -85,11 +85,11 @@ Règle par défaut de `CLAUDE.md`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Relevé technique A–F dans la visite (réutilise `src/Division/releve/catalogue.mjs`), stocké dans `visite_data.mode_visite_terrain.releve_technique` ; points existants reliés | à faire | défaut (aucune migration) | test : mêmes champs que Profero Plan, état inconnu par défaut, anciennes visites relues sans perte | — |
+| 1 | Relevé technique A–F dans la visite (réutilise `src/Division/releve/catalogue.mjs`), stocké dans `visite_data.mode_visite_terrain.releve_technique` ; points existants reliés | en cours | défaut (aucune migration) | test : mêmes champs que Profero Plan, état inconnu par défaut, anciennes visites relues sans perte | — |
 | 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | à faire | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | — |
 | 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | à faire | défaut | test : nouveaux points, anciennes photos inchangées | — |
 | 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | à faire | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | — |
-| 5 | Reprise dans Profero Plan (lien bien → opération → chantier → étude) | à faire | arrêt : écrit dans les tables `division_*` (ajout seul) — à confirmer selon la réponse à la question ci-dessous | test sur base embarquée | — |
+| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | à faire | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
 
 ## Journal des décisions
 
@@ -110,6 +110,11 @@ Règle par défaut de `CLAUDE.md`.
   qu'aujourd'hui Profero Plan ne la permet qu'une fois le bien devenu une
   opération ? Si oui, l'étape 5 change : rattacher une étude directement à un
   bien (changement de structure de Profero Plan, à valider avec François).
+- 16/12/2026 — Réponse de Matthieu : « Oui, lance la première étape,
+  découpe avant l'achat ». Étapes validées. Étape 5 revue : une étude de
+  découpe pourra être rattachée directement à un bien, avant l'achat. Cette
+  étape touche la structure de Profero Plan et ses droits d'accès : arrêt
+  obligatoire avant sa migration (CLAUDE.md), avec le SQL et les comptes.
 
 ## Comptes rendus
 
