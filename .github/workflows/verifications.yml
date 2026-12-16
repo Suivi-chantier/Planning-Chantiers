@@ -987,6 +987,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-frise-cartes.mjs
 
+      # --- CRM : « Faire le point » et « Appeler » depuis la carte (projet crm-frise-cartes, tâche 2)
+      - name: 'CRM Clients — « Faire le point » depuis une carte de la vue « Frise & cartes » (panneau latéral sur place avec le même panneau d''étape que l''Avancement, une seule carte ouverte, étape en cours ouverte et formulaire prêt, aucune étape inventée sans étape en cours, la carte n''écrit rien, rechargement après enregistrement ; « Appeler » avec le même lien que la fiche client, « Pas de numéro » sinon ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-carte-faire-le-point.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

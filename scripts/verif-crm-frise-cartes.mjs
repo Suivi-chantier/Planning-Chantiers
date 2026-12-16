@@ -221,7 +221,8 @@ test("CrmV2 : vue « Frise & cartes » ajoutée, lignes filtrées de l'Avancemen
   assert.equal(VUE_PAR_DEFAUT, "avancement");
   assert.match(V2, /import CrmFriseCartes from "\.\/CrmFriseCartes"/);
   assert.match(V2, /vue === "frise" && <CrmFriseCartes T=\{T\} lignes=\{visiblesAvancement\} clients=\{donnees\.clients\}/);
-  assert.match(V2, /onClient=\{ouvrirFicheMission\} onFaireLePoint=\{ouvrirFicheMission\}/);
+  // Tâche 2 : « Faire le point » s'ouvre sur place (verif-crm-carte-faire-le-point) ; « Fiche → » ouvre toujours la fiche.
+  assert.match(V2, /lignes=\{visiblesAvancement\} clients=\{donnees\.clients\} aujourdhui=\{aujourdhui\} erreur=\{erreurs\.pilotage \|\| erreurs\.actions\}\s*onClient=\{ouvrirFicheMission\}/);
 });
 
 test("workflow : une étape dans un lot rapides-*, if: !cancelled()", () => {

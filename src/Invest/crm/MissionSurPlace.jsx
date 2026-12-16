@@ -18,8 +18,10 @@ import CrmEtapePanneau from "./CrmEtapePanneau";
 /**
  * `dossier` = { id, reference, enCours } ; `etapes` = lignes invest_dossier_etapes (tous dossiers confondus, filtrées ici) ;
  * `etape` = clé de l'étape ouverte (null = aucune) ; `onEtape(cle)` ouvre / referme ; `onChange(message)` après une écriture.
+ * `gesteInitial` (facultatif, projet crm-frise-cartes tâche 2) = { etape, geste, n } : relayé à PanneauEtape SEULEMENT pour
+ * l'étape qu'il nomme (ouvrir une autre étape du chemin n'ouvre aucun formulaire par surprise). Absent : rien ne change.
  */
-export default function MissionSurPlace({ T, dossier, etapes = [], utilisateurs = [], taches = [], profil = null, etape = null, onEtape, onChange }) {
+export default function MissionSurPlace({ T, dossier, etapes = [], utilisateurs = [], taches = [], profil = null, etape = null, onEtape, onChange, gesteInitial = null }) {
   const siennes = useMemo(() => etapes.filter((e) => e.dossier_id === dossier.id && !e.operation_id), [etapes, dossier.id]);
   const courante = useMemo(() => etapeCourante(siennes)?.etape ?? null, [siennes]);
   const parcours = useMemo(() => ruban(siennes, utilisateurs), [siennes, utilisateurs]);
@@ -39,7 +41,7 @@ export default function MissionSurPlace({ T, dossier, etapes = [], utilisateurs 
         <EtapeDepliee T={T} cle={ch.cle} titre={`${ch.numero}. ${ch.libelle}`} statut={ch.statutLibelle} onFermer={() => onEtape(ch.cle)}>
           {ligneEtape?.id
             ? <CrmEtapePanneau key={ligneEtape.id} T={T} ligne={ligne} cellule={{ id: ligneEtape.id, etape: ch.cle }} utilisateurs={utilisateurs} taches={taches} profil={profil}
-                onFermer={() => onEtape(ch.cle)} onChange={onChange}
+                onFermer={() => onEtape(ch.cle)} onChange={onChange} gesteInitial={gesteInitial?.etape === ch.cle ? gesteInitial : null}
                 suivante={suivante} onSuivanteDemarree={(cle) => { if (cle && cle !== etape) onEtape(cle); }} />
             : <div data-etape-absente="oui" style={{ fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>Étape absente : elle n'est pas enregistrée pour ce dossier (dossier historique).</div>}
         </EtapeDepliee>

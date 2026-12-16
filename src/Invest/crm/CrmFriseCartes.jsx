@@ -8,13 +8,20 @@
 //
 // AUCUN calcul ici : tout vient de friseCartes.mjs, construit sur les lignes de lignesAvancement (mêmes lignes et mêmes
 // filtres que la vue Avancement, passés par CrmV2). Aucune lecture ni écriture en base dans ce composant.
-// Tâche 1 : « Faire le point » ouvre la fiche client, cette mission dépliée d'office (comme « Ouvrir la fiche client »
-// de l'Avancement) ; la tâche 2 l'ouvrira sur place.
+// Tâche 2 : « Faire le point » ouvre SUR PLACE, dans un panneau latéral (PanneauLateral, comme la fiche client), le
+// chemin de la mission et son étape en cours (MissionSurPlace, le même composant que la ligne dépliée de l'Avancement)
+// avec le formulaire « Faire le point » déjà ouvert (gesteInitial → PanneauEtape). Une seule carte ouverte à la fois.
+// Sans étape en cours : le chemin seul et « choisissez une étape », jamais une étape inventée. Les écritures sont
+// celles de PanneauEtape (via CrmEtapePanneau), rien d'autre ; après un enregistrement, `onChange` (le même que
+// l'Avancement : message + relecture par CrmV2) recharge la vue, le panneau reste ouvert avec le message du panneau.
+// « Appeler » : lienTelephone (ficheOffres.mjs), le même service que le bandeau de la fiche client.
 import React, { useMemo, useState } from "react";
 import { LayoutGrid } from "lucide-react";
 import { BlocCarte } from "../styleRenovation.jsx";
-import { friseCartes, cartesDuGroupe } from "./friseCartes";
-import { Vide, eur, ROUGE, ORANGE, GRIS, VERT, BLEU } from "./ui";
+import { basculerDepliee } from "../dossiers/ficheDossierVue";
+import { friseCartes, cartesDuGroupe, ouvrirFaireLePoint, infobulleSansNumero } from "./friseCartes";
+import MissionSurPlace from "./MissionSurPlace";
+import { Vide, PanneauLateral, eur, ROUGE, ORANGE, GRIS, VERT, BLEU } from "./ui";
 
 const COULEUR_TON = { rouge: ROUGE, orange: ORANGE, gris: GRIS, neutre: BLEU };
 const CSS = `
@@ -89,11 +96,13 @@ function Carte({ T, c, onClient, onFaireLePoint }) {
         {c.blocages.length > 0 && <div style={{ fontSize: 11.5, color: ROUGE, overflowWrap: "anywhere" }}>{c.blocages.map((b) => `Bloqué (${b.etape}) : ${b.motif}`).join(" · ")}</div>}
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "8px 12px", borderTop: `1px solid ${T.rowBorder || T.border}` }}>
-        <button type="button" className="inv-btn inv-btn-blue inv-btn-sm" data-faire-le-point-carte="oui" onClick={() => onFaireLePoint(c.clientId, c.dossierId)}
-          title="Ouvre la fiche du client, cette mission ouverte d'office">Faire le point</button>
+        <button type="button" className="inv-btn inv-btn-blue inv-btn-sm" data-faire-le-point-carte="oui" onClick={() => onFaireLePoint(c)}
+          title="Ouvre ici l'étape en cours du dossier, formulaire « Faire le point » prêt">Faire le point</button>
         {c.appel
-          ? <a className="inv-btn inv-btn-sm" href={c.appel} data-appeler-carte="oui">Appeler</a>
-          : <button type="button" className="inv-btn inv-btn-sm" disabled data-appeler-carte="sans-numero">{c.telephoneLibelle}</button>}
+          ? <a className="inv-btn inv-btn-sm" href={c.appel} data-appeler-carte="oui" title={c.telephoneBrut}>Appeler</a>
+          : <span title={infobulleSansNumero(c)} style={{ display: "inline-flex" }}>
+              <button type="button" className="inv-btn inv-btn-sm" disabled data-appeler-carte="sans-numero" style={{ opacity: .55, cursor: "not-allowed" }}>{c.telephoneLibelle}</button>
+            </span>}
         <button type="button" className="inv-btn inv-btn-sm" data-fiche-carte="oui" onClick={() => onClient(c.clientId, c.dossierId)}
           style={{ marginLeft: "auto" }} title="Ouvre la fiche du client, cette mission ouverte d'office">Fiche →</button>
       </div>
@@ -101,9 +110,43 @@ function Carte({ T, c, onClient, onFaireLePoint }) {
   );
 }
 
-export default function CrmFriseCartes({ T, lignes, clients = [], aujourdhui, erreur, onClient, onFaireLePoint = onClient }) {
+/**
+ * Panneau latéral « Faire le point » d'un dossier : en tête client, référence, « Fiche client → » et « Fermer » ; dessous
+ * le chemin de la mission et l'étape ouverte (MissionSurPlace). Le message renvoyé par le panneau d'étape s'affiche ici.
+ */
+function PanneauPoint({ T, point, enCours, donnees, profil, etape, message, onEtape, onChange, onFiche, onFermer }) {
+  return (
+    <PanneauLateral T={T} titre={point.client || "Client sans nom"} sousTitre={point.reference ? `Dossier ${point.reference}` : "Dossier sans référence"} onFermer={onFermer}
+      actions={<button type="button" className="inv-btn inv-btn-sm" data-fiche-panneau="oui" onClick={onFiche} title="Ouvre la fiche du client, cette mission ouverte d'office">Fiche client →</button>}>
+      <div data-panneau-faire-le-point={point.dossierId} style={{ display: "grid", gap: 10 }}>
+        {message && <div role="status" data-message-point="oui" style={{ fontSize: 12.5, padding: "8px 12px", borderRadius: 10, background: T.accentBg || `${BLEU}14`, color: T.text }}>{message}</div>}
+        <MissionSurPlace T={T} dossier={{ id: point.dossierId, reference: point.reference, enCours }} etapes={donnees?.etapes || []}
+          utilisateurs={donnees?.utilisateurs || []} taches={donnees?.taches || []} profil={profil} etape={etape} onEtape={onEtape} onChange={onChange}
+          gesteInitial={point.gesteInitial} />
+      </div>
+    </PanneauLateral>
+  );
+}
+
+export default function CrmFriseCartes({ T, lignes, clients = [], aujourdhui, erreur, onClient, donnees = null, profil = null, onChange }) {
   const [groupe, setGroupe] = useState("tous");
+  const [point, setPoint] = useState(null);          // dossier ouvert dans le panneau « Faire le point » (une seule carte à la fois)
+  const [etapeOuverte, setEtapeOuverte] = useState(null); // étape ouverte sous le chemin (par défaut l'étape en cours)
+  const [ouvertures, setOuvertures] = useState(0);   // rejoue l'ouverture du formulaire à chaque clic
+  const [message, setMessage] = useState("");        // confirmation renvoyée par le panneau d'étape
   const vue = useMemo(() => friseCartes({ lignes, clients, aujourdhui }), [lignes, clients, aujourdhui]);
+
+  const faireLePoint = (c) => {
+    const n = ouvertures + 1;
+    const o = ouvrirFaireLePoint(c, n);
+    setOuvertures(n); setMessage(""); setPoint(o); setEtapeOuverte(o?.etape ?? null);
+  };
+  const fermer = () => { setPoint(null); setEtapeOuverte(null); setMessage(""); };
+  // Après une écriture : message du panneau gardé ici, puis le même rappel que l'Avancement (message + relecture par CrmV2).
+  const apresEcriture = (texte) => { setMessage(texte || ""); onChange?.(texte); };
+  // Dossier relu après rechargement (s'il est toujours dans les lignes) : un dossier clos passe le panneau en lecture seule.
+  const lignePoint = point ? lignes.find((l) => l.dossierId === point.dossierId) : null;
+
   if (erreur) return <Vide T={T} titre="Frise & cartes indisponible" texte={`Les dossiers ou leurs étapes n'ont pas pu être lus (${erreur}). Réessayez avec « Actualiser ».`} />;
 
   const actif = vue.frise.some((t) => t.cle === groupe) ? groupe : "tous";
@@ -128,10 +171,15 @@ export default function CrmFriseCartes({ T, lignes, clients = [], aujourdhui, er
           ? <Vide T={T} titre="Aucun dossier" texte={vue.total === 0 ? "Aucun dossier en cours ne correspond aux filtres." : "Aucun dossier en cours à cette étape."} />
           : (
             <div className="crm-cartes" data-cartes-crm="oui">
-              {visibles.map((c) => <Carte key={c.dossierId} T={T} c={c} onClient={onClient} onFaireLePoint={onFaireLePoint} />)}
+              {visibles.map((c) => <Carte key={c.dossierId} T={T} c={c} onClient={onClient} onFaireLePoint={faireLePoint} />)}
             </div>
           )}
       </BlocCarte>
+      {point && (
+        <PanneauPoint T={T} point={point} enCours={lignePoint ? !!lignePoint.enCours : point.enCours} donnees={donnees} profil={profil}
+          etape={etapeOuverte} message={message} onEtape={(cle) => setEtapeOuverte((x) => basculerDepliee(x, cle))} onChange={apresEcriture}
+          onFiche={() => onClient(point.clientId, point.dossierId)} onFermer={fermer} />
+      )}
     </div>
   );
 }
