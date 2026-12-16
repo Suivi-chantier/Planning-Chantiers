@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// Vérifie la tâche 1 du projet simplification-crm : la mission s'ouvre en accès direct, en pleine page.
+// Vérifie la tâche 1 du projet simplification-crm, revue par la tâche 9 (« fiche client d'abord », 16/12/2026) :
+// la mission en pleine page existe toujours, mais le tableau CRM ouvre d'abord la FICHE CLIENT ; la pleine page
+// s'ouvre depuis la fiche (« Voir la mission complète », « Consulter », nouvelle mission créée).
 //
 //   node scripts/verif-crm-mission-directe.mjs
 //
 // Lecture statique des sources (aucune base, aucun réseau) :
-//   - CrmV2 gère un écran « mission » pleine page, ouvert directement depuis l'Avancement et Actions & planning ;
+//   - CrmV2 gère un écran « mission » pleine page, ouvert seulement depuis la fiche client ; l'Avancement et
+//     Actions & planning ouvrent la fiche client, la mission cliquée mise en avant ;
 //   - FicheClientV2 n'imbrique plus la mission (FicheDossier) ni l'étude dans l'onglet Missions : elle remonte au CRM ;
 //   - fil d'Ariane à trois niveaux CRM › Client › Mission (ou Étude patrimoniale), chaque niveau cliquable ramène au bon écran ;
 //   - anciens liens : ?crm_client= / mission_action et l'ancien onglet « structuration » restent traduits ;
@@ -27,13 +30,17 @@ const test = (nom, f) => {
   try { f(); console.log(`OK  ${nom}`); } catch (e) { echecs++; console.error(`KO  ${nom}\n    ${e.message}`); }
 };
 
-test("1. CrmV2 : écran « mission » pleine page, ouvert directement par un clic sur un dossier", () => {
+test("1. CrmV2 : le tableau ouvre la fiche client (mission mise en avant) ; l'écran « mission » pleine page reste, depuis la fiche", () => {
   assert.match(CRM, /import MissionPleinePage, \{ ETUDE \} from "\.\/MissionPleinePage"/);
-  assert.match(CRM, /const ouvrirMission = \(clientId, dossierId, depuis\) => \(dossierId \? setEcran\(\{ type: "mission", clientId, dossierId, depuis \}\) : ouvrirClient\(clientId\)\)/,
-    "un dossier ouvre la mission, une ligne sans dossier ouvre le client");
+  assert.match(CRM, /const ouvrirFicheMission = \(clientId, dossierId\) => setEcran\(\{ type: "client", clientId, missionEnAvant: dossierId \|\| null \}\);/,
+    "un dossier du tableau ouvre la fiche client, la mission mise en avant");
+  assert.match(CRM, /const ouvrirMissionPleinePage = \(clientId, dossierId, depuis\) => \(dossierId \? setEcran\(\{ type: "mission", clientId, dossierId, depuis \}\) : ouvrirClient\(clientId\)\)/,
+    "depuis la fiche : un dossier ouvre la mission en pleine page");
   assert.match(CRM, /if \(ecran\.type === "mission"\) \{\s*return cadre\(<MissionPleinePage /);
-  assert.match(CRM, /<CrmAvancement [\s\S]*?onClient=\{ouvrirMission\}/, "Avancement : clic → mission");
-  assert.match(CRM, /<Planning [\s\S]*?onMission=\{ouvrirMission\}/, "Actions & planning : clic → mission");
+  assert.match(CRM, /<CrmAvancement [\s\S]*?onClient=\{ouvrirFicheMission\}/, "Avancement : clic → fiche client");
+  assert.match(CRM, /<Planning [\s\S]*?onMission=\{ouvrirFicheMission\}/, "Actions & planning : clic → fiche client");
+  assert.equal((CRM.match(/ouvrirMissionPleinePage\(/g) || []).length, 1, "la pleine page n'est appelée que par la fiche client");
+  assert.equal((CRM.match(/type: "mission"/g) || []).length, 2, "écran mission : depuis la fiche, ou l'ancien onglet « structuration »");
   assert.ok(!/missionInitiale/.test(CRM), "plus de mission passée à la fiche client");
 });
 
@@ -47,7 +54,7 @@ test("2. FicheClientV2 n'imbrique plus la mission : elle remonte au CRM", () => 
   assert.match(FICHE, /<FicheMissions [\s\S]*?onOuvrirMission=\{onOuvrirMission\} onOuvrirEtude=\{onOuvrirEtude\} onCree=\{onOuvrirMission\}/, "nouvelle mission créée → ouverte en pleine page");
   // tâche 3 (simplification-crm) : les actions « Ouvrir » sont dans la colonne de droite, les cartes de mission dans FicheMissions.
   assert.match(FICHE, /<FicheColonneActivite [^>]*?onOuvrirMission=\{onOuvrirMission\} onOuvrirEtude=\{onOuvrirEtude\}/);
-  assert.match(CRM, /<FicheClientV2 [\s\S]*?onOuvrirMission=\{\(dossierId\) => ouvrirMission\(ecran\.clientId, dossierId, ecran\.depuis\)\}/);
+  assert.match(CRM, /<FicheClientV2 [\s\S]*?onOuvrirMission=\{\(dossierId\) => ouvrirMissionPleinePage\(ecran\.clientId, dossierId, ecran\.depuis\)\}/, "la mission pleine page reste accessible depuis la fiche");
 });
 
 test("3. fil d'Ariane à trois niveaux : CRM › NOM Prénom › Mission / Étude patrimoniale", () => {
@@ -58,7 +65,7 @@ test("3. fil d'Ariane à trois niveaux : CRM › NOM Prénom › Mission / Étud
   assert.equal((MISSION.match(/<FilAriane T=\{T\} elements=\{fil\} \/>/g) || []).length, 3, "le fil reste affiché en chargement et en erreur");
   assert.match(CRM, /onRetourCrm=\{retourCrm\}/, "« CRM » : retour au tableau, rechargé");
   assert.match(CRM, /const retourCrm = \(\) => \{ setEcran\(\{ type: "crm" \}\); charger\(\); \};/);
-  assert.match(CRM, /onClient=\{\(onglet\) => setEcran\(\{ type: "client", clientId: ecran\.clientId, onglet, depuis: ecran\.depuis \}\)\}/, "nom du client : retour à sa fiche");
+  assert.match(CRM, /onClient=\{\(onglet\) => setEcran\(\{ type: "client", clientId: ecran\.clientId, onglet, depuis: ecran\.depuis, missionEnAvant: ecran\.dossierId !== ETUDE \? ecran\.dossierId : null \}\)\}/, "nom du client : retour à sa fiche, la mission toujours dépliée");
 });
 
 test("4. mission et étude affichées sans changement, onClientOnglet ramène à la fiche client", () => {
@@ -79,7 +86,7 @@ test("6. anciens liens : ?crm_client= / mission_action, onglet « structuration 
   assert.match(PAGE, /\["crm_client", +\(v\) => NAV\.actionsClient\(v, params\.get\("mission_action"\) \|\| null\)\]/);
   assert.match(CRM, /\(cible\.action === "open" \|\| cible\.action === "actions"\) && cible\.id/, "lien direct et notifications : la fiche client s'ouvre");
   assert.match(CRM, /initialFilter\?\.onglet === "structuration" \? \{ type: "mission", clientId: cible\.id, dossierId: ETUDE \}/);
-  assert.match(CRM, /\{ type: "client", clientId: cible\.id, onglet: initialFilter\?\.onglet \}/);
+  assert.match(CRM, /\{ type: "client", clientId: cible\.id, onglet: initialFilter\?\.onglet, actionEnAvant: cible\.actionId \|\| null \}/, "notification d'action : sa mission mise en avant dans la fiche");
 });
 
 if (echecs) { console.error(`\n${echecs} vérification(s) en échec`); process.exit(1); }

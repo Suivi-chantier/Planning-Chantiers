@@ -903,7 +903,7 @@ jobs:
         run: node scripts/verif-portail-nouveautes.mjs
 
       # --- CRM : mission en accès direct (projet simplification-crm, tâche 1)
-      - name: 'CRM Clients — mission en accès direct (un clic sur un dossier ouvre la mission en pleine page, fil d''Ariane CRM › Client › Mission, plus de mission rangée dans l''onglet Missions de la fiche client, anciens liens et onglet « structuration » toujours valides, client illisible affiché)'
+      - name: 'CRM Clients — mission en pleine page depuis la fiche client (le tableau ouvre la fiche client, la mission en pleine page reste accessible depuis la fiche, fil d''Ariane CRM › Client › Mission, plus de mission rangée dans l''onglet Missions de la fiche client, anciens liens et onglet « structuration » toujours valides, client illisible affiché)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-mission-directe.mjs
 
@@ -932,9 +932,14 @@ jobs:
         run: node scripts/verif-crm-mission-ensemble-allegee.mjs
 
       # --- CRM : vue Avancement du tableau simplifiée (projet simplification-crm, tâche 8)
-      - name: 'CRM Clients — vue Avancement simplifiée (une ligne lisible par dossier : client, référence, offre, conseiller, barre de progression compacte avec l''étape en cours nommée et le nombre d''étapes faites, qui a la main, prochaine action et échéance en rouge si en retard, motif d''alerte ; plus de grille à 11 colonnes ni de titres verticaux ; un clic déplie la ligne sur place avec le chemin de la mission et l''étape en cours ouverte en dessous, mêmes gestes que dans la mission, plus de panneau latéral ; une seule ligne dépliée ; « Ouvrir la mission » seule navigation ; étape absente dite ; mêmes calculs qu''avant ; données fictives)'
+      - name: 'CRM Clients — vue Avancement simplifiée (une ligne lisible par dossier : client, référence, offre, conseiller, barre de progression compacte avec l''étape en cours nommée et le nombre d''étapes faites, qui a la main, prochaine action et échéance en rouge si en retard, motif d''alerte ; plus de grille à 11 colonnes ni de titres verticaux ; un clic déplie la ligne sur place avec le chemin de la mission et l''étape en cours ouverte en dessous, mêmes gestes que dans la mission, plus de panneau latéral ; une seule ligne dépliée ; « Ouvrir la fiche client » seule navigation ; étape absente dite ; mêmes calculs qu''avant ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-avancement-simplifie.mjs
+
+      # --- CRM : la fiche client d'abord (projet simplification-crm, tâche 9)
+      - name: 'CRM Clients — la fiche client d''abord (un clic sur un dossier ou une action du tableau, Avancement, Synthèse ou Actions & planning, ouvre la fiche client et jamais directement la mission ; la mission cliquée est dépliée d''office et l''écran se place dessus, celle d''une notification d''action aussi ; mission introuvable dite ; dans la fiche, chaque mission se lit sur place, une seule à la fois : chemin d''étapes et étape en cours ouverte avec les mêmes boutons que dans la mission ; « Voir la mission complète » en pleine page, retour à la fiche avec la mission dépliée ; « Ouvrir l''étude » gardé ; entrée du journal des mises à jour ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-fiche-client-dabord.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'

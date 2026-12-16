@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "amelioration",
+    titre: "CRM Clients : la fiche client d'abord, la mission se lit sur place",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Depuis le tableau CRM (Avancement, Synthèse, Actions & planning), un clic sur un dossier ou une action ouvre maintenant la fiche du client, et non plus directement la mission : le conseiller voit d'abord le client, ses coordonnées et ce qu'il reste à faire. La mission concernée y est ouverte d'office et l'écran se place dessus. Dans la fiche, chaque mission se lit sur place : son chemin d'étapes et l'étape en cours, avec les mêmes boutons que dans la mission.",
+    comment: "Tableau CRM → clic sur une ligne : la fiche client s'ouvre sur l'onglet Suivi, la mission cliquée dépliée. Dans la ligne dépliée de l'Avancement, le bouton devient « Ouvrir la fiche client ». Dans la fiche, un clic sur une carte de mission (ou « Lire la mission ») la déplie : chemin d'étapes cliquable et étape en cours ouverte dessous ; un second clic la replie, une seule mission est dépliée à la fois. Les missions terminées se lisent de la même façon. « Voir la mission complète » ouvre la mission en pleine page avec tous ses onglets ; le nom du client dans le fil d'Ariane ramène à la fiche, la mission toujours dépliée. Une notification sur une action ouvre aussi la fiche avec la mission de cette action dépliée. L'étude patrimoniale garde « Ouvrir l'étude ». Aucune donnée ni aucun calcul ne change.",
+  },
+  {
+    date: "2026-12-16",
     type: "nouveaute",
     titre: "Visite terrain : indicateur « Prêt pour Plan et Découpe », avec la liste de ce qui manque",
     pages: [{ id: "biens", label: "Biens" }],

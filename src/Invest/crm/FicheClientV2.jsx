@@ -7,6 +7,9 @@
 // Ce fichier charge les données et orchestre ; l'affichage est dans Fiche*.jsx, la logique dans ficheOffres.mjs (pure).
 // Une mission ou l'étude patrimoniale ne s'ouvre plus DANS l'onglet Missions : `onOuvrirMission(dossierId | ETUDE)`
 // remonte au CRM, qui l'affiche en pleine page (MissionPleinePage, fil d'Ariane CRM › Client › Mission).
+// Tâche 9 (fiche client d'abord) : le tableau CRM ouvre cette fiche, la mission concernée mise en avant (`missionEnAvant`,
+// ou `actionEnAvant` : la mission de l'action d'une notification) — sa carte est dépliée d'office dans le Suivi et l'écran
+// défile jusqu'à elle. Chaque mission se lit sur place (chemin + étape en ligne) ; « Voir la mission complète » = pleine page.
 // Tâche 3 : colonne de droite permanente « À faire & activité » (FicheColonneActivite : saisie rapide, prochaines actions,
 // activité récente) à côté des onglets Suivi et Patrimoine & documents ; sous ~1100 px elle passe sous le contenu.
 // Patrimoine et Documents s'ouvrent dans un panneau latéral sur place (PanneauLateral) au lieu de changer d'onglet ;
@@ -52,7 +55,7 @@ const CSS_FICHE = `
 
 const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engagements", "invest_actifs_patrimoniaux", "invest_structures"];
 
-export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRetour, onOuvrirMission: ouvrirMissionCrm, renderModifierClient, peutOpportunites = false }) {
+export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRetour, onOuvrirMission: ouvrirMissionCrm, renderModifierClient, peutOpportunites = false, missionEnAvant = null, actionEnAvant = null }) {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState("");
   // Onglet affiché + bloc où se placer (ancienne clé « documents » → onglet Patrimoine & documents, bloc Documents).
@@ -153,6 +156,8 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const entete = { ...e, nom: [String(client.nom || "").toUpperCase(), client.prenom].filter(Boolean).join(" ") || e.nom };
   const dossierEnCours = donnees.dossiers.find((d) => ["ouvert", "actif", "suspendu"].includes(d.statut)) || null;
   const illisible = donnees.dossiersIllisibles;
+  // Mission mise en avant : celle du dossier cliqué dans le tableau, sinon celle de l'action d'une notification (lue dans les tâches déjà chargées).
+  const enAvant = missionEnAvant || (actionEnAvant ? donnees.taches.find((t) => t.id === actionEnAvant)?.dossier_id ?? null : null);
   const etude = donnees.structuration ? modele.piecesEtude : null;
 
   const menu = [
@@ -188,7 +193,8 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       {onglet === "ensemble" && (
         <div id="fiche-missions" style={{ scrollMarginTop: 12 }}>
           <FicheMissions key={signalNouvelle} T={T} vue={vue} donnees={donnees} cartes={modele.missions.enCours} structuration={donnees.structuration} profil={profil} illisible={illisible}
-            ouvrirNouvelle={signalNouvelle > 0} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onCree={onOuvrirMission} onChange={rafraichir} />
+            ouvrirNouvelle={signalNouvelle > 0} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onCree={onOuvrirMission} onChange={rafraichir}
+            missionEnAvant={enAvant} />
         </div>
       )}
       {onglet === "ensemble" && <FicheEnsemble T={T} clientId={clientId} commentaire={donnees.client?.notes_rapides} etat={modele.etat}
