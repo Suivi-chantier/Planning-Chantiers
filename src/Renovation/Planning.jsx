@@ -454,7 +454,7 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
     const title = ouv ? `${chantier.nom} / ${ouv}` : chantier.nom;
     const descLines = [...lignes];
     if (cell.reel) descLines.push('', 'Réalisé :', cell.reel);
-    descLines.push('', 'Compte rendu : https://planning-chantiers.vercel.app/rapport#rapport');
+    descLines.push('', 'Compte rendu : https://app.groupe-profero.com/rapport#rapport');
     // Lien fabriqué par le module unique agendaGoogle.mjs (aussi utilisé par
     // les étapes « visite » du cycle de vie du chantier).
     return lienGoogleAgenda({

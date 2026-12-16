@@ -48,7 +48,7 @@ const { destinatairesTableauBord } = require("./_destinataires-invest.js");
 const SEUIL_DEPOT_JOURS   = 15;  // fenêtre d'alerte avant la date maximum de dépôt
 const SEUIL_EDL_JOURS     = 7;   // au-delà, un brouillon d'état des lieux dort
 const ETAT_CONFIG_KEY     = "invest_echeances_state";
-const APP_URL             = "https://planning-chantiers.vercel.app";
+const APP_URL             = "https://app.groupe-profero.com";
 
 // Statuts d'un dossier d'urbanisme qui n'est pas encore parti en mairie.
 // Doit rester aligné sur URBA_STATUTS_AVANT_DEPOT (src/Invest/urbanismeStore.js).

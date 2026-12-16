@@ -136,7 +136,7 @@ async function runEncoursFournisseurs(req, supabase, t) {
   }
 
   // 4) HTML
-  const baseUrl = process.env.APP_BASE_URL || "https://planning-chantiers.vercel.app";
+  const baseUrl = process.env.APP_BASE_URL || "https://app.groupe-profero.com";
   const sections = mois.map(g => {
     const rows = g.fourns.map(pf => {
       const aP = pf.aPayer;

@@ -32,7 +32,7 @@ import {
 
 const json = (corps: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(corps), { status, headers: { "Content-Type": "application/json" } });
-const SITE = (Deno.env.get("PORTAIL_SITE_URL") || "https://planning-chantiers.vercel.app").replace(/\/+$/, "");
+const SITE = (Deno.env.get("PORTAIL_SITE_URL") || "https://app.groupe-profero.com").replace(/\/+$/, "");
 const EXPEDITEUR = "og@groupe-profero.com";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PLAFOND_CLIENTS = 300;

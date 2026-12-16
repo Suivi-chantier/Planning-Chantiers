@@ -41,7 +41,7 @@ export const MAX_ELEMENTS_SUJET = 8;
 export const STATUTS_ARTICLE = Object.freeze(["brouillon", "valide", "refuse"]);
 export const MENTION_ARTICLE = "Information générale, ne constitue pas un conseil personnalisé.";
 export const LONGUEURS_ARTICLE = Object.freeze({ titre: 160, chapo: 800, corps: 6000, impact: 2000, motif: 500 });
-export const PAGE_FILE = "https://planning-chantiers.vercel.app/";
+export const PAGE_FILE = "https://app.groupe-profero.com/";
 
 export const LIBELLES_SUJETS = {
   taux: "Taux", conditions_bancaires: "Conditions bancaires", lois: "Lois et réglementation", fiscalite: "Fiscalité",

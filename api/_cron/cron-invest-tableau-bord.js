@@ -43,7 +43,7 @@ const { destinatairesTableauBord } = require("./_destinataires-invest.js");
 const echeances = require("./cron-invest-echeances.js");
 
 const ETAT_CONFIG_KEY = "invest_tableau_bord_state";
-const APP_URL = "https://planning-chantiers.vercel.app";
+const APP_URL = "https://app.groupe-profero.com";
 
 // Gmail tronque un message au-delà d'environ 102 ko et masque la fin derrière
 // un « Message tronqué ». Un tableau de bord chargé disparaîtrait donc par le

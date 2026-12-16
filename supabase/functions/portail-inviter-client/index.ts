@@ -40,7 +40,7 @@ const cors = {
 };
 const json = (corps: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(corps), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const SITE = (Deno.env.get("PORTAIL_SITE_URL") || "https://planning-chantiers.vercel.app").replace(/\/+$/, "");
+const SITE = (Deno.env.get("PORTAIL_SITE_URL") || "https://app.groupe-profero.com").replace(/\/+$/, "");
 const EXPEDITEUR = "og@groupe-profero.com";
 
 Deno.serve(async (req) => {

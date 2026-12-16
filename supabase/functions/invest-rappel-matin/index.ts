@@ -37,7 +37,7 @@ import { planRappel, statutFinal, TYPE_RAPPEL } from "../_partage/investRappelMa
 
 const json = (corps: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(corps), { status, headers: { "Content-Type": "application/json" } })
-const SITE = (Deno.env.get("PORTAIL_SITE_URL") || "https://planning-chantiers.vercel.app").replace(/\/+$/, "")
+const SITE = (Deno.env.get("PORTAIL_SITE_URL") || "https://app.groupe-profero.com").replace(/\/+$/, "")
 const court = (m: unknown) => String(m instanceof Error ? m.message : m ?? "").replace(/\s+/g, " ").trim().slice(0, 300)
 
 /** Jour de Paris « AAAA-MM-JJ » (seule lecture de l'horloge, ici et pas dans le module pur). */

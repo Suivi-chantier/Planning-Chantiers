@@ -148,7 +148,7 @@ export function demanderJetonGoogle({ clientId, consentement = true }) {
     const timer = window.setTimeout(() => {
       if (finished) return;
       finished = true;
-      reject(new Error("Aucune réponse de Google. Autorisez les pop-ups pour planning-chantiers.vercel.app et vérifiez que votre email est dans les utilisateurs de test OAuth."));
+      reject(new Error("Aucune réponse de Google. Autorisez les pop-ups pour app.groupe-profero.com et vérifiez que votre email est dans les utilisateurs de test OAuth."));
     }, 9000);
 
     const finish = (fn, value) => {

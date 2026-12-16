@@ -174,7 +174,7 @@ test("4. mail de rappel exécuté : mêmes ouvriers relancés, même objet, mêm
   assert.equal(mails.length, 2);
   for (const m of mails) {
     assert.equal(m.corps.subject, "📝 Rappel : votre compte rendu du 02/11/2026");
-    assert.match(m.corps.html, /https:\/\/planning-chantiers\.vercel\.app\/rapport#rapport/);
+    assert.match(m.corps.html, /https:\/\/app\.groupe-profero\.com\/rapport#rapport/);
     assert.match(m.corps.html, /Merci de remplir votre compte rendu du <strong>02\/11\/2026<\/strong>/);
   }
   assert.deepEqual(mails.map((m) => m.corps.to).sort(), ["bravo@exemple.invalid", "charlie@exemple.invalid"]);
