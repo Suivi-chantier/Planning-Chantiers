@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Profero Plan — LECTURES côté Invest pour l'étude d'un bien (tâche 5 du projet
 // visite-terrain-plan-decoupe) : liste des biens, visite terrain d'un bien,
-// bien d'une opération, fichiers du relevé laser.
+// bien d'une opération, opérations issues d'un bien, fichiers du relevé laser.
 //
 // LECTURE SEULE : aucune écriture (ni insert, ni update, ni upsert, ni delete),
 // aucune fonction en base. Tables lues : invest_biens, operations ; stockage :
@@ -38,6 +38,13 @@ export async function bienDeOperation(client, operationId) {
   if (!operationId) return { bienId: null, erreur: null };
   const { data, erreur } = await executer(client.from("operations").select("id, invest_bien_id").eq("id", operationId).maybeSingle());
   return { bienId: data?.invest_bien_id || null, erreur };
+}
+
+/** Opérations issues d'un bien (operations.invest_bien_id = bien) → { operationIds, erreur }. */
+export async function operationsDuBien(client, bienId) {
+  if (!bienId) return { operationIds: [], erreur: null };
+  const { data, erreur } = await executer(client.from("operations").select("id").eq("invest_bien_id", String(bienId)));
+  return { operationIds: (data || []).map((o) => o.id).filter(Boolean), erreur };
 }
 
 /**

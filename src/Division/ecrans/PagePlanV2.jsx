@@ -6,20 +6,22 @@
 // par la coquille src/Division/EspaceProferoPlan.jsx — plus par le menu Rénovation.
 //
 // Étude de préfaisabilité de la division d'un bâtiment existant en logements :
-// choix d'un chantier, liste de ses études, création d'une étude, puis
-// (EcranEtude) bâtiments, niveaux, plan, relevé technique, contraintes,
-// découpes, usages, assistant IA et exports.
+// choix d'un bien ou d'une opération, liste de ses études, création d'une
+// étude, puis (EcranEtude) bâtiments, niveaux, plan, relevé technique,
+// contraintes, découpes, usages, assistant IA et exports.
 //
-// Depuis le 16/12/2026 (décision de Matthieu, projet visite-terrain-plan-decoupe,
-// tâche 5) : une étude peut aussi être rattachée directement à un bien du Stock
-// de biens de Profero Invest, AVANT l'achat (« Un bien (avant achat) »). Tant
-// que la base n'a pas la colonne division_etudes.invest_bien_id, ce choix
-// affiche « Étude avant achat : en attente de mise à jour de la base » ; le
-// chemin par chantier est inchangé.
+// Depuis le 16/12/2026 (décision de François, projet visite-terrain-plan-decoupe,
+// tâche 5a) : une étude est rattachée à un BIEN du Stock de biens de Profero
+// Invest (avant l'achat) OU à une OPÉRATION de Rénovation (l'immeuble), plus
+// jamais à un chantier (un chantier = un logement). Une seule liste « Bien ou
+// opération », en deux groupes. Quand un bien est devenu une opération
+// (operations.invest_bien_id), l'étude du bien s'affiche aussi depuis
+// l'opération, et inversement : rien n'est recopié.
 //
 // Écritures : uniquement dans les tables division_* via src/Division/donnees/
-// (contrôlé par scripts/verif-division-page.mjs). La table chantiers est lue
-// par la coquille (liste reçue en paramètre), jamais modifiée ici.
+// (contrôlé par scripts/verif-division-page.mjs). Les opérations sont lues par
+// la coquille (liste reçue en paramètre), les biens et les liens bien ↔
+// opération par ../visite/lectureVisiteBien.js (lecture seule).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, FolderOpen, Archive } from "lucide-react";
@@ -27,11 +29,13 @@ import { getBranchAccent } from "../../constants";
 import { Icon } from "../../ui";
 import { MobileHero, HERO } from "../../mobileUI";
 import { supabase } from "../../supabase";
-import { listerEtudesChantier, creerEtude, colonneBienDisponible, listerEtudesBien, creerEtudeBien } from "../donnees/etudesDonnees.js";
-import { bienDeOperation } from "../visite/lectureVisiteBien.js";
-import { MSG_BASE_A_METTRE_A_JOUR, colonneBienAbsente, fusionnerEtudes, nomEtudeBien, adresseBien, libelleBien } from "../visite/repriseVisite.js";
+import { listerEtudesBien, listerEtudesOperation, creerEtudeBien, creerEtudeOperation } from "../donnees/etudesDonnees.js";
+import { listerBiensPourPlan, bienDeOperation, operationsDuBien } from "../visite/lectureVisiteBien.js";
+import { fusionnerEtudes, nomEtudeBien, adresseBien } from "../visite/repriseVisite.js";
 import { lireDemandePlanBien, effacerDemandePlanBien } from "../../espacesPortail.mjs";
-import ChoixBien from "./ChoixBien.jsx";
+import {
+  groupesRattachement, lireRattachement, valeurRattachement, rattachementDeLEtude, libelleRattachement, memeRattachement, ciblesEtudes,
+} from "./rattachementEtude.js";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
 import EcranEtude from "./EcranEtude.jsx";
 
@@ -40,65 +44,73 @@ const FORM_VIDE = { nom: "", adresse: "", notes: "" };
 const stockageSession = () => { try { return window.sessionStorage; } catch { return null; } };
 
 // acc : couleurs d'accent imposées par la coquille (vert adapté au thème) ;
+// operations : opérations non archivées (lues par la coquille) ;
 // role : rôle de l'utilisateur (l'assistant IA est réservé à certains rôles).
-export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, chantiers = [], role = null }) {
+export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, operations = [], role = null }) {
   const acc = accImpose || getBranchAccent(branch);
   const s = stylesPlanV2(T, acc);
-  const [chantierId, setChantierId] = useState("");
-  const [avecArchivees, setAvecArchivees] = useState(false);
-  const [etudes, setEtudes] = useState({ charge: false, liste: [], erreur: null });
-  const [form, setForm] = useState(null);
-  const [envoi, setEnvoi] = useState({ enCours: false, erreur: null });
-  const [etudeOuverte, setEtudeOuverte] = useState(null);
   // Ouverture depuis la fiche d'un bien (« Étudier la découpe dans Profero Plan ») : lue une fois, puis effacée.
   const [bienDemande] = useState(() => lireDemandePlanBien(stockageSession()));
   useEffect(() => { effacerDemandePlanBien(stockageSession()); }, []);
-  const [mode, setMode] = useState(bienDemande ? "bien" : "chantier"); // « chantier » | « bien » (avant achat)
-  const [bien, setBien] = useState(null);
-  // Colonne invest_bien_id présente en base ? (absente tant que la migration n'est pas appliquée)
-  const [colonne, setColonne] = useState({ charge: false, absente: false, erreur: null });
+  const [valeur, setValeur] = useState(() => (bienDemande ? valeurRattachement("bien", bienDemande) : ""));
+  const [demandeIntrouvable, setDemandeIntrouvable] = useState(false);
+  const [avecArchivees, setAvecArchivees] = useState(false);
+  const [etudes, setEtudes] = useState({ charge: false, liste: [], erreur: null, notes: [] });
+  const [form, setForm] = useState(null);
+  const [envoi, setEnvoi] = useState({ enCours: false, erreur: null });
+  const [etudeOuverte, setEtudeOuverte] = useState(null);
+
+  // Biens Invest non archivés, avec les droits de l'utilisateur (un compte sans accès au Stock de biens n'en voit aucun).
+  const [biens, setBiens] = useState({ charge: false, liste: [], erreur: null });
   useEffect(() => {
     let actif = true;
-    colonneBienDisponible(supabase).then((r) => {
-      if (actif) setColonne({ charge: true, absente: !r.disponible && colonneBienAbsente(r), erreur: r.disponible ? null : r.erreur });
+    listerBiensPourPlan(supabase).then((r) => {
+      if (!actif) return;
+      setBiens({ charge: true, liste: r.biens, erreur: r.erreur });
+      if (bienDemande && !r.biens.some((b) => b.id === bienDemande)) { setDemandeIntrouvable(true); setValeur(""); }
     });
     return () => { actif = false; };
-  }, []);
-  const colonneOk = colonne.charge && !colonne.erreur;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const chantiersTries = useMemo(
-    () => (chantiers || []).slice().sort((a, b) => String(a.nom || "").localeCompare(String(b.nom || ""), "fr")),
-    [chantiers]);
-  const chantier = chantiersTries.find((c) => String(c.id) === String(chantierId)) || null;
+  const listes = useMemo(() => ({ biens: biens.liste, operations: operations || [] }), [biens.liste, operations]);
+  const groupes = useMemo(() => groupesRattachement(listes), [listes]);
+  const cible = lireRattachement(valeur);
+  const bien = cible?.type === "bien" ? biens.liste.find((b) => String(b.id) === cible.id) || null : null;
+  const operation = cible?.type === "operation" ? (operations || []).find((o) => String(o.id) === cible.id) || null : null;
+  const libelleCible = libelleRattachement(cible, listes);
 
-  const cibleId = mode === "bien" ? bien?.id || "" : chantierId;
+  // Études de la cible + celles qui la suivent (bien ↔ opération issue du bien).
   const charger = useCallback(async () => {
-    if (!cibleId || (mode === "bien" && !colonneOk)) { setEtudes({ charge: false, liste: [], erreur: null }); return; }
+    if (!cible) { setEtudes({ charge: false, liste: [], erreur: null, notes: [] }); return; }
     setEtudes((e) => ({ ...e, charge: false }));
-    if (mode === "bien") {
-      const r = await listerEtudesBien(supabase, cibleId, { avecArchivees });
-      setEtudes({ charge: true, liste: r.etudes, erreur: r.erreur });
-      return;
+    const notes = [];
+    let lien = {};
+    if (cible.type === "operation") {
+      const o = await bienDeOperation(supabase, cible.id);
+      if (o.erreur) notes.push(`Lien avec le bien Invest illisible (${o.erreur}) : les études faites sur le bien avant l'achat ne sont pas affichées.`);
+      else lien = { bienDeLOperation: o.bienId };
+    } else {
+      const o = await operationsDuBien(supabase, cible.id);
+      if (o.erreur) notes.push(`Opérations issues de ce bien illisibles (${o.erreur}) : leurs études ne sont pas affichées.`);
+      else lien = { operationsDuBien: o.operationIds };
     }
-    const r = await listerEtudesChantier(supabase, cibleId, { avecArchivees });
-    // Chantier issu d'un bien (opération → invest_bien_id) : ses études d'avant l'achat s'affichent aussi.
-    let liste = r.etudes;
-    if (!r.erreur && colonneOk && chantier?.operation_id) {
-      const o = await bienDeOperation(supabase, chantier.operation_id);
-      if (o.bienId) {
-        const rb = await listerEtudesBien(supabase, o.bienId, { avecArchivees });
-        if (!rb.erreur) liste = fusionnerEtudes(r.etudes, rb.etudes);
-      }
-    }
-    setEtudes({ charge: true, liste, erreur: r.erreur });
-  }, [mode, cibleId, avecArchivees, colonneOk, chantier?.operation_id]);
+    const { bienIds, operationIds } = ciblesEtudes(cible, lien);
+    const lectures = [
+      ...bienIds.map((id) => listerEtudesBien(supabase, id, { avecArchivees }).then((r) => ({ ...r, propre: cible.type === "bien" && id === cible.id }))),
+      ...operationIds.map((id) => listerEtudesOperation(supabase, id, { avecArchivees }).then((r) => ({ ...r, propre: cible.type === "operation" && id === cible.id }))),
+    ];
+    const res = await Promise.all(lectures);
+    const propre = res.find((r) => r.propre);
+    if (propre?.erreur) { setEtudes({ charge: true, liste: [], erreur: propre.erreur, notes: [] }); return; }
+    for (const r of res) if (!r.propre && r.erreur) notes.push(`Études liées illisibles (${r.erreur}) : elles ne sont pas affichées.`);
+    setEtudes({ charge: true, liste: fusionnerEtudes(...res.filter((r) => !r.erreur).map((r) => r.etudes)), erreur: null, notes });
+  }, [valeur, avecArchivees]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { charger(); }, [charger]);
 
-  const choisirChantier = (id) => { setChantierId(id); setForm(null); setEtudeOuverte(null); setEnvoi({ enCours: false, erreur: null }); };
-  const choisirBien = (b) => { setBien(b); setForm(null); setEtudeOuverte(null); setEnvoi({ enCours: false, erreur: null }); };
-  const choisirMode = (m) => { setMode(m); setForm(null); setEtudeOuverte(null); setEnvoi({ enCours: false, erreur: null }); };
+  const choisir = (v) => { setValeur(v); setDemandeIntrouvable(false); setForm(null); setEtudeOuverte(null); setEnvoi({ enCours: false, erreur: null }); };
   const nouvelleEtude = () => {
-    setForm(mode === "bien" && bien ? { nom: nomEtudeBien(bien), adresse: adresseBien(bien), notes: "" } : FORM_VIDE);
+    setForm(bien ? { nom: nomEtudeBien(bien), adresse: adresseBien(bien), notes: "" }
+      : operation ? { nom: "", adresse: operation.adresse || "", notes: "" } : FORM_VIDE);
     setEnvoi({ enCours: false, erreur: null });
   };
 
@@ -107,10 +119,10 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
     setEnvoi({ enCours: true, erreur: null });
     const vide = (t) => (String(t || "").trim() ? String(t).trim() : null);
     const champs = { nom: form.nom, adresse: vide(form.adresse), notes: vide(form.notes) };
-    const r = mode === "bien"
-      ? await creerEtudeBien(supabase, { bienId: bien?.id, ...champs })
-      : await creerEtude(supabase, { chantierId, ...champs });
-    if (r.erreur) { setEnvoi({ enCours: false, erreur: colonneBienAbsente(r) ? MSG_BASE_A_METTRE_A_JOUR : `Création impossible : ${r.erreur}` }); return; }
+    const r = cible?.type === "bien"
+      ? await creerEtudeBien(supabase, { bienId: cible.id, ...champs })
+      : await creerEtudeOperation(supabase, { operationId: cible?.id, ...champs });
+    if (r.erreur) { setEnvoi({ enCours: false, erreur: `Création impossible : ${r.erreur}` }); return; }
     setEnvoi({ enCours: false, erreur: null });
     setForm(null);
     await charger();
@@ -120,12 +132,14 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
   if (etudeOuverte) {
     return (
       <div style={s.page}>
-        <EcranEtude T={T} acc={acc} role={role} etudeInitiale={etudeOuverte} chantier={mode === "chantier" ? chantier : null} bien={mode === "bien" ? bien : null}
+        <EcranEtude T={T} acc={acc} role={role} etudeInitiale={etudeOuverte}
+          rattachement={libelleRattachement(rattachementDeLEtude(etudeOuverte), listes)} retour={libelleCible}
           onRetour={() => { setEtudeOuverte(null); charger(); }}/>
       </div>
     );
   }
 
+  const [gBiens, gOperations] = groupes;
   return (
     <div style={s.page}>
       <div style={{ marginBottom: 14 }}>
@@ -133,45 +147,39 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
           eyebrow={<span style={{ textTransform: "none" }}>Division de bâtiments · étude de préfaisabilité</span>}
           title="Profero Plan">
           <div data-profero-plan-bandeau style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: HERO.sous }}>
-            Étudier la division d'un bâtiment existant en logements. Chaque étude est rattachée à un chantier, ou à un bien avant son achat.
+            Étudier la division d'un bâtiment existant en logements. Chaque étude est rattachée à un bien Invest (avant l'achat) ou à une opération Réno.
             Elle ne remplace pas un plan d'exécution. Tout est en ligne : import du relevé iMapper, bâtiments et niveaux,
             contraintes, relevé technique, découpes (modes A et B), usages des pièces, assistant IA et exports.
           </div>
         </MobileHero>
       </div>
 
-      <div style={{ ...s.card, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }} data-plan-v2-mode={mode}>
-        <span style={{ ...s.label, marginBottom: 0 }}>Étudier</span>
-        <button onClick={() => choisirMode("chantier")} style={s.bouton(mode === "chantier")} aria-pressed={mode === "chantier"}>Un chantier</button>
-        <button onClick={() => choisirMode("bien")} style={s.bouton(mode === "bien")} aria-pressed={mode === "bien"} data-plan-v2-mode-bien="">Un bien (avant achat)</button>
-      </div>
-
-      {mode === "bien" && (
-        <div style={s.card}>
-          <label style={s.label}>Bien du Stock de biens (Profero Invest)</label>
-          {!colonne.charge ? <div style={s.vide}>Chargement…</div>
-            : colonne.absente ? <div style={s.erreur} data-plan-v2-base-a-jour="">{MSG_BASE_A_METTRE_A_JOUR}.</div>
-            : colonne.erreur ? <div style={s.erreur}>Études avant achat illisibles ({colonne.erreur}).</div>
-            : <ChoixBien T={T} s={s} valeur={bien} bienIdInitial={bienDemande} onChoisir={choisirBien}/>}
-        </div>
-      )}
-
-      {mode === "chantier" && <div style={s.card}>
-        <label style={s.label}>Chantier</label>
-        {chantiersTries.length === 0 ? (
-          <div style={s.vide}>Aucun chantier disponible : la liste des chantiers n'a pas été reçue ou est vide.</div>
-        ) : (
-          <select value={chantierId} onChange={(e) => choisirChantier(e.target.value)} style={{ ...s.input, maxWidth: 420 }}>
-            <option value="">— Choisir un chantier —</option>
-            {chantiersTries.map((c) => <option key={c.id} value={c.id}>{c.nom || c.id}</option>)}
+      <div style={s.card} data-plan-v2-rattachement="">
+        <label style={s.label}>Bien ou opération</label>
+        {!biens.charge ? <div style={s.vide}>Chargement des biens et des opérations…</div> : (
+          <select value={valeur} onChange={(e) => choisir(e.target.value)} style={{ ...s.input, maxWidth: 520 }} data-plan-v2-choix-rattachement="">
+            <option value="">— Choisir un bien ou une opération —</option>
+            {groupes.filter((g) => g.options.length).map((g) => (
+              <optgroup key={g.type} label={g.groupe}>
+                {g.options.map((o) => <option key={o.valeur} value={o.valeur}>{o.libelle}</option>)}
+              </optgroup>
+            ))}
           </select>
         )}
-      </div>}
+        {biens.charge && (
+          <div style={{ fontSize: 12, color: T.textMuted, marginTop: 6, display: "flex", flexDirection: "column", gap: 2 }}>
+            {biens.erreur ? <span style={s.erreur}>{gBiens.groupe} illisibles ({biens.erreur}) : ils ne sont pas proposés.</span>
+              : !gBiens.options.length ? <span data-plan-v2-aucun-bien="">{gBiens.groupe} : aucun bien visible (il faut l'accès au Stock de biens de Profero Invest, ou aucun bien n'est en cours).</span> : null}
+            {!gOperations.options.length && <span>{gOperations.groupe} : aucune opération reçue (liste vide ou illisible).</span>}
+            {demandeIntrouvable && <span style={s.erreur}>Le bien demandé n'est pas dans la liste (archivé ou non visible pour vous).</span>}
+          </div>
+        )}
+      </div>
 
-      {cibleId && (mode === "chantier" || colonneOk) && (
+      {cible && (
         <div style={s.card}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-            <div style={s.titre}>{mode === "bien" ? `Études du bien « ${libelleBien(bien)} » (avant achat)` : `Études du chantier ${chantier?.nom ? `« ${chantier.nom} »` : ""}`}</div>
+            <div style={s.titre}>Études — {libelleCible}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <label style={{ fontSize: 12.5, color: T.textSub, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                 <input type="checkbox" checked={avecArchivees} onChange={(e) => setAvecArchivees(e.target.checked)}/> Afficher les études archivées
@@ -205,13 +213,16 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
             </div>
           )}
 
+          {etudes.charge && etudes.notes.length > 0 && (
+            <div style={{ ...s.erreur, marginBottom: 8 }} data-plan-v2-etudes-liees-illisibles="">{etudes.notes.map((n, i) => <div key={i}>{n}</div>)}</div>
+          )}
           {!etudes.charge ? (
             <div style={s.vide}>Chargement…</div>
           ) : etudes.erreur ? (
             <div style={s.erreur}>Études illisibles ({etudes.erreur}) : la liste ne peut pas être affichée.
               <button onClick={charger} style={{ ...s.bouton(), marginLeft: 8 }}>Réessayer</button></div>
           ) : etudes.liste.length === 0 ? (
-            <div style={s.vide}>{avecArchivees ? `Aucune étude pour ce ${mode === "bien" ? "bien" : "chantier"}.` : `Aucune étude en cours pour ce ${mode === "bien" ? "bien" : "chantier"}.`}</div>
+            <div style={s.vide}>{avecArchivees ? "Aucune étude pour ce bien ou cette opération." : "Aucune étude en cours pour ce bien ou cette opération."}</div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {etudes.liste.map((e) => (
@@ -222,7 +233,7 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
                     </div>
                     <div style={{ fontSize: 12, color: T.textMuted }}>
                       Créée le {dateFr(e.created_at)}{e.adresse ? ` · ${e.adresse}` : ""}
-                      {mode === "chantier" && e.invest_bien_id && !e.chantier_id ? " · étude du bien, avant achat" : ""}
+                      {!memeRattachement(rattachementDeLEtude(e), cible) ? ` · ${libelleRattachement(rattachementDeLEtude(e), listes)}` : ""}
                     </div>
                   </div>
                   <button onClick={() => setEtudeOuverte(e)} style={s.bouton()}><Icon as={FolderOpen} size={14}/> Ouvrir</button>
