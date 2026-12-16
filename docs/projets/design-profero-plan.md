@@ -82,7 +82,7 @@ Repères C1, B3, A6… : constats de l'audit.
 | 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | en ligne | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | #790 |
 | 9 | Lisibilité alignée sur Rénovation (D5, D6) | en ligne | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | #791 |
 | 10a | Téléphone, consultation et relevé : sur 390 px, consulter l'étude (plan, scénario retenu, ce qui manque) et remplir le relevé technique une question par ligne (F3, F4) | en ligne | défaut | parcours conseiller sur 390 px capturé : aucune action hors écran, aucun défilement horizontal | #792 |
-| 10b | Téléphone, pose des éléments ponctuels : viseur fixe au centre + bouton « Placer ici » après « Que voulez-vous placer ? » (chute EU/EV, arrivée d'eau, compteurs, entrée, tableau…), toucher un mur pour le marquer porteur ; zones et lignes réservées à l'ordinateur, dit clairement sur téléphone | à faire | défaut | au banc tactile 390 px : un élément ponctuel posé en 3 gestes (choisir, glisser, « Placer ici »), même opération enregistrée qu'à l'ordinateur ; essai réel par un conseiller à prévoir | — |
+| 10b | Téléphone, pose des éléments ponctuels : viseur fixe au centre + bouton « Placer ici » après « Que voulez-vous placer ? » (chute EU/EV, arrivée d'eau, compteurs, entrée, tableau…), toucher un mur pour le marquer porteur ; zones et lignes réservées à l'ordinateur, dit clairement sur téléphone | en ligne | défaut | au banc tactile 390 px : un élément ponctuel posé en 3 gestes (choisir, glisser, « Placer ici »), même opération enregistrée qu'à l'ordinateur ; essai réel par un conseiller à prévoir | #794 |
 
 ## Journal des décisions
 
@@ -243,6 +243,23 @@ Repères C1, B3, A6… : constats de l'audit.
   plans (touch-action: none) : vérifié au banc, pas modifié. Deux tableaux
   techniques de l'import (correspondance des calques, plans détectés) gardent
   leur largeur minimale dans leur propre cadre défilant.
+
+- 16/12/2026 — Tâche 10b : types proposés sur téléphone = types du référentiel
+  qui admettent la géométrie « Point » (14, dont entrée, conduit, électricité,
+  gaine technique, poteau, qui admettent aussi un tracé : sur téléphone ils se
+  posent en un point) + « Mur porteur » ; dérivés du référentiel
+  (`contraintes/viseur.mjs`), jamais recopiés. Le point posé est celui d'un clic
+  d'ordinateur au centre du dessin, accrochage aux sommets compris (même
+  tolérance de 10 px) : c'est ce qui garantit la même opération. Le viseur est
+  décalé de 1 px (bordure du cadre) pour coïncider exactement avec ce centre
+  (mesuré au banc : 195 / 583 px des deux côtés). Le mode reste actif après une
+  pose (plusieurs chutes d'affilée), « Annuler » devient « Terminer ». À l'entrée
+  du mode, la page défile juste assez pour montrer « Placer ici » (sinon un geste
+  de plus). Le mur porteur reste au toucher direct, sans viseur (consigne de la
+  tâche), annulable de la même façon. « Équipements sur le plan » (relevé
+  technique) non modifié : ce n'est pas le même mécanisme (bibliothèque, accrochage
+  aux parois, aperçu à valider avant toute écriture : un toucher accidentel n'y
+  enregistre rien).
 
 ## Comptes rendus
 
@@ -611,3 +628,49 @@ des mises à jour. Captures (exemple issu des tests, données fictives) :
 le plan zoomé au pincement et la fiche A remplie ; 1 440 px avant / après ;
 LISEZMOI.txt). Point en suspens : essai réel au doigt par un conseiller (la
 simulation ne remplace pas un vrai téléphone, notamment iPhone / Safari).
+
+### Tâche 10b — Téléphone : pose des éléments ponctuels au viseur (demande de fusion #794)
+
+Ce qui change à l'écran (Profero Plan, onglet Plan › Contraintes, sur un écran de
+600 px de large ou moins ; rien ne change sur ordinateur) :
+- « Que voulez-vous placer ? » revient sur téléphone, limité aux éléments posés en
+  un point : Chute EU/EV, Arrivée d'eau, Compteur d'eau, Entrée, Mur porteur, et dans
+  « Autre… » les 14 types ponctuels (poteau, disconnecteur, vanne, chute EP, conduit,
+  gaine technique, ventilation, électricité, accès à préserver, hauteur ponctuelle…) ;
+  au-dessus, « Le tracé des zones et des lignes se fait sur ordinateur. » ;
+- élément ponctuel choisi : viseur fixe au centre du plan, on fait glisser (ou pince)
+  le plan dessous, gros bouton « Placer ici : Chute EU/EV » collé en bas du plan,
+  « Annuler » pour sortir ; un toucher sur le plan ne pose rien ;
+- après la pose : « ✓ Contrainte ajoutée : Colonne d'évacuation EU/EV. Version n. »
+  dans la barre, avec « Annuler la pose » (même annulation que Ctrl+Z ou le bouton
+  « Annuler » des versions) ; « Terminer » sort du mode ;
+- « Mur porteur » : toucher le mur, comme à l'ordinateur.
+
+Mesures au banc (exemple issu des tests, données fictives ; émulation 390 × 844
+tactile, thème sombre, plan de test plateau_m.dxf ; un mur extérieur fictif ajouté
+à la base simulée pour essayer « Mur porteur », le plan de test n'en ayant aucun) :
+
+| Mesure | Résultat |
+|--------|----------|
+| Chute EU/EV posée | 3 gestes : toucher « Chute EU/EV », glisser le plan, « Placer ici » (une fois la ligne des choix à l'écran : un défilement depuis le haut de l'onglet) ; la barre « Placer ici » apparaît sans défiler |
+| Toucher simple en mode viseur | rien de posé (4 → 4 contraintes dessinées, version 2 → 2) |
+| Bon endroit | centre du viseur = centre du dessin (195 ; 583 px) ; hors du mode, toucher ce centre ouvre la fiche de la chute posée |
+| Opération enregistrée | `add_constraint`, type SOIL_STACK, géométrie Point : la forme de la pose à l'ordinateur ; contraintes 4 → 5, version 2 → 3 |
+| Glisser de 80 px puis poser | point décalé de 80 px / échelle, même ordonnée |
+| « Annuler la pose » | nouvelle version d'origine « annulation » (UNDO), contraintes 6 → 5 |
+| Mur porteur | toucher le mur → `set_wall_structure` BEARING sur ce mur, sans viseur ; 2 gestes quand le mur est à l'écran (ici + défiler et glisser jusqu'au mur) |
+| Largeur de page | 390 px |
+| Ordinateur 1 440 px (Contraintes ; Chute EU/EV choisie) | captures identiques octet pour octet |
+
+Aucune migration, aucun droit d'accès, aucun chiffre financier, aucun calcul ni
+écriture nouvelle : la pose au viseur passe par le même chemin que le clic
+d'ordinateur (module pur `contraintes/viseur.mjs`, composant `ViseurPlan.jsx`).
+Vérification `scripts/verif-plan-design-viseur.mjs` (lot rapides-2) : types proposés
+dérivés du référentiel, viseur → plan juste sur 60 cas (zooms, déplacements,
+pincement), « Placer ici » = clic d'ordinateur = réponses de référence, toucher sans
+effet ; `verif-plan-design-telephone` et `-plan` mises à jour. Entrée au journal des
+mises à jour. Captures (exemple issu des tests, données fictives) :
+`/tmp/claude-0/s/035559896740/scratchpad/design-t10b/` (7 écrans en 390 px ; 1 440 px
+avant / après ; LISEZMOI.txt). Points en suspens : essai réel au doigt par un
+conseiller ; « Équipements sur le plan » garde sa pose « choisir puis toucher » (avec
+aperçu à valider), non passée au viseur.
