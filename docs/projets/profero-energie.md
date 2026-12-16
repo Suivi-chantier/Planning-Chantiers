@@ -2,14 +2,13 @@
 
 Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
 
-> **Proposition du 16/12/2026, à valider par François.** Les sections de
-> François ci-dessous sont rédigées par Claude d'après ses réponses du
-> 16/12/2026 (voir le journal). Elles deviennent les sections de François dès
-> qu'il les valide ou les corrige ; Claude ne les modifie plus ensuite.
+> Sections de François rédigées par Claude d'après ses réponses du 16/12/2026,
+> **validées par François le 16/12/2026** (« Oui », voir le journal). Claude ne
+> les modifie plus.
 
 ---
 
-<!-- Sections de François : Claude ne les modifie jamais (une fois validées). -->
+<!-- Sections de François : Claude ne les modifie jamais. -->
 
 ## Objectif métier
 
@@ -93,10 +92,16 @@ Règle par défaut de `CLAUDE.md`.
   chantiers clim » (un chantier clim quitte Rénovation) ; accès admin
   uniquement pour l'instant ; fiche de mise en service dès la première version.
 - **16/12/2026** — Questions ouvertes posées à François (voir Comptes rendus).
+- **16/12/2026** — Réponses de François : fichier projet validé et lancé
+  (« Oui ») ; mêmes ouvriers que Rénovation (même liste, même espace ouvrier) ;
+  pas de total groupe Rénovation + Énergie ; pas de modèle papier : la fiche de
+  mise en service suit le contenu de l'étape 4. Conséquence : les totaux de
+  Rénovation baisseront du montant des chantiers clim, c'est voulu ; à la
+  tâche 3, seul l'écart **par chantier** doit être nul.
 
 ## Comptes rendus
 
-### Avant lancement — questions à François (16/12/2026)
+### Avant lancement — questions à François (16/12/2026) — répondues, voir journal
 
 1. Les totaux de Rénovation (Bilan semaine, bilans de période, tableau de
    bord) n'incluront plus les chantiers clim : d'accord, ou faut-il garder un
