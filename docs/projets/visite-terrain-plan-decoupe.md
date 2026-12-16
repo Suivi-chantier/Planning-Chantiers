@@ -1,0 +1,121 @@
+# Projet : Visite terrain → Plan et Découpe
+
+Demande de Matthieu (16/12/2026) : faire de l'onglet « Visite terrain » d'un
+bien l'outil principal de découverte et de prise de décision, et lui faire
+recueillir les informations nécessaires à Profero Plan (plans et découpe).
+Réponses de Matthieu : le code de Profero Plan est dans l'application ; la
+visite est faite par le conseiller ; les conseillers ont un télémètre laser.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+<!-- Rédigées par Claude le 16/12/2026, validées par Matthieu le 16/12/2026. -->
+
+## Objectif métier
+
+À la fin de sa visite, le conseiller a recueilli, sur son téléphone, tout ce
+qu'il faut pour :
+
+- décider (avis sur le bien, potentiel de découpe, points bloquants) ;
+- lancer les plans et la découpe dans Profero Plan sans retourner sur place :
+  relevé laser du bien, informations techniques du bâtiment (structure,
+  réseaux, compteurs, accès) et intentions de découpe (nombre de lots,
+  typologies), avec photos à l'appui.
+
+Quand le bien devient une opération, Profero Plan reprend ces informations au
+lieu de les faire ressaisir.
+
+## Règles et invariants
+
+- Un seul vocabulaire : les informations techniques sont les mêmes que la fiche
+  de relevé de Profero Plan (rubriques A à F : mêmes questions, mêmes choix,
+  même état « connu / à confirmer / inconnu »). Aucune liste parallèle.
+- Une information non relevée reste visible comme « inconnu » : jamais une
+  valeur par défaut présentée comme constatée (hauteur sous plafond par
+  défaut, fenêtres non relevées…).
+- Les dimensions viennent du relevé laser (fichiers iMapper), jamais d'une
+  saisie recopiée à la main.
+- La visite reste faisable sur téléphone, d'une main, pièce par pièce ; rien
+  n'est obligatoire pour enregistrer.
+- Aucune donnée existante des 37 visites déjà saisies n'est perdue ni
+  réécrite.
+- L'avis du bien (À qualifier / Intéressant / À négocier / Pas intéressant)
+  reste choisi par le conseiller : la visite ne le change jamais.
+
+## Hors périmètre
+
+- Le calcul de la découpe lui-même (générateur, règles, scénarios de Profero
+  Plan) : inchangé.
+- Les droits d'accès à Profero Plan (rôles) : inchangés.
+- La page Rénovation « Plans » (table `plans`).
+- Le portail client.
+
+## Description des étapes
+
+1. **Relevé technique du bâtiment dans la visite** : les rubriques A à F de
+   Profero Plan (type de bâtiment, époque, copropriété, niveaux, structure,
+   murs porteurs, fenêtres, évacuations, chauffage, ventilation, compteurs,
+   typologies et nombre de lots visés…), chaque réponse avec son état connu /
+   à confirmer / inconnu. Les points déjà présents dans la checklist
+   (chauffage, VMC, compteurs, copropriété, urbanisme, lots possibles) sont
+   reliés, pas dupliqués.
+2. **Relevé laser joint à la visite** : le conseiller dépose les fichiers
+   iMapper (plan DXF et PDF « pour les devis ») par niveau, avec la hauteur
+   sous plafond mesurée. La visite affiche aussitôt la synthèse : pièces,
+   surfaces, total par niveau, alertes du relevé.
+3. **Photos des éléments techniques** : points photo dédiés aux éléments dont
+   la découpe dépend (entrée, chutes EU/EV, arrivée d'eau, compteurs, tableau
+   électrique, ventilation, escalier, murs porteurs supposés).
+4. **« Prêt pour Plan et Découpe »** : un indicateur dans la visite, avec la
+   liste de ce qui manque encore avant de pouvoir lancer une découpe, selon
+   les mêmes critères que le bilan de préparation de Profero Plan.
+5. **Reprise dans Profero Plan** : sur une étude de découpe d'une opération
+   issue d'un bien, un bouton « Reprendre la visite terrain » pré-remplit la
+   fiche de relevé, les niveaux et importe les fichiers laser de la visite.
+
+## Validation automatique
+
+Règle par défaut de `CLAUDE.md`.
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | Relevé technique A–F dans la visite (réutilise `src/Division/releve/catalogue.mjs`), stocké dans `visite_data.mode_visite_terrain.releve_technique` ; points existants reliés | en cours | défaut (aucune migration) | test : mêmes champs que Profero Plan, état inconnu par défaut, anciennes visites relues sans perte | — |
+| 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | à faire | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | — |
+| 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | à faire | défaut | test : nouveaux points, anciennes photos inchangées | — |
+| 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | à faire | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | — |
+| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | à faire | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
+
+## Journal des décisions
+
+- 16/12/2026 — Constats avant découpage :
+  - Profero Plan (`src/Division/`) possède déjà la fiche de relevé A–F
+    (`releve/catalogue.mjs`), le bilan de préparation (`releve/bilan.mjs`) et
+    l'import des relevés iMapper : le projet les réutilise au lieu d'inventer
+    une liste.
+  - Une étude de découpe est rattachée à un chantier (`division_etudes.chantier_id`
+    obligatoire). Le seul chemin depuis un bien : bien → opération
+    (`operations.invest_bien_id`, colonne présente, 0 opération liée
+    aujourd'hui) → chantier → étude. Donc aujourd'hui, une étude de découpe
+    n'existe qu'après la transmission du bien à Rénovation.
+  - 37 biens ont déjà une visite terrain enregistrée ; 1 étude de découpe
+    existe.
+- 16/12/2026 — Question posée à Matthieu (en attente) : faut-il pouvoir lancer
+  une étude de découpe AVANT l'achat (pour décider de l'offre), alors
+  qu'aujourd'hui Profero Plan ne la permet qu'une fois le bien devenu une
+  opération ? Si oui, l'étape 5 change : rattacher une étude directement à un
+  bien (changement de structure de Profero Plan, à valider avec François).
+- 16/12/2026 — Réponse de Matthieu : « Oui, lance la première étape,
+  découpe avant l'achat ». Étapes validées. Étape 5 revue : une étude de
+  découpe pourra être rattachée directement à un bien, avant l'achat. Cette
+  étape touche la structure de Profero Plan et ses droits d'accès : arrêt
+  obligatoire avant sa migration (CLAUDE.md), avec le SQL et les comptes.
+
+## Comptes rendus
+
+(aucun pour l'instant)
