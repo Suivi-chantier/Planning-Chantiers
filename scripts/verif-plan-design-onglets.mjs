@@ -134,8 +134,9 @@ ok(/assistant\.monte && \(/.test(E) && /useState\(\{ ouvert: false, monte: false
 ok(/const pleinEcran = largeur < 760;/.test(E) && /paddingRight: decalage/.test(E), "grand écran : l'étude se décale pour rester lisible à côté de l'assistant");
 
 // ── 7. Divers ────────────────────────────────────────────────────────────────
-const BB = lire(`${DOS}/BlocBatiments.jsx`);
-ok(/: \{ \.\.\.s\.boutonPrincipal\(\), minHeight: 32/.test(BB) && /plans\.parNiveau\?\.\[n\.id\] \|\| lectureSeule \|\| !plans\.charge \|\| plans\.erreur/.test(BB),
+// Tâche 5 : le tableau des niveaux est devenu des cartes (etude/CarteNiveau.jsx, verif-plan-design-niveaux).
+const CN = lire(`${DOS}/etude/CarteNiveau.jsx`);
+ok(/a\.principal \? s\.boutonPrincipal\(\) : s\.bouton\(\)/.test(CN) && /<CarteNiveau /.test(lire(`${DOS}/BlocBatiments.jsx`)),
   "niveau sans plan : « Importer le relevé » en bouton principal (plus d'aspect désactivé)");
 ok(/ouvrirPlan = \(n\) => \{ setNiveauOuvert\(n\); setVuePlan\("plan"\); setOnglet\("plan"\); \}/.test(E), "« Importer le relevé / Voir le plan » mène à l'onglet Plan du niveau");
 for (const f of ["EcranEtude.jsx", "etude/BarreOngletsEtude.jsx", "etude/ContenuOngletEtude.jsx", "etude/NiveauCourant.jsx", "etude/AssistantLateral.jsx", "etude/useNiveauxEtude.js", "etude/ongletsEtude.mjs"]) {

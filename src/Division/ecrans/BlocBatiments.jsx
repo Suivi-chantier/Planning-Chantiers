@@ -4,20 +4,22 @@
 // plafond (en mètres). Vide = inconnu : affiché « inconnue », jamais 0
 // (règles de saisie : saisieNiveau.mjs). Écritures : division_batiments et
 // division_niveaux uniquement (src/Division/donnees/etudesDonnees.js).
-// Colonne « Plan » : version courante du plan de chaque niveau (lue par
-// EcranEtude), statut de la géométrie (non validée, validée, à revalider,
-// refusée) et bouton d'ouverture du plan / de l'import du relevé (onglet Plan de
-// l'étude). Sur un niveau sans plan, « Importer le relevé » est l'action
-// attendue : bouton principal (projet design-profero-plan, tâche 3).
+// Une carte par niveau, groupées par bâtiment (etude/CarteNiveau.jsx, projet
+// design-profero-plan, tâche 5) : hauteurs, version courante du plan (lue par
+// EcranEtude), statut de la géométrie et une action principale « Importer le
+// relevé » / « Ouvrir le plan » (onglet Plan de l'étude). Grille sur ordinateur,
+// une colonne sur téléphone : aucune action hors écran. « Ajouter un bâtiment »
+// et « Ajouter un niveau » sont pleins seulement quand c'est l'action attendue
+// (aucun bâtiment, bâtiment sans niveau).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Pencil, Map as IconePlan } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Icon } from "../../ui";
 import { supabase } from "../../supabase";
 import { listerBatiments, creerBatiment, listerNiveaux, creerNiveau, modifierNiveau } from "../donnees/etudesDonnees.js";
-import { validerNiveau, afficherMetres, metresVersSaisie, niveauxDuBatiment } from "./saisieNiveau.js";
+import { validerNiveau, metresVersSaisie, niveauxDuBatiment } from "./saisieNiveau.js";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
-import { Pastille } from "./plan/ValidationGeometrie.jsx";
+import CarteNiveau, { GRILLE_CARTES } from "./etude/CarteNiveau.jsx";
 
 const NIVEAU_VIDE = { libelle: "", altitude: "", epaisseur: "", hsp: "" };
 
@@ -97,7 +99,6 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
     });
   };
 
-  const valeur = (v) => afficherMetres(v) ?? <span style={s.inconnu}>inconnue</span>;
   const formOuvert = (batimentId, niveauId) => edition && edition.batimentId === batimentId && edition.niveauId === niveauId;
 
   return (
@@ -105,7 +106,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
         <div style={s.titre}>Bâtiments et niveaux</div>
         {!lectureSeule && nouveauBat === null && donnees.charge && !donnees.erreurBat && (
-          <button onClick={() => { setNouveauBat(""); setEnvoi({ enCours: false, erreurs: [] }); }} style={s.boutonPrincipal()}><Icon as={Plus} size={14}/> Ajouter un bâtiment</button>
+          <button onClick={() => { setNouveauBat(""); setEnvoi({ enCours: false, erreurs: [] }); }} style={donnees.batiments.length === 0 ? s.boutonPrincipal() : s.bouton()} data-plan-v2-ajouter-batiment=""><Icon as={Plus} size={14}/> Ajouter un bâtiment</button>
         )}
       </div>
       {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 8 }}>Étude archivée : consultation seule.</div>}
@@ -140,7 +141,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                   <div style={{ fontWeight: 800, fontSize: 14.5 }}>{b.libelle}</div>
                   {!lectureSeule && !donnees.erreurNiv && !edition && (
-                    <button onClick={() => ouvrirEdition(b.id)} style={s.boutonDiscret}><Icon as={Plus} size={12}/> Ajouter un niveau</button>
+                    <button onClick={() => ouvrirEdition(b.id)} style={niveaux.length === 0 ? s.boutonPrincipal() : s.bouton()} data-plan-v2-ajouter-niveau={b.id}><Icon as={Plus} size={13}/> Ajouter un niveau</button>
                   )}
                 </div>
                 {formOuvert(b.id, null) && (
@@ -150,51 +151,17 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
                 {donnees.erreurNiv ? null : niveaux.length === 0 ? (
                   <div style={{ ...s.vide, marginTop: 6 }}>Aucun niveau pour ce bâtiment.</div>
                 ) : (
-                  <div style={{ overflowX: "auto", marginTop: 6 }}>
-                    <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
-                      <thead><tr>
-                        <th style={s.th}>Niveau</th><th style={s.th}>Altitude Z</th><th style={s.th}>Épaisseur plancher</th><th style={s.th}>Hauteur sous plafond</th>{plans && <th style={s.th}>Plan</th>}<th style={s.th}></th>
-                      </tr></thead>
-                      <tbody>
-                        {niveaux.map((n) => (
-                          <React.Fragment key={n.id}>
-                            <tr>
-                              <td style={{ ...s.td, fontWeight: 700 }}>{n.libelle}</td>
-                              <td style={s.td}>{valeur(n.altitude_m)}</td>
-                              <td style={s.td}>{valeur(n.epaisseur_plancher_m)}</td>
-                              <td style={s.td}>{valeur(n.hsp_m)}</td>
-                              {plans && <td style={s.td} data-plan-v2-plan-niveau={n.id}>
-                                {!plans.charge ? "…" : plans.erreur ? <span style={s.inconnu}>inconnu</span>
-                                  : plans.parNiveau[n.id] ? `version ${plans.parNiveau[n.id].version}` : <span style={s.inconnu}>aucun plan</span>}
-                                {plans.parNiveau?.[n.id] && statuts?.charge && (
-                                  <div style={{ marginTop: 3 }}>{statuts.erreur || !statuts.parNiveau[n.id] ? <span style={s.inconnu}>géométrie : statut inconnu</span>
-                                    : <Pastille statut={statuts.parNiveau[n.id].geometry.status} prefixe="Géométrie "/>}</div>
-                                )}
-                                {onOuvrirPlan && (
-                                  <div><button onClick={() => onOuvrirPlan(n)} data-plan-v2-ouvrir-plan={n.id}
-                                    style={plans.parNiveau?.[n.id] || lectureSeule || !plans.charge || plans.erreur
-                                      ? { ...s.choixDiscret(niveauOuvertId === n.id), marginTop: 4 }
-                                      : { ...s.boutonPrincipal(), minHeight: 32, padding: "4px 10px", fontSize: 12, marginTop: 4 }}>
-                                    <Icon as={IconePlan} size={12}/> {plans.parNiveau?.[n.id] ? "Voir le plan" : lectureSeule ? "Plan" : "Importer le relevé"}
-                                  </button></div>
-                                )}
-                              </td>}
-                              <td style={{ ...s.td, textAlign: "right" }}>
-                                {!lectureSeule && !edition && (
-                                  <button onClick={() => ouvrirEdition(b.id, n)} style={s.boutonDiscret}><Icon as={Pencil} size={12}/> Modifier</button>
-                                )}
-                              </td>
-                            </tr>
-                            {formOuvert(b.id, n.id) && (
-                              <tr><td colSpan={plans ? 6 : 5} style={{ padding: 0 }}>
-                                <FormNiveau s={s} T={T} acc={acc} initial={edition.initial} enCours={envoi.enCours} erreurs={envoi.erreurs}
-                                  onAnnuler={() => setEdition(null)} onValider={enregistrerNiveau} libelleBouton="Enregistrer"/>
-                              </td></tr>
-                            )}
-                          </React.Fragment>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div style={GRILLE_CARTES} data-plan-v2-cartes-niveaux={b.id}>
+                    {niveaux.map((n) => formOuvert(b.id, n.id) ? (
+                      <div key={n.id} style={{ gridColumn: "1 / -1" }}>
+                        <FormNiveau s={s} T={T} acc={acc} initial={edition.initial} enCours={envoi.enCours} erreurs={envoi.erreurs}
+                          onAnnuler={() => setEdition(null)} onValider={enregistrerNiveau} libelleBouton="Enregistrer"/>
+                      </div>
+                    ) : (
+                      <CarteNiveau key={n.id} T={T} s={s} niveau={n} plans={plans} statuts={statuts} lectureSeule={lectureSeule}
+                        actif={niveauOuvertId === n.id} onOuvrirPlan={plans ? onOuvrirPlan : null}
+                        onModifier={!lectureSeule && !edition ? () => ouvrirEdition(b.id, n) : null}/>
+                    ))}
                   </div>
                 )}
               </div>

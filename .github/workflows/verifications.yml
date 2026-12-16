@@ -147,6 +147,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-avancement.mjs
 
+      # --- Profero Plan : niveaux en cartes (projet design-profero-plan, tâche 5)
+      - name: 'Profero Plan — niveaux en cartes (une carte par niveau groupée par bâtiment, plus de tableau, hauteur absente écrite « inconnue », action principale « Importer le relevé » / « Ouvrir le plan » selon l''état, bouton de 44 px, une colonne sur téléphone ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-niveaux.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest
