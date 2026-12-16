@@ -23,6 +23,22 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-16",
+    type: "amelioration",
+    titre: "CRM Clients : l'étape du bandeau suit le chemin de la mission (Offre 3)",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Pour une mission d'accompagnement patrimonial global (Offre 3), l'étape affichée en haut de la fiche client est désormais la même que l'étape en cours du chemin d'étapes de la mission.",
+    comment: "Avant, le bandeau de la fiche client suivait l'avancement de l'étude patrimoniale et pouvait afficher une autre étape que la mission. Il lit maintenant la même étape que le chemin ; quand aucune étape n'est en cours, il l'indique au lieu d'afficher une étape par défaut. L'avancement de l'étude reste visible sur la carte de la mission.",
+  },
+  {
+    date: "2026-12-16",
+    type: "correctif",
+    titre: "Visite terrain : les photos de la visite terrain sont enregistrées dès leur envoi",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Une photo prise pendant la visite terrain était bien déposée dans le dossier du bien, mais pouvait disparaître de la visite : la liste des photos était écrasée par une sauvegarde faite juste après. La liste est maintenant enregistrée dès la fin de l'envoi, et chaque sauvegarde repart de la fiche en base : une photo déjà enregistrée n'est plus jamais effacée par erreur.",
+    comment: "Rien à faire : en ouvrant l'onglet « Visite terrain », les photos déjà déposées mais non rattachées sont retrouvées automatiquement (message « photo retrouvée et rattachée à la visite »), avec le point de la checklist sur lequel elles avaient été prises.",
+  },
+  {
     date: "2026-12-15",
     type: "nouveaute",
     titre: "Espace client Invest : le conseiller accueille son client par un premier message",

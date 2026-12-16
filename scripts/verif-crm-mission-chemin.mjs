@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as V from "../src/Invest/dossiers/ficheDossierVue.mjs";
 import * as O2 from "../src/Invest/dossiers/offre2Vue.mjs";
-import { friseDossier } from "../src/Invest/crm/ficheOffres.mjs";
+import { friseDossier, construireMissions } from "../src/Invest/crm/ficheOffres.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
@@ -136,7 +136,8 @@ test("7. chemin d'étapes : 11 étapes, même étape en cours que la frise de la
     for (const c of f.chemin) assert.equal(["fait", "na"].includes(c.etat), fr.etapes.find((e) => e.cle === c.cle).etat === "fait", `${c.cle} close des deux côtés`);
   }
   assert.match(OFFRES, /frise = offre3 \? friseOffre3\(\{ donnees, dossier: d, etapes: mesEtapes \}\) : friseDossier\(\{ etapes: mesEtapes \}\);/, "carte.etape lit friseDossier");
-  assert.match(OFFRES, /etape: offre3 \? \(frise\.courante \|\| m\.jalon\) : \(frise\.courante \|\| null\)/);
+  assert.match(OFFRES, /const etapeMission = offre3 \? friseDossier\(\{ etapes: mesEtapes \}\)\.courante : frise\.courante;/, "Offre 3 : étape du chemin, pas de l'étude");
+  assert.match(OFFRES, /etape: etapeMission \|\| null,/);
   const f = ficheDe(ETAPES), par = Object.fromEntries(f.chemin.map((c) => [c.cle, c]));
   assert.equal(par.analyse.etat, "bloque"); assert.equal(par.analyse.courante, true, "une étape bloquée prime (etapeCourante)");
   assert.equal(par.signature.etat, "fait"); assert.equal(par.documents.etat, "cours"); assert.equal(par.strategie.etat, "avenir"); assert.equal(par.recherche.etat, "na");
@@ -188,6 +189,20 @@ test("10. présentation seule : modules purs, aucune écriture nouvelle", () => 
   }
   assert.ok(!/supabase/.test(UI), "MissionUi : affichage seul");
   assert.ok(!/from\("invest_dossier_etapes"\)\.(update|insert|delete|upsert)/.test(FICHE + OFFRE2), "le parcours n'est jamais réécrit");
+});
+
+test("11. Offre 3 : l'étape du bandeau client = l'étape en cours du chemin de la mission (pas l'avancement de l'étude)", () => {
+  // Exemple issu des tests, données fictives : étude patrimoniale renseignée, parcours avec l'analyse bloquée.
+  const dossier = { id: "d1", statut: "actif", type_mission: "audit_patrimonial", reference: "INV-TEST", date_ouverture: "2026-01-01" };
+  const vue = { missionsEnCours: [{ dossierId: "d1", offre: { code: "offre3", libelle: "Offre 3", court: "Offre 3" }, reference: "INV-TEST", jalon: "Jalon fictif", blocages: [] }] };
+  const structuration = { id: "s1", donnees: { collecte: { situation_familiale: "Marié" } } };
+  const carte = (etapes) => construireMissions({ vue, dossiers: [dossier], etapes, structuration, client: { nom: "TEST" }, aujourdhui: "2026-12-16" }).enCours.find((c) => c.dossierId === "d1");
+  const f = ficheDe(ETAPES);
+  assert.equal(carte(ETAPES).etape, f.chemin.find((c) => c.courante).libelle, "même étape que le chemin");
+  assert.equal(carte(ETAPES).frise.source === "etapes", false, "la frise de la carte Offre 3 garde l'avancement de l'étude");
+  const sansActive = ETAPES.filter((e) => e.statut === "terminee");
+  assert.equal(ficheDe(sansActive).chemin.some((c) => c.courante), false);
+  assert.equal(carte(sansActive).etape, null, "aucune étape en cours sur le chemin : rien d'inventé (pas de repli sur le jalon)");
 });
 
 console.log(echecs ? `\n${echecs} vérification(s) en échec` : "\nToutes les vérifications réussies (exemple issu des tests, données fictives)");
