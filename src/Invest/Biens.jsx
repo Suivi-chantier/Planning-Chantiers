@@ -34,7 +34,7 @@ import TravauxRenovationBien from "../Passerelles/TravauxRenovationInvest.jsx";
 import { BudgetDevisCoutBien } from "../Passerelles/BudgetDevisCoutInvest.jsx";
 import { CLE_GOOGLE_MAPS_INVEST } from "./cleGoogleMaps.js";
 import { optionsConseillers } from "./conseillersBien.js";
-import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL } from "./visiteTerrainPhotos.js";
+import { cheminPhotoVisite, cheminDuBien, normaliserPhotosVisite, photosDuPoint, comptePhotosParPoint, placesRestantes, ajouterPhotos, retirerPhoto, POINT_GENERAL, photosOrphelines, fusionnerPhotosVisite } from "./visiteTerrainPhotos.js";
 import { redimensionnerEnJpeg } from "./opportunites/photosSupabase.js";
 import { champsArchivageBien } from "./decisionBien.js";
 import { clientFinalDuBien } from "./clientFinalBien.js";
@@ -388,6 +388,19 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   const inputPhotoRef = useRef(null);
   const pointPhotoRef = useRef(POINT_GENERAL);
   const [envoiPhotos, setEnvoiPhotos] = useState("");
+  // Chemins supprimés depuis cet écran : jamais réintroduits par la fusion.
+  const photosSupprimeesRef = useRef(new Set());
+  // Change la liste de photos ET l'écrit tout de suite (sans attendre la
+  // sauvegarde automatique) : une photo envoyée est enregistrée même si
+  // l'écran est quitté ou rechargé juste après.
+  const appliquerPhotos = async (transformer) => {
+    const prev = latestRef.current;
+    const next = transformer(prev);
+    latestRef.current = next;
+    setData(next);
+    if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
+    await save({ silent:true });
+  };
   const [urlsPhotos, setUrlsPhotos] = useState({});
   const cheminsPhotos = (data.photos || []).map(p => p.chemin).join("|");
   useEffect(() => {
@@ -429,11 +442,7 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     }
     setEnvoiPhotos("");
     if (entrees.length) {
-      setData(prev => {
-        const next = { ...prev, photos:ajouterPhotos(prev.photos, entrees), docs:{ ...prev.docs, photos:true } };
-        latestRef.current = next;
-        return next;
-      });
+      await appliquerPhotos(prev => ({ ...prev, photos:ajouterPhotos(prev.photos, entrees), docs:{ ...prev.docs, photos:true } }));
     }
     if (erreurs.length) setMsg(`Erreur : ${erreurs.length} photo(s) non envoyée(s) — ${erreurs[0]}`);
     else if (liste.length > places) setMsg(`Erreur : ${liste.length - places} photo(s) non ajoutée(s), maximum atteint.`);
@@ -442,12 +451,9 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   };
   const supprimerPhoto = async (chemin) => {
     if (!window.confirm("Supprimer cette photo de la visite ?\n\nLe fichier est aussi retiré du dossier Photos du bien.")) return;
-    setData(prev => {
-      const next = { ...prev, photos:retirerPhoto(prev.photos, chemin) };
-      latestRef.current = next;
-      return next;
-    });
+    photosSupprimeesRef.current.add(chemin);
     if (cheminDuBien(bien?.id, chemin)) await supabase.storage.from("invest-documents").remove([chemin]);
+    await appliquerPhotos(prev => ({ ...prev, photos:retirerPhoto(prev.photos, chemin) }));
   };
   const libellePoint = (point) => point === POINT_GENERAL ? "Général" : (VISITE_TERRAIN_POINTS.flatMap(g => g.items).find(([k]) => k === point)?.[1] || point);
   const comptePhotos = comptePhotosParPoint(data.photos);
@@ -474,6 +480,22 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     setData(next);
     latestRef.current = next;
     bootRef.current = true;
+    photosSupprimeesRef.current = new Set();
+    // Rattrapage : photos déposées dans le dossier du bien mais absentes de la
+    // liste de la visite (voir visiteTerrainPhotos.mjs).
+    if (!bien?.id) return;
+    let annule = false;
+    supabase.storage.from("invest-documents").list(`biens/${bien.id}/photos`, { limit:1000 }).then(({ data: fichiers, error }) => {
+      if (annule || error || !Array.isArray(fichiers)) return;
+      const orphelines = photosOrphelines(bien.id, latestRef.current.photos, fichiers.map(f => f.name))
+        .filter(e => !photosSupprimeesRef.current.has(e.chemin));
+      if (!orphelines.length) return;
+      appliquerPhotos(prev => ({ ...prev, photos:ajouterPhotos(prev.photos, orphelines), docs:{ ...prev.docs, photos:true } }));
+      setMsg(`${orphelines.length} photo${orphelines.length > 1 ? "s" : ""} retrouvée${orphelines.length > 1 ? "s" : ""} et rattachée${orphelines.length > 1 ? "s" : ""} à la visite`);
+      setTimeout(() => setMsg(""), 4000);
+    });
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bien?.id]);
 
   const updateData = (patch) => {
@@ -532,20 +554,27 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
     const d = latestRef.current;
     setSaving(true);
     setMsg("");
+    // On repart de la fiche telle qu'elle est en base (et non de celle chargée
+    // à l'ouverture) : une autre sauvegarde a pu passer entre-temps.
+    const { data: frais } = await supabase.from("invest_biens").select("visite_data").eq("id", bien.id).maybeSingle();
+    const baseVisite = frais?.visite_data || bien.visite_data || {};
+    const photosEcrites = fusionnerPhotosVisite(d.photos, baseVisite.mode_visite_terrain?.photos, [...photosSupprimeesRef.current]);
     const mode_visite_terrain = {
       ...d,
+      photos: photosEcrites,
+      docs: { ...(d.docs || {}), ...(photosEcrites.length ? { photos:true } : {}) },
       conseiller: d.conseiller || profil?.nom || bien.conseiller_profero || "",
       completion_pct: pct,
       updated_at: new Date().toISOString(),
     };
     const visite_data = {
-      ...(bien.visite_data || {}),
+      ...baseVisite,
       mode_visite_terrain,
       conclusion: {
-        ...(bien.visite_data?.conclusion || {}),
-        recommandation: d.conclusion === "Offre possible" ? "Passer à l'offre" : d.conclusion === "Abandonner" ? "Abandonner" : (bien.visite_data?.conclusion?.recommandation || ""),
-        prochaine_etape: d.prochaine_action || bien.visite_data?.conclusion?.prochaine_etape || "",
-        commentaire_conseiller: d.commentaire || bien.visite_data?.conclusion?.commentaire_conseiller || "",
+        ...(baseVisite.conclusion || {}),
+        recommandation: d.conclusion === "Offre possible" ? "Passer à l'offre" : d.conclusion === "Abandonner" ? "Abandonner" : (baseVisite.conclusion?.recommandation || ""),
+        prochaine_etape: d.prochaine_action || baseVisite.conclusion?.prochaine_etape || "",
+        commentaire_conseiller: d.commentaire || baseVisite.conclusion?.commentaire_conseiller || "",
       },
     };
     const payload = {
@@ -563,6 +592,12 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
       setMsg(`Erreur sauvegarde : ${error.message}`);
       if (!silent) alert("Erreur sauvegarde visite terrain : " + error.message);
       return;
+    }
+    // Photos enregistrées par ailleurs et inconnues de l'écran : on les affiche.
+    if (photosEcrites.length !== (latestRef.current.photos || []).length) {
+      const next = { ...latestRef.current, photos:fusionnerPhotosVisite(latestRef.current.photos, photosEcrites, [...photosSupprimeesRef.current]) };
+      latestRef.current = next;
+      setData(next);
     }
     setSaved(true);
     if (!silent) setMsg("Visite terrain sauvegardée");

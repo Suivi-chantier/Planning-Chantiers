@@ -154,4 +154,39 @@ test("11. journal des MAJ et branchement dans la série de vérifications", () =
   assert.match(lire(".github/workflows/verifications.yml"), /run: node scripts\/verif-invest-biens-visite-photos\.mjs/);
 });
 
+test("12. rattrapage : une photo déposée mais absente de la liste est retrouvée (point lu dans le nom)", () => {
+  const nom = `visite_toiture_${H}.jpg`;
+  const e = P.entreeDepuisNomFichier(ID, nom);
+  assert.deepEqual(e, { chemin:`biens/${ID}/photos/${nom}`, point:"toiture", ajoute_le:null, ajoute_par:"" });
+  assert.equal(P.entreeDepuisNomFichier(ID, "facture.pdf"), null);
+  assert.equal(P.entreeDepuisNomFichier(ID, "visite_toiture_12.jpg"), null);
+  assert.equal(P.entreeDepuisNomFichier("pas-un-id", nom), null);
+  const deja = [{ chemin:`biens/${ID}/photos/visite_general_${H + 5}.jpg`, point:"general" }];
+  const orph = P.photosOrphelines(ID, deja, [`visite_general_${H + 5}.jpg`, `visite_humidite_${H + 9}.jpg`, nom, "plan.jpg"]);
+  assert.deepEqual(orph.map(o => o.point), ["toiture", "humidite"], "photos connues écartées, ordre de prise conservé");
+});
+
+test("13. fusion à la sauvegarde : rien n'écrase une photo déjà enregistrée, une suppression reste une suppression", () => {
+  const a = { chemin:"biens/x/photos/a.jpg" }, b = { chemin:"biens/x/photos/b.jpg" }, c = { chemin:"biens/x/photos/c.jpg" };
+  assert.deepEqual(P.fusionnerPhotosVisite([], [a, b]).map(e => e.chemin), [a.chemin, b.chemin], "écran sans photo : les photos enregistrées restent");
+  assert.deepEqual(P.fusionnerPhotosVisite([c], [a]).map(e => e.chemin), [c.chemin, a.chemin]);
+  assert.deepEqual(P.fusionnerPhotosVisite([a], [a, b], [b.chemin]).map(e => e.chemin), [a.chemin], "supprimée depuis l'écran : pas réintroduite");
+  assert.equal(P.fusionnerPhotosVisite(Array.from({ length:70 }, (_, i) => ({ chemin:`p${i}` })), []).length, P.MAX_PHOTOS_VISITE);
+});
+
+test("14. écran : envoi enregistré tout de suite, sauvegarde repartie de la base, rattrapage au chargement", () => {
+  const src = lire("src/Invest/Biens.jsx");
+  const i = src.indexOf("function ModeVisiteTerrainOnglet(");
+  const corps = src.slice(i, src.indexOf("\nfunction ", i + 10));
+  assert.match(corps, /const appliquerPhotos = async/);
+  assert.match(corps, /await appliquerPhotos\(prev => \(\{ \.\.\.prev, photos:ajouterPhotos\(prev\.photos, entrees\)/, "envoi : liste écrite sans attendre");
+  assert.match(corps, /await save\(\{ silent:true \}\)/);
+  assert.match(corps, /select\("visite_data"\)\.eq\("id", bien\.id\)/, "sauvegarde : relit la fiche en base");
+  assert.match(corps, /fusionnerPhotosVisite\(d\.photos, baseVisite\.mode_visite_terrain\?\.photos/);
+  assert.match(corps, /\.\.\.baseVisite,/, "les autres données de visite partent de la base, pas de la fiche chargée à l'ouverture");
+  assert.match(corps, /photosOrphelines\(bien\.id/, "rattrapage des photos déposées non listées");
+  assert.match(corps, /photosSupprimeesRef\.current\.add\(chemin\)/);
+  assert.match(lire("src/Renovation/journalMaj.js"), /photos de la visite terrain sont enregistrées/);
+});
+
 console.log(`\n${n} vérifications OK`);

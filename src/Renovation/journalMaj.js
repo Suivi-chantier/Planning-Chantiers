@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-16",
+    type: "correctif",
+    titre: "Visite terrain : les photos de la visite terrain sont enregistrées dès leur envoi",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Une photo prise pendant la visite terrain était bien déposée dans le dossier du bien, mais pouvait disparaître de la visite : la liste des photos était écrasée par une sauvegarde faite juste après. La liste est maintenant enregistrée dès la fin de l'envoi, et chaque sauvegarde repart de la fiche en base : une photo déjà enregistrée n'est plus jamais effacée par erreur.",
+    comment: "Rien à faire : en ouvrant l'onglet « Visite terrain », les photos déjà déposées mais non rattachées sont retrouvées automatiquement (message « photo retrouvée et rattachée à la visite »), avec le point de la checklist sur lequel elles avaient été prises.",
+  },
+  {
     date: "2026-12-15",
     type: "nouveaute",
     titre: "Espace client Invest : le conseiller accueille son client par un premier message",
