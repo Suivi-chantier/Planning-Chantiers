@@ -1,7 +1,9 @@
 // src/Invest/crm/CrmV2.jsx — CRM V2 (Chantier V2-01, refonte UX du 01/10/2026).
 //
-// Outil de PILOTAGE du portefeuille, pas une fiche : trois vues compactes, mêmes données.
-//   Avancement          (vue par défaut) une ligne par dossier : barre de progression compacte, étape en cours, « Où en est-on » ;
+// Outil de PILOTAGE du portefeuille, pas une fiche : quatre vues compactes, mêmes données.
+//   Frise & cartes      (vue d'arrivée, projet crm-frise-cartes tâche 3) voir plus bas ; le dernier choix de vue du
+//                       conseiller est retenu dans le navigateur (vueInitiale, crmPresentation.mjs)
+//   Avancement          une ligne par dossier : barre de progression compacte, étape en cours, « Où en est-on » ;
 //                       un clic sur la ligne la déplie sur place (chemin de la mission + étape ouverte en ligne, tâche 8 simplification-crm)
 //   Synthèse            une ligne par client : budget, besoin, étape, dernier commentaire, prochaine action
 //   Actions & planning  qui fait quoi, quand (en retard, aujourd'hui, 7 j, 30 j, sans échéance)
@@ -32,7 +34,7 @@ import { Users, UserCheck, Search, PauseCircle, CheckCircle2, AlertTriangle, Ref
 import { MARQUE } from "../../constants";
 import { BandeauAccueil, TuileChiffre } from "../styleRenovation.jsx";
 import {
-  VUE_PAR_DEFAUT, FOND_LIGNE_ALTERNEE, FOND_LIGNE_SURVOL, vuesOrdonnees, compteurOngletPlanning, EXPLICATIONS_TUILES, TONS_TUILES, valeursTuiles, COLONNES_PAR_DEFAUT,
+  vueInitiale, vueDemandeeParCible, CLE_VUE_MEMORISEE, FOND_LIGNE_ALTERNEE, FOND_LIGNE_SURVOL, vuesOrdonnees, compteurOngletPlanning, EXPLICATIONS_TUILES, TONS_TUILES, valeursTuiles, COLONNES_PAR_DEFAUT,
 } from "./crmPresentation.mjs";
 import CrmAvancement from "./CrmAvancement";
 import CrmFriseCartes from "./CrmFriseCartes";
@@ -76,6 +78,9 @@ const CSS = `
   }
   ${CSS_BARRE}
 `;
+// Dernier choix de vue retenu dans le navigateur (stockage local) ; navigation privée ou stockage bloqué : rien de retenu.
+const lireVueMemorisee = () => { try { return localStorage.getItem(CLE_VUE_MEMORISEE); } catch { return null; } };
+const memoriserVue = (v) => { try { localStorage.setItem(CLE_VUE_MEMORISEE, v); } catch { /* navigation privée */ } };
 const Alerte = ({ ton, children, titre }) => (
   <span title={titre} style={{ fontSize: 11.5, fontWeight: 800, color: TON[ton], background: `${TON[ton]}14`, borderRadius: 6, padding: "2px 7px", whiteSpace: "nowrap" }}>{children}</span>
 );
@@ -84,7 +89,8 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
   const [donnees, setDonnees] = useState(null);
   const [erreurs, setErreurs] = useState({});
   const [chargement, setChargement] = useState(true);
-  const [vue, setVue] = useState(VUE_PAR_DEFAUT);            // le CRM s'ouvre sur l'Avancement
+  // Vue d'arrivée : celle demandée par un lien / une notification, sinon le dernier choix retenu, sinon « Frise & cartes ».
+  const [vue, setVue] = useState(() => vueInitiale({ demandee: vueDemandeeParCible(readNavTarget(initialFilter)), memorisee: lireVueMemorisee() }));
   const [filtres, setFiltres] = useState(FILTRES_VIDES);       // partagés par l'Avancement et la Synthèse
   const [mes, setMes] = useState(false);                        // « Mes dossiers »
   const [colonnes, setColonnes] = useState(COLONNES_PAR_DEFAUT); // colonnes facultatives de la Synthèse
@@ -122,7 +128,7 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
       // Une notification d'action (actionId) met en avant, dans la fiche, la mission à laquelle l'action appartient.
       setEcran(initialFilter?.onglet === "structuration" ? { type: "mission", clientId: cible.id, dossierId: ETUDE } : { type: "client", clientId: cible.id, onglet: initialFilter?.onglet, actionEnAvant: cible.actionId || null });
     }
-    else if (cible.action === "filter" && cible.key === "statut") { setVue("synthese"); setEcran({ type: "crm" }); }
+    else if (vueDemandeeParCible(cible)) { setVue(vueDemandeeParCible(cible)); setEcran({ type: "crm" }); } // filtre « statut » → Synthèse
   }, [initialFilter]);
 
   const estMoi = useCallback((nom) => estUtilisateurCourant(nom, profil), [profil]);
@@ -154,6 +160,7 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
   const compteursOnglets = { planning: compteurOngletPlanning(planGlobal?.enRetard.length, actionsLisibles) };
   const changerVue = (v) => {
     setVue(v);
+    memoriserVue(v); // choix du conseiller retenu pour sa prochaine arrivée sur le CRM
     if ((v === "avancement" || v === "frise") && filtres.alerte === "pret") setFiltres((f) => ({ ...f, alerte: "" })); // « prêt pour un nouvel investissement » n'existe qu'en Synthèse
   };
   const filtresActifs = vue === "planning" ? Object.values(filtresPlanning).some(Boolean)

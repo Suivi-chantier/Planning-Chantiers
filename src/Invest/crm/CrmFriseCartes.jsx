@@ -15,6 +15,9 @@
 // celles de PanneauEtape (via CrmEtapePanneau), rien d'autre ; après un enregistrement, `onChange` (le même que
 // l'Avancement : message + relecture par CrmV2) recharge la vue, le panneau reste ouvert avec le message du panneau.
 // « Appeler » : lienTelephone (ficheOffres.mjs), le même service que le bandeau de la fiche client.
+// Tâche 3 — téléphone (767 px, même seuil que useIsMobile et la feuille d'Invest) : la frise défile à l'horizontale
+// (tuiles de largeur fixe, jamais écrasées), les cartes passent en une colonne, leurs boutons gardent 40 px de haut et
+// passent à la ligne ; le panneau « Faire le point » (PanneauLateral, classes inv-fenetre) occupe tout l'écran.
 import React, { useMemo, useState } from "react";
 import { LayoutGrid } from "lucide-react";
 import { BlocCarte } from "../styleRenovation.jsx";
@@ -29,6 +32,14 @@ const CSS = `
   .crm-frise-tuile{flex:1 0 132px;min-width:132px;text-align:left;border-radius:12px;padding:9px 11px;cursor:pointer;font-family:inherit;display:grid;gap:3px}
   .crm-cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
   .crm-carte{border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+  .crm-carte-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  @media (max-width:767px){
+    .crm-frise{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;margin:0 -10px;padding:0 10px 6px}
+    .crm-frise-tuile{flex:0 0 150px;min-width:150px;scroll-snap-align:start}
+    .crm-cartes{grid-template-columns:minmax(0,1fr)}
+    .crm-carte-actions{flex-wrap:wrap}
+    .crm-carte-actions .inv-btn{min-height:40px;justify-content:center}
+  }
 `;
 
 function Badge({ badge }) {
@@ -95,7 +106,7 @@ function Carte({ T, c, onClient, onFaireLePoint }) {
         <div data-action-carte="oui" style={{ fontSize: 12.5, fontWeight: c.action ? 600 : 800, color: c.action ? T.text : ORANGE, overflowWrap: "anywhere" }}>{c.actionLibelle}</div>
         {c.blocages.length > 0 && <div style={{ fontSize: 11.5, color: ROUGE, overflowWrap: "anywhere" }}>{c.blocages.map((b) => `Bloqué (${b.etape}) : ${b.motif}`).join(" · ")}</div>}
       </div>
-      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "8px 12px", borderTop: `1px solid ${T.rowBorder || T.border}` }}>
+      <div className="crm-carte-actions" style={{ padding: "8px 12px", borderTop: `1px solid ${T.rowBorder || T.border}` }}>
         <button type="button" className="inv-btn inv-btn-blue inv-btn-sm" data-faire-le-point-carte="oui" onClick={() => onFaireLePoint(c)}
           title="Ouvre ici l'étape en cours du dossier, formulaire « Faire le point » prêt">Faire le point</button>
         {c.appel

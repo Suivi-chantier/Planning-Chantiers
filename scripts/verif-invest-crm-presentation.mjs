@@ -1,5 +1,5 @@
 // scripts/verif-invest-crm-presentation.mjs — preuves de la tâche 8 du projet « refonte-invest-audit » :
-// présentation du CRM Clients (Avancement en premier, 6 tuiles, barre unique, 11 étapes visibles,
+// présentation du CRM Clients (Avancement en premier — Frise & cartes en tête depuis crm-frise-cartes tâche 3 —, 6 tuiles, barre unique, 11 étapes visibles,
 // « Où en est-on », Synthèse sans colonnes vides). Exemples issus des tests, données fictives, aucun accès base.
 
 import assert from "node:assert/strict";
@@ -18,10 +18,14 @@ let n = 0;
 const ok = (libelle, fn) => { fn(); n++; console.log(`  ✓ ${libelle}`); };
 const AUJ = "2026-12-03";
 
-ok("le CRM s'ouvre sur l'Avancement, puis Synthèse, puis Actions & planning, puis Frise & cartes (projet crm-frise-cartes, tâche 1 ; les libellés ne changent pas)", () => {
-  assert.equal(P.VUE_PAR_DEFAUT, "avancement");
-  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.cle), ["avancement", "synthese", "planning", "frise"]);
-  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.libelle), ["Avancement", "Synthèse", "Actions & planning", "Frise & cartes"]);
+ok("le CRM s'ouvre sur Frise & cartes (projet crm-frise-cartes, tâche 3), puis Avancement, Synthèse, Actions & planning dans leur ordre d'avant ; les libellés ne changent pas", () => {
+  assert.equal(P.VUE_PAR_DEFAUT, "frise");
+  assert.equal(P.vueInitiale({}), "frise");
+  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.cle), ["frise", "avancement", "synthese", "planning"]);
+  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.libelle), ["Frise & cartes", "Avancement", "Synthèse", "Actions & planning"]);
+  // Aucune vue perdue : la barre montre exactement les vues du CRM, chacune une fois.
+  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.cle).sort(), V.VUES_CRM.map((v) => v.cle).sort());
+  assert.deepEqual([...P.VUES_ORDRE].sort(), V.VUES_CRM.map((v) => v.cle).sort());
 });
 
 ok("compteur de l'onglet Actions : le nombre d'actions en retard ; actions illisibles -> rien (jamais 0)", () => {
@@ -115,12 +119,12 @@ const av = lire("src/Invest/crm/CrmAvancement.jsx");
 const sy = lire("src/Invest/crm/CrmSynthese.jsx");
 const barre = lire("src/Invest/crm/CrmBarreOutils.jsx");
 
-ok("CrmV2 : bandeau, six tuiles, une seule barre, vue par défaut = Avancement, filtres partagés ; bouton « Ancienne vue CRM » retiré (tâche 9)", () => {
+ok("CrmV2 : bandeau, six tuiles, une seule barre, vue d'arrivée choisie par vueInitiale (frise par défaut, crm-frise-cartes tâche 3), filtres partagés ; bouton « Ancienne vue CRM » retiré (tâche 9)", () => {
   assert.match(v2, /<BandeauAccueil[\s\S]{0,40}titre="CRM Clients"/);
   assert.equal((v2.match(/<TuileChiffre /g) || []).length, 1); // dans une boucle sur KPI_SYNTHESE (6 tuiles)
   assert.match(v2, /KPI_SYNTHESE\.map/);
   assert.equal((v2.match(/<CrmBarreOutils /g) || []).length, 1);
-  assert.match(v2, /useState\(VUE_PAR_DEFAUT\)/);
+  assert.match(v2, /useState\(\(\) => vueInitiale\(\{ demandee: vueDemandeeParCible\(readNavTarget\(initialFilter\)\), memorisee: lireVueMemorisee\(\) \}\)\)/);
   assert.match(v2, /compteursOnglets = \{ planning: compteurOngletPlanning/);
   assert.ok(!/Ancienne vue CRM/.test(v2));
   assert.ok(!/<Onglets /.test(v2), "plus d'onglets séparés de la barre");

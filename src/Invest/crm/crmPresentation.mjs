@@ -8,10 +8,38 @@
 // Façade front : ./crmPresentation.js.
 
 import { BALLES, ETAPES_PARCOURS } from "../dossiers/parcours.mjs";
+import { VUES_CRM } from "./crmV2Vue.mjs";
 
-/** Ordre des vues : le CRM s'ouvre sur l'Avancement (la « Frise & cartes » deviendra la vue d'arrivée à la tâche 3 du projet crm-frise-cartes). */
-export const VUES_ORDRE = Object.freeze(["avancement", "synthese", "planning", "frise"]);
-export const VUE_PAR_DEFAUT = "avancement";
+/**
+ * Ordre des vues dans la barre : « Frise & cartes » en premier (projet crm-frise-cartes, tâche 3), puis les autres
+ * dans leur ordre d'avant (Avancement, Synthèse, Actions & planning). Le CRM s'ouvre sur la frise par défaut.
+ */
+export const VUES_ORDRE = Object.freeze(["frise", "avancement", "synthese", "planning"]);
+export const VUE_PAR_DEFAUT = "frise";
+/** Clé du stockage local du navigateur où est retenu le dernier choix de vue du conseiller. */
+export const CLE_VUE_MEMORISEE = "crm.vue";
+
+/** La clé si c'est une vue du CRM, sinon null (valeur inconnue, périmée ou vide). */
+export function vueValide(cle, vues = VUES_CRM) {
+  return typeof cle === "string" && vues.some((v) => v.cle === cle) ? cle : null;
+}
+
+/**
+ * Vue ouverte à l'arrivée sur le CRM : la vue demandée explicitement (lien, adresse, notification) l'emporte, puis le
+ * dernier choix retenu dans le navigateur, puis « Frise & cartes ». Une valeur inconnue est ignorée, jamais affichée.
+ * Le stockage est lu par le composant : ce module reçoit seulement la valeur.
+ */
+export function vueInitiale({ demandee = null, memorisee = null } = {}, vues = VUES_CRM) {
+  return vueValide(demandee, vues) ?? vueValide(memorisee, vues) ?? VUE_PAR_DEFAUT;
+}
+
+/**
+ * Vue demandée par une cible de navigation (résultat de readNavTarget) : seul le filtre « statut » (ancien lien du
+ * tableau de bord) demande une vue, la Synthèse. Ouvrir une fiche ou des actions ne demande aucune vue (null).
+ */
+export function vueDemandeeParCible(cible) {
+  return cible?.action === "filter" && cible?.key === "statut" ? "synthese" : null;
+}
 
 /** Les vues dans l'ordre voulu ; une vue inconnue part en fin de liste (rien n'est perdu). */
 export function vuesOrdonnees(vues = []) {
