@@ -92,10 +92,10 @@ Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b �
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Relevé de départ : toutes les pages Invest en 390 × 844 | en ligne (document) | présenté à Matthieu | `invest-mobile-releve.md` | — |
-| 2a | Coque : bouton Profero AI qui ne recouvre plus les fenêtres, boutons et champs ≥ 40 px, barre du haut, libellés de la barre du bas, tuiles compactes | en cours | automatique | Contrôles verts ; bloquant n° 1 du relevé levé | |
-| 2b | Règle unique « fenêtre plein écran sur téléphone » pour la trentaine de fenêtres Invest | à faire | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | |
+| 2a | Coque : bouton Profero AI qui ne recouvre plus les fenêtres, boutons et champs ≥ 40 px, barre du haut, libellés de la barre du bas, tuiles compactes | en ligne | automatique | Contrôles verts ; bloquant n° 1 du relevé levé | #734 |
+| 2b | Règle unique « fenêtre plein écran sur téléphone » pour la trentaine de fenêtres Invest, tiroir « Traiter » du Tableau de bord ; + nouvel ordre de la barre du bas (2d) | en cours | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | |
 | 2c | Débordements : Suivi financier (onglets inatteignables), Urbanisme (en-tête), Admin, Finance, fiche bien | à faire | automatique | Bloquant n° 5 levé | |
-| 2d | Ordre de la barre du bas : Accueil, Prospection, CRM, Biens, Plus (État des lieux dans « Plus ») | à faire | automatique | Prospection accessible sans passer par « Plus » | |
+| 2d | Ordre de la barre du bas : Accueil, Prospection, CRM, Biens, Plus (État des lieux dans « Plus ») | regroupée avec 2b | automatique | Prospection accessible sans passer par « Plus » | |
 | 4a | Prospects : « Appelé » depuis la fiche et le pipeline, lien SMS | à faire | automatique | L'échange noté apparaît dans l'historique existant | |
 | 3 | Accueil « ma journée » = vue téléphone du Tableau de bord | à faire | automatique ; arrêt si nouvelle page à déclarer dans les accès | Rendez-vous, relances et actions du jour depuis les données existantes | |
 | 7a | Prospection : listes repensées (en-tête compact, cartes) | à faire | automatique | Première fiche visible dès le premier écran | |
@@ -169,6 +169,16 @@ Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b �
   4. relance datée sur la fiche client : oui → tâche 4c ajoutée ;
   5. le bouton « + » prend la place en bas à droite ; le bouton Profero AI
      se déplace (barre du haut sur téléphone).
+- **16/12/2026** — Tâche 2d regroupée avec 2b : trop petite (un ordre de
+  liste) pour justifier un cycle complet de contrôles à elle seule.
+- **16/12/2026** — Reports issus de la tâche 2a : tiroir « Traiter » du
+  Tableau de bord → 2b ; boutons écrits à la main dans les pages (hors base
+  commune) → tâches de pages (7a, 7b…) ; tuiles à long texte encore hautes →
+  7a, 8, 9d ; réserve de bas de page à augmenter quand le « + » arrive → 5b ;
+  tableaux étroits du Simulateur à regarder → 11a.
+- **16/12/2026** — Après une fusion, la branche de travail est remise à jour
+  en y intégrant `main` (pas de réécriture d'historique : refusée par la
+  configuration).
 
 ## Comptes rendus
 
@@ -187,3 +197,18 @@ inatteignables) ; Prospection rangée derrière « Plus » ; 6 à 9 boutons sur 
 de moins de 40 px. Gestes les plus longs : enregistrer un bien repéré (9 à 15
 étapes), créer un prospect (7 à 8), ajouter une photo de visite (6 à 7),
 changer le statut d'un bien (6), noter un appel depuis la fiche prospect (6).
+
+### Tâche 2a — Coque (16/12/2026) — en ligne, demande de fusion #734
+
+Sur téléphone seulement : le bouton rond Profero AI n'est plus affiché
+(Profero AI s'ouvre par l'icône de la barre du haut), le coin bas-droite est
+libre pour le futur « + » ; boutons et champs de la base commune à 40 px ;
+champs à 16 px ; icônes du haut à 40 px ; libellés du menu du bas à 11 px,
+plus aucun coupé ; tuiles d'en-tête compactes. Aucun calcul, donnée, droit ni
+migration.
+
+Vérifié pour de vrai : 18 contrôles verts, fusion, déploiement terminé. Vérifié
+en rendu fictif 390 × 844 (exemple issu des tests, données fictives) : 0 bouton
+ni champ de la base commune sous 40 px sur les pages mesurées, aucune page
+élargie. Non vérifié : vrai téléphone (effet anti-zoom iPhone), vraies données,
+autres rôles qu'admin, application ouverte connectée.
