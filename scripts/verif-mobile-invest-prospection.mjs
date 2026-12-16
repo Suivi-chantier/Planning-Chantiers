@@ -10,8 +10,9 @@
 //     l'absence de numéro cesse d'être dite à l'écran ;
 //   • « Appelé » depuis une carte ou depuis la fiche emprunte un autre chemin
 //     que la saisie rapide existante (FenetreAppel → enregistrerAppel →
-//     faitSuite), ou si un nouvel enregistrement apparaît dans le bloc
-//     téléphone ;
+//     enregistrerAppelProspect → enregistrerSuiteFaite, le même enregistrement
+//     que faitSuite, dans prospectionEnregistrements.js depuis la tâche 5a), ou
+//     si un nouvel enregistrement apparaît dans le bloc téléphone ;
 //   • une vue de Prospection disparaît de la barre du téléphone ;
 //   • l'affichage téléphone déborde sur l'ordinateur (bloc non conditionné) ;
 //   • le bouton « Filtres » ne dit plus combien de filtres sont actifs.
@@ -123,17 +124,29 @@ exiger(/if \(!tel\) return carte;[\s\S]{0,200}<ActionsProspectTelephone p=\{p\} 
 exiger(/onAppele: \(p\) => \{ setAppelANoter\(null\); setAppelEnCours\(p\); \},/.test(jsx), "« Appelé » d'une carte ouvre la saisie rapide existante (setAppelEnCours)");
 exiger(compter(jsx, /<FenetreAppel /g) === 1 && /<FenetreAppel prospect=\{appelEnCours\} jour=\{jourSuivi\} onEnregistrer=\{enregistrerAppel\}/.test(jsx),
   "une seule fenêtre « Appelé », enregistrée par enregistrerAppel");
-exiger(compter(jsx, /const enregistrerAppel = /g) === 1 && /const r = await faitSuite\(p, suite, nouveauStatut, resultat, \{ appel: \{ note \} \}\);/.test(jsx),
+// Depuis la tâche 5a, l'écriture de « Fait, prochaine étape » (faitSuite) est
+// enregistrerSuiteFaite, dans prospectionEnregistrements.js ; « Appelé » y passe
+// par enregistrerAppelProspect. Même chemin unique, vérifié au nouvel endroit.
+const enreg = lire("src/Invest/prospectionEnregistrements.js");
+const saisie = lire("src/Invest/prospectionSaisie.mjs");
+exiger(compter(jsx, /const enregistrerAppel = /g) === 1
+  && /const r = retourSuite\(await enregistrerAppelProspect\(contexteSuivi\(\), \{ prospect: p, resultat, note, suite, nouveauStatut \}, ecranSuite\(p\)\)\);/.test(jsx)
+  && /return enregistrerSuiteFaite\(ctx, \{ prospect, suite, nouveauStatut, resultatId: resultat, options: \{ appel: \{ note \} \} \}, ui\);/.test(enreg)
+  && /return retourSuite\(await enregistrerSuiteFaite\(contexteSuivi\(\), \{ prospect, suite, nouveauStatut, resultatId, options \}, ecranSuite\(prospect\)\)\);/.test(jsx),
   "enregistrerAppel : toujours le chemin faitSuite (historique de type « appel »)");
-exiger(compter(jsx, /type_action: appel \? "appel" : "note"/g) === 1, "un seul endroit écrit l'appel dans l'historique");
+exiger(compter(saisie, /type_action: appel \? "appel" : "note"/g) === 1 && compter(jsx, /type_action: appel \?/g) === 0 && compter(enreg, /type_action/g) === 0
+  && compter(enreg, /historiqueSuiteFaite\(\{/g) === 1,
+  "un seul endroit écrit l'appel dans l'historique");
 {
   // Tout le code ajouté pour le téléphone, entre ses bornes : aucune écriture en base.
   const d = jsx.indexOf("// ── Prospection sur téléphone (projet invest-mobile, tâches 4a et 7a) ──");
   const composants = jsx.slice(d, jsx.indexOf("function QuickFilterButton(", d));
-  exiger(d > 0 && !/supabase|addHistoryEntry|\.insert\(|\.update\(|\.upsert\(|\.delete\(/.test(composants), "composants du téléphone : aucune écriture en base, aucun historique propre");
+  // (Depuis la tâche 5a : ni appel direct au module des enregistrements.)
+  const ECRITURES_MODULE = /enregistrerFicheProspect\(|enregistrerSuiteFaite\(|enregistrerAppelProspect\(|appliquerStatutProspect\(|classerPerduProspect\(|planifierRelanceProspect\(|ajouterHistoriqueProspect\(/;
+  exiger(d > 0 && !/supabase|addHistoryEntry|\.insert\(|\.update\(|\.upsert\(|\.delete\(/.test(composants) && !ECRITURES_MODULE.test(composants), "composants du téléphone : aucune écriture en base, aucun historique propre");
   const b = jsx.indexOf('<div data-barre-vues-telephone="oui"');
   const barre = jsx.slice(b, jsx.indexOf("{(isCreating || selected) && (", b));
-  exiger(b > 0 && !/supabase|addHistoryEntry|faitSuite\(|appliquerStatut\(/.test(barre), "barre des vues et proposition de noter l'appel : aucune écriture");
+  exiger(b > 0 && !/supabase|addHistoryEntry|faitSuite\(|appliquerStatut\(/.test(barre) && !ECRITURES_MODULE.test(barre), "barre des vues et proposition de noter l'appel : aucune écriture");
   exiger(/\{telephone && \(\s*<div data-barre-vues-telephone="oui" style=\{\{ position: "sticky", bottom: 0,/.test(jsx),
     "barre des vues : téléphone seulement, collée en bas sans élément en position fixe");
   exiger(/\{appelANoter && !appelEnCours && \(\s*<div data-appel-a-noter="oui"/.test(barre) && /aria-label="Ne pas noter cet appel"[\s\S]{0,260}onClick=\{\(\) => setAppelANoter\(null\)\}/.test(barre),

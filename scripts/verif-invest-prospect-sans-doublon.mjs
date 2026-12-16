@@ -91,7 +91,16 @@ ok("Prospection charge les fiches CRM, ouvre le CRM au clic et vérifie les doub
   assert.match(prosp, /fichesCrmEnProspects\(/);
   assert.match(prosp, /p\?\._depuisCrm/);
   assert.match(prosp, /NAV\.ficheClient\(p\._clientId\)/);
-  assert.equal((prosp.match(/chercherDoublon\(/g) || []).length, 2);
+  // Import : dans la page. Création : dans le module des enregistrements, par
+  // lequel la page passe (projet invest-mobile, tâche 5a).
+  const enreg = lire("src/Invest/prospectionEnregistrements.js");
+  assert.equal((prosp.match(/chercherDoublon\(/g) || []).length, 1, "import");
+  assert.equal((enreg.match(/chercherDoublon\(/g) || []).length, 1, "création");
+  assert.match(enreg, /const connus = await lireConnusProspection\(ctx\);[\s\S]{0,200}const doublon = chercherDoublon\(payload, connus\);/);
+  assert.match(enreg, /if \(choix !== "creer" \|\| doublon\.fort\) return \{ arrete: true, doublon, phrase \};/, "même e-mail ou même téléphone : jamais créé");
+  assert.match(enreg, /if \(!ui\.arbitrerDoublon\) return \{ erreur: `\$\{phrase\} Rien n'a été créé\.`, doublon, phrase \};/);
+  assert.match(prosp, /const r = await enregistrerFicheProspect\(\{ supabase, profil \}, \{ form, fiche: selected \}, \{/);
+  assert.match(prosp, /const lireConnus = \(\) => lireConnusProspection\(\{ supabase \}\);/);
   assert.match(prosp, /Fiche CRM Clients/);
 });
 ok("le glisser-déposer et le changement de statut sont refusés pour une fiche CRM (écriture sur la mauvaise table)", () => {

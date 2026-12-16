@@ -19,17 +19,28 @@ import {
 } from "./prospectionTelephone.mjs";
 import {
   MOTIFS_PERTE, REPORTS, ajouterJours, dateReport, estActif, fileRemiseAPlat, joursRetardSuite,
-  libelleMotifPerte, repartitionMotifsPerte, suiteAJour, validerPerte, validerSuite,
+  libelleMotifPerte, repartitionMotifsPerte, suiteAJour, validerPerte,
   RESULTATS_FAIT, MESSAGE_TROP_LOIN, dateMaxSuite, depasseHorizon, donneesAvecSuivi, estLongTerme,
-  estUnReport, libelleReports, longTermeAEcrire, reportAutorise, reportsSansEchange, validerFait,
-  validerLongTerme, validerSuiteEtLongTerme,
-  VUE_JOURNEE, vueParDefaut, peutChoisirConseillerJournee, journeeConseiller, propositionsApresAppel, validerAppel, resumeAppel,
+  libelleReports, reportAutorise, reportsSansEchange, validerFait,
+  validerSuiteEtLongTerme,
+  VUE_JOURNEE, vueParDefaut, peutChoisirConseillerJournee, journeeConseiller, propositionsApresAppel, validerAppel,
   cleConseiller, memeConseiller, etatMiseAJour, texteMiseAJour, miseAJourRepoussee, CLE_MISE_A_JOUR_PLUS_TARD,
   etatBlocageInvest,
 } from "./prospectionSuivi.mjs";
-import { sourcesPourFiche, validerCreation } from "./prospectionSources.mjs";
+import { sourcesPourFiche } from "./prospectionSources.mjs";
+// Enregistrements (création, fiche, appel, relance, changement d'étape) : sortis
+// de cette page pour être partagés avec la saisie rapide (bouton « + »).
+import {
+  EMPTY_FORM, NEW_PROSPECT_NOTIFICATION_EMAIL, auteur, num, txt, dateOnly, fmtDate, isSignedStatus,
+  prospectToForm, formToPayload, formulaireNouveauProspect, libelleSuite, suiviLongTermeDe,
+} from "./prospectionSaisie.mjs";
+import {
+  lireDonneesProspect, lireConnusProspection, ajouterHistoriqueProspect, notifierNouveauProspect,
+  enregistrerFicheProspect, appliquerStatutProspect, classerPerduProspect, enregistrerSuiteFaite,
+  enregistrerAppelProspect,
+} from "./prospectionEnregistrements.js";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
-import { fichesCrmEnProspects, chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
+import { fichesCrmEnProspects, chercherDoublon } from "./prospectsUnifies.mjs";
 import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
 import { BanniereNotificationsInvest } from "./NotificationsInvest";
 import ConsultationUrgence from "./ConsultationUrgence";
@@ -141,29 +152,6 @@ const PROCHAINES_ACTIONS = [
   "Classer perdu",
 ];
 
-const EMPTY_FORM = {
-  nom: "",
-  prenom: "",
-  societe: "",
-  telephone: "",
-  email: "",
-  source: "",
-  responsable: "",
-  statut: "nouveau",
-  objectif: "",
-  budget_global: "",
-  zone_recherche: "",
-  prochaine_action: "",
-  date_prochaine_action: "",
-  prochain_point_etape: "",
-  date_prochain_point_etape: "",
-  long_terme: false,
-  justification_long_terme: "",
-  date_rdv: "",
-  honoraires_estimes_ht: "",
-  commentaire: "",
-};
-
 const EMPTY_ACTION = {
   type_action: "note",
   resume: "",
@@ -174,20 +162,6 @@ const EMPTY_ACTION = {
   prochaine_action: "",
   date_prochaine_action: "",
 };
-
-function auteur(profil) {
-  return profil?.email || profil?.nom || profil?.prenom || profil?.role || "Profero";
-}
-
-function num(v) {
-  if (v === "" || v === null || v === undefined) return null;
-  const n = Number(String(v).replace(/\s/g, "").replace(",", "."));
-  return Number.isFinite(n) ? n : null;
-}
-
-function txt(v) {
-  return String(v || "").trim();
-}
 
 function normalizeSearch(v) {
   return String(v || "")
@@ -214,10 +188,6 @@ function conseillerDisplayName(name) {
   return txt(name);
 }
 
-function dateOnly(v) {
-  return v ? String(v).slice(0, 10) : "";
-}
-
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -226,15 +196,6 @@ function addDays(days) {
   const d = new Date();
   d.setDate(d.getDate() + days);
   return d.toISOString().slice(0, 10);
-}
-
-function fmtDate(v) {
-  if (!v) return "—";
-  try {
-    return new Date(v).toLocaleDateString("fr-FR");
-  } catch {
-    return "—";
-  }
 }
 
 function isLate(v) {
@@ -269,10 +230,6 @@ function statusOf(statut) {
 function statusSoftBg(statut) {
   const status = statusOf(statut);
   return `linear-gradient(135deg, ${status.color}1F, rgba(255,255,255,.035))`;
-}
-
-function isSignedStatus(statut) {
-  return ["signe", "converti"].includes(statut);
 }
 
 function isLostStatus(statut) {
@@ -544,72 +501,6 @@ function temperature(p) {
     penalties: detail.penalties,
     breakdown: detail.breakdown,
   };
-}
-
-function prospectToForm(p) {
-  if (!p) return { ...EMPTY_FORM };
-
-  return {
-    nom: p.nom || "",
-    prenom: p.prenom || "",
-    societe: p.societe || "",
-    telephone: p.telephone || "",
-    email: p.email || "",
-    source: p.source || "",
-    responsable: p.responsable || "",
-    statut: p.statut || "nouveau",
-    objectif: p.objectif || "",
-    budget_global: p.budget_global ?? "",
-    zone_recherche: p.zone_recherche || "",
-    prochaine_action: p.prochaine_action || "",
-    date_prochaine_action: dateOnly(p.date_prochaine_action),
-    prochain_point_etape: p.donnees?.suivi?.prochain_point_etape || p.donnees?.prochain_point_etape || "",
-    date_prochain_point_etape: dateOnly(p.donnees?.suivi?.date_prochain_point_etape || p.donnees?.date_prochain_point_etape),
-    long_terme: estLongTerme(p.donnees),
-    justification_long_terme: p.donnees?.suivi?.long_terme?.justification || "",
-    date_rdv: dateOnly(p.date_rdv),
-    honoraires_estimes_ht: p.honoraires_estimes_ht ?? p.ca_potentiel_ht ?? "",
-    commentaire: p.commentaire || "",
-    donnees: p.donnees || {},
-  };
-}
-
-function formToPayload(form, profil, isNew = false) {
-  const honoraires = num(form.honoraires_estimes_ht);
-
-  const payload = {
-    nom: txt(form.nom),
-    prenom: txt(form.prenom),
-    societe: txt(form.societe),
-    telephone: txt(form.telephone),
-    email: txt(form.email),
-    source: txt(form.source),
-    responsable: txt(form.responsable),
-    statut: txt(form.statut) || "nouveau",
-    objectif: txt(form.objectif),
-    budget_global: num(form.budget_global),
-    zone_recherche: txt(form.zone_recherche),
-    prochaine_action: txt(form.prochaine_action),
-    date_prochaine_action: form.date_prochaine_action || null,
-    date_rdv: form.date_rdv || null,
-    honoraires_estimes_ht: honoraires,
-    ca_potentiel_ht: honoraires,
-    commentaire: txt(form.commentaire),
-    donnees: {
-      ...(form.donnees || {}),
-      suivi: {
-        ...((form.donnees || {}).suivi || {}),
-        prochain_point_etape: txt(form.prochain_point_etape),
-        date_prochain_point_etape: form.date_prochain_point_etape || null,
-      },
-    },
-    updated_by: auteur(profil),
-    is_deleted: false,
-  };
-
-  if (isNew) payload.created_by = auteur(profil);
-
-  return payload;
 }
 
 function messageRelance(p) {
@@ -1037,8 +928,6 @@ function parsePastedProspectList(content) {
     .filter((p) => p.nom || p.prenom || p.societe || p.email || p.telephone);
 }
 
-
-const NEW_PROSPECT_NOTIFICATION_EMAIL = "matthieu.fumoleau@groupe-profero.com";
 
 // Ce que perd la conversion quand la base refuse une colonne.
 //
@@ -2710,7 +2599,9 @@ function ChoixMotifPerte({ valeur, onChange }) {
   );
 }
 
-function FenetrePerte({ prospect, onValider, onAnnuler }) {
+// Exportée : réutilisable par la saisie rapide (bouton « + »), qui enregistre
+// alors par classerPerduProspect (prospectionEnregistrements.js).
+export function FenetrePerte({ prospect, onValider, onAnnuler }) {
   const [choix, setChoix] = useState({ motif: "", precision: "" });
   const [erreur, setErreur] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -3056,7 +2947,9 @@ function VueMaJournee({ journee, nomAffiche, autrePersonne, peutChoisir, conseil
 // Saisie rapide « Appelé » : résultat obligatoire, note facultative, suite.
 // Pensée pour le téléphone : une colonne, gros boutons. N'écrit rien : rend la
 // main au parent (même chemin que « Fait, prochaine étape »).
-function FenetreAppel({ prospect, jour, onEnregistrer, onClasserPerdu, onAnnuler }) {
+// Exportée : réutilisable hors de la page (saisie rapide du bouton « + »), le
+// parent enregistre alors par enregistrerAppelProspect (prospectionEnregistrements.js).
+export function FenetreAppel({ prospect, jour, onEnregistrer, onClasserPerdu, onAnnuler }) {
   const p = prospect;
   const [resultat, setResultat] = useState("");
   const [note, setNote] = useState("");
@@ -4073,14 +3966,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
   // Personnes déjà connues (prospects + fiches clients), relues à chaque saisie :
   // un collègue a pu créer la même personne il y a une minute.
-  const lireConnus = async () => {
-    const [rp, rc] = await Promise.all([
-      supabase.from("invest_prospects").select("id,nom,prenom,email,telephone,statut,converted_client_id,is_deleted").eq("is_deleted", false),
-      supabase.from("invest_clients").select("id,nom,prenom,email,telephone,statut"),
-    ]);
-    if (rp.error || rc.error) return { erreur: (rp.error || rc.error).message, prospects: [], clients: [] };
-    return { erreur: null, prospects: rp.data || [], clients: rc.data || [] };
-  };
+  const lireConnus = () => lireConnusProspection({ supabase });
 
   const ouvrirExistant = (doublon) => {
     if (doublon.type === "client") {
@@ -4108,71 +3994,26 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     setActions(data || []);
   }, []);
 
-  const notifyNewProspectByEmail = useCallback(async (prospect, mode = "création") => {
-    if (!prospect?.id) {
-      return { ok: false, message: "Prospect introuvable pour la notification." };
-    }
+  // Mail « nouveau prospect » : envoi dans prospectionEnregistrements.js.
+  const notifyNewProspectByEmail = useCallback((prospect, mode = "création") => notifierNouveauProspect({ supabase }, prospect, mode), []);
 
-    try {
-      const { data, error: notifyErr } = await supabase.functions.invoke("notify-new-prospect", {
-        body: {
-          to: NEW_PROSPECT_NOTIFICATION_EMAIL,
-          mode,
-          prospect: {
-            id: prospect.id,
-            nom: prospect.nom || "",
-            prenom: prospect.prenom || "",
-            societe: prospect.societe || "",
-            telephone: prospect.telephone || "",
-            email: prospect.email || "",
-            source: prospect.source || "",
-            responsable: prospect.responsable || "",
-            objectif: prospect.objectif || "",
-            budget_global: prospect.budget_global || null,
-            zone_recherche: prospect.zone_recherche || "",
-            prochaine_action: prospect.prochaine_action || "",
-            date_prochaine_action: prospect.date_prochaine_action || null,
-            date_rdv: prospect.date_rdv || null,
-            honoraires_estimes_ht: prospect.honoraires_estimes_ht || prospect.ca_potentiel_ht || null,
-            commentaire: prospect.commentaire || "",
-            created_at: prospect.created_at || new Date().toISOString(),
-          },
-        },
-      });
-
-      if (notifyErr) {
-        const details = notifyErr?.message || JSON.stringify(notifyErr);
-        console.warn("Notification nouveau prospect non envoyée", notifyErr);
-        return { ok: false, message: details || "Erreur Edge Function notify-new-prospect." };
-      }
-
-      if (!data?.ok) {
-        const details = data?.error || data?.warning || data?.message || "La fonction notify-new-prospect n'a pas confirmé l'envoi du mail.";
-        console.warn("Notification nouveau prospect non confirmée", data);
-        return { ok: false, message: details };
-      }
-
-      return { ok: true, message: `Mail envoyé via ${data.provider || "notification"}.` };
-    } catch (err) {
-      const details = err?.message || String(err);
-      console.warn("Notification nouveau prospect non envoyée", err);
-      return { ok: false, message: details || "Erreur inconnue pendant l'envoi du mail." };
-    }
-  }, []);
-
-
-  const notifySignedProspectByEmail = useCallback(async (prospect, mode = "passage en signé") => {
-    const result = await notifyNewProspectByEmail(prospect, mode);
-
+  // Bandeau affiché après le mail de signature (envoyé ou non confirmé).
+  const noticeSignature = useCallback((result) => {
     showMailNotice(
       result.ok ? "success" : "warning",
       result.ok
         ? `Mail de signature envoyé à ${NEW_PROSPECT_NOTIFICATION_EMAIL}.`
         : `Prospect signé, mais le mail de signature n'a pas été confirmé. Détail : ${result.message || "fonction notify-new-prospect non confirmée"}`
     );
+  }, [showMailNotice]);
+
+  const notifySignedProspectByEmail = useCallback(async (prospect, mode = "passage en signé") => {
+    const result = await notifyNewProspectByEmail(prospect, mode);
+
+    noticeSignature(result);
 
     return result;
-  }, [notifyNewProspectByEmail, showMailNotice]);
+  }, [notifyNewProspectByEmail, noticeSignature]);
 
   const notifyAssignedTaskByEmail = useCallback(async ({ prospect, task }) => {
     const email = txt(task?.email);
@@ -4510,12 +4351,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const newProspect = () => {
     setIsCreating(true);
     setSelected(null);
-    const fresh = {
-      ...EMPTY_FORM,
-      responsable: profil?.prenom || profil?.nom || "",
-      prochaine_action: "Appeler",
-      date_prochaine_action: todayIso(),
-    };
+    const fresh = formulaireNouveauProspect(profil, todayIso());
     formSnapRef.current = JSON.stringify(fresh);
     setForm(loadDraft("invest-prospect-new") || fresh);
     setActions([]);
@@ -4677,231 +4513,65 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     setImporting(false);
   };
 
+  // Enregistrement de la fiche (création ou modification) : contrôles, lecture
+  // du suivi, doublons, écriture, historique et mail sont dans
+  // enregistrerFicheProspect (prospectionEnregistrements.js). Ici : l'écran.
   const saveProspect = async () => {
     setSaving(true);
     setMsg("");
     setError("");
     setMailNotice(null);
 
-    const isNew = !selected?.id;
-    const payload = formToPayload(form, profil, isNew);
-
-    if (!payload.nom && !payload.prenom && !payload.societe) {
-      setError("Renseigne au minimum un prénom, un nom ou une société.");
-      setSaving(false);
-      return;
-    }
-
-    // Un nouveau prospect saisi à la main part avec un conseiller et une source
-    // (l'import en masse et la modification d'une fiche existante n'y passent pas).
-    if (isNew) {
-      const c = validerCreation(payload);
-      if (!c.ok) {
-        setError(c.erreur);
-        setSaving(false);
-        return;
-      }
-    }
-
-    // Case « Prospect long terme » : cochée, elle exige une justification.
-    const lt = validerLongTerme({ coche: form.long_terme, justification: form.justification_long_terme });
-    if (!lt.ok) {
-      setError(`${lt.erreur} (bloc « Prochaine action » de la fiche)`);
-      setSaving(false);
-      return;
-    }
-    const longTerme = Boolean(form.long_terme);
-
-    // Un nouveau prospect actif part avec une prochaine action datée (31 jours au plus, sauf long terme).
-    if (isNew && estActif(payload.statut)) {
-      const v = validerSuite(payload, todayIso(), { longTerme });
-      if (!v.ok) {
-        setError(`${v.erreur} (bloc « Prochaine action » de la fiche)`);
-        setSaving(false);
-        return;
-      }
-    }
-
-    if (isNew) {
-      payload.donnees = donneesAvecSuivi(payload.donnees, {
-        long_terme: longTermeAEcrire(null, { coche: form.long_terme, justification: form.justification_long_terme }, todayIso()),
-      });
-    } else {
-      // Fiche existante : on repart de donnees lues en base (jamais d'une copie périmée)
-      // et on n'y remplace que les clés de suivi de la fiche.
-      const lu = await lireDonnees(selected.id);
-      if (lu.erreur) {
-        setError(lu.erreur);
-        setSaving(false);
-        return;
-      }
-      const patchSuivi = {
-        prochain_point_etape: payload.donnees.suivi.prochain_point_etape,
-        date_prochain_point_etape: payload.donnees.suivi.date_prochain_point_etape,
-        long_terme: longTermeAEcrire(lu.donnees?.suivi?.long_terme, { coche: form.long_terme, justification: form.justification_long_terme }, todayIso()),
-      };
-      const dateChangee = dateOnly(payload.date_prochaine_action) !== dateOnly(selected.date_prochaine_action);
-      if (dateChangee && !selected._depuisCrm && estActif(payload.statut)
-        && depasseHorizon(payload.date_prochaine_action, todayIso(), { longTerme })) {
-        setError(`${MESSAGE_TROP_LOIN} (bloc « Prochaine action » de la fiche)`);
-        setSaving(false);
-        return;
-      }
-      // Repousser la date sans changer d'étape = un report sans échange ; refusé au 3e.
-      if (!selected._depuisCrm && estUnReport(selected, payload)) {
-        const autorise = reportAutorise(lu.donnees);
-        if (!autorise.ok) {
-          setError(`Date de la prochaine action non repoussée : ${autorise.raison}. Rien n'a été enregistré.`);
-          setSaving(false);
-          return;
-        }
-        patchSuivi.reports_sans_echange = reportsSansEchange(lu.donnees) + 1;
-      }
-      payload.donnees = donneesAvecSuivi(lu.donnees, patchSuivi);
-    }
-
-    if (isNew) {
-      // Jamais deux lignes pour la même personne : e-mail, téléphone ou nom + prénom.
-      const connus = await lireConnus();
-      if (connus.erreur) {
-        setError(`Impossible de vérifier les doublons (${connus.erreur}) : rien n'a été créé.`);
-        setSaving(false);
-        return;
-      }
-      const doublon = chercherDoublon(payload, connus);
-      if (doublon) {
-        const phrase = messageDoublon(doublon);
+    const r = await enregistrerFicheProspect({ supabase, profil }, { form, fiche: selected }, {
+      // Personne déjà connue : même e-mail ou même téléphone, on ne crée jamais ;
+      // même nom + prénom, on peut créer quand même (homonyme).
+      arbitrerDoublon: ({ doublon, phrase }) => {
         setSaving(false);
         if (doublon.fort) {
           if (window.confirm(`${phrase}\n\nOn ne crée pas de doublon. Ouvrir la fiche existante ?`)) ouvrirExistant(doublon);
           else setError(`${phrase} Rien n'a été créé.`);
-          return;
+          return "arreter";
         }
         if (window.confirm(`${phrase}\n\nOK : ouvrir la fiche existante.\nAnnuler : créer quand même (si c'est un homonyme).`)) {
           ouvrirExistant(doublon);
-          return;
+          return "arreter";
         }
         setSaving(true);
-      }
-    }
+        return "creer";
+      },
+      apresEnregistrement: async (enregistre) => {
+        setIsCreating(false);
+        setSelected(enregistre);
+        formSnapRef.current = JSON.stringify(prospectToForm(enregistre));
+        setForm(prospectToForm(enregistre));
+        // Envoi réussi → les brouillons de cette fiche n'ont plus lieu d'être.
+        clearDraft("invest-prospect-new");
+        clearDraft("invest-prospect-" + enregistre.id);
+        await loadActions(enregistre.id);
+        await loadProspects();
+      },
+    });
 
-    let res;
-
-    if (isNew) {
-      res = await supabase
-        .from("invest_prospects")
-        .insert(payload)
-        .select("*")
-        .single();
-    } else {
-      res = await supabase
-        .from("invest_prospects")
-        .update(payload)
-        .eq("id", selected.id)
-        .select("*")
-        .single();
-    }
-
-    if (res.error) {
-      setError(res.error.message || "Erreur de sauvegarde.");
+    if (r.arrete) return;
+    if (r.erreur) {
+      setError(r.erreur);
       setSaving(false);
       return;
     }
 
-    const historyEntries = [];
-
-    if (isNew) {
-      historyEntries.push({
-        prospectId: res.data.id,
-        type_action: "création",
-        resume: "Prospect créé dans le CRM Prospection.",
-        resultat: "Création prospect",
-        prochaine_action: res.data.prochaine_action || "",
-        date_prochaine_action: res.data.date_prochaine_action || null,
-        donnees: { creation_prospect: true },
-      });
-    } else {
-      const before = prospectToForm(selected);
-      const after = prospectToForm(res.data);
-
-      const beforeNextAction = txt(before.prochaine_action);
-      const afterNextAction = txt(after.prochaine_action);
-      const beforeNextDate = dateOnly(before.date_prochaine_action);
-      const afterNextDate = dateOnly(after.date_prochaine_action);
-
-      if (beforeNextAction !== afterNextAction || beforeNextDate !== afterNextDate) {
-        historyEntries.push({
-          prospectId: res.data.id,
-          type_action: "suivi",
-          resume: `Prochaine action mise à jour : ${afterNextAction || "Action non renseignée"}${afterNextDate ? ` · ${fmtDate(afterNextDate)}` : " · date non renseignée"}`,
-          resultat: "Suivi commercial mis à jour",
-          prochaine_action: afterNextAction,
-          date_prochaine_action: afterNextDate || null,
-          donnees: {
-            suivi_modifie: true,
-            champ: "prochaine_action",
-            ancienne_action: beforeNextAction,
-            ancienne_date: beforeNextDate || null,
-            nouvelle_action: afterNextAction,
-            nouvelle_date: afterNextDate || null,
-          },
-        });
-      }
-
-      const beforeStep = txt(before.prochain_point_etape);
-      const afterStep = txt(after.prochain_point_etape);
-      const beforeStepDate = dateOnly(before.date_prochain_point_etape);
-      const afterStepDate = dateOnly(after.date_prochain_point_etape);
-
-      if (beforeStep !== afterStep || beforeStepDate !== afterStepDate) {
-        historyEntries.push({
-          prospectId: res.data.id,
-          type_action: "point étape",
-          resume: `Point d’étape mis à jour : ${afterStep || "Point d’étape non renseigné"}${afterStepDate ? ` · ${fmtDate(afterStepDate)}` : " · date non renseignée"}`,
-          resultat: "Point d’étape mis à jour",
-          prochaine_action: res.data.prochaine_action || "",
-          date_prochaine_action: res.data.date_prochaine_action || null,
-          donnees: {
-            suivi_modifie: true,
-            champ: "point_etape",
-            ancien_point_etape: beforeStep,
-            ancienne_date_point_etape: beforeStepDate || null,
-            nouveau_point_etape: afterStep,
-            nouvelle_date_point_etape: afterStepDate || null,
-          },
-        });
-      }
-    }
-
-    for (const entry of historyEntries) {
-      await addHistoryEntry(entry);
-    }
-
-    setIsCreating(false);
-    setSelected(res.data);
-    formSnapRef.current = JSON.stringify(prospectToForm(res.data));
-    setForm(prospectToForm(res.data));
-    // Envoi réussi → les brouillons de cette fiche n'ont plus lieu d'être.
-    clearDraft("invest-prospect-new");
-    clearDraft("invest-prospect-" + res.data.id);
-    await loadActions(res.data.id);
-    await loadProspects();
-
-    if (isNew) {
-      const notificationResult = await notifyNewProspectByEmail(res.data, "création manuelle");
-
+    if (r.isNew) {
       showMailNotice(
-        notificationResult.ok ? "success" : "warning",
-        notificationResult.ok
+        r.notification.ok ? "success" : "warning",
+        r.notification.ok
           ? `Mail de notification envoyé à ${NEW_PROSPECT_NOTIFICATION_EMAIL}.`
-          : `Prospect créé, mais le mail de notification n'a pas été confirmé. Détail : ${notificationResult.message || "fonction notify-new-prospect non confirmée"}`
+          : `Prospect créé, mais le mail de notification n'a pas été confirmé. Détail : ${r.notification.message || "fonction notify-new-prospect non confirmée"}`
       );
-    } else if (!isSignedStatus(selected?.statut) && isSignedStatus(res.data?.statut)) {
-      await notifySignedProspectByEmail(res.data, res.data?.statut === "converti" ? "conversion client" : "passage en signé");
+    } else if (r.notificationSignature) {
+      noticeSignature(r.notificationSignature);
     }
 
     setSaving(false);
-    setMsg(isNew ? "Prospect créé." : "Prospect sauvegardé.");
+    setMsg(r.isNew ? "Prospect créé." : "Prospect sauvegardé.");
     setTimeout(() => setMsg(""), 2200);
   };
 
@@ -4918,90 +4588,66 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     await appliquerStatut(prospectId, newStatus);
   };
 
-  // Écrit le statut (et les champs liés : suite, motif de perte) puis l'historique.
+  // Écran pendant un changement d'étape : appelé par appliquerStatutProspect
+  // (prospectionEnregistrements.js) aux moments où la page le faisait elle-même.
+  const ecranStatut = (prospectId) => ({
+    avantEcriture: ({ extra, statut: newStatus }) => {
+      setError("");
+      setMsg("");
+
+      setProspects((prev) =>
+        prev.map((p) =>
+          p.id === prospectId
+            ? { ...p, ...extra, statut: newStatus, updated_at: new Date().toISOString() }
+            : p
+        )
+      );
+
+      if (selected?.id === prospectId) {
+        setSelected((prev) => (prev ? { ...prev, ...extra, statut: newStatus } : prev));
+        setForm((prev) => ({
+          ...prev,
+          statut: newStatus,
+          ...("prochaine_action" in extra ? { prochaine_action: extra.prochaine_action || "" } : {}),
+          ...("date_prochaine_action" in extra ? { date_prochaine_action: extra.date_prochaine_action || "" } : {}),
+        }));
+      }
+    },
+    echecEcriture: async (err) => {
+      setError(err.message || "Impossible de déplacer le prospect.");
+      await loadProspects();
+    },
+    apresEcriture: (data) => {
+      if (selected?.id === prospectId) {
+        setSelected(data);
+        setForm(prospectToForm(data));
+      }
+    },
+    apresHistorique: async () => {
+      if (selected?.id === prospectId) {
+        await loadActions(prospectId);
+      }
+    },
+    mailSignature: noticeSignature,
+    termine: ({ statut: newStatus }) => {
+      setMsg(`Prospect déplacé dans “${statusOf(newStatus).label}”.`);
+      setTimeout(() => setMsg(""), 1600);
+    },
+  });
+
+  // Écritures de suivi : même jour et même liste à l'écran que la page.
+  const contexteSuivi = () => ({ supabase, profil, jour: jourSuivi, trouverProspect: (id) => prospects.find((p) => p.id === id) });
+
+  // Écrit le statut (et les champs liés : suite, motif de perte) puis l'historique
+  // (appliquerStatutProspect, prospectionEnregistrements.js).
   // Renvoie { erreur } en cas d'échec, pour que la fenêtre appelante l'affiche.
   // options.suivi : clés de donnees.suivi à écrire en plus (ex. long_terme) ;
   // options.resultat : résultat à noter dans l'historique (remise à plat) ;
   // options.typeHistorique : type de l'entrée d'historique (« appel » depuis « Ma journée »).
   const appliquerStatut = async (prospectId, newStatus, extra = {}, resumeExtra = "", options = {}) => {
     const prospect = prospects.find((p) => p.id === prospectId);
-    if (!prospect) return { erreur: "Prospect introuvable : actualise la page." };
-    newStatus = statutCible(prospect.statut, newStatus);
-    // Un prospect qui revient dans le pipe perd son ancien motif de perte (il reste dans l'historique).
-    if (prospect.statut === "perdu" && newStatus !== "perdu") extra = { raison_perte: null, date_perte: null, ...extra };
-    // Changer d'étape est une vraie décision : le compteur de reports sans échange repart à 0.
-    const lu = await lireDonnees(prospectId);
-    if (lu.erreur) return { erreur: lu.erreur };
-    extra = { ...extra, donnees: donneesAvecSuivi(lu.donnees, { ...(options.suivi || {}), reports_sans_echange: 0 }) };
-
-    setError("");
-    setMsg("");
-
-    setProspects((prev) =>
-      prev.map((p) =>
-        p.id === prospectId
-          ? { ...p, ...extra, statut: newStatus, updated_at: new Date().toISOString() }
-          : p
-      )
-    );
-
-    if (selected?.id === prospectId) {
-      setSelected((prev) => (prev ? { ...prev, ...extra, statut: newStatus } : prev));
-      setForm((prev) => ({
-        ...prev,
-        statut: newStatus,
-        ...("prochaine_action" in extra ? { prochaine_action: extra.prochaine_action || "" } : {}),
-        ...("date_prochaine_action" in extra ? { date_prochaine_action: extra.date_prochaine_action || "" } : {}),
-      }));
-    }
-
-    const { data, error: err } = await supabase
-      .from("invest_prospects")
-      .update({
-        ...extra,
-        statut: newStatus,
-        updated_by: auteur(profil),
-      })
-      .eq("id", prospectId)
-      .select("*")
-      .single();
-
-    if (err) {
-      setError(err.message || "Impossible de déplacer le prospect.");
-      await loadProspects();
-      return { erreur: `Non enregistré : ${err.message || "erreur inconnue"}` };
-    }
-
-    if (selected?.id === prospectId) {
-      setSelected(data);
-      setForm(prospectToForm(data));
-    }
-
-    await addHistoryEntry({
-      prospectId,
-      type_action: options.typeHistorique || "changement statut",
-      resume: `Statut mis à jour : ${libelleStatut(prospect.statut, statusOf(prospect.statut).label)} → ${libelleStatut(newStatus, statusOf(newStatus).label)}${resumeExtra}`,
-      resultat: options.resultat || "Statut modifié",
-      prochaine_action: data.prochaine_action || "",
-      date_prochaine_action: data.date_prochaine_action || null,
-      donnees: {
-        changement_statut: true,
-        ancien_statut: prospect.statut,
-        nouveau_statut: newStatus,
-        ...(extra.raison_perte ? { raison_perte: extra.raison_perte } : {}),
-      },
-    });
-
-    if (selected?.id === prospectId) {
-      await loadActions(prospectId);
-    }
-
-    if (!isSignedStatus(prospect.statut) && isSignedStatus(newStatus)) {
-      await notifySignedProspectByEmail(data, newStatus === "converti" ? "conversion client" : "passage en signé");
-    }
-
-    setMsg(`Prospect déplacé dans “${statusOf(newStatus).label}”.`);
-    setTimeout(() => setMsg(""), 1600);
+    const r = await appliquerStatutProspect(contexteSuivi(), { prospect, nouveauStatut: newStatus, extra, resumeExtra, options }, ecranStatut(prospectId));
+    if (r?.erreur) return { erreur: r.erreur };
   };
 
   const quickStatus = async (statut) => {
@@ -5079,20 +4725,12 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     if (recharger) loadProspects();
   };
 
-  const libelleSuite = (suite) => ` · prochaine action : ${suite.prochaine_action} le ${fmtDate(suite.date_prochaine_action)}`;
-
   // Valeur à jour de donnees (lue en base juste avant d'écrire) : on ne réécrit
   // jamais donnees à partir d'une copie périmée gardée à l'écran.
-  const lireDonnees = async (prospectId) => {
-    const { data, error: err } = await supabase.from("invest_prospects").select("donnees").eq("id", prospectId).single();
-    if (err) return { erreur: `Non enregistré : lecture du suivi impossible (${err.message || "erreur inconnue"}).` };
-    return { donnees: data?.donnees || {} };
-  };
+  const lireDonnees = (prospectId) => lireDonneesProspect({ supabase }, prospectId);
 
   // Case « long terme » des champs de suite → clé donnees.suivi.long_terme.
-  const suiviLongTerme = (donnees, suite) => ({
-    long_terme: longTermeAEcrire(donnees?.suivi?.long_terme, { coche: suite.long_terme, justification: suite.justification_long_terme }, jourSuivi),
-  });
+  const suiviLongTerme = (donnees, suite) => suiviLongTermeDe(donnees, suite, jourSuivi);
 
   const validerEtEnsuite = async (suite) => {
     const d = demandeSuite;
@@ -5114,10 +4752,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     const d = demandePerte;
     if (!d) return null;
     // d.apresAppel = { resultat, note } : « Pas intéressé » choisi dans la saisie rapide d'un appel.
-    const r = await appliquerStatut(d.prospect.id, "perdu",
-      { raison_perte: raison, date_perte: jourSuivi, prochaine_action: null, date_prochaine_action: null },
-      ` · motif : ${libelleMotifPerte(raison)}${d.apresAppel ? ` · ${resumeAppel(d.apresAppel.resultat, d.apresAppel.note)}` : ""}`,
-      d.apresAppel ? { resultat: d.apresAppel.resultat, typeHistorique: "appel" } : {});
+    const r = await classerPerduProspect(contexteSuivi(),
+      { prospect: prospects.find((p) => p.id === d.prospect.id), raison, apresAppel: d.apresAppel || null },
+      ecranStatut(d.prospect.id));
     if (r?.erreur) return r;
     setDemandePerte(null);
     return null;
@@ -5157,48 +4794,27 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   // comme un report ; un changement d'étape remet toujours à 0.
   // options.appel = { note } : même chemin pour la saisie rapide « Appelé » de
   // « Ma journée » ; l'historique est alors une entrée de type « appel ».
-  const faitSuite = async (prospect, suite, nouveauStatut, resultatId, options = {}) => {
-    const appel = options.appel || null;
-    const champs = { prochaine_action: suite.prochaine_action.trim(), date_prochaine_action: suite.date_prochaine_action };
-    const changement = Boolean(nouveauStatut && statutCible(prospect.statut, nouveauStatut) !== prospect.statut);
-    const lu = await lireDonnees(prospect.id);
-    if (lu.erreur) return { erreur: lu.erreur };
-    const f = validerFait({ resultat: resultatId, changementEtape: changement }, lu.donnees);
-    if (!f.ok) return { erreur: f.erreur };
-    const v = validerSuiteEtLongTerme(suite, jourSuivi);
-    if (!v.ok) return { erreur: v.erreur };
-    if (changement) {
-      return appliquerStatut(prospect.id, nouveauStatut, champs,
-        appel ? ` · ${resumeAppel(f.resultat, appel.note)}${libelleSuite(champs)}` : ` (remise à plat) · résultat : ${f.resultat}${libelleSuite(champs)}`,
-        { suivi: suiviLongTerme(lu.donnees, suite), resultat: f.resultat, ...(appel ? { typeHistorique: "appel" } : {}) });
-    }
-    const donnees = donneesAvecSuivi(lu.donnees, { ...suiviLongTerme(lu.donnees, suite), reports_sans_echange: f.reports });
-    const { data, error: err } = await supabase
-      .from("invest_prospects")
-      .update({ ...champs, donnees, updated_by: auteur(profil) })
-      .eq("id", prospect.id)
-      .select("*")
-      .single();
-    if (err) return { erreur: `Non enregistré : ${err.message}` };
-    setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, ...data } : p)));
-    if (selected?.id === prospect.id) { setSelected(data); setForm(prospectToForm(data)); }
-    const historique = await addHistoryEntry({
-      prospectId: prospect.id,
-      type_action: appel ? "appel" : "note",
-      resume: appel
-        ? `${resumeAppel(f.resultat, appel.note)}${libelleSuite(champs)}`
-        : `Remise à plat : « ${prospect.prochaine_action || "aucune action"} » faite · résultat : ${f.resultat}${libelleSuite(champs)}`,
-      resultat: f.resultat,
-      ...champs,
-      donnees: {
-        ...(appel ? { saisie_rapide_appel: true, note: String(appel.note || "").trim() || null } : { remise_a_plat: true }),
-        resultat_fait: resultatId, ancienne_action: prospect.prochaine_action || null, ancienne_date: prospect.date_prochaine_action || null, reports_sans_echange: f.reports,
-      },
-    });
-    if (selected?.id === prospect.id) await loadActions(prospect.id);
+  // Écran pendant « Fait, prochaine étape » et « Appelé » (sans changement
+  // d'étape) ; avec changement d'étape, ce sont les fonctions de ecranStatut.
+  const ecranSuite = (prospect) => ({
+    ...ecranStatut(prospect.id),
+    suiteEcrite: (data) => {
+      setProspects((prev) => prev.map((p) => (p.id === prospect.id ? { ...p, ...data } : p)));
+      if (selected?.id === prospect.id) { setSelected(data); setForm(prospectToForm(data)); }
+    },
+    suiteHistorisee: async () => {
+      if (selected?.id === prospect.id) await loadActions(prospect.id);
+    },
+  });
+  // Ce que les fenêtres attendent : { erreur } en cas d'échec, sinon rien.
+  const retourSuite = (r) => {
+    if (r?.erreur) return { erreur: r.erreur };
     // Suite enregistrée mais historique refusé : on le dit (l'appel ne serait pas tracé).
-    if (appel && !historique) setError("Suite enregistrée, mais l'appel n'a pas pu être noté dans l'historique : note-le depuis la fiche du prospect.");
-    return null;
+    if (r?.avertissement) setError(r.avertissement);
+    return r?.changementEtape ? undefined : null;
+  };
+  const faitSuite = async (prospect, suite, nouveauStatut, resultatId, options = {}) => {
+    return retourSuite(await enregistrerSuiteFaite(contexteSuivi(), { prospect, suite, nouveauStatut, resultatId, options }, ecranSuite(prospect)));
   };
 
   const perduRemiseAPlat = (prospect, raison) => appliquerStatut(prospect.id, "perdu",
@@ -5211,7 +4827,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const enregistrerAppel = async ({ resultat, note, suite, nouveauStatut }) => {
     const p = appelEnCours;
     if (!p) return null;
-    const r = await faitSuite(p, suite, nouveauStatut, resultat, { appel: { note } });
+    const r = retourSuite(await enregistrerAppelProspect(contexteSuivi(), { prospect: p, resultat, note, suite, nouveauStatut }, ecranSuite(p)));
     if (r?.erreur) return r;
     setAppelEnCours(null);
     setMsg(`Appel noté pour ${prospectName(p)}.`);
@@ -5263,47 +4879,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     setField("date_prochaine_action", addDays(days));
   };
 
-  const addHistoryEntry = async ({
-    prospectId,
-    type_action = "note",
-    resume = "",
-    resultat = "",
-    prochaine_action = "",
-    date_prochaine_action = null,
-    donnees = {},
-  }) => {
-    if (!prospectId || !String(resume || "").trim()) return null;
-
-    const payload = {
-      prospect_id: prospectId,
-      created_by: auteur(profil),
-      date_action: new Date().toISOString(),
-      type_action,
-      resume: String(resume || "").trim(),
-      resultat,
-      prochaine_action: prochaine_action || null,
-      date_prochaine_action: date_prochaine_action || null,
-      donnees: {
-        source: "CRM Prospection",
-        auteur: auteur(profil),
-        historique_automatique: true,
-        ...donnees,
-      },
-    };
-
-    const { data, error: err } = await supabase
-      .from("invest_prospect_actions")
-      .insert(payload)
-      .select("*")
-      .single();
-
-    if (err) {
-      console.warn("Historique non ajouté", err);
-      return null;
-    }
-
-    return data;
-  };
+  // Entrée d'historique automatique (écrite par prospectionEnregistrements.js).
+  const addHistoryEntry = (entree) => ajouterHistoriqueProspect({ supabase, profil }, entree);
 
   // options.suivi : clés de donnees.suivi à écrire avec l'échange (ex. long_terme).
   const addAction = async (override = {}, options = {}) => {
