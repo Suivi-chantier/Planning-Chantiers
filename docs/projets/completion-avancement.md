@@ -99,7 +99,7 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
 | 1 | « Faire le point » : formulaire unique (statut, qui agit, prochaine action, échéance, note) dans le panneau d'étape partagé ; gestes rares dans « Autres actions » ; vocabulaire conseiller | en ligne | contrôles verts | `verif-crm-faire-le-point` : un seul Enregistrer écrit statut + balle + action + échéance en une mise à jour ; transitions refusées non proposées ; module pur testé | #758 |
 | 2 | Tâches de l'étape cochables sur place (faite / non concerné / rouvrir), dans le panneau et dans « Faire le point » | en ligne | contrôles verts | `verif-crm-taches-sur-place` : mêmes écritures que la mission complète, aucune suppression | #763 |
 | 3 | « Terminée » propose de démarrer l'étape suivante (choix explicite) ; échec de la seconde écriture affiché | en ligne | contrôles verts | `verif-crm-terminer-suivante` : suivante = prochaine étape « à venir » du parcours ; jamais sans choix | #765 |
-| 4 | Fiche client et bandeau lisent l'avancement dans les étapes de mission ; anciens champs plus présentés comme avancement ; mesure des écarts sur la base ; journal des mises à jour | en cours | contrôles verts ; arrêt si reprise de données | `verif-crm-avancement-source-unique` + tableau des écarts sur les vrais dossiers | #768 |
+| 4 | Fiche client et bandeau lisent l'avancement dans les étapes de mission ; anciens champs plus présentés comme avancement ; mesure des écarts sur la base ; journal des mises à jour | en ligne | contrôles verts ; arrêt si reprise de données | `verif-crm-avancement-source-unique` + tableau des écarts sur les vrais dossiers | #768 |
 
 ## Journal des décisions
 
@@ -116,6 +116,13 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
   jour successives depuis l'application, pas de fonction serveur nouvelle
   (une fonction SECURITY DEFINER serait un arrêt obligatoire). L'échec de la
   seconde est affiché.
+
+- 16/12/2026 — Tâche 4 : aucune reprise de données faite. 5 anciennes
+  informations de fiche client pourraient être recopiées dans les étapes
+  (voir compte rendu tâche 4) ; toutes datées de juillet à septembre 2026,
+  donc probablement périmées. Recommandation de Claude : ne pas les reprendre,
+  faire « Faire le point » sur ces dossiers. Question posée à Matthieu ; une
+  reprise réelle serait un arrêt obligatoire.
 
 ## Comptes rendus
 
@@ -176,4 +183,73 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
   dans un navigateur connecté.
 - Point ouvert : dans la mission Offre 2, l'ouverture automatique de l'étape
   suivante n'a pas d'effet (le démarrage, lui, fonctionne).
+
+### Tâche 4 — une seule source d'avancement (en ligne, #768, 16/12/2026)
+
+- Ce qui change pour le conseiller : en tête de fiche client, « Étape en
+  cours » et « Prochaine action » viennent de l'étape de mission (avec « Qui
+  doit agir » et « + N autre(s) mission(s) ») ; sans mission : « Pas encore de
+  mission » (aussi dans la Synthèse) ; missions toutes terminées : « Aucune
+  mission en cours ». Dans « Modifier le client », un client avec mission a un
+  bouton « Faire le point dans la mission » au lieu de l'ancienne saisie ; un
+  prospect ou client sans mission garde la saisie, renommée « Relance
+  commerciale ». Les anciennes notes restent visibles en gris (« Ancienne note
+  d'avancement (avant les missions) »). Rien n'est vidé en base.
+- Non touchés (servent ailleurs) : Prospection, saisie rapide, rappel du
+  matin, tableau de bord (prospects), `Finance.jsx` (prévisions lisant encore
+  l'ancienne étape — à revoir à part).
+- Mesure sur la vraie base (lecture seule, 16/12/2026), 19 clients avec une
+  mission ouverte, hors clients test :
+
+  | Prochaine action et date | Clients |
+  |---|---|
+  | Identiques | 4 |
+  | Différentes | 5 |
+  | Ancienne action vide | 7 |
+  | Ancienne action remplie, étape sans action | 2 (Bessonneau, Sanyas) |
+  | Mission sans étape active | 1 (Pelletreau) |
+
+  | Étape | Clients |
+  |---|---|
+  | Concorde | 15 |
+  | Différente | 1 (MARTIN Thibault : ancienne « 8 Compromis », mission Financement bloquée) |
+  | Ancienne étape vide | 2 |
+  | Pas d'étape active | 1 (Pelletreau) |
+
+- Reprise possible, NON faite (question à Matthieu) : Bessonneau
+  « En cours de financement + Urba » (01/09) ; Sanyas « En attente proposition
+  CA » (31/08) ; Rabineau date du 31/08 absente de l'étape ; MARTIN Thibault
+  « Faire une visite avec Famille de Thibault » (15/07) ; MARTIN Lucienne
+  « Ou en sommes nous ? » (15/07).
+- Journal des mises à jour : une entrée du 16/12/2026 (page CRM Clients)
+  couvrant tout le projet.
+- Vérifié : 18 contrôles GitHub verts, fusion, déploiement Vercel terminé,
+  application répond. Écran non ouvert dans un navigateur connecté.
+- Défauts repérés hors périmètre : assistant IA, ligne « Étape actuelle »
+  toujours « — » ; Pelletreau a un dossier actif sans étape active.
+
+## Synthèse du projet (16/12/2026)
+
+**Pour les conseillers.** Mettre à jour un dossier se fait en un geste :
+« Faire le point » remplace la rangée de 5 à 7 boutons (où en est l'étape, qui
+doit agir, prochaine action, pour quand, note, tâches faites — un seul
+« Enregistrer »). Les tâches se cochent sur place. Terminer une étape propose
+de démarrer la suivante (case à cocher, jamais automatique). La fiche client
+ne montre plus qu'un avancement : celui de la mission.
+
+**Pour la direction.** Une seule source d'avancement : les chiffres du tableau
+CRM, de la fiche et de la Synthèse disent la même chose. Les échéances et
+prochaines actions sont plus faciles à tenir à jour, donc les retards affichés
+(11 dossiers sur 19 au 16/12/2026) deviendront fiables.
+
+**Chiffres.** Aucun chiffre financier touché, aucune migration, aucun droit
+modifié. 4 demandes de fusion (#758, #763, #765, #768), toutes vertes.
+
+**En suspens.** Reprise des 5 anciennes informations (recommandation : non) ;
+e-mail « Tâche complétée » non envoyé depuis le panneau ; « C'est fait » de la
+vue d'ensemble sans date de réalisation ; ouverture auto de l'étape suivante
+sans effet dans la mission Offre 2 ; `Finance.jsx` lit l'ancienne étape ;
+assistant IA « Étape actuelle » vide ; dossier Pelletreau à clôturer ?
+Nouvelle disposition « frise + cartes » (option C des maquettes) : décision de
+Matthieu attendue.
 
