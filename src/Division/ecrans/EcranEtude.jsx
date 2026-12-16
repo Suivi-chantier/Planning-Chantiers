@@ -158,12 +158,10 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
         </div>
         {archivage.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{archivage.erreur}</div>}
       </div>
-
       <AvancementEtude T={T} s={s} etudeId={etude.id} niveaux={niveauxEtude} plans={plans} statuts={statuts} etroit={pleinEcran}
         cle={`${onglet}:${rafraichir}:${revisionPlan}:${appliquees}`} onAller={allerA}/>
       <BarreOngletsEtude T={T} s={s} onglet={onglet} onChoisir={setOnglet} assistantOuvert={assistant.ouvert}
         onAssistant={() => setAssistant((a) => ({ ouvert: !a.ouvert, monte: true }))}/>
-
       <ContenuOngletEtude T={T} acc={acc} s={s} onglet={onglet} onAller={setOnglet} etude={etude} archivee={archivee}
         plans={plans} statuts={statuts} rafraichir={rafraichir} revisionPlan={revisionPlan} appliquees={appliquees} fichierPropose={fichierPropose}
         niveauxEtude={niveauxEtude} niveauOuvert={niveauOuvert} onChoisirNiveau={setNiveauOuvert} vuePlan={vuePlan} onVuePlan={setVuePlan}
