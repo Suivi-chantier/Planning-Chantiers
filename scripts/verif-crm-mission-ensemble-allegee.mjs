@@ -132,7 +132,7 @@ test("6. un seul geste partout : plus de panneau latéral d'étape depuis la mis
   for (const re of [/onOuvrir=\{ouvrirSurPlace\} onGeste=\{setGeste\}/, /<Opportunites T=\{T\} fiche=\{fiche\} propositions=\{donnees\.propositions\} onOuvrirEtape=\{ouvrirSurPlace\} \/>/,
     /onOuvrirEtape=\{ouvrirSurPlace\} onOnglet=\{setOnglet\} \/>/, /onOuvrir=\{ouvrir\}/]) assert.match(FICHE, re);
   assert.match(FICHE, /setDepliee\(cle\); setDemande\(\{ cle, geste, n: Date\.now\(\) \}\);/);
-  // Le panneau d'étape du tableau CRM (hors mission) ne change pas : le panneau latéral existe toujours pour lui.
+  // Le panneau d'étape garde son enveloppe latérale (fiche Dossier historique) ; le tableau CRM l'affiche en ligne depuis la tâche 8.
   assert.match(CARTE, /role="dialog"/);
   assert.match(sansCommentaires(lire("src/Invest/crm/CrmEtapePanneau.jsx")), /<PanneauEtape T=\{T\} cle=\{cellule\.etape\}/);
   assert.ok(!/gesteInitial/.test(sansCommentaires(lire("src/Invest/crm/CrmEtapePanneau.jsx"))), "CRM : comportement inchangé");

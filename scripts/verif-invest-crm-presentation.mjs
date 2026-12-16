@@ -138,15 +138,15 @@ ok("barre d'outils : trois vues, recherche, Mes dossiers, 4 filtres principaux, 
   for (const cle of ["statutClient", "recherche", "statutProjet", "termines"]) assert.match(barre, new RegExp(`filtres\\.${cle}`), cle);
 });
 
-ok("Avancement : bloc « Avancement des dossiers », légende des cinq couleurs, en-tête bleu nuit, lignes teintées, 11 étapes sans défilement, fil, « Où en est-on »", () => {
+ok("Avancement : bloc « Avancement des dossiers », légende des cinq couleurs sur une ligne, lignes teintées, barre compacte sans défilement, « Où en est-on » (tâche 8 simplification-crm : plus de grille à 11 colonnes ni d'en-tête bleu nuit)", () => {
   assert.match(av, /titre="Avancement des dossiers"/);
   for (const l of ["Terminée", "En cours", "En attente d'un tiers", "Bloquée", "À venir"]) assert.ok(av.includes(`"${l}"`), l);
-  assert.match(av, /MARQUE\.marine800/);
+  assert.ok(!/NB_ETAPES_VISIBLES|writingMode|MARQUE\.marine800/.test(av), "plus de grille à 11 colonnes ni d'en-tête à libellés verticaux");
   assert.match(av, /data-ligne-teintee/);
   assert.match(av, /urgenceLigne\(/);
-  assert.match(av, /repeat\(\$\{NB_ETAPES_VISIBLES\}, minmax\(0, 1fr\)\)/);
+  assert.match(av, /data-barre-avancement="oui"/);
+  assert.match(av, /ligne\.cellules\.map\(/, "un segment par étape, lu des cellules déjà calculées");
   assert.ok(!/overflow: "auto"|overflowX|position: "sticky"|width: "max-content"/.test(av), "aucun défilement latéral, aucune étape hors écran");
-  assert.match(av, /data-fil=/);
   assert.match(av, /data-ou-en-est-on/);
   assert.match(av, /la main : /);
   assert.match(av, /Échéance : /);
@@ -161,8 +161,8 @@ ok("Synthèse : prochaine action sans coupure, colonnes facultatives via le modu
   assert.ok(!/title=\{l\.prochaineAction\}/.test(sy) || true);
 });
 
-ok("CSS : avancement en cartes sous 1280 px (les 11 étapes restent sur une rangée), tuiles sur 2 colonnes sur téléphone", () => {
-  assert.match(v2, /@media \(max-width:1280px\)\{\.crm-av-ent\{display:none\}/);
+ok("CSS : avancement en cartes sous 1100 px (la barre reste sur une rangée), tuiles sur 2 colonnes sur téléphone", () => {
+  assert.match(v2, /@media \(max-width:1100px\)\{\.crm-av-bloc\{[^}]*border-radius:12px[^}]*\}\.crm-av-lig\{grid-template-columns:1fr;/);
   assert.match(v2, /@media \(max-width:700px\)\{\.crm-tuiles\{grid-template-columns:repeat\(2/);
 });
 

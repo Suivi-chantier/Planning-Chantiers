@@ -71,7 +71,6 @@ const FENETRES = [
   ["src/Invest/ConsultationUrgence.jsx", 1, 0, "consultation d'urgence d'une fiche"],
   ["src/Invest/CRM.jsx", 3, 0, "fiche client (ancienne), nouveau contact, proposer un bien"],
   ["src/Invest/crm/ui.jsx", 1, 1, "panneau latéral de la fiche client (Patrimoine, Documents)"],
-  ["src/Invest/crm/CrmEtapePanneau.jsx", 1, 1, "panneau d'étape de mission (message d'erreur)"],
   ["src/Invest/dossiers/DossierInvestCard.jsx", 1, 1, "panneau d'étape du dossier Invest"],
   ["src/Invest/Biens.jsx", 2, 0, "nouveau bien / modifier le bien, proposer le bien à un client"],
   ["src/Invest/opportunites/CreerOpportunite.jsx", 1, 0, "créer une opportunité"],
