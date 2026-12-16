@@ -79,7 +79,7 @@ Repères C1, B3, A6… : constats de l'audit.
 | 5 | Niveaux en cartes avec gros bouton « Importer le relevé / Ouvrir le plan » (A2, F2) | en ligne | défaut | capture 390 px : toutes les actions visibles sans défilement horizontal | #787 |
 | 6 | Vocabulaire : codes 3A/3B/PRO/BEDROOM/UNKNOWN remplacés ou repliés dans « Détails techniques », une seule commande par question dans les fiches A–F (B1–B6) | en ligne | défaut + liste avant / après dans le compte rendu | vérification : codes listés absents hors « Détails techniques » | #788 |
 | 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | en ligne | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | #789 |
-| 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | à faire | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | — |
+| 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | en ligne | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | #790 |
 | 9 | Lisibilité alignée sur Rénovation (D5, D6) | à faire | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | — |
 | 10 | Téléphone pour les conseillers (F3, F4) | en attente de François | question : consulter et remplir le relevé seulement, ou aussi dessiner les contraintes ? | parcours complet sur 390 px capturé | — |
 
@@ -181,6 +181,23 @@ Repères C1, B3, A6… : constats de l'audit.
   « Réglages avancés » ; si aucune n'est cochée, l'avertissement s'affiche hors
   du bloc replié. Le menu « Plus… » s'ouvre vers le haut. L'export garde
   « (retenu pour édition) » dans sa liste (hors périmètre de la tâche).
+
+- 16/12/2026 — Tâche 8 : fond sombre du plan obtenu par un filtre d'affichage
+  (inversion des clartés, teinte conservée) posé sur le cadre du plan et les
+  miniatures, plutôt qu'une seconde palette : les couleurs de DESSIN restent
+  les mêmes et au même endroit ; `couleurAffichee()` calcule la couleur vue
+  (vérifiée au banc : fond mesuré #191919 = calcul) et la vérification mesure
+  le contraste dessus. Calques affichés par défaut : architecture seulement
+  (« Textes et cotes » et « Autres traits » masqués) ; la légende cite les
+  calques masqués non vides avec leur nombre, pour qu'aucun élément ne
+  disparaisse sans le dire. « Mur porteur » de « Que voulez-vous placer ? » :
+  un clic sur un mur applique la même opération que le bouton « Porteur » de la
+  fiche (annulable par Ctrl+Z). Constat honnête sur « 2 clics au lieu de 3 » :
+  la chute EU/EV était déjà le type proposé par défaut de l'outil « Point »
+  (2 clics) ; le gain réel porte sur les autres éléments (arrivée d'eau,
+  compteur, entrée… : 4 gestes avant, 2 maintenant). Le défilement interne de
+  la bibliothèque d'équipements (onglet Relevé technique) n'est pas touché
+  (hors des onglets visés).
 
 ## Comptes rendus
 
@@ -438,3 +455,38 @@ tests, données fictives), sombre :
 `/tmp/claude-0/s/035559896740/scratchpad/design-t7/` (paramètres avancés
 repliés et ouverts, aucun scénario, résultats, menu « Plus… », carte retenue en
 1 440 px ; paramètres en 390 px).
+
+### Tâche 8 — Plan allégé (demande de fusion #790)
+
+Ce qui change à l'écran (Profero Plan, onglets Plan, Contraintes, Découpe) :
+- les 10 cases de calques sous chaque plan sont rangées derrière un bouton
+  « Calques (5/10) » ; par défaut, seuls enveloppe, pièces, murs, ouvertures et
+  contours non reconnus sont dessinés ; « Calques utiles seulement » y ramène ;
+- sous le plan, une ligne : Identifié / Proposé, à confirmer / Inconnu, et
+  « Masqués : Textes et cotes (n), … » dès qu'un calque masqué contient quelque chose ;
+- sous le plan des contraintes : « Sur le plan : EU Colonne d'évacuation EU/EV ·
+  ENT Entrée · PI Porte intérieure / passage · COUL Couloir · ? non confirmée » ;
+- thème sombre : plan, plan des contraintes, plan du redécoupage et miniatures
+  des scénarios sur fond gris très foncé ; un mur reste gris, une fenêtre bleue,
+  une porte orange, chaque logement sa couleur ; thème clair inchangé ;
+- onglet Contraintes : ligne « Que voulez-vous placer ? » (Chute EU/EV, Arrivée
+  d'eau, Compteur d'eau, Entrée, Porte intérieure, Mur porteur, Fenêtre, Couloir,
+  Zone interdite, « Autre… » avec les 35 types qui se dessinent) ; l'outil point /
+  ligne / zone est choisi tout seul ; restent les boutons Sélection et Mesure ;
+- plus de zone qui défile dans la page (panneau de droite des contraintes) ; plan
+  à hauteur fixe adaptée à l'écran (558 px pour un écran de 900 px) ; ouvrir ou
+  fermer l'assistant recadre le plan.
+
+Mesures au banc (exemple issu des tests, données fictives, plan de test
+plateau_m.dxf) : chute EU/EV posée en 2 clics (« Chute EU/EV », puis le plan ;
+contraintes dessinées 4 → 5, opération identique à la réponse de référence) ;
+fond du plan affiché #191919 en sombre ; contraste en sombre : textes ≥ 6,7:1,
+traits ≥ 4,2:1 ; largeur du plan 615 → 444 px à l'ouverture de l'assistant,
+plan recadré ; aucune zone à défilement interne dans l'onglet Contraintes.
+
+Aucune migration, aucun droit d'accès, aucun chiffre financier, aucun calcul ni
+donnée enregistrée modifiés. Vérification `scripts/verif-plan-design-plan.mjs`
+(lot rapides-2). Entrée au journal des mises à jour. Captures (exemple issu des
+tests, données fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-t8/`
+(plan sombre et clair 1 440 px, calques ouverts, assistant ouvert, contraintes
+avec « Que voulez-vous placer ? », plan 390 px ; LISEZMOI.txt).
