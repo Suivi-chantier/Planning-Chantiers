@@ -81,7 +81,8 @@ Repères C1, B3, A6… : constats de l'audit.
 | 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | en ligne | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | #789 |
 | 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | en ligne | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | #790 |
 | 9 | Lisibilité alignée sur Rénovation (D5, D6) | en ligne | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | #791 |
-| 10 | Téléphone pour les conseillers (F3, F4) | en attente de François | question : consulter et remplir le relevé seulement, ou aussi dessiner les contraintes ? | parcours complet sur 390 px capturé | — |
+| 10a | Téléphone, consultation et relevé : sur 390 px, consulter l'étude (plan, scénario retenu, ce qui manque) et remplir le relevé technique une question par ligne (F3, F4) | en cours | défaut | parcours conseiller sur 390 px capturé : aucune action hors écran, aucun défilement horizontal | — |
+| 10b | Téléphone, pose des éléments ponctuels : viseur fixe au centre + bouton « Placer ici » après « Que voulez-vous placer ? » (chute EU/EV, arrivée d'eau, compteurs, entrée, tableau…), toucher un mur pour le marquer porteur ; zones et lignes réservées à l'ordinateur, dit clairement sur téléphone | à faire | défaut | au banc tactile 390 px : un élément ponctuel posé en 3 gestes (choisir, glisser, « Placer ici »), même opération enregistrée qu'à l'ordinateur ; essai réel par un conseiller à prévoir | — |
 
 ## Journal des décisions
 
@@ -213,6 +214,15 @@ Repères C1, B3, A6… : constats de l'audit.
   la grille de 4 px (6 → 8, 10 → 8, 14 → 16, 18 → 16…), 0 à 2 px tolérés pour les
   ajustements fins (pastilles). Profondeur mesurée au banc plutôt que dans le code
   (les composants s'emboîtent à l'exécution).
+- 16/12/2026 — Tâche 10 : François ne savait pas s'il fallait dessiner
+  les contraintes sur téléphone et a demandé si c'était compliqué. Réponse
+  donnée : les éléments posés en un point et la désignation d'un mur porteur
+  se font bien au doigt (viseur fixe + « Placer ici ») ; tracer une zone ou
+  une ligne précise serait lent et source d'erreurs, à laisser à
+  l'ordinateur. Proposition : 10a (consultation + relevé) puis 10b (pose des
+  éléments ponctuels au viseur). Réponse de François : « Oui ». Risque
+  noté : ergonomie testée seulement en simulation ; essai réel par un
+  conseiller à prévoir.
 
 ## Comptes rendus
 
