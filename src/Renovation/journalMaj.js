@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : les niveaux d'une étude en cartes, utilisables sur téléphone",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Dans l'onglet Niveaux d'une étude, chaque niveau a maintenant sa carte, rangée sous son bâtiment, à la place de l'ancien tableau dont les boutons sortaient de l'écran sur téléphone. La carte montre le nom du niveau, l'altitude, l'épaisseur du plancher et la hauteur sous plafond (une valeur non saisie reste écrite « inconnue »), l'état du plan (aucun plan, ou sa version et l'état de la géométrie) et la date du dernier import ou de la dernière modification du plan.",
+    comment: "Chaque carte porte un seul gros bouton : « Importer le relevé » tant que le niveau n'a pas de plan, puis « Ouvrir le plan ». « Modifier » sert à corriger le nom ou les hauteurs. « Ajouter un bâtiment » et « Ajouter un niveau » restent en haut de l'onglet et de chaque bâtiment. Sur ordinateur les cartes se rangent côte à côte, sur téléphone l'une sous l'autre : tout est visible sans faire défiler de côté.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan : chaque étude montre où elle en est et l'étape suivante",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Sous le nom de l'étude, une barre d'avancement résume le parcours en 6 étapes : niveaux et plan importé, géométrie validée, contraintes et relevé technique, découpe (scénario retenu), usages des pièces, export. Chaque étape affiche son état : fait, en cours, à faire, bloqué (avec la raison écrite en clair) ou non lu quand l'information n'a pas pu être lue. Un conseiller ou un conducteur sait ainsi où il en est sans chercher. Rien ne change dans les calculs : les états reprennent ce que l'application calculait déjà (validation de la géométrie, bilan du relevé, scénario retenu, usages). Au mieux, une étude est « préfaisable à confirmer », jamais présentée comme terminée.",

@@ -342,7 +342,7 @@ for (const cas of CAS.cas) {
   const VP = lire(`${P}/VuePlan.jsx`);
   vrai(F, "même analyse pour le résumé, la validation et la sortie paramétrique", /panneau\?\.\(\{ analyse, mesure(, [a-z, ]+)? \}\)/.test(VP) && /analyserPlan\(etat, niveauMoteur\(niveau, version\)\)/.test(VP));
   vrai(F, "panneau du plan : BlocNiveauPlan branché", /<BlocNiveauPlan /.test(lire(`${P}/PanneauPlan.jsx`)));
-  vrai(F, "tableau des niveaux : statut de la géométrie par niveau", /statutsNiveauxEtude\(supabase, etude\.id\)/.test(lire("src/Division/ecrans/EcranEtude.jsx")) && /<Pastille /.test(lire("src/Division/ecrans/BlocBatiments.jsx")));
+  vrai(F, "cartes des niveaux : statut de la géométrie par niveau", /statutsNiveauxEtude\(supabase, etude\.id\)/.test(lire("src/Division/ecrans/EcranEtude.jsx")) && /<Pastille /.test(lire("src/Division/ecrans/etude/CarteNiveau.jsx")));
   vrai(F, "résumé : plus de « arrive à l'étape suivante »", !/arrive à l'étape suivante/.test(lire(`${P}/ResumePlan.jsx`)));
   const ND_SRC = lire("src/Division/donnees/niveauxDonnees.js");
   vrai(F, "données : seules les tables division_* sont adressées", [...ND_SRC.matchAll(/from\("([^"]+)"\)/g)].every((m) => m[1].startsWith("division_")));

@@ -135,7 +135,7 @@ const PRINCIPAUX = [
   ["decoupes/CarteScenario.jsx", /s\.boutonPrincipal\(\)\} data-plan-v2-retenir/, "Retenir pour édition"],
   ["PagePlanV2.jsx", /s\.boutonPrincipal\(!envoi\.enCours\)\}>\{envoi\.enCours \? "Création…" : "Créer l'étude"\}/, "Créer l'étude"],
   ["PagePlanV2.jsx", /onClick=\{nouvelleEtude\} style=\{s\.boutonPrincipal\(\)\}/, "Nouvelle étude"],
-  ["BlocBatiments.jsx", /s\.boutonPrincipal\(\)\}><Icon as=\{Plus\} size=\{14\}\/> Ajouter un bâtiment/, "Ajouter un bâtiment"],
+  ["BlocBatiments.jsx", /style=\{donnees\.batiments\.length === 0 \? s\.boutonPrincipal\(\) : s\.bouton\(\)\} data-plan-v2-ajouter-batiment=""><Icon as=\{Plus\} size=\{14\}\/> Ajouter un bâtiment/, "Ajouter un bâtiment (étude sans bâtiment)"],
   ["plan/FicheNiveau.jsx", /s\.boutonPrincipal\(!envoi\.enCours\)\} data-plan-v2-niveau-enregistrer/, "Enregistrer (niveau)"],
   ["releve/FicheRubriques.jsx", /s\.boutonPrincipal\(modifie && !envoi && !desactive\)\}>\s*\{envoi \? "Enregistrement…" : `Enregistrer la rubrique/, "Enregistrer la rubrique"],
   ["usages/SaisieUsages.jsx", /s\.boutonPrincipal\(!enregistree && !occupe && !lectureSeule\)/, "Enregistrer cette variante (usages)"],
