@@ -88,8 +88,8 @@ Règle par défaut de `CLAUDE.md`.
 | 1 | Relevé technique A–F dans la visite (réutilise `src/Division/releve/catalogue.mjs`), stocké dans `visite_data.mode_visite_terrain.releve_technique` ; points existants reliés | en ligne | défaut (aucune migration) | test : mêmes champs que Profero Plan, état inconnu par défaut, anciennes visites relues sans perte | #739 |
 | 2 | Dépôt des fichiers iMapper par niveau (bucket `invest-documents`, dossier `biens/{id}/releve/`), synthèse pièces / surfaces avec les modules existants | en ligne | défaut | test sur fichiers iMapper fictifs ; HSP « par défaut » visible comme telle | #745 |
 | 3 | Points photo techniques (s'appuie sur les photos de visite existantes) | en ligne | défaut | test : nouveaux points, anciennes photos inchangées | #748 |
-| 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en cours | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | — |
-| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | à faire | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
+| 4 | Indicateur « Prêt pour Plan et Découpe » (module pur, critères alignés sur `bilanPreparation`) | en ligne | défaut | test : liste des manques, aucun « prêt » sans entrée confirmée | #751 |
+| 5 | Étude de découpe rattachée directement à un bien (avant l'achat) + reprise de la visite dans Profero Plan | en cours | arrêt obligatoire avant migration : `division_etudes.chantier_id` n'est plus obligatoire si un bien est donné (structure de Profero Plan) ; droits d'accès à revoir pour les conseillers | test sur base embarquée | — |
 
 ## Journal des décisions
 
@@ -184,3 +184,20 @@ Règle par défaut de `CLAUDE.md`.
 - Premier lancement de la tâche interrompu par une erreur du service (rien
   modifié), relancé.
 - Aucune migration, aucun droit d'accès, aucun chiffre financier.
+
+### Tâche 4 — Indicateur « Prêt pour Plan et Découpe » (en ligne le 16/12/2026, #751)
+
+- Carte en tête de la colonne de droite de la visite : Pas prêt / Partiel /
+  Prêt avec réserves / Prêt côté visite, liste des manques avec où les
+  compléter, blocs repliables « À confirmer », « À faire dans Profero
+  Plan », « Déjà recueilli ».
+- `bilanPreparation` (src/Division/releve/bilan.mjs) appelé tel quel par
+  niveau, sans géométrie simulée (`plan: null`) ; champs indispensables lus
+  dans sa sortie (donc dans le catalogue) ; hauteur non mesurée = manque.
+- Entrée : sans photo `tech_entree` → « Pas prêt » ; avec photo → en tête de
+  « À faire dans Profero Plan » (confirmer l'entrée sur le plan), avec le
+  message de Profero Plan. Choix fait pour qu'une visite complète puisse
+  être « prête côté visite » sans jamais cacher ce rappel.
+- Affichage seul, rien en base. Aucune migration, aucun droit d'accès.
+- Limite signalée à Matthieu : libellés « à faire dans Profero Plan » repris
+  tels quels de Profero Plan (un peu techniques).
