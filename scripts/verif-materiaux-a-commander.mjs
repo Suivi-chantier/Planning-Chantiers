@@ -285,7 +285,7 @@ test("8. récap exécuté (base et mail simulés) : le mail liste l'onglet « Se
   assert.equal(r.materiaux_etat, "liste");
   assert.equal(appels.length, 1);
   assert.match(appels[0].url, /\/api\/send-email$/);
-  assert.equal(appels[0].corps.subject, "🛒 Profero Planning · Récap commandes du 06/11/2026");
+  assert.equal(appels[0].corps.subject, "🛒 Profero App · Récap commandes du 06/11/2026");
   const html = appels[0].corps.html;
   assert.ok(html.includes("Matériaux à commander · semaine prochaine (S46, du 09/11 au 15/11)"), "titre explicite");
   assert.ok(html.includes("3 articles à commander · 2 chantiers"), "total");
