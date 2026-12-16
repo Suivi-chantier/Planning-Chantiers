@@ -81,7 +81,7 @@ Repères C1, B3, A6… : constats de l'audit.
 | 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | en ligne | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | #789 |
 | 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | en ligne | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | #790 |
 | 9 | Lisibilité alignée sur Rénovation (D5, D6) | en ligne | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | #791 |
-| 10a | Téléphone, consultation et relevé : sur 390 px, consulter l'étude (plan, scénario retenu, ce qui manque) et remplir le relevé technique une question par ligne (F3, F4) | en ligne | défaut | parcours conseiller sur 390 px capturé : aucune action hors écran, aucun défilement horizontal | #PRNUM |
+| 10a | Téléphone, consultation et relevé : sur 390 px, consulter l'étude (plan, scénario retenu, ce qui manque) et remplir le relevé technique une question par ligne (F3, F4) | en ligne | défaut | parcours conseiller sur 390 px capturé : aucune action hors écran, aucun défilement horizontal | #792 |
 | 10b | Téléphone, pose des éléments ponctuels : viseur fixe au centre + bouton « Placer ici » après « Que voulez-vous placer ? » (chute EU/EV, arrivée d'eau, compteurs, entrée, tableau…), toucher un mur pour le marquer porteur ; zones et lignes réservées à l'ordinateur, dit clairement sur téléphone | à faire | défaut | au banc tactile 390 px : un élément ponctuel posé en 3 gestes (choisir, glisser, « Placer ici »), même opération enregistrée qu'à l'ordinateur ; essai réel par un conseiller à prévoir | — |
 
 ## Journal des décisions
@@ -569,7 +569,7 @@ des tests, données fictives) : `/tmp/claude-0/s/035559896740/scratchpad/design-
 (sombre 1 440 : 8 écrans ; clair 1 440 et sombre 390 : Niveaux, bilan du relevé,
 Découpe ; LISEZMOI.txt).
 
-### Tâche 10a — Téléphone : consultation et relevé (demande de fusion #PRNUM)
+### Tâche 10a — Téléphone : consultation et relevé (demande de fusion #792)
 
 Ce qui change à l'écran (Profero Plan, sur un écran de 600 px de large ou moins ;
 rien ne change sur ordinateur) :
