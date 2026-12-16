@@ -192,6 +192,29 @@ export function aptitudesAffichees(bilan, { erreurPreparation = null, aVariante 
 }
 
 /**
+ * Largeur CSS d'une barre de complétude (0 à 1 → « 0% » à « 100% »). Sans espace : « 0 % » est une largeur
+ * invalide, ignorée par le navigateur, et la barre s'affichait pleine (vide présenté comme plein).
+ */
+export function largeurBarre(x) {
+  const n = Number.isFinite(x) ? Math.min(100, Math.max(0, Math.round(x * 100))) : 0;
+  return `${n}%`;
+}
+
+/**
+ * Libellé affiché d'un complément prioritaire. Le bilan (comme Profero Plan, réponses de référence comprises)
+ * remplace « Aucun » à l'intérieur de « Aucune » et produit « Renseigner :e chute EU/EV confirmée » : la sortie
+ * du module reste identique aux références, le texte est corrigé ici, à l'affichage seulement.
+ */
+export const libelleSuggestion = (action) => String(action).replace(/^Renseigner :e /, "Renseigner : ");
+
+/**
+ * Texte d'une valeur vide dans une fiche A–F. L'état « Inconnu » est déjà affiché juste à côté : on ne le répète
+ * pas (« — choisir — »). Si l'état dit autre chose (« Connu », « À confirmer ») alors que la valeur est vide,
+ * la valeur reste « inconnu » : un vide ne s'affiche jamais comme une donnée.
+ */
+export const libelleValeurVide = (statut) => (statut === "UNKNOWN" ? "— choisir —" : "inconnu");
+
+/**
  * Suggestions du bilan. Avec variante : telles quelles. Sans variante : sans les mentions 3B (aptitude non
  * calculable) ; « Une découpe (variante) du niveau » et les mentions des usages restent (aptitude calculée). Variantes
  * illisibles (aVariante null) : sans les mentions 3B ni usages. Ordre du bilan conservé.

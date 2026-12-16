@@ -6,7 +6,9 @@
 // Calcul : src/Division/releve/comparaison.mjs (via ecranReleve.mjs).
 // Affichage seulement : rien n'est enregistré.
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { Upload } from "lucide-react";
+import { Icon } from "../../../ui";
 import { comparerAuxMetres, referenceDepuisPdf } from "./ecranReleve.js";
 import { lireMetres } from "./lireMetresPdf.js";
 import { Pastille } from "./BilanReleve.jsx";
@@ -17,9 +19,11 @@ const signe = (x, d) => `${x >= 0 ? "+" : "−"}${m2(Math.abs(x), d)}`;
 export default function ComparaisonMetres({ T, s, etat, lecturesInitiales = null }) {
   const [lectures, setLectures] = useState(lecturesInitiales ? { lectures: lecturesInitiales, illisibles: [] } : null);
   const [lecture, setLecture] = useState(false);
+  const [noms, setNoms] = useState([]);
+  const entree = useRef(null);
   const ref = useMemo(() => (lectures ? referenceDepuisPdf(lectures.lectures) : null), [lectures]);
   const cmp = useMemo(() => (ref ? comparerAuxMetres(etat, ref.reference) : null), [ref, etat]);
-  const charger = async (fichiers) => { setLecture(true); setLectures(await lireMetres(fichiers)); setLecture(false); };
+  const charger = async (fichiers) => { if (!fichiers?.length) return; setNoms([...fichiers].map((f) => f.name)); setLecture(true); setLectures(await lireMetres(fichiers)); setLecture(false); };
   const r = cmp?.resultat;
   const th = { ...s.th, padding: "5px 6px" };
   const td = { ...s.td, padding: "5px 6px", fontSize: 12.5 };
@@ -27,7 +31,14 @@ export default function ComparaisonMetres({ T, s, etat, lecturesInitiales = null
     <div data-releve-comparaison="" style={{ fontSize: 12.5 }}>
       <div style={{ color: T.textSub, marginBottom: 6 }}>Déposez le ou les PDF iMapper « pour les devis » (ou le fichier JSON de référence) :
         chaque pièce du plan est associée à une pièce du rapport par son périmètre et ses côtés, puis les surfaces sont comparées.</div>
-      <input type="file" accept=".pdf,.json" multiple disabled={lecture} onChange={(e) => charger(e.target.files)} aria-label="Métrés de référence"/>
+      {/* Sélecteur natif masqué (il s'affiche en anglais, « Choose Files ») : bouton en français, comme l'import du relevé DXF. */}
+      <input ref={entree} type="file" accept=".pdf,.json" multiple disabled={lecture} style={{ display: "none" }}
+        onChange={(e) => { charger(e.target.files); e.target.value = ""; }} aria-label="Métrés de référence"/>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <button type="button" data-releve-choisir-metres="" onClick={() => entree.current?.click()} disabled={lecture} style={s.bouton(!lecture)}>
+          <Icon as={Upload} size={14}/> {noms.length ? "Choisir d'autres métrés (PDF ou JSON)" : "Choisir les métrés (PDF ou JSON)"}</button>
+        <span style={{ color: T.textMuted }}>{noms.length ? noms.join(", ") : "Aucun fichier choisi"}</span>
+      </div>
       {lecture && <div style={s.vide}>Lecture des métrés…</div>}
       {lectures?.illisibles.length > 0 && <div style={s.erreur}>Illisible(s) : {lectures.illisibles.join(", ")}.</div>}
       {ref?.ignores.length > 0 && <div style={{ color: T.textMuted }}>Pièces incomplètes ignorées : {ref.ignores.join(", ")}.</div>}

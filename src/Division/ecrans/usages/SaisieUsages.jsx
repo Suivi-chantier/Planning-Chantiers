@@ -66,8 +66,9 @@ export default function SaisieUsages({ T, s, variante, choisie, occupe, lectureS
         </table>
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" data-plan-v2-confirmer-usages="" disabled={!b.proposes || occupe || lectureSeule} onClick={() => onOp(opConfirmerProposes())}
-          style={s.bouton()}>Confirmer les {b.proposes} usage(s) proposé(s)</button>
+        {b.proposes > 0 && (
+          <button type="button" data-plan-v2-confirmer-usages="" disabled={occupe || lectureSeule} onClick={() => onOp(opConfirmerProposes())}
+            style={s.bouton()}>Confirmer les {b.proposes} usage(s) proposé(s)</button>)}
         <button type="button" data-plan-v2-enregistrer-usages="" disabled={enregistree || occupe || lectureSeule} onClick={onEnregistrer}
           style={s.bouton(!enregistree)}>{enregistree ? "Variante enregistrée" : "Enregistrer cette variante"}</button>
       </div>

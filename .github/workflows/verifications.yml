@@ -127,6 +127,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-division-usages.mjs
 
+      # --- Profero Plan : correctifs immédiats de l'interface (projet design-profero-plan, tâche 1)
+      - name: 'Profero Plan — correctifs immédiats de l''interface (barre de complétude vide à 0 %, « Renseigner : chute EU/EV confirmée » à l''affichage avec bilan identique aux références, « Confirmer les 0 usage(s) » masqué, copies de travail au même nom distinguées, « inconnu » non répété dans les fiches A–F, sélecteur de fichier en français ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-correctifs.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest

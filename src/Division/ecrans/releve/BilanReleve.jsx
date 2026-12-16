@@ -7,7 +7,7 @@
 // s'affiche « non calculable », jamais « prête ».
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
-import { aptitudesAffichees, suggestionsAffichees, MSG_REGLES } from "./ecranReleve.js";
+import { aptitudesAffichees, largeurBarre, libelleSuggestion, suggestionsAffichees, MSG_REGLES } from "./ecranReleve.js";
 
 const COULEUR = { READY: "#15803d", READY_WITH_RESERVES: "#b45309", LIMITED: "#b45309", NOT_READY: "#e15a5a", NON_CALCULABLE: "#64748b" };
 const pct = (x) => `${Math.round(x * 100)} %`;
@@ -48,7 +48,7 @@ export default function BilanReleve({ T, bilan, erreurPreparation = null, erreur
         <div key={s.key} title={s.title} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 90px 42px", gap: 8, alignItems: "center", marginTop: 3 }}>
           <span style={petit}>{s.key}. {s.title}</span>
           <span style={{ display: "block", height: 6, borderRadius: 3, background: T.border, overflow: "hidden" }}>
-            <span style={{ display: "block", height: "100%", width: pct(s.completeness), background: "#2563eb" }}/>
+            <span style={{ display: "block", height: "100%", width: largeurBarre(s.completeness), background: "#2563eb" }}/>
           </span>
           <span style={{ ...petit, textAlign: "right" }}>{pct(s.completeness)}</span>
         </div>
@@ -67,7 +67,7 @@ export default function BilanReleve({ T, bilan, erreurPreparation = null, erreur
       {suggestions.length > 0 && (
         <Repli T={T} titre="À compléter en priorité" ouvert>
           <ol data-releve-suggestions="" style={{ margin: 0, paddingLeft: 18 }}>{suggestions.map((x) => (
-            <li key={x.action}>{x.action}{x.unlocks.length > 0 && <span style={{ color: T.textMuted }}> — débloque {x.unlocks.join(", ")}</span>}</li>))}</ol>
+            <li key={x.action}>{libelleSuggestion(x.action)}{x.unlocks.length > 0 && <span style={{ color: T.textMuted }}> — débloque {x.unlocks.join(", ")}</span>}</li>))}</ol>
         </Repli>)}
       {r.essential_missing.length > 0 && (
         <Repli T={T} titre={`Indispensable à compléter (${r.essential_missing.length})`} ouvert>

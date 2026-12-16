@@ -8,22 +8,23 @@
 import React, { useMemo, useState } from "react";
 import { SECTIONS } from "../../releve/releve.js";
 import { afficherMetres } from "../saisieNiveau.js";
-import { STATUT_LIBELLE, libelleOption, lireNombre, saisirValeur, valeurChamp } from "./ecranReleve.js";
+import { STATUT_LIBELLE, libelleOption, libelleValeurVide, lireNombre, saisirValeur, valeurChamp } from "./ecranReleve.js";
 import RattachementNiveau from "./RattachementNiveau.jsx";
 
 function Saisie({ f, d, onChange, s, desactive }) {
   const set = (v) => onChange(saisirValeur(d, v));
+  const vide = libelleValeurVide(d.status);
   const commun = { "aria-label": f.label, disabled: desactive, style: { ...s.input, padding: "6px 8px", fontSize: 13 } };
   if (f.kind === "bool") {
     return (
       <select {...commun} value={d.value == null ? "" : String(d.value)} onChange={(e) => set(e.target.value === "" ? null : e.target.value === "true")}>
-        <option value="">inconnu</option><option value="true">oui</option><option value="false">non</option>
+        <option value="">{vide}</option><option value="true">oui</option><option value="false">non</option>
       </select>);
   }
   if (f.kind === "enum") {
     return (
       <select {...commun} value={d.value ?? ""} onChange={(e) => set(e.target.value || null)}>
-        <option value="">inconnu</option>{f.options.map((o) => <option key={o} value={o}>{libelleOption(o)}</option>)}
+        <option value="">{vide}</option>{f.options.map((o) => <option key={o} value={o}>{libelleOption(o)}</option>)}
       </select>);
   }
   if (f.kind === "multi") {
@@ -36,17 +37,17 @@ function Saisie({ f, d, onChange, s, desactive }) {
         </label>))}
       </span>);
   }
-  if (f.kind === "number") return <SaisieNombre commun={commun} d={d} set={set}/>;
+  if (f.kind === "number") return <SaisieNombre commun={commun} d={d} set={set} vide={vide}/>;
   return (
-    <input {...commun} placeholder="inconnu" value={d.value == null ? "" : String(d.value)}
+    <input {...commun} placeholder={vide} value={d.value == null ? "" : String(d.value)}
       onChange={(e) => set(e.target.value === "" ? null : e.target.value)}/>);
 }
 
 // Nombre : le texte tapé est gardé tel quel (« 2,5 » en cours de frappe) ; illisible → refusé à l'enregistrement.
-function SaisieNombre({ commun, d, set }) {
+function SaisieNombre({ commun, d, set, vide }) {
   const [texte, setTexte] = useState(null);
   const affiche = texte !== null && Object.is(lireNombre(texte), d.value) ? texte : d.value == null ? "" : String(d.value).replace(".", ",");
-  return <input {...commun} placeholder="inconnu" inputMode="decimal" value={affiche} onChange={(e) => { setTexte(e.target.value); set(lireNombre(e.target.value)); }}/>;
+  return <input {...commun} placeholder={vide} inputMode="decimal" value={affiche} onChange={(e) => { setTexte(e.target.value); set(lireNombre(e.target.value)); }}/>;
 }
 
 function Champ({ f, d, onChange, s, T, desactive }) {
