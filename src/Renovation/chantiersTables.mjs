@@ -48,8 +48,15 @@ export const COLONNES_CHANTIER_CONSIGNES = Object.freeze(["consignes_sous_traita
  * lot 2 : écrite seulement si l'objet porte la clé ("" → null = détacher).
  */
 export const COLONNES_CHANTIER_AVENANT = Object.freeze(["chantier_parent_id"]);
+/**
+ * Colonne FACULTATIVE (Profero Énergie, tâche 1) : chantier clim (pose et mise
+ * en service de climatisation). Même traitement que le lot 2 : écrite
+ * seulement si l'objet porte la clé. Forme : toujours un booléen (absent ou
+ * vide → false, la colonne est NOT NULL default false).
+ */
+export const COLONNES_CHANTIER_ENERGIE = Object.freeze(["est_clim"]);
 /** Toutes les colonnes facultatives d'un chantier. */
-const COLONNES_CHANTIER_FACULTATIVES = Object.freeze([...COLONNES_CHANTIER_LOT2, ...COLONNES_CHANTIER_SOUS_TRAITANCE, ...COLONNES_CHANTIER_CONSIGNES, ...COLONNES_CHANTIER_AVENANT]);
+const COLONNES_CHANTIER_FACULTATIVES = Object.freeze([...COLONNES_CHANTIER_LOT2, ...COLONNES_CHANTIER_SOUS_TRAITANCE, ...COLONNES_CHANTIER_CONSIGNES, ...COLONNES_CHANTIER_AVENANT, ...COLONNES_CHANTIER_ENERGIE]);
 export const COLONNES_OPERATION_LOT2 = Object.freeze(["client_id", "charge_affaires_id", "charge_affaires_nom"]);
 /** Champs portés par une colonne ; tout le reste va dans `donnees` (jsonb). */
 export const COLONNES_CHANTIER = Object.freeze(["id", "nom", "couleur", "statut", "operation_id", ...COLONNES_CHANTIER_FACULTATIVES]);
@@ -60,7 +67,7 @@ export const COLONNES_OPERATION = Object.freeze(["id", "nom", "adresse", "couleu
  * pour que le serveur (mail récap du vendredi, projet organisation-par-jour,
  * tâche 15) lise les mêmes colonnes que le navigateur.
  */
-export const COLONNES_LECTURE_CHANTIERS = "id, operation_id, nom, couleur, statut, ordre, donnees, archive_le, created_at, client_id, charge_affaires_id, charge_affaires_nom, perdu_le, perdu_par, perdu_motif, perdu_motif_detail, mode_execution, sous_traitant_id, montant_sous_traite_ht, intervention_debut, intervention_fin, consignes_sous_traitant, chantier_parent_id";
+export const COLONNES_LECTURE_CHANTIERS = "id, operation_id, nom, couleur, statut, ordre, donnees, archive_le, created_at, client_id, charge_affaires_id, charge_affaires_nom, perdu_le, perdu_par, perdu_motif, perdu_motif_detail, mode_execution, sous_traitant_id, montant_sous_traite_ht, intervention_debut, intervention_fin, consignes_sous_traitant, chantier_parent_id, est_clim";
 /** Champs propres aux tables, jamais recopiés dans `donnees`. */
 const CHAMPS_TECHNIQUES = ["ordre", "donnees", "archive_le", "created_at", "updated_at", "creee_automatiquement"];
 
@@ -132,11 +139,13 @@ export function trierLignes(lignes) {
 // ─── Objets de l'application → champs de ligne ──────────────────────────────
 /**
  * Valeur d'une colonne facultative telle qu'écrite / comparée : texte nettoyé
- * ("" → null), sauf mode_execution (jamais vide) et montant (nombre ou null).
+ * ("" → null), sauf mode_execution (jamais vide), montant (nombre ou null) et
+ * est_clim (booléen).
  */
 function valeurColonne(k, v) {
   if (k === "mode_execution") return normaliserModeExecution(v);
   if (k === "montant_sous_traite_ht") return normaliserMontantSousTraite(v);
+  if (k === "est_clim") return v === true;
   return texteOuNull(v);
 }
 
@@ -224,7 +233,7 @@ export function calculerEcritures(connues, liste, { type = "chantier" } = {}) {
       if (k === "operation_id" && !champs.operation_id) return;
       if (champs[k] === undefined) return;   // colonne facultative absente de l'objet : on n'y touche pas
       const avant = k === "donnees" ? (connue.donnees || {})
-        : COLONNES_CHANTIER_SOUS_TRAITANCE.includes(k) && type !== "operation" ? valeurColonne(k, connue[k])
+        : (COLONNES_CHANTIER_SOUS_TRAITANCE.includes(k) || COLONNES_CHANTIER_ENERGIE.includes(k)) && type !== "operation" ? valeurColonne(k, connue[k])
         : (connue[k] ?? null);
       if (!memeValeur(avant, champs[k] ?? null)) patch[k] = champs[k];
     });

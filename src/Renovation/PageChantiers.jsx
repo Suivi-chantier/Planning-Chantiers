@@ -128,6 +128,7 @@ import { tuilesBandeauFicheChantier, TONS_BANDEAU_FICHE } from "./bandeauFicheCh
 import { margePrevueBandeauFiche } from "./bandeauFicheChantier.js";
 import BlocExecutionChantier, { IndicateurSousTraite } from "./BlocExecutionChantier.jsx";
 import BlocAvenantChantier from "./BlocAvenantChantier.jsx";
+import BlocClimChantier from "./BlocClimChantier.jsx";
 // Avenants en branche, tâches 4 et 5 : lien avenant ↔ chantier initial et
 // chiffres « avenants compris » (somme des chiffres de chaque fiche).
 import { MentionAvenantFiche, BlocAvenantsFiche } from "./AvenantsChantierFiche.jsx";
@@ -4162,6 +4163,14 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         {selectedChantier && (
           <BlocExecutionChantier key={selectedChantier.id} chantier={selectedChantier} T={T} acc={acc}
             auteur={profil?.nom || null} carte={carteFiche} titre={sectionTitle}
+            onEnregistrer={setChantiers && saveConfig ? (champs) => enregistrerExecutionChantier(selectedChantier.id, champs) : null}/>
+        )}
+
+        {/* ── Profero Énergie (tâche 1) : case « Chantier clim — Profero
+             Énergie » (colonne chantiers.est_clim). Ne filtre encore rien. ── */}
+        {selectedChantier && (
+          <BlocClimChantier key={`clim-${selectedChantier.id}`} chantier={selectedChantier} T={T}
+            carte={carteFiche} titre={sectionTitle}
             onEnregistrer={setChantiers && saveConfig ? (champs) => enregistrerExecutionChantier(selectedChantier.id, champs) : null}/>
         )}
 
