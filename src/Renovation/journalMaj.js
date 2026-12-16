@@ -57,6 +57,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Invest sur téléphone : plus rien ne sort de l'écran dans Suivi financier, Finance, Urbanisme, Admin et la fiche d'un bien",
+    pages: [],
+    quoi: "Troisième étape du travail sur Profero Invest au téléphone. Dans le Suivi financier, les onglets « Décaissements » et « Paramètres » étaient hors de l'écran et impossibles à atteindre : les quatre onglets sont maintenant tous visibles. Dans Urbanisme, Finance, Admin et la fiche d'un bien, les pages ne dépassent plus de l'écran : plus besoin de faire glisser toute la page sur le côté, et plus de bouton ou de montant coupé au bord.",
+    comment: "Sur téléphone uniquement. Suivi financier : les onglets passent sur plusieurs lignes. Urbanisme : le compteur de dossiers, « Actualiser » et « Nouvelle FDU » passent sous le titre. Finance : les blocs qui étaient côte à côte sont l'un sous l'autre, les libellés et les montants s'affichent en entier. Admin : les boutons d'un collaborateur (Modifier, Carte espace client, Réinit., Désactiver) passent à la ligne, les formulaires sont sur une colonne ; le tableau des accès se lit dans son cadre, et rien ne change dans les droits de chacun. Fiche d'un bien : les blocs de droite (carte, client final, documents, historique) passent sous la fiche. Les grands tableaux de chiffres restent dans un cadre que l'on fait glisser vers la droite ; une ligne d'aide le rappelle au-dessus du tableau. Rien ne change sur ordinateur, et aucun chiffre n'est modifié.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Invest sur téléphone : les fenêtres s'ouvrent en plein écran, Prospection dans le menu du bas",
     pages: [],
     quoi: "Deuxième étape du travail sur Profero Invest au téléphone. Les fenêtres (nouveau prospect, fiche prospect, compte rendu d'appel, nouveau contact, nouveau bien, création d'opportunité, panneaux de la fiche client…) occupent maintenant tout l'écran au lieu d'un cadre étroit avec des marges : le titre est en haut, le contenu défile, et les boutons Enregistrer, Annuler ou Fermer ne sont plus cachés par le menu du bas. Prospection est accessible directement depuis le menu du bas, sans passer par « Plus ».",

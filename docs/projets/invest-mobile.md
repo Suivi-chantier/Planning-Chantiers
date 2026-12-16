@@ -86,16 +86,17 @@ Chaque étape est mise en ligne séparément.
 Statuts : à faire, en cours, en attente de François, en ligne, bloquée, abandonnée.
 
 Découpage affiné le 16/12/2026 d'après le relevé (`invest-mobile-releve.md`).
-Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b → 5b → 4b → 8 →
+Ordre d'exécution (revu le 16/12/2026, Prospection d'abord) : 2a → 2b → 2c →
+4a → 7a → 5a → 7b → 5b → 3 → 4b → 4c → 8 →
 9a → 9b → 5c → 6a → 9c → 9d → 10a → 10b → 6b → 11a → 11b → 12.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Relevé de départ : toutes les pages Invest en 390 × 844 | en ligne (document) | présenté à Matthieu | `invest-mobile-releve.md` | — |
 | 2a | Coque : bouton Profero AI qui ne recouvre plus les fenêtres, boutons et champs ≥ 40 px, barre du haut, libellés de la barre du bas, tuiles compactes | en ligne | automatique | Contrôles verts ; bloquant n° 1 du relevé levé | #734 |
-| 2b | Règle unique « fenêtre plein écran sur téléphone » pour la trentaine de fenêtres Invest, tiroir « Traiter » du Tableau de bord ; + nouvel ordre de la barre du bas (2d) | en cours | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | |
-| 2c | Débordements : Suivi financier (onglets inatteignables), Urbanisme (en-tête), Admin, Finance, fiche bien | à faire | automatique | Bloquant n° 5 levé | |
-| 2d | Ordre de la barre du bas : Accueil, Prospection, CRM, Biens, Plus (État des lieux dans « Plus ») | regroupée avec 2b | automatique | Prospection accessible sans passer par « Plus » | |
+| 2b | Règle unique « fenêtre plein écran sur téléphone » pour la trentaine de fenêtres Invest, tiroir « Traiter » du Tableau de bord ; + nouvel ordre de la barre du bas (2d) | en ligne | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | #737 |
+| 2c | Débordements : Suivi financier (onglets inatteignables), Urbanisme (en-tête), Admin, Finance, fiche bien | en cours | automatique | Bloquant n° 5 levé | |
+| 2d | Ordre de la barre du bas : Accueil, Prospection, CRM, Biens, Plus (État des lieux dans « Plus ») | en ligne (avec 2b) | automatique | Prospection accessible sans passer par « Plus » | |
 | 4a | Prospects : « Appelé » depuis la fiche et le pipeline, lien SMS | à faire | automatique | L'échange noté apparaît dans l'historique existant | |
 | 3 | Accueil « ma journée » = vue téléphone du Tableau de bord | à faire | automatique ; arrêt si nouvelle page à déclarer dans les accès | Rendez-vous, relances et actions du jour depuis les données existantes | |
 | 7a | Prospection : listes repensées (en-tête compact, cartes) | à faire | automatique | Première fiche visible dès le premier écran | |
@@ -179,6 +180,16 @@ Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b �
 - **16/12/2026** — Après une fusion, la branche de travail est remise à jour
   en y intégrant `main` (pas de réécriture d'historique : refusée par la
   configuration).
+- **16/12/2026** — Reports issus de la tâche 2b : marges intérieures des
+  fenêtres et formulaires à deux colonnes (« Nouveau contact », « Nouveau
+  bien ») → tâches de pages (8, 9a) ; bouton « Fermer » étiré et lien d'appel
+  du tiroir « Traiter » → 3 ; bouton « + » à coordonner avec le masquage du
+  menu du bas quand une fenêtre est ouverte → 5b. D'autres sessions fusionnent
+  en parallèle (CRM) : conflits attendus sur le Journal des MAJ, résolus en
+  gardant toutes les entrées.
+- **16/12/2026** — Demande de Matthieu : « Continue avec Prospection ».
+  Ordre revu : après 2c, tout Prospection s'enchaîne (4a, 7a, 5a, 7b, 5b) ;
+  l'accueil « ma journée » (3) passe après.
 
 ## Comptes rendus
 
@@ -212,3 +223,21 @@ en rendu fictif 390 × 844 (exemple issu des tests, données fictives) : 0 bouto
 ni champ de la base commune sous 40 px sur les pages mesurées, aucune page
 élargie. Non vérifié : vrai téléphone (effet anti-zoom iPhone), vraies données,
 autres rôles qu'admin, application ouverte connectée.
+
+### Tâche 2b (+ 2d) — Fenêtres et menu du bas (16/12/2026) — en ligne, demande de fusion #737
+
+Sur téléphone seulement : 25 fenêtres Invest s'ouvrent en plein écran, leur
+contenu défile, les boutons d'action ne sont plus masqués ; le menu du bas
+s'efface tant qu'une fenêtre est ouverte ; le tiroir « Traiter » du Tableau de
+bord ne passe plus sous le menu. Menu du bas : Accueil (= Tableau de bord),
+Prospection, CRM Clients, Biens, Plus ; État des lieux dans « Plus ». Aucun
+calcul, donnée, droit ni migration. La fenêtre de suivi de Prospection, qui
+sert aussi d'écran de blocage des commerciaux, passe en plein écran et reste
+non fermable (comportement inchangé).
+
+Vérifié pour de vrai : 18 contrôles verts, fusion, déploiement terminé. Vérifié
+en rendu fictif 390 × 844 (exemple issu des tests, données fictives) : menu du
+bas dans le nouvel ordre ; 6 fenêtres ouvertes, toutes en 390 × 844, défilent,
+aucun bouton recouvert. Non vérifié : les 19 autres fenêtres à l'écran (même
+règle, tenue par le contrôle automatique), vrai téléphone, vraies données,
+autres rôles qu'admin.

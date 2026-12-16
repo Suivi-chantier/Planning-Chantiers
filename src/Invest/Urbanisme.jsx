@@ -150,7 +150,7 @@ const GRILLE_CHAMPS = { display:"grid", gridTemplateColumns:"repeat(auto-fit,min
 function Carte({ titre, icone, ton = "", children, action, T = T_DEFAUT, sous }) {
   return (
     <div className="inv-card" style={{ marginBottom:SPACING.lg }}>
-      <div className={"inv-card-hd " + ton} style={{ alignItems:"center" }}>
+      <div className={"inv-card-hd inv-hd-souple " + ton} style={{ alignItems:"center" }}>
         <span style={{ display:"inline-flex", alignItems:"center", gap:7 }}>
           {icone && <Icon as={icone} size={13} strokeWidth={2.2}/>}{titre}
         </span>
@@ -390,7 +390,7 @@ function ListeUrbanisme({ profil, T = T_DEFAUT, onOuvrir }) {
       <Carte titre="Dossiers urbanisme" icone={FileText} ton="blue" T={T}
         sous={rows ? `${liste.length} dossier(s) affiché(s) sur ${rows.length}` : "Chargement…"}
         action={
-          <span style={{ display:"inline-flex", gap:7 }}>
+          <span className="inv-tel-retour" style={{ display:"inline-flex", gap:7 }}>
             <button className="inv-btn inv-btn-sm inv-btn-out" onClick={recharger}><Icon as={RefreshCw} size={12}/>Actualiser</button>
             <button className="inv-btn inv-btn-sm inv-btn-accent" onClick={() => setForm(form ? null : NOUVEAU_VIDE())}>
               <Icon as={Plus} size={12}/>{form ? "Annuler" : "Nouvelle FDU"}
@@ -419,7 +419,7 @@ function ListeUrbanisme({ profil, T = T_DEFAUT, onOuvrir }) {
                 aide="Se complète ensuite avec l'origine de la contrainte"/>
             </div>
             <div style={{ marginTop:SPACING.md }}>
-              <button className="inv-btn inv-btn-accent" disabled={!txt(form.reference) || creation} onClick={creer}>
+              <button className="inv-btn inv-btn-accent inv-tel-btn-souple" disabled={!txt(form.reference) || creation} onClick={creer}>
                 <Icon as={Check} size={14}/>{creation ? "Création…" : "Créer la FDU et commencer la saisie"}
               </button>
             </div>
