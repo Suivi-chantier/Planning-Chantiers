@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Nouvelle photo d'Angers de nuit en fond de connexion et du portail",
+    pages: [],
+    quoi: "La vue d'Angers de nuit en fond de l'écran de connexion et du portail a été remplacée par une nouvelle image, plus nette, avec le château, la cathédrale et le pont sur la Maine.",
+    comment: "Rien à faire : la nouvelle image s'affiche à la prochaine ouverture de l'application.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan sur téléphone : consulter une étude et remplir les fiches A à F sur place, d'une main",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Un conseiller sur place, téléphone en main, peut ouvrir une étude et s'en servir sans zoomer la page ni la faire glisser de côté. Les 6 onglets de l'étude tiennent sur deux lignes en haut de l'écran (chacun s'ouvre en un toucher), les 6 étapes de l'avancement sont toutes visibles, et chaque bouton, liste, case et champ fait au moins 44 px de haut, la taille d'un doigt. Le plan du niveau s'affiche en entier et se zoome en pinçant, se déplace en glissant un doigt, sans que la page bouge pendant le geste. Les fiches A à F se remplissent une question par ligne, en pleine largeur : sous chaque réponse, la case « à confirmer » et l'état écrit en toutes lettres (Connu, À confirmer ou Inconnu), et le bouton « Enregistrer la rubrique » reste collé en bas de l'écran. Rien ne change sur ordinateur, ni dans les calculs, ni dans les données enregistrées.",
