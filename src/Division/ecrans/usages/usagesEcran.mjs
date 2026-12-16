@@ -58,6 +58,31 @@ export function superpositionUsages(state, choisie = null) {
   });
 }
 
+/**
+ * Libellés des découpes du sélecteur « Découpe » (id → libellé) : nom, origine, version du plan. Deux découpes au
+ * même libellé (ex. deux « Variante de Scénario 1 · copie de travail ») sont distinguées par un numéro d'ordre de
+ * création et leur date de création (heure de Paris), lue dans la ligne : aucune horloge.
+ */
+export function libellesVariantes(variantes) {
+  const base = (l) => `${l.libelle} · ${ORIGINE[l.origine] ?? l.origine} · plan v${l.version_plan}`;
+  const groupes = new Map();
+  for (const l of variantes || []) groupes.set(base(l), [...(groupes.get(base(l)) || []), l]);
+  const out = {};
+  for (const [texte, liste] of groupes) {
+    if (liste.length === 1) { out[liste[0].id] = texte; continue; }
+    const tries = [...liste].sort((x, y) => String(x.created_at ?? "").localeCompare(String(y.created_at ?? "")) || String(x.id).localeCompare(String(y.id)));
+    tries.forEach((l, i) => { out[l.id] = `${texte} · n° ${i + 1}${dateCourte(l.created_at)}`; });
+  }
+  return out;
+}
+const dateCourte = (iso) => {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return "";
+  const p = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    .formatToParts(d).map((x) => [x.type, x.value]));
+  return ` · ${p.day}/${p.month} ${p.hour}:${p.minute}`;
+};
+
 /** Libellé court du statut d'une pièce : « — » sans usage ; « statut non enregistré » pour un usage sans statut. */
 export const libelleStatut = (x) => (x.statut ? USE_STATUS_LABELS[x.statut] : x.usage ? "statut non enregistré" : "—");
 export const OPTIONS_USAGE = Object.entries(USE_LABELS);

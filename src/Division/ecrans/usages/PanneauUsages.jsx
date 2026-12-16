@@ -13,12 +13,11 @@ import { appliquerRevision, construireEnvironnement } from "../../redecoupage/re
 import PlanKonva from "../plan/PlanKonva.jsx";
 import { Alerte } from "../decoupes/elements.jsx";
 import { chargerNiveau, chargerVariante, enregistrerRevision, enregistrerVariante, lirePlan, marquerEnregistree, relireVariantes, trouverScenario } from "./chargementUsages.js";
-import { ORIGINE, contexteCalcul, copieDeTravail, superpositionUsages } from "./usagesEcran.js";
+import { contexteCalcul, copieDeTravail, libellesVariantes, superpositionUsages } from "./usagesEcran.js";
 import { lancerUsages } from "./lancerUsages.js";
 import SaisieUsages from "./SaisieUsages.jsx";
 import PropositionsUsages from "./PropositionsUsages.jsx";
 
-const libelleVariante = (l) => `${l.libelle} · ${ORIGINE[l.origine] ?? l.origine} · plan v${l.version_plan}`;
 const uuid = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : null);
 
 export default function PanneauUsages({ T, s, etude, niveau, lectureSeule = false }) {
@@ -138,6 +137,7 @@ export default function PanneauUsages({ T, s, etude, niveau, lectureSeule = fals
 
   const superposition = useMemo(() => (v ? superpositionUsages(v.revisions[0].state, piece) : null), [v, piece]);
   const objets = useMemo(() => Object.entries(courant?.versionPlan?.etat?.objects || {}).map(([id, o]) => ({ id, ...o })), [courant]);
+  const libelles = useMemo(() => libellesVariantes(ctx?.variantes), [ctx?.variantes]);
 
   if (!ctx) return <div style={s.vide}>Chargement des usages…</div>;
   if (ctx.erreur) return <div style={s.erreur}>Usages indisponibles : {ctx.erreur}.</div>;
@@ -148,7 +148,7 @@ export default function PanneauUsages({ T, s, etude, niveau, lectureSeule = fals
         {ctx.variantes.length ? (
           <select aria-label="Découpe" value={choisie ?? ""} onChange={(e) => { setChoisie(e.target.value); setLot(null); setPiece(null); }}
             style={{ ...s.input, width: "auto", padding: "5px 8px" }}>
-            {ctx.variantes.map((l) => <option key={l.id} value={l.id}>{libelleVariante(l)}</option>)}
+            {ctx.variantes.map((l) => <option key={l.id} value={l.id}>{libelles[l.id]}</option>)}
           </select>
         ) : <span style={s.vide}>aucune variante pour ce niveau</span>}
         {ctx.selection && !lectureSeule && (

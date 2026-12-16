@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "correctif",
+    titre: "Profero Plan : cinq défauts d'affichage corrigés (barres de complétude, textes, boutons)",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Premiers correctifs de la revue de l'interface de Profero Plan. Une rubrique du relevé technique à 0 % s'affichait avec une barre pleine, comme si elle était complète : la barre est maintenant vide à 0 % et se remplit avec la complétude. Rien ne change dans les calculs : mêmes surfaces, mêmes statuts, mêmes scénarios.",
+    comment: "Dans le bilan du relevé, la barre de chaque rubrique reflète enfin son pourcentage. Les compléments prioritaires se lisent « Renseigner : chute EU/EV confirmée » et « Renseigner : fenêtre confirmée » (au lieu de « Renseigner :e … »). Dans l'onglet Usages, le bouton « Confirmer les usages proposés » n'apparaît que s'il y a quelque chose à confirmer, et deux copies de travail du même scénario se distinguent dans la liste « Découpe » par un numéro et leur date et heure de création. Dans les fiches A à F, une question sans réponse affiche « — choisir — » à côté de l'état « Inconnu », au lieu d'écrire « inconnu » deux fois ; si l'état dit autre chose alors que la réponse est vide, la réponse reste marquée « inconnu ». Enfin, dans « Comparaison aux métrés », le choix des fichiers se fait par un bouton en français « Choisir les métrés (PDF ou JSON) », avec le nom des fichiers choisis.",
+  },
+  {
+    date: "2026-12-16",
+    type: "correctif",
     titre: "Documents de chantier : l'import fonctionne à nouveau sur les chantiers dont le nom porte des accents",
     pages: [{ id: "chantiers", label: "Opérations" }],
     quoi: "Sur les chantiers dont le nom contient un accent ou un tiret long (« — »), l'import d'un document (devis signé, pièce jointe d'une étape…) échouait avec le message « Session expirée : reconnectez-vous », alors que la session était bonne : se reconnecter n'y changeait rien. Environ un chantier sur trois était concerné.",
