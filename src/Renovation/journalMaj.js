@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : poser une chute, une arrivée d'eau ou un compteur au viseur, depuis un téléphone",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Sur place, téléphone en main, un conseiller peut maintenant noter sur le plan les éléments qui se posent en un point : chute EU/EV, arrivée d'eau, compteur d'eau, entrée, électricité, gaine technique, poteau, vanne… et désigner un mur porteur. Pour être précis au doigt, la pose se fait au viseur : une croix fixe au centre du plan, on fait glisser le plan dessous (et on pince pour zoomer), puis on touche le gros bouton « Placer ici ». Un simple toucher sur le plan ne pose rien : on ne peut pas poser un élément par erreur en déplaçant le plan. L'élément enregistré est exactement le même que celui posé à l'ordinateur au même endroit. Rien ne change sur ordinateur.",
+    comment: "Onglet Plan › Contraintes, sur le téléphone : dans « Que voulez-vous placer ? », touchez par exemple « Chute EU/EV » (les autres éléments ponctuels sont dans « Autre… »). Faites glisser le plan pour amener l'emplacement sous la croix, puis « Placer ici » : « ✓ Contrainte ajoutée » s'affiche au bas du plan, avec « Annuler la pose » (la même annulation que le bouton « Annuler » des versions ou Ctrl+Z à l'ordinateur). « Annuler » ou « Terminer » sort du mode. Pour un mur porteur : touchez « Mur porteur », puis le mur. Le tracé des zones et des lignes (couloir, zone interdite, porte, fenêtre…) reste sur ordinateur.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan sur téléphone : consulter une étude et remplir les fiches A à F sur place, d'une main",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Un conseiller sur place, téléphone en main, peut ouvrir une étude et s'en servir sans zoomer la page ni la faire glisser de côté. Les 6 onglets de l'étude tiennent sur deux lignes en haut de l'écran (chacun s'ouvre en un toucher), les 6 étapes de l'avancement sont toutes visibles, et chaque bouton, liste, case et champ fait au moins 44 px de haut, la taille d'un doigt. Le plan du niveau s'affiche en entier et se zoome en pinçant, se déplace en glissant un doigt, sans que la page bouge pendant le geste. Les fiches A à F se remplissent une question par ligne, en pleine largeur : sous chaque réponse, la case « à confirmer » et l'état écrit en toutes lettres (Connu, À confirmer ou Inconnu), et le bouton « Enregistrer la rubrique » reste collé en bas de l'écran. Rien ne change sur ordinateur, ni dans les calculs, ni dans les données enregistrées.",

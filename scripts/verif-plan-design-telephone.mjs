@@ -20,8 +20,9 @@
 //   5. outils de tracé (zones, lignes) remplacés sur téléphone par l'indication
 //      « Le tracé des zones et des lignes se fait sur ordinateur » : contraintes
 //      (« Que voulez-vous placer ? »), linéaires et surfaces des équipements,
-//      cloisons / portes / circulations du redécoupage ; le viseur « Placer ici »
-//      (tâche 10b) n'est pas encore là ;
+//      cloisons / portes / circulations du redécoupage ; sur les contraintes,
+//      seuls les éléments ponctuels (pose au viseur « Placer ici », tâche 10b,
+//      verif-plan-design-viseur) et le mur porteur restent ;
 //   6. plan : pincement et glisser au doigt sans défilement de la page
 //      (touch-action: none sur les trois plans) ;
 //   7. aucune largeur fixe de plus de 390 px dans src/Division/ecrans (sauf
@@ -103,8 +104,9 @@ ok(TEL.INDICATION_TRACE_ORDINATEUR === "Le tracé des zones et des lignes se fai
 const AO = lire(`${E}/AvisOrdinateur.jsx`);
 ok(/role="note"/.test(AO) && /\{INDICATION_TRACE_ORDINATEUR\}/.test(AO), "AvisOrdinateur : l'indication, écrite (pas seulement une icône)");
 const EC = lire(`${E}/contraintes/EcranContraintes.jsx`);
-ok(/\(etroit\s*\n\s*\? <AvisOrdinateur /.test(EC) && /: <QuePlacer /.test(EC) && /if \(etroit && choix\) choisir\(null\)/.test(EC),
-  "contraintes : sur téléphone, « Que voulez-vous placer ? » remplacé par l'indication (aucun outil de tracé), Sélection et Mesure restent");
+ok(/etroit && <AvisOrdinateur /.test(EC) && /<QuePlacer [\s\S]*?etroit=\{etroit\}\/>/.test(EC) && /if \(etroit && choix\) choisir\(null\)/.test(EC)
+  && /const directs = etroit \? CHOIX_TELEPHONE : CHOIX_PLACER;/.test(lire(`${E}/contraintes/QuePlacer.jsx`)),
+  "contraintes : sur téléphone, indication « sur ordinateur » ; « Que voulez-vous placer ? » limité aux éléments ponctuels et au mur porteur (aucun outil de tracé), Sélection et Mesure restent");
 const EQ = lire(`${E}/releve/EquipementsPlan.jsx`);
 ok(/const TRACE = new Set\(\["line", "polygon"\]\)/.test(EQ) && /!\(etroit && TRACE\.has\(i\.placement\)\)/.test(EQ) && /\{etroit && <AvisOrdinateur /.test(EQ),
   "équipements : linéaires et surfaces masqués sur téléphone, indication à la place ; ponctuels et éléments de paroi restent (choisir, puis toucher)");
@@ -116,7 +118,8 @@ const tracesB = M.outilsDuMode("expert").filter((o) => ["ligne2", "polygone"].in
 ok(tracesB.join(",") === "rd_partition,rd_circulation,rd_door" && /const TRACES = \["ligne2", "polygone"\]/.test(EV)
   && /!\(etroit && TRACES\.includes\(natureSaisie\(o\)\)\)/.test(EV) && /etroit && mode === "expert" && !lectureSeule && <AvisOrdinateur /.test(EV),
   `redécoupage : outils de tracé (${tracesB.join(", ")}) retirés sur téléphone, indication à la place`);
-ok(!DIVISION.some((f) => /Placer ici/.test(lire(f))), "pas de viseur « Placer ici » dans cette tâche (tâche 10b)");
+const avecViseur = DIVISION.filter((f) => /data-plan-v2-placer-ici=/.test(lire(f)));
+ok(avecViseur.length === 1 && avecViseur[0] === `${E}/contraintes/ViseurPlan.jsx`, "bouton « Placer ici » : un seul composant, ViseurPlan.jsx (tâche 10b, verif-plan-design-viseur)");
 
 // ── 6. Plan au doigt ─────────────────────────────────────────────────────────
 for (const f of ["plan/PlanKonva.jsx", "contraintes/PlanSaisie.jsx", "modeB/PlanVariante.jsx"]) {

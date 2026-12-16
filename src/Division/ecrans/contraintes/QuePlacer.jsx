@@ -5,18 +5,22 @@
 // référentiel qui se dessinent ; le choix règle l'outil de dessin tout seul
 // (placer.mjs). Un type qui admet plusieurs dessins (ex. Entrée : point ou
 // ligne) propose la bascule « Dessin ». Bloc repliable, ouvert par défaut.
+// Tâche 10b — téléphone (`etroit`) : seuls les éléments posés en un point et
+// « Mur porteur » sont proposés (viseur.mjs) ; pas de bascule « Dessin ».
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
 import { CHOIX_PLACER, legendeSymboles } from "../vocabulaire.js";
 import { STYLE_CATEGORIE } from "../../contraintes/outilsSaisie.js";
 import { BY_TYPE } from "../../regles/catalogue.js";
 import { LIBELLE_DESSIN, nomChoix, outilsPourChoix, typesAPlacer } from "./placer.js";
+import { CHOIX_TELEPHONE, typesPonctuels } from "./viseur.js";
 import { champStyle } from "./uiContraintes.jsx";
 import { couleurAffichee, themePlan } from "../couleursPlan.js";
 
-export default function QuePlacer({ T, s, choix, outil, onChoisir, onOutil, onTerminer, desactive = false }) {
+export default function QuePlacer({ T, s, choix, outil, onChoisir, onOutil, onTerminer, desactive = false, etroit = false }) {
   const [ouvert, setOuvert] = useState(true);
-  const outils = choix ? outilsPourChoix(choix) : [];
+  const outils = choix && !etroit ? outilsPourChoix(choix) : [];
+  const directs = etroit ? CHOIX_TELEPHONE : CHOIX_PLACER;
   if (!ouvert) {
     return (
       <div style={{ marginBottom: 8 }}>
@@ -28,15 +32,15 @@ export default function QuePlacer({ T, s, choix, outil, onChoisir, onOutil, onTe
     <div data-plan-v2-que-placer={choix || ""} role="group" aria-label="Que voulez-vous placer ?"
       style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 8, padding: "8px 8px", border: `1px solid ${T.border}`, borderRadius: 10 }}>
       <b style={{ fontSize: 13, marginRight: 4 }}>Que voulez-vous placer ?</b>
-      {CHOIX_PLACER.map((c) => (
+      {directs.map((c) => (
         <button key={c.cle} type="button" data-plan-v2-placer={c.cle} aria-pressed={choix === c.cle} disabled={desactive}
           onClick={() => onChoisir(choix === c.cle ? null : c.cle)} style={s.choix(choix === c.cle, !desactive)}>{c.libelle}</button>
       ))}
       <select aria-label="Autre élément à placer" data-plan-v2-placer-autre="" disabled={desactive}
-        value={choix && !CHOIX_PLACER.some((c) => c.cle === choix) ? choix : ""} onChange={(e) => onChoisir(e.target.value || null)}
+        value={choix && !directs.some((c) => c.cle === choix) ? choix : ""} onChange={(e) => onChoisir(e.target.value || null)}
         style={{ ...champStyle(T), width: "auto", padding: "4px 8px" }}>
         <option value="">Autre…</option>
-        {typesAPlacer().map((g) => (
+        {(etroit ? typesPonctuels() : typesAPlacer()).map((g) => (
           <optgroup key={g.categorie} label={g.libelle}>{g.types.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</optgroup>
         ))}
       </select>

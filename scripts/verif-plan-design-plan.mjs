@@ -162,10 +162,10 @@ ok(chute.operations.length === 1 && JSON.stringify(trie(opNouvelle)) === JSON.st
   `chute EU/EV : même opération que la référence (${JSON.stringify(opNouvelle)})`);
 ok(P.clicsPourPoser("SOIL_STACK") === 2 && V.CHOIX_PLACER.filter((c) => ["point", "mur"].includes(P.outilPourChoix(c.cle))).every((c) => P.clicsPourPoser(c.cle) === 2),
   "chute EU/EV en 2 clics (« Chute EU/EV », puis le plan) ; de même arrivée d'eau, compteur, entrée, mur porteur");
-ok(/const \[ouvert, setOuvert\] = useState\(true\)/.test(QP) && /CHOIX_PLACER\.map/.test(QP) && /data-plan-v2-placer=\{c\.cle\}/.test(QP) && /<option value="">Autre…<\/option>/.test(QP),
+ok(/const \[ouvert, setOuvert\] = useState\(true\)/.test(QP) && /const directs = etroit \? CHOIX_TELEPHONE : CHOIX_PLACER;/.test(QP) && /directs\.map/.test(QP) && /data-plan-v2-placer=\{c\.cle\}/.test(QP) && /<option value="">Autre…<\/option>/.test(QP),
   "« Que voulez-vous placer ? » ouvert par défaut : choix directs en un clic, « Autre… » pour la liste complète");
 ok(/<QuePlacer /.test(EC) && !/LISTE_OUTILS|typesPourOutil|aria-label="Type de contrainte"/.test(EC) && /\["select", "measure"\]\.map/.test(EC)
-  && /setOutil\(c \? outilPourChoix\(c\)/.test(EC) && /opAjout\(choix, g\)/.test(EC),
+  && /etroit \? outilTelephone\(c\) : outilPourChoix\(c\)/.test(EC) && /setOutil\(c \? outilDe\(c\)/.test(EC) && /opAjout\(choix, g\)/.test(EC),
   "écran Contraintes : plus d'outil abstrait « Point / Ligne / Zone » ni de liste de types ; le choix règle l'outil (Sélection et Mesure restent)");
 ok(/opNatureMur\(id, "BEARING"\)/.test(EC) && /element_type === "WALL"/.test(EC) && /Aucun mur à cet endroit/.test(EC) && /outil === "mur"\) \{ onDesigner/.test(PS),
   "« Mur porteur » : clic sur un mur → même opération que le bouton « Porteur » de la fiche ; ailleurs, message (rien d'écrit)");
