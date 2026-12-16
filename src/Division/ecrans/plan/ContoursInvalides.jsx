@@ -14,7 +14,7 @@ const lien = LIEN;
 export default function ContoursInvalides({ contours, localiser = null }) {
   if (!contours?.length) return null;
   return (
-    <div data-plan-v2-contours-invalides={contours.map((c) => c.id).join(",")} style={{ fontSize: 12.5, marginTop: 2 }}>
+    <div data-plan-v2-contours-invalides={contours.map((c) => c.id).join(",")} style={{ fontSize: 13, marginTop: 2 }}>
       <ul style={{ margin: "2px 0", paddingLeft: 16 }}>
         {contours.map((c) => (
           <li key={c.id} data-plan-v2-contour-invalide={c.id}>

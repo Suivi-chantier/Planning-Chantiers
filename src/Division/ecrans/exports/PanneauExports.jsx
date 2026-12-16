@@ -29,16 +29,16 @@ function telecharger({ nom, contenu }) {
 }
 
 function Carte({ T, s, carte }) {
-  const pastille = carte.disponible ? { texte: "Disponible", couleur: VAR.etat.succes.texte } : { texte: "Non disponible", couleur: T.textMuted };
+  const pastille = carte.disponible ? { texte: "Disponible", couleur: VAR.etat.succes.texte } : { texte: "Non disponible", couleur: T.textSub };
   return (
     <article data-plan-v2-export={carte.cle} data-disponible={carte.disponible ? "oui" : "non"}
-      style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
+      style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "8px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-        <b style={{ fontSize: 13.5 }}>{carte.titre}</b>
-        <span style={{ fontSize: 11.5, fontWeight: 700, color: pastille.couleur, whiteSpace: "nowrap" }}>{pastille.texte}</span>
+        <b style={{ fontSize: 14 }}>{carte.titre}</b>
+        <span style={{ fontSize: 12, fontWeight: 700, color: pastille.couleur, whiteSpace: "nowrap" }}>{pastille.texte}</span>
       </div>
-      <div style={{ fontSize: 12.5, color: T.textSub }}>{traduireTexte(carte.texte)}</div>
-      {carte.fichier && <div style={{ fontSize: 11.5, color: T.textMuted }}>Fichier : {carte.fichier.nom}</div>}
+      <div style={{ fontSize: 13, color: T.textSub }}>{traduireTexte(carte.texte)}</div>
+      {carte.fichier && <div style={{ fontSize: 12, color: T.textSub }}>Fichier : {carte.fichier.nom}</div>}
       <div>
         <button type="button" disabled={!carte.fichier} onClick={() => carte.fichier && telecharger(carte.fichier)}
           style={s.bouton(!!carte.fichier)} data-plan-v2-telecharger={carte.cle}>
@@ -70,10 +70,10 @@ export default function PanneauExports({ T, s, client, niveau, version, importLi
   return (
     <div data-plan-v2-exports={niveau.id}>
       <div style={{ ...s.titre, marginBottom: 2 }}>Export</div>
-      <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 10 }}>
+      <div style={{ fontSize: 13, color: T.textSub, marginBottom: 8 }}>
         Seules les données réellement produites par l'application sont exportables (version {version.version} du plan).
       </div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10, fontSize: 13 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8, fontSize: 13 }}>
         <span style={{ color: T.textSub }}>Scénario à exporter :</span>
         {!donnees.charge ? <span style={s.vide}>Chargement des scénarios…</span>
           : donnees.erreur ? <span style={s.erreur}>Scénarios illisibles ({donnees.erreur}).</span>
@@ -87,7 +87,7 @@ export default function PanneauExports({ T, s, client, niveau, version, importLi
           )}
       </div>
       {erreurImport && <div style={{ ...s.erreur, marginBottom: 8 }}>Rapport d'import illisible ({erreurImport}).</div>}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
         {cartes.map((c) => <Carte key={c.cle} T={T} s={s} carte={c}/>)}
       </div>
     </div>

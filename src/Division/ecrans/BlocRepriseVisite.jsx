@@ -99,16 +99,16 @@ export default function BlocRepriseVisite({ T, s, etude, lectureSeule = false, r
               {reprise.enCours ? "Reprise en cours…" : "Reprendre la visite terrain"}
             </button>
           )}
-          {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub }}>Étude archivée : consultation seule.</div>}
+          {lectureSeule && <div style={{ fontSize: 13, color: T.textSub }}>Étude archivée : consultation seule.</div>}
           {reprise.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>Reprise impossible : {reprise.erreur}</div>}
           {reprise.lignes && (
-            <div data-plan-v2-reprise-resume="" style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12, fontSize: 13 }}>
+            <div data-plan-v2-reprise-resume="" style={{ marginTop: 8, padding: "8px 12px", border: `1px solid ${T.border}`, borderRadius: 12, fontSize: 13 }}>
               <div style={{ fontWeight: 700, marginBottom: 4 }}>Ce qui a été repris de la visite</div>
               {reprise.lignes.map((l, i) => <div key={i}>• {l}</div>)}
             </div>
           )}
           {!lectureSeule && aImporter.length > 0 && (
-            <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-reprise-plans="">
+            <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-reprise-plans="">
               {aImporter.map((n) => (
                 <div key={n.cle} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13 }}>
                   <span>Niveau « {n.libelle} » : {n.dxf.nom}</span>
@@ -117,7 +117,7 @@ export default function BlocRepriseVisite({ T, s, etude, lectureSeule = false, r
                   </button>
                 </div>
               ))}
-              <div style={{ fontSize: 11.5, color: T.textMuted }}>Le plan du niveau s'ouvre avec le fichier de la visite présélectionné : vérifiez, puis « Lancer l'import ».</div>
+              <div style={{ fontSize: 12, color: T.textSub }}>Le plan du niveau s'ouvre avec le fichier de la visite présélectionné : vérifiez, puis « Lancer l'import ».</div>
             </div>
           )}
           {import_.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{import_.erreur}</div>}

@@ -29,9 +29,9 @@ export default function SortieParametrique({ T, s, parametrique, libelleNiveau }
     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "2px 0" }} {...attr}><span style={{ color: T.textSub }}>{k}</span><span>{v}</span></div>
   );
   return (
-    <div data-plan-v2-parametrique={r.inconnues} style={{ fontSize: 12.5 }}>
-      <div style={{ fontWeight: 800, fontSize: 13.5 }}>Modèle paramétrique du niveau</div>
-      <div style={{ fontSize: 11.5, color: T.textMuted, marginBottom: 4 }}>Préparation 3D : murs, ouvertures, pièces, altitudes ; aucun rendu 3D.</div>
+    <div data-plan-v2-parametrique={r.inconnues} style={{ fontSize: 13 }}>
+      <div style={{ fontWeight: 800, fontSize: 14 }}>Modèle paramétrique du niveau</div>
+      <div style={{ fontSize: 12, color: T.textSub, marginBottom: 4 }}>Préparation 3D : murs, ouvertures, pièces, altitudes ; aucun rendu 3D.</div>
       {ligne("Altitude Z du plancher", val(r.niveau.altitude))}
       {ligne("Épaisseur de plancher", val(r.niveau.plancher))}
       {ligne("Hauteur sous plafond", val(r.niveau.hsp))}
@@ -42,7 +42,7 @@ export default function SortieParametrique({ T, s, parametrique, libelleNiveau }
       {ligne("Rampants", r.rampants)}
       {ligne(<b>Dimensions inconnues</b>, <b data-plan-v2-inconnues={r.inconnues}>{r.inconnues}</b>)}
       {r.inconnuesParChamp.length > 0 && (
-        <ul style={{ margin: "2px 0 0 18px", padding: 0, color: T.textSub }}>
+        <ul style={{ margin: "2px 0 0 16px", padding: 0, color: T.textSub }}>
           {r.inconnuesParChamp.map((u) => <li key={`${u.niveau}${u.champ}`}>{u.niveau ? `niveau : ${u.libelle}` : `${u.libelle} : ${u.nombre} élément(s)`}</li>)}
         </ul>
       )}

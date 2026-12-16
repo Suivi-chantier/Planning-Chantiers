@@ -26,15 +26,15 @@ export default function QuePlacer({ T, s, choix, outil, onChoisir, onOutil, onTe
   }
   return (
     <div data-plan-v2-que-placer={choix || ""} role="group" aria-label="Que voulez-vous placer ?"
-      style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 8, padding: "6px 8px", border: `1px solid ${T.border}`, borderRadius: 10 }}>
-      <b style={{ fontSize: 12.5, marginRight: 4 }}>Que voulez-vous placer ?</b>
+      style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 8, padding: "8px 8px", border: `1px solid ${T.border}`, borderRadius: 10 }}>
+      <b style={{ fontSize: 13, marginRight: 4 }}>Que voulez-vous placer ?</b>
       {CHOIX_PLACER.map((c) => (
         <button key={c.cle} type="button" data-plan-v2-placer={c.cle} aria-pressed={choix === c.cle} disabled={desactive}
           onClick={() => onChoisir(choix === c.cle ? null : c.cle)} style={s.choix(choix === c.cle, !desactive)}>{c.libelle}</button>
       ))}
       <select aria-label="Autre élément à placer" data-plan-v2-placer-autre="" disabled={desactive}
         value={choix && !CHOIX_PLACER.some((c) => c.cle === choix) ? choix : ""} onChange={(e) => onChoisir(e.target.value || null)}
-        style={{ ...champStyle(T), width: "auto", padding: "4px 6px" }}>
+        style={{ ...champStyle(T), width: "auto", padding: "4px 8px" }}>
         <option value="">Autre…</option>
         {typesAPlacer().map((g) => (
           <optgroup key={g.categorie} label={g.libelle}>{g.types.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}</optgroup>
@@ -58,7 +58,7 @@ export function LegendeSymboles({ T, contraintes }) {
   // Même couleur que sur le plan (filtre du thème sombre compris : couleurAffichee).
   const couleur = (t) => couleurAffichee((STYLE_CATEGORIE[BY_TYPE[t]?.category] || STYLE_CATEGORIE.GEOMETRY).couleur, themePlan(T));
   return (
-    <div data-plan-v2-legende-symboles={l.length} style={{ display: "flex", flexWrap: "wrap", gap: "2px 12px", marginTop: 6, fontSize: 12, color: T.textSub }}>
+    <div data-plan-v2-legende-symboles={l.length} style={{ display: "flex", flexWrap: "wrap", gap: "2px 12px", marginTop: 8, fontSize: 12, color: T.textSub }}>
       <span style={{ fontWeight: 700 }}>Sur le plan :</span>
       {l.map((x) => (
         <span key={x.type}><b style={{ color: couleur(x.type) }}>{x.symbole}</b> {x.libelle} ({x.nombre})</span>

@@ -133,7 +133,7 @@ export default function PlanVariante({ T, objets, superposition, outils, outil, 
 
   return (
     <div data-plan-v2-plan-variante="">
-      <div style={{ display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center", marginBottom: 6 }} role="toolbar" aria-label="Outils de la variante">
+      <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }} role="toolbar" aria-label="Outils de la variante">
         {outils.map((o) => (
           <BoutonOutil key={o} T={T} actif={outil === o} titre={OUTILS[o].aide} onClick={() => onOutil(o)} data-plan-v2-outil={o}
             disabled={inactif && o !== "selection" && o !== "mesure"}>{OUTILS[o].libelle}</BoutonOutil>
@@ -144,7 +144,7 @@ export default function PlanVariante({ T, objets, superposition, outils, outil, 
         {brouillon.length > 0 && nature === "polygone" && (
           <span style={{ fontSize: 12 }}>{brouillon.length} point(s) · <button type="button" onClick={() => terminer(brouillon)} style={LIEN}>Terminer</button></span>
         )}
-        {mesureOutil.mesure && <span style={{ fontSize: 12.5 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
+        {mesureOutil.mesure && <span style={{ fontSize: 13 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
       </div>
       {bandeau}
       <div ref={boite} data-plan-v2-canvas="" data-superposition={superposition?.length ?? 0} data-plan-v2-vue={`${vue.echelle} ${vue.decalX} ${vue.decalY}`}
@@ -176,7 +176,7 @@ export default function PlanVariante({ T, objets, superposition, outils, outil, 
           </Layer>
         </Stage>
       </div>
-      <div style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }} aria-live="polite" data-plan-v2-aide-outil={outil}>{OUTILS[outil]?.aide}</div>
+      <div style={{ fontSize: 12, color: T.textSub, marginTop: 8 }} aria-live="polite" data-plan-v2-aide-outil={outil}>{OUTILS[outil]?.aide}</div>
     </div>
   );
 }

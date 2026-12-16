@@ -88,7 +88,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
       {!lectureSeule && !plan.erreur && plan.charge && (
         <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe} fichierPropose={fichierPropose}/>
       )}
-      {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub }}>Étude archivée : consultation seule.</div>}
+      {lectureSeule && <div style={{ fontSize: 13, color: T.textSub }}>Étude archivée : consultation seule.</div>}
       <div style={{ marginTop: 12 }}>
         {!plan.charge ? <div style={s.vide}>Chargement du plan…</div>
           : plan.erreur ? (
@@ -96,16 +96,16 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
               <button onClick={charger} style={{ ...s.bouton(), marginLeft: 8 }}>Réessayer</button></div>
           ) : !v ? <div style={s.vide}>Aucun plan pour ce niveau : importez le relevé iMapper (DXF).</div>
           : (<>
-            <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 8 }} data-plan-v2-version={v.version}>
+            <div style={{ fontSize: 13, color: T.textSub, marginBottom: 8 }} data-plan-v2-version={v.version}>
               Version {v.version} du plan · {ORIGINE[v.origine] || v.origine} · {dateFr(v.created_at)}
-              {message ? <span style={{ marginLeft: 6, color: T.text }}>— {message}</span> : null}
+              {message ? <span style={{ marginLeft: 8, color: T.text }}>— {message}</span> : null}
             </div>
             <VuePlan T={T} s={s} etat={v.etat} niveau={niveau} version={v.version} cleCadrage={`${niveau.id}:${v.version}`}
               panneau={({ analyse, mesure, contours, localiser }) => (
                 <BlocNiveauPlan T={T} s={s} client={supabase} etude={etude} niveau={niveau} version={v.version} analyse={analyse} mesure={mesure} contours={contours} localiser={localiser}
                   rapport={rapport.import?.rapport} lectureSeule={lectureSeule} onNiveauModifie={onNiveauModifie} onStatut={onStatut} onRecharger={charger}/>
               )}/>
-            <div style={{ marginTop: 14 }}>
+            <div style={{ marginTop: 16 }}>
               <div style={{ ...s.titre, fontSize: 14 }}>Rapport d'import</div>
               {rapport.erreur ? <div style={s.erreur}>Rapport illisible ({rapport.erreur}).</div>
                 : <RapportImport s={s} T={T} importLigne={rapport.import} fichier={rapport.fichier}/>}

@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "Profero Plan : des écrans plus lisibles, textes plus grands et moins de cadres dans les cadres",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Les écrans d'une étude se lisent mieux, au bureau comme sur le terrain, dans le même style que les pages de Rénovation. Le texte courant passe à 13 px au moins et les textes secondaires (aides, sous-titres, dates) à 12 px au moins : il n'y a plus de texte de 11 px. Les gris trop pâles (aides, versions, compteurs) sont remplacés par un gris plus foncé, lisible en thème clair comme en thème sombre. Il n'y a plus d'encadré dans un encadré dans un encadré : au plus deux niveaux, les sous-parties sont séparées par un trait et un titre. Rien ne change dans les calculs ni dans les données enregistrées.",
+    comment: "Rien à faire : ouvrez une étude, les onglets Niveaux, Plan, Relevé technique, Découpe, Usages et Export ont gardé leur place et leurs boutons. Le contenu d'un onglet s'affiche directement sous la barre d'onglets, sans grand cadre autour ; dans l'onglet Niveaux, chaque bâtiment est un titre suivi des cartes de ses niveaux. Seuls les boutons indisponibles restent en gris pâle, pour qu'on les distingue d'un coup d'œil.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "Profero Plan : un plan plus léger à lire, sur fond sombre en thème sombre, et des éléments posés en deux clics",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Le plan d'un niveau est plus simple à lire. Les dix cases de calques qui s'affichaient sous chaque plan sont rangées derrière un bouton « Calques » : par défaut, seuls l'enveloppe, les pièces, les murs, les ouvertures et les contours non reconnus sont dessinés. Sous le plan, une légende d'une ligne rappelle le sens des traits (plein : identifié ; tirets : proposé, à confirmer ; pointillés : inconnu) et dit combien d'éléments sont masqués, pour que rien ne disparaisse sans le dire. Les abréviations du plan des contraintes (EU, PI, COUL…) sont expliquées juste dessous. En thème sombre, le plan et les miniatures des scénarios passent sur fond sombre, sans aplat blanc éblouissant ; les couleurs gardent leur sens (un mur reste gris, une fenêtre bleue, une porte orange, chaque logement sa couleur). Rien ne change dans les calculs ni dans les données enregistrées.",

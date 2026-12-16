@@ -20,15 +20,15 @@ export default function ReglesPro({ T, vue, evaluerRegles }) {
     return () => { vivant = false; };
   }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
   if (etat.erreur) return <div style={{ fontSize: 12, color: VAR.etat.bloquant.texte }}>Règles non évaluées : {etat.erreur}</div>;
-  if (!etat.ev) return <div style={{ fontSize: 12, color: T.textMuted }}>Évaluation des règles…</div>;
+  if (!etat.ev) return <div style={{ fontSize: 12, color: T.textSub }}>Évaluation des règles…</div>;
   const s = syntheseRegles(etat.ev);
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-regles-pro={etat.ev.revision}>
+    <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-regles-pro={etat.ev.revision}>
       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
         {s.compteurs.map((c) => <Pastille key={c.statut} genre={STATUTS_REGLE[c.statut].genre}>{c.texte}</Pastille>)}
       </div>
       {s.note && <div style={{ fontSize: 12 }} data-plan-v2-note-architecturale="">{s.note}</div>}
-      <div style={{ fontSize: 11.5, color: T.textMuted }}>
+      <div style={{ fontSize: 12, color: T.textSub }}>
         Score géométrique (séparé) : {scoreTexteVariante(vue.evaluation)} · statut technique {statutVariante(s.statutTechnique).texte.toLowerCase()} (jamais assoupli par les règles d'aménagement)
       </div>
       {s.groupes.map((g) => (
@@ -37,8 +37,8 @@ export default function ReglesPro({ T, vue, evaluerRegles }) {
             {g.regles.map((r) => (
               <li key={r.rule_id} style={{ fontSize: 12 }} data-plan-v2-regle={r.rule_id}>
                 <Pastille genre={STATUTS_REGLE[r.status].genre}>{STATUTS_REGLE[r.status].texte}</Pastille> <b>{r.title}</b>{detailRegle(r)}
-                {r.missing_data?.length > 0 && <div style={{ fontSize: 11, color: T.textMuted }}>Données nécessaires : {r.missing_data.join(" ; ")}</div>}
-                {(r.explanations || []).slice(0, 2).map((x, i) => <div key={i} style={{ fontSize: 11.5 }}>{traduireTexte(x)}</div>)}
+                {r.missing_data?.length > 0 && <div style={{ fontSize: 12, color: T.textSub }}>Données nécessaires : {r.missing_data.join(" ; ")}</div>}
+                {(r.explanations || []).slice(0, 2).map((x, i) => <div key={i} style={{ fontSize: 12 }}>{traduireTexte(x)}</div>)}
               </li>
             ))}
           </ul>
@@ -46,7 +46,7 @@ export default function ReglesPro({ T, vue, evaluerRegles }) {
       ))}
       {s.reserves.length > 0 && (
         <Repli T={T} titre={`Réserves techniques (${s.reserves.length})`}>
-          <ul style={{ margin: 0, paddingLeft: 16, fontSize: 11.5 }}>{s.reserves.map((r) => <li key={r}>{traduireTexte(r)}</li>)}</ul>
+          <ul style={{ margin: 0, paddingLeft: 16, fontSize: 12 }}>{s.reserves.map((r) => <li key={r}>{traduireTexte(r)}</li>)}</ul>
         </Repli>
       )}
       <DetailsTechniques T={T}>{etat.ev.results.map((r) => <div key={r.rule_id}>{r.rule_id} — {r.title}</div>)}</DetailsTechniques>

@@ -31,7 +31,7 @@ export function TablePlans({ s, T, groupes, choisi = null, onChoisir = null, enC
         </tr></thead>
         <tbody>{groupes.map((g) => (
           <tr key={g.label}>
-            <td style={{ ...s.td, fontWeight: 800 }}>{g.label}{g.label === choisi ? " (importé)" : ""}{g.label === plusGros && groupes.length > 1 ? <div style={{ fontSize: 11, color: T.textMuted, fontWeight: 600 }}>le plus d'éléments</div> : null}</td>
+            <td style={{ ...s.td, fontWeight: 800 }}>{g.label}{g.label === choisi ? " (importé)" : ""}{g.label === plusGros && groupes.length > 1 ? <div style={{ fontSize: 12, color: T.textSub, fontWeight: 600 }}>le plus d'éléments</div> : null}</td>
             <td style={s.td}>{nomImapper(g) ?? "—"}</td>
             <td style={s.td}>{g.elements ?? <span style={s.inconnu}>inconnu</span>}</td>
             <td style={s.td}>{g.rooms} {g.rooms ? `(${texteSurface(g.rooms_area_m2)})` : ""}</td>
@@ -45,16 +45,16 @@ export function TablePlans({ s, T, groupes, choisi = null, onChoisir = null, enC
           </tr>))}
         </tbody>
       </table>
-      <div style={{ fontSize: 11, color: T.textMuted, marginTop: 4 }}>* Déduit du nom de calque « …Plan_n » du fichier. G1, G2… : numérotation par position dans le fichier. Un niveau ne doit contenir qu'un plan pour que sa géométrie puisse être validée. ** Murs reconstruits à partir de deux traits parallèles ; les murs dessinés directement sur un calque de murs n'y sont pas comptés (même comptage que Profero Plan).</div>
+      <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>* Déduit du nom de calque « …Plan_n » du fichier. G1, G2… : numérotation par position dans le fichier. Un niveau ne doit contenir qu'un plan pour que sa géométrie puisse être validée. ** Murs reconstruits à partir de deux traits parallèles ; les murs dessinés directement sur un calque de murs n'y sont pas comptés (même comptage que Profero Plan).</div>
     </div>
   );
 }
 
 function Details({ titre, ouvert = false, children, T }) {
   return (
-    <details open={ouvert} style={{ marginTop: 6 }}>
+    <details open={ouvert} style={{ marginTop: 8 }}>
       <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 13, color: T.text }}>{titre}</summary>
-      <div style={{ marginTop: 4, fontSize: 12.5 }}>{children}</div>
+      <div style={{ marginTop: 4, fontSize: 13 }}>{children}</div>
     </details>
   );
 }
@@ -71,16 +71,16 @@ export default function RapportImport({ s, T, importLigne, fichier }) {
   const absorbes = Object.values(rep.absorbed || {}).reduce((t, c) => t + Object.values(c).reduce((a, b) => a + b, 0), 0);
   const classes = rep.elements_by_classification || {};
   return (
-    <div data-plan-v2-rapport="" style={{ fontSize: 12.5 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 6 }}>
-        <div>Fichier : <b>{fichier?.nom_origine ?? <span style={s.inconnu}>inconnu</span>}</b>{fichier?.sha256 ? <div style={{ fontSize: 11, color: T.textMuted }}>empreinte {fichier.sha256.slice(0, 12)}…</div> : null}</div>
+    <div data-plan-v2-rapport="" style={{ fontSize: 13 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 8 }}>
+        <div>Fichier : <b>{fichier?.nom_origine ?? <span style={s.inconnu}>inconnu</span>}</b>{fichier?.sha256 ? <div style={{ fontSize: 12, color: T.textSub }}>empreinte {fichier.sha256.slice(0, 12)}…</div> : null}</div>
         <div>Import : <b>{importLigne.statut === "SUCCEEDED" ? "réussi" : "en échec"}</b></div>
         <div>Unité du fichier : <b>{importLigne.unites_origine ?? <span style={s.inconnu}>inconnue</span>}</b>{importLigne.facteur_echelle != null ? ` (× ${nombre(importLigne.facteur_echelle, 6)} vers m)` : ""}</div>
         <div>Lecture : <b>{LIBELLE_STATUT[importLigne.statut_lecture] || importLigne.statut_lecture || <span style={s.inconnu}>inconnue</span>}</b></div>
       </div>
-      {importLigne.erreur && <div style={{ ...s.erreur, marginTop: 6 }}>{texteErreur(importLigne.erreur)}</div>}
+      {importLigne.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{texteErreur(importLigne.erreur)}</div>}
       {Object.keys(classes).length > 0 && (
-        <div style={{ marginTop: 6 }}>Classement : identifiés {classes.IDENTIFIED ?? 0} · proposés {classes.PROPOSED ?? 0} · inconnus {classes.UNKNOWN ?? 0}
+        <div style={{ marginTop: 8 }}>Classement : identifiés {classes.IDENTIFIED ?? 0} · proposés {classes.PROPOSED ?? 0} · inconnus {classes.UNKNOWN ?? 0}
 </div>
       )}
       {rep.plan_groups?.length > 0 && (
@@ -90,17 +90,17 @@ export default function RapportImport({ s, T, importLigne, fichier }) {
       )}
       <Details T={T} titre={`Avertissements (${avert.length})`} ouvert={avert.length > 0 && avert.length <= 5}>
         {avert.length === 0 ? <div style={s.vide}>Aucun avertissement.</div> : Object.entries(parCode).map(([code, liste]) => (
-          <div key={code} style={{ marginBottom: 6 }} data-plan-v2-avertissement={code}>
+          <div key={code} style={{ marginBottom: 8 }} data-plan-v2-avertissement={code}>
             <b>{LIBELLE_AVERTISSEMENT[code] || code}</b> : {liste.length}
-            <ul style={{ margin: "2px 0 0 18px", padding: 0 }}>
+            <ul style={{ margin: "2px 0 0 16px", padding: 0 }}>
               {liste.slice(0, 5).map((w, i) => <li key={i}>{w.message}{w.layer ? ` (calque ${w.layer})` : ""}</li>)}
-              {liste.length > 5 && <li style={{ color: T.textMuted }}>… et {liste.length - 5} autre(s).</li>}
+              {liste.length > 5 && <li style={{ color: T.textSub }}>… et {liste.length - 5} autre(s).</li>}
             </ul>
           </div>
         ))}
       </Details>
       <Details T={T} titre={`Éléments ignorés : ${nonReconnus.length}${rep.unrecognized_truncated ? "+" : ""} non reconnus, ${ecartes.length} écartés, ${absorbes} absorbés`}>
-        <div style={{ color: T.textMuted, marginBottom: 4 }}>Absorbés : traits des marqueurs de relevé regroupés en points. Écartés : entités sans géométrie utilisable. Non reconnus : types d'entités non lus (conservés dans le rapport).</div>
+        <div style={{ color: T.textSub, marginBottom: 4 }}>Absorbés : traits des marqueurs de relevé regroupés en points. Écartés : entités sans géométrie utilisable. Non reconnus : types d'entités non lus (conservés dans le rapport).</div>
         {nonReconnus.slice(0, 50).map((u, i) => <div key={`u${i}`}>{u.entity_type} · calque {u.layer} · #{u.handle} — {u.reason}</div>)}
         {ecartes.slice(0, 50).map((u, i) => <div key={`d${i}`}>{u.entity_type} · calque {u.layer} · #{u.handle} — {u.reason}</div>)}
         {nonReconnus.length + ecartes.length > 100 && <div style={s.vide}>Liste tronquée à l'écran.</div>}

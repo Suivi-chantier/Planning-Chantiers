@@ -66,7 +66,7 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
   const cpt = etat.limites ? compteurJour(etat.conso, etat.limites) : null;
   const messages = etat.conversation?.messages || [];
   return (
-    <div data-plan-v2-assistant={etude.id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div data-plan-v2-assistant={etude.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <span style={{ fontSize: 12, fontWeight: 700 }}>Assistant de l'étude</span>
         <button type="button" style={s.boutonDiscret} disabled={occupe} onClick={() => recharger(null)}>Nouvelle conversation</button>
@@ -82,11 +82,11 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
       )}
       {cpt?.atteint && <Alerte genre="bloquant" titre="Plafond du jour atteint">L'assistant ne répond plus aujourd'hui pour cette étude. Il sera de nouveau disponible demain.</Alerte>}
       {etat.erreur && <div style={s.erreur}>Assistant : lecture incomplète ({etat.erreur}).</div>}
-      <div style={{ fontSize: 12, color: T.textMuted }}>
+      <div style={{ fontSize: 12, color: T.textSub }}>
         L'assistant s'appuie uniquement sur les résultats des moteurs de l'application. Il ne certifie ni conformité ni faisabilité ;
         aucune modification n'est appliquée sans votre confirmation.
       </div>
-      <div data-plan-v2-journal-assistant="" style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 640, overflowY: "auto" }}>
+      <div data-plan-v2-journal-assistant="" style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 640, overflowY: "auto" }}>
         {!etat.charge ? <div style={s.vide}>Chargement…</div>
           : !messages.length ? <div style={s.vide}>Posez une question ou choisissez un raccourci. Contexte transmis : {niveauOuvert ? `niveau « ${niveauOuvert.libelle} »` : "aucun niveau ouvert"}.</div>
             : messages.map((m, i) => <MessageAssistant key={i} T={T} s={s} m={m} actions={etat.actions} occupe={occupe} lectureSeule={lectureSeule} onDecider={decider}/>)}
@@ -95,7 +95,7 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
       </div>
       {refus && <Alerte genre="bloquant" titre={refus.plafond ? "Plafond atteint" : null} data-plan-v2-refus-assistant="">{refus.message}</Alerte>}
       {!lectureSeule && (<>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {RACCOURCIS.map((r) => <button key={r.libelle} type="button" style={s.boutonDiscret} disabled={occupe} onClick={() => envoyer(r.texte)}>{r.libelle}</button>)}
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
@@ -104,7 +104,7 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
           <button type="button" disabled={occupe || !texte.trim()} onClick={() => envoyer(texte)} style={s.boutonPrincipal(!occupe && !!texte.trim())} data-plan-v2-envoyer="">{occupe ? "…" : "Envoyer"}</button>
         </div>
       </>)}
-      {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub }}>Étude archivée : consultation seule.</div>}
+      {lectureSeule && <div style={{ fontSize: 13, color: T.textSub }}>Étude archivée : consultation seule.</div>}
     </div>
   );
 }

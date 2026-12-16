@@ -26,24 +26,24 @@ function EnTete({ T, s, vue, act, lectureSeule }) {
   const st = statutVariante(vue.evaluation.status);
   const e = act.erreur;
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: 6 }} data-plan-v2-entete-variante={vue.id}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "center" }}><b>{vue.label}</b><Pastille genre={st.genre}>{st.texte}</Pastille></div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, color: T.textMuted }}>
+    <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-entete-variante={vue.id}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}><b>{vue.label}</b><Pastille genre={st.genre}>{st.texte}</Pastille></div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.textSub }}>
         <span>{vue.origin === "GENERATED" ? `Redécoupage automatique n° ${vue.rank}` : "Copie de travail"} · révision {vue.current_revision}/{vue.head_revision}</span>
         <span data-plan-v2-variante-enregistree={String(!vue.dirty)}>{vue.dirty ? "● non enregistrée" : "✓ enregistrée"}</span>
       </div>
       {!lectureSeule && (
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <button type="button" title="Annuler l’opération (Ctrl/Cmd+Z)" aria-label="Annuler l’opération (variante)" disabled={!vue.can_undo || act.occupe} onClick={act.annuler} style={s.boutonDiscret} data-plan-v2-annuler-variante="">↶</button>
           <button type="button" title="Rétablir l’opération (Ctrl/Cmd+Maj+Z)" aria-label="Rétablir l’opération (variante)" disabled={!vue.can_redo || act.occupe} onClick={act.retablir} style={s.boutonDiscret} data-plan-v2-retablir-variante="">↷</button>
-          <input aria-label="Nom de la variante" value={nom} onChange={(ev) => setNom(ev.target.value)} style={{ ...s.input, flex: 1, minWidth: 0, padding: "6px 8px" }}/>
+          <input aria-label="Nom de la variante" value={nom} onChange={(ev) => setNom(ev.target.value)} style={{ ...s.input, flex: 1, minWidth: 0, padding: "8px 8px" }}/>
           <button type="button" disabled={act.occupe || (!vue.dirty && nom === vue.label)} onClick={() => act.enregistrer(nom)} style={s.boutonPrincipal(!act.occupe && (vue.dirty || nom !== vue.label))} data-plan-v2-enregistrer-variante="">Enregistrer</button>
         </div>
       )}
       {e && (
         <Alerte genre={e.code === "VERSION_CONFLICT" ? "conditionnel" : "bloquant"} data-plan-v2-erreur-variante={e.code}>
           {e.texte} [{e.code}]
-          <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+          <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
             {e.code === "VERSION_CONFLICT" && <button type="button" onClick={act.recharger} style={s.boutonDiscret}>Recharger</button>}
             <button type="button" onClick={() => act.setErreur(null)} style={s.boutonDiscret}>Fermer</button>
           </div>
@@ -69,10 +69,10 @@ function ParcoursGuide({ T, s, vue, act, choix, scenario, onChoisir, lectureSeul
   const affecte = espace ? ev.units.flatMap((u) => u.space_ids).includes(espace) : false;
   return (
     <ol style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }} data-plan-v2-parcours="">
-      <Etape T={T} {...e1} ouvert={false}><div style={{ fontSize: 12.5 }}>{scenario?.label ?? (vue.source_scenario_id ? "Scénario de regroupement" : "Plan source")}</div></Etape>
-      <Etape T={T} {...e2} ouvert={false}><div style={{ fontSize: 12.5 }}>Copie de travail créée ; le scénario et le plan source restent inchangés.</div></Etape>
+      <Etape T={T} {...e1} ouvert={false}><div style={{ fontSize: 13 }}>{scenario?.label ?? (vue.source_scenario_id ? "Scénario de regroupement" : "Plan source")}</div></Etape>
+      <Etape T={T} {...e2} ouvert={false}><div style={{ fontSize: 13 }}>Copie de travail créée ; le scénario et le plan source restent inchangés.</div></Etape>
       <Etape T={T} {...e3}>
-        <div style={{ fontSize: 12.5, color: T.textMuted }}>{espace ? `Espace choisi${affecte ? " (affecté à un lot)" : ""}.` : "Outil « Choisir un espace », puis cliquez sur le plan."}</div>
+        <div style={{ fontSize: 13, color: T.textSub }}>{espace ? `Espace choisi${affecte ? " (affecté à un lot)" : ""}.` : "Outil « Choisir un espace », puis cliquez sur le plan."}</div>
         {!espace && !lectureSeule && <button type="button" onClick={onChoisir} style={s.bouton()}>Choisir sur le plan</button>}
       </Etape>
       <Etape T={T} {...e4}>
@@ -84,7 +84,7 @@ function ParcoursGuide({ T, s, vue, act, choix, scenario, onChoisir, lectureSeul
         <Repli T={T} titre="Règles architecturales Profero"><ReglesPro T={T} vue={vue} evaluerRegles={act.evaluerRegles}/></Repli>
       </Etape>
       <Etape T={T} {...e6}>
-        <div style={{ fontSize: 12, color: T.textMuted }}>{vue.dirty ? "Le nom se modifie en haut du panneau. Annuler / rétablir restent disponibles après l’enregistrement." : "Variante enregistrée."}</div>
+        <div style={{ fontSize: 12, color: T.textSub }}>{vue.dirty ? "Le nom se modifie en haut du panneau. Annuler / rétablir restent disponibles après l’enregistrement." : "Variante enregistrée."}</div>
         {!lectureSeule && <button type="button" disabled={!vue.dirty || act.occupe} onClick={() => act.enregistrer()} style={s.boutonPrincipal(vue.dirty && !act.occupe)} data-plan-v2-enregistrer-parcours="">Enregistrer cette variante</button>}
       </Etape>
     </ol>
@@ -165,7 +165,7 @@ export default function EditeurVariante({ T, s, etude, niveau, version, contexte
     } else if (outil === "rd_assign" && hit?.genre === "space") act.appliquer({ op: "assign", space_id: hit.id, lot: lot || null });
   };
   const bandeau = (
-    <div data-plan-v2-bandeau-variante={vue.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, alignItems: "center", fontSize: 12.5, padding: "6px 10px", marginBottom: 6, borderRadius: 8, background: DESSIN.cloisonFond }}>
+    <div data-plan-v2-bandeau-variante={vue.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, alignItems: "center", fontSize: 13, padding: "8px 8px", marginBottom: 8, borderRadius: 8, background: DESSIN.cloisonFond }}>
       <span><b>{vue.label}</b> · <span data-plan-v2-etat-enregistrement="">{texteBandeau(vue, scenario, !!act.apercu)}</span></span>
       <span style={{ display: "flex", gap: 4 }} role="group" aria-label="Affichage de la variante">
         {[["source", "Plan source", false], ["scenario", "Scénario initial", !scenario], ["variant", "Variante", false]].map(([v, l, off]) => (
@@ -176,20 +176,20 @@ export default function EditeurVariante({ T, s, etude, niveau, version, contexte
     </div>
   );
   return (
-    <div data-plan-v2-editeur-variante={vue.id} style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}>
+    <div data-plan-v2-editeur-variante={vue.id} style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
       <div style={{ flex: "3 1 420px", minWidth: 0 }}>
         <PlanVariante T={T} objets={objets} superposition={superposition} outils={outilsDuMode(lectureSeule ? "etude" : mode).filter((o) => !lectureSeule || !o.startsWith("rd_"))}
           outil={outil} onOutil={(o) => { setOutil(o); if (o !== "rd_split" && o !== "rd_pick") setChoix(null); }} onDessin={surDessin} onPoint={surPoint}
           sommets={sommets} bandeau={bandeau} cleCadrage={`variante:${niveau.id}`} inactif={act.occupe || lectureSeule}/>
       </div>
-      <div style={{ flex: "2 1 300px", minWidth: 280, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ flex: "2 1 300px", minWidth: 280, display: "flex", flexDirection: "column", gap: 8 }}>
         <div role="group" aria-label="Mode d'édition" style={{ display: "flex", gap: 4 }}>
           {[["etude", "Parcours guidé"], ["expert", "Tous les outils"]].map(([m, l]) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => changerMode(m)} style={{ ...s.choixDiscret(mode === m), flex: 1 }} data-plan-v2-mode-edition={m}>{l}</button>
           ))}
         </div>
         <EnTete T={T} s={s} vue={vue} act={act} lectureSeule={lectureSeule}/>
-        {act.occupe && <div style={{ fontSize: 12, color: T.textMuted }} data-plan-v2-calcul-variante="">Calcul en cours (en arrière-plan)…</div>}
+        {act.occupe && <div style={{ fontSize: 12, color: T.textSub }} data-plan-v2-calcul-variante="">Calcul en cours (en arrière-plan)…</div>}
         <AvisReleveModifie T={T} s={s} vue={vue} comparerReleve={act.comparerReleve} actualiser={act.actualiser}/>
         <AffectationsAValider s={s} vue={vue} occupe={act.occupe} onValider={() => act.appliquer({ op: "review_uses" })}/>
         {mode === "etude"

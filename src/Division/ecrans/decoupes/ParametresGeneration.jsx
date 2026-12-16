@@ -18,7 +18,7 @@ function Segments({ T, valeur, options, onChange, libelle }) {
       {options.map((o) => (
         <button key={o.valeur} type="button" role="radio" aria-checked={valeur === o.valeur} disabled={o.inactif} title={o.titre}
           onClick={() => onChange(o.valeur)}
-          style={{ padding: "5px 10px", fontSize: 12, fontFamily: "inherit", border: "none", cursor: o.inactif ? "default" : "pointer",
+          style={{ padding: "4px 8px", fontSize: 12, fontFamily: "inherit", border: "none", cursor: o.inactif ? "default" : "pointer",
             background: valeur === o.valeur ? T.text : "transparent", color: valeur === o.valeur ? T.surface : o.inactif ? T.textMuted : T.text, fontWeight: 700 }}>
           {o.libelle}
         </button>
@@ -29,10 +29,10 @@ function Segments({ T, valeur, options, onChange, libelle }) {
 
 export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLancer, enCours, lectureSeule, onLancer, genMode = "A", onGenMode, modeB = null }) {
   const maj = (k, v) => onSaisie({ ...saisie, [k]: v });
-  const court = { ...s.input, width: 80, padding: "6px 8px" };
+  const court = { ...s.input, width: 80, padding: "8px 8px" };
   const typos = saisie.typologies;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }} data-plan-v2-parametres="">
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-parametres="">
       <Champ T={T} libelle="Type de découpe">
         <Segments T={T} libelle="Type de découpe" valeur={genMode} onChange={(v) => onGenMode?.(v)} options={[
           { valeur: "A", libelle: MODES_DECOUPE.A.libelle, titre: MODES_DECOUPE.A.aide },
@@ -47,7 +47,7 @@ export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLance
         ? <Champ T={T} libelle="Logements"><input style={court} aria-label="Nombre de logements" value={saisie.n} onChange={(e) => maj("n", e.target.value)}/></Champ>
         : <Champ T={T} libelle="De 2 à"><input style={court} aria-label="Nombre maximal de logements" value={saisie.nMax} onChange={(e) => maj("nMax", e.target.value)}/></Champ>}
       <Champ T={T} libelle="Gamme de travaux">
-        <select style={{ ...s.input, padding: "6px 8px" }} aria-label="Gamme de travaux" value={saisie.gamme} onChange={(e) => maj("gamme", e.target.value)}>
+        <select style={{ ...s.input, padding: "8px 8px" }} aria-label="Gamme de travaux" value={saisie.gamme} onChange={(e) => maj("gamme", e.target.value)}>
           {GAMMES.map((g) => <option key={g.valeur} value={g.valeur}>{g.libelle}</option>)}
         </select>
       </Champ>

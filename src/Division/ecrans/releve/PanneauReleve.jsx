@@ -102,19 +102,19 @@ export default function PanneauReleve({ T, s, etude, niveau, lectureSeule = fals
   const fn = entrees.fiches.niveau;
   return (
     <div data-releve-panneau={niveau.id} data-releve-version-fiche={fn.version}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12.5 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13 }}>
         <span>Fiche du niveau : version {fn.version} · fiche du bâtiment : version {entrees.fiches.batiment.version}</span>
-        <span style={{ display: "flex", gap: 6 }}>
+        <span style={{ display: "flex", gap: 8 }}>
           <button type="button" title="Annuler (fiche du niveau)" aria-label="Annuler (fiche du niveau)" disabled={!fn.can_undo || desactive}
             onClick={() => annulerRetablir(false)} style={s.bouton(fn.can_undo && !desactive)}><Icon as={Undo2} size={14}/> Annuler</button>
           <button type="button" title="Rétablir (fiche du niveau)" aria-label="Rétablir (fiche du niveau)" disabled={!fn.can_redo || desactive}
             onClick={() => annulerRetablir(true)} style={s.bouton(fn.can_redo && !desactive)}><Icon as={Redo2} size={14}/> Rétablir</button>
         </span>
       </div>
-      {erreur && <div role="alert" style={{ ...s.erreur, marginTop: 6 }}>{erreur}</div>}
-      {info && <div role="status" style={{ ...s.succes, marginTop: 6, fontSize: 12.5 }}>{info}</div>}
-      {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 6 }}>Étude archivée : consultation seule.</div>}
-      <div role="tablist" style={{ ...s.barreOnglets, margin: "10px 0 8px" }}>
+      {erreur && <div role="alert" style={{ ...s.erreur, marginTop: 8 }}>{erreur}</div>}
+      {info && <div role="status" style={{ ...s.succes, marginTop: 8, fontSize: 13 }}>{info}</div>}
+      {lectureSeule && <div style={{ fontSize: 13, color: T.textSub, marginTop: 8 }}>Étude archivée : consultation seule.</div>}
+      <div role="tablist" style={{ ...s.barreOnglets, margin: "8px 0 8px" }}>
         {ONGLETS.map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={onglet === k} data-releve-onglet={k}
           onClick={() => setOnglet(k)} style={s.onglet(onglet === k)}>{l}</button>)}
       </div>
@@ -123,8 +123,8 @@ export default function PanneauReleve({ T, s, etude, niveau, lectureSeule = fals
         <EquipementsPlan T={T} s={s} etat={entrees.version.etat} niveau={niveau} niveaux={niveaux} fichesNiveaux={fichesNiveaux}
           lirePlanNiveau={lirePlanNiveau} onAction={action} desactive={desactive} cleCadrage={niveau.id}/>)}
       {onglet === "metres" && entrees.version && <ComparaisonMetres T={T} s={s} etat={entrees.version.etat} lecturesInitiales={lecturesMetres}/>}
-      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-start", marginTop: 10 }}>
-        <div style={{ flex: "1 1 280px", minWidth: 260, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start", marginTop: 8 }}>
+        <div style={{ flex: "1 1 280px", minWidth: 260, padding: "8px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
           <BilanReleve T={T} bilan={calcul.bilan} erreurPreparation={calcul.erreurPreparation} erreurRegles={calcul.erreurRegles} aVariante={calcul.aVariante}/>
         </div>
         {onglet === "fiches" && (

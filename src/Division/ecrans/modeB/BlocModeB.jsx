@@ -27,14 +27,14 @@ export function ReglagesGabarits({ T, s, saisieB, onSaisieB }) {
   const cel = saisieB.cellules;
   return (
     <Repli T={T} titre="Redécoupage : gabarits">
-      <label style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 12.5 }}>
+      <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13 }}>
         <span style={{ fontWeight: 700, color: T.textSub }}>Largeur des couloirs créés (m)</span>
-        <input style={{ ...s.input, width: 80, padding: "6px 8px" }} aria-label="Largeur des couloirs" value={saisieB.largeur}
+        <input style={{ ...s.input, width: 80, padding: "8px 8px" }} aria-label="Largeur des couloirs" value={saisieB.largeur}
           onChange={(e) => onSaisieB({ ...saisieB, largeur: e.target.value })}/>
-        <span style={{ fontSize: 11, color: T.textMuted }}>Hypothèse : largeur réglementaire non vérifiée (réserve).</span>
+        <span style={{ fontSize: 12, color: T.textSub }}>Hypothèse : largeur réglementaire non vérifiée (réserve).</span>
       </label>
-      <div style={{ fontSize: 12.5 }}>
-        <div style={{ fontWeight: 700, color: T.textSub, marginBottom: 3 }}>Cellules par couloir</div>
+      <div style={{ fontSize: 13 }}>
+        <div style={{ fontWeight: 700, color: T.textSub, marginBottom: 4 }}>Cellules par couloir</div>
         <div style={{ display: "flex", gap: 12 }}>
           {[2, 3, 4].map((k) => (
             <label key={k} style={{ display: "flex", gap: 4, alignItems: "center" }}>
@@ -63,17 +63,17 @@ export function MiniatureVariante({ v, hauteur = 120 }) {
 function CarteVariante({ T, s, v, compare, compareDesactive, onComparer, onOuvrir }) {
   const c = carteVariante(v);
   return (
-    <article data-plan-v2-carte-variante={v.rank ?? v.id} aria-label={v.label} style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-        <b style={{ fontSize: 13.5 }}>{c.titre}</b><Pastille genre={c.statut.genre}>{c.statut.texte}</Pastille>
+    <article data-plan-v2-carte-variante={v.rank ?? v.id} aria-label={v.label} style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: 8, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <b style={{ fontSize: 14 }}>{c.titre}</b><Pastille genre={c.statut.genre}>{c.statut.texte}</Pastille>
       </div>
       <MiniatureVariante v={v}/>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
         {c.mesures.map(([k, x]) => (
-          <div key={k} style={{ fontSize: 11, color: T.textMuted }}>{k}<div style={{ fontSize: 13, fontWeight: 800, color: T.text }} data-plan-v2-mesure-variante={k}>{x}</div></div>
+          <div key={k} style={{ fontSize: 12, color: T.textSub }}>{k}<div style={{ fontSize: 13, fontWeight: 800, color: T.text }} data-plan-v2-mesure-variante={k}>{x}</div></div>
         ))}
       </div>
-      <div style={{ fontSize: 11.5, color: T.textSub }}>{c.lots}</div>
+      <div style={{ fontSize: 12, color: T.textSub }}>{c.lots}</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <button type="button" disabled={!v.id} onClick={onOuvrir} style={s.bouton(!!v.id)} data-plan-v2-ouvrir-variante={v.rank ?? ""}
           title={v.id ? undefined : "Variante non enregistrée : elle ne peut pas être modifiée"}>Ouvrir et modifier</button>
@@ -88,7 +88,7 @@ function CarteVariante({ T, s, v, compare, compareDesactive, onComparer, onOuvri
 /** Comparateur de 2 ou 3 variantes, avec l'écart de cloisons par rapport à la première. */
 export function ComparateurVariantes({ T, s, liste, onFermer }) {
   const lignes = lignesComparateurVariantes(liste);
-  const cel = { ...s.td, fontSize: 12.5 };
+  const cel = { ...s.td, fontSize: 13 };
   return (
     <div role="dialog" aria-modal="true" aria-label={`Comparer ${liste.length} variantes`} data-plan-v2-comparateur-variantes={liste.length}
       style={{ position: "fixed", inset: 0, background: VOILE_MODALE, zIndex: 1000, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 24, overflowY: "auto" }}
@@ -98,7 +98,7 @@ export function ComparateurVariantes({ T, s, liste, onFermer }) {
           <div style={s.titre}>Comparer {liste.length} variantes</div>
           <button type="button" onClick={onFermer} style={s.boutonDiscret}>Fermer</button>
         </div>
-        <p style={{ fontSize: 12, color: T.textSub, margin: "0 0 10px" }}>
+        <p style={{ fontSize: 12, color: T.textSub, margin: "0 0 8px" }}>
           Le score classe des propositions ; il ne masque jamais un blocage et ne certifie ni la faisabilité ni la conformité. Surfaces calculées
           par le moteur. Aucun coût n’est calculé.
         </p>
@@ -132,7 +132,7 @@ export function ResultatsLot({ T, s, lot, onOuvrir }) {
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-lot-variantes={lot.status}>
       <b>Redécoupage</b>
-      <div style={{ fontSize: 11.5, color: T.textMuted }} data-plan-v2-resume-lot="">
+      <div style={{ fontSize: 12, color: T.textSub }} data-plan-v2-resume-lot="">
         {lot.variantes.length} variante(s) admissible(s) sur {String(d.admissible ?? "inconnu")} · {String(d.transformations_valid ?? "inconnu")} transformation(s)
         géométrique(s) valide(s)
         <DetailsTechniques T={T}><div>Générateur : version {lot.generator_version}</div></DetailsTechniques>
@@ -166,7 +166,7 @@ export function VariantesEnregistrees({ T, s, liste, onAfficher, onOuvrir, occup
       {liste && liste.length > 0 && (
         <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 4 }} data-plan-v2-variantes-enregistrees="">
           {liste.map((v) => (
-            <li key={v.id} style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "center", fontSize: 12.5 }}>
+            <li key={v.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", fontSize: 13 }}>
               <span>{v.libelle} · r{v.revision_courante}{v.revision_enregistree ? " · enregistrée" : ""}</span>
               <button type="button" disabled={occupe} onClick={() => onOuvrir(v.id)} style={s.boutonDiscret}>Ouvrir</button>
             </li>

@@ -19,7 +19,7 @@ function Saisie({ f, d, onChange, s, T, desactive }) {
   const vide = libelleValeurVide(d.status);
   const estVide = d.value == null || (Array.isArray(d.value) && !d.value.length);
   const commun = { "aria-label": f.label, disabled: desactive,
-    style: { ...s.input, padding: "6px 8px", fontSize: 13, ...(estVide ? { fontStyle: "italic", color: T.textMuted } : null) } };
+    style: { ...s.input, padding: "8px 8px", fontSize: 13, ...(estVide ? { fontStyle: "italic", color: T.textSub } : null) } };
   if (f.kind === "bool") {
     return (
       <select {...commun} value={d.value == null ? "" : String(d.value)} onChange={(e) => set(e.target.value === "" ? null : e.target.value === "true")}>
@@ -35,8 +35,8 @@ function Saisie({ f, d, onChange, s, T, desactive }) {
   if (f.kind === "multi") {
     const cur = Array.isArray(d.value) ? d.value : [];
     return (
-      <span style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>{!cur.length && <i style={{ fontSize: 12.5, color: T.textMuted }}>{vide}</i>}{f.options.map((o) => (
-        <label key={o} style={{ fontSize: 12.5, display: "inline-flex", gap: 4, alignItems: "center" }}>
+      <span style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>{!cur.length && <i style={{ fontSize: 13, color: T.textSub }}>{vide}</i>}{f.options.map((o) => (
+        <label key={o} style={{ fontSize: 13, display: "inline-flex", gap: 4, alignItems: "center" }}>
           <input type="checkbox" aria-label={`${f.label} ${o}`} disabled={desactive} checked={cur.includes(o)}
             onChange={(e) => { const n = e.target.checked ? [...cur, o] : cur.filter((x) => x !== o); set(n.length ? n : null); }}/> {o}
         </label>))}
@@ -58,31 +58,31 @@ function SaisieNombre({ commun, d, set, vide }) {
 function Champ({ f, d, onChange, s, T, desactive }) {
   return (
     <div data-releve-champ={f.key}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: T.textSub, marginBottom: 3 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: T.textSub, marginBottom: 4 }}>
         {f.label}{f.unit ? ` (${f.unit})` : ""}{f.scope === "BUILDING" ? " · bâtiment" : ""}
       </div>
-      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <span style={{ flex: 1, minWidth: 0 }}><Saisie f={f} d={d} onChange={onChange} s={s} T={T} desactive={desactive}/></span>
         <label title={`État : ${STATUT_LIBELLE[d.status] ?? STATUT_LIBELLE.UNKNOWN}`} data-releve-etat={d.status}
-          style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 12.5, whiteSpace: "nowrap", color: d.status === "TO_CONFIRM" ? T.text : T.textMuted }}>
+          style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 13, whiteSpace: "nowrap", color: d.status === "TO_CONFIRM" ? T.text : T.textSub }}>
           <input type="checkbox" aria-label={`À confirmer : ${f.label}`} checked={d.status === "TO_CONFIRM"} disabled={desactive}
             onChange={(e) => onChange(basculerAConfirmer(d, e.target.checked))}/> à confirmer
         </label>
       </div>
-      {f.help && <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 2 }}>{f.help}</div>}
+      {f.help && <div style={{ fontSize: 12, color: T.textSub, marginTop: 2 }}>{f.help}</div>}
     </div>
   );
 }
 
 function HauteursNiveau({ niveau, T }) {
   const ligne = (libelle, v) => (
-    <div>{libelle} : {afficherMetres(v) ?? <span style={{ color: T.textMuted, fontStyle: "italic" }}>inconnue</span>}</div>);
+    <div>{libelle} : {afficherMetres(v) ?? <span style={{ color: T.textSub, fontStyle: "italic" }}>inconnue</span>}</div>);
   return (
-    <div data-releve-hauteurs="" style={{ fontSize: 12.5, padding: "8px 10px", border: `1px dashed ${T.border}`, borderRadius: 10 }}>
+    <div data-releve-hauteurs="" style={{ fontSize: 13, padding: "8px 8px", border: `1px dashed ${T.border}`, borderRadius: 10 }}>
       {ligne("Altitude du sol fini", niveau.altitude_m)}
       {ligne("Hauteur sous plafond courante", niveau.hsp_m)}
       {ligne("Épaisseur de plancher", niveau.epaisseur_plancher_m)}
-      <div style={{ color: T.textMuted, fontSize: 11.5, marginTop: 4 }}>Ces hauteurs se modifient dans « Bâtiments et niveaux ». Hauteurs locales
+      <div style={{ color: T.textSub, fontSize: 12, marginTop: 4 }}>Ces hauteurs se modifient dans « Bâtiments et niveaux ». Hauteurs locales
         (ponctuelles, zones, rampants, poutres) : bibliothèque d'équipements sur le plan.</div>
     </div>
   );
@@ -99,7 +99,7 @@ function Rubrique({ sec, enregistre, onEnregistrer, s, T, niveau, desactive }) {
     if (ok) setBrouillon({});
   };
   return (
-    <div data-releve-rubrique-form={sec.key} style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 6 }}>
+    <div data-releve-rubrique-form={sec.key} style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 8 }}>
       {sec.key === "B" && <HauteursNiveau niveau={niveau} T={T}/>}
       {sec.fields.map((f) => <Champ key={f.key} f={f} d={valeurChamp(brouillon, enregistre, f.key)} s={s} T={T} desactive={desactive || envoi}
         onChange={(v) => setBrouillon((b) => ({ ...b, [f.key]: v }))}/>)}
@@ -108,7 +108,7 @@ function Rubrique({ sec, enregistre, onEnregistrer, s, T, niveau, desactive }) {
           {envoi ? "Enregistrement…" : `Enregistrer la rubrique ${sec.key}`}</button>
         {modifie && <button type="button" onClick={() => setBrouillon({})} style={s.boutonDiscret}>Abandonner la saisie</button>}
       </div>
-      <div style={{ fontSize: 11.5, color: T.textMuted }}>Enregistrement progressif : une valeur vide reste « inconnue » ; rien n'est supposé.</div>
+      <div style={{ fontSize: 12, color: T.textSub }}>Enregistrement progressif : une valeur vide reste « inconnue » ; rien n'est supposé.</div>
     </div>
   );
 }
@@ -121,21 +121,21 @@ export default function FicheRubriques({ T, s, fiches, bilan, niveau, niveaux, o
   const enregistre = useMemo(() => ({ ...(fiches.batiment?.data || {}), ...(fiches.niveau?.data || {}) }), [fiches]);
   const [ouverte, setOuverte] = useState("A");
   return (
-    <ol data-releve-rubriques="" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+    <ol data-releve-rubriques="" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
       {SECTIONS.map((sec) => {
         const c = bilan.sections.find((x) => x.key === sec.key)?.completeness ?? 0;
         const ouvert = ouverte === sec.key;
         return (
-          <li key={sec.key} data-releve-rubrique={sec.key} style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "8px 10px" }}>
+          <li key={sec.key} data-releve-rubrique={sec.key} style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "8px 8px" }}>
             <button type="button" onClick={() => setOuverte(ouvert ? null : sec.key)} aria-expanded={ouvert}
-              style={{ display: "flex", gap: 8, alignItems: "center", width: "100%", background: "none", border: 0, padding: 0, cursor: "pointer", color: T.text, fontFamily: "inherit", fontSize: 13.5, textAlign: "left" }}>
+              style={{ display: "flex", gap: 8, alignItems: "center", width: "100%", background: "none", border: 0, padding: 0, cursor: "pointer", color: T.text, fontFamily: "inherit", fontSize: 14, textAlign: "left" }}>
               <span style={{ width: 22, height: 22, borderRadius: 11, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 12,
                 background: c >= 1 ? s.etats.succes.fond : T.border, color: c >= 1 ? s.etats.succes.texte : T.text, border: `1px solid ${c >= 1 ? s.etats.succes.bord : "transparent"}` }}>{c >= 1 ? "✓" : sec.key}</span>
-              <b style={{ flex: 1 }}>{sec.title}</b><span style={{ fontSize: 12, color: T.textMuted }}>{Math.round(c * 100)} %</span>
+              <b style={{ flex: 1 }}>{sec.title}</b><span style={{ fontSize: 12, color: T.textSub }}>{Math.round(c * 100)} %</span>
             </button>
             {ouvert && <Rubrique sec={sec} enregistre={enregistre} s={s} T={T} niveau={niveau} desactive={desactive} onEnregistrer={(b) => onEnregistrer(b, null)}/>}
             {ouvert && sec.key === "B" && (
-              <div style={{ marginTop: 10 }}>
+              <div style={{ marginTop: 8 }}>
                 <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>Rattachement des niveaux (alignement)</div>
                 <RattachementNiveau T={T} s={s} fiche={fiches.niveau} niveau={niveau} niveaux={niveaux} desactive={desactive}
                   onEnregistrer={(al) => onEnregistrer({}, al)}/>

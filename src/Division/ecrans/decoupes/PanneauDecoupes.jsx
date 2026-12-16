@@ -136,7 +136,7 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
   const listeComparee = (run?.scenarios || []).filter((x) => comparaison.includes(x.rank));
   const bandeau = scAffiche && (
     <div data-plan-v2-bandeau-scenario={scAffiche.rank}
-      style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", fontSize: 12.5, padding: "6px 10px", marginBottom: 6, borderRadius: 8, background: s.accent.fond10, border: `1px solid ${s.accent.bord}` }}>
+      style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", fontSize: 13, padding: "8px 8px", marginBottom: 8, borderRadius: 8, background: s.accent.fond10, border: `1px solid ${s.accent.bord}` }}>
       <span><b>{scAffiche.label}</b> · {scAffiche.n_units} lots — proposition indépendante, plan d’origine inchangé.</span>
       <button type="button" onClick={() => setAffiche(null)} style={s.boutonDiscret}>Masquer</button>
     </div>
@@ -165,11 +165,11 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
   }
 
   return (
-    <div data-plan-v2-decoupes={niveau.id} style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}>
+    <div data-plan-v2-decoupes={niveau.id} style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
       <div style={{ flex: "3 1 420px", minWidth: 0 }}>
         <PlanKonva T={T} objets={objetsListe} cleCadrage={`decoupes:${niveau.id}:${version.version}`} superposition={superposition} bandeau={bandeau}/>
       </div>
-      <div style={{ flex: "2 1 300px", minWidth: 280, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ flex: "2 1 300px", minWidth: 280, display: "flex", flexDirection: "column", gap: 8 }}>
         <Onglets s={s} onglet={onglet} onChange={setOnglet} nb={run ? run.scenarios.length : null}/>
         {!ctx.charge && <div style={s.vide}>Chargement…</div>}
         {ctx.erreur && <div style={s.erreur}>Recherche impossible : {ctx.erreur}.</div>}

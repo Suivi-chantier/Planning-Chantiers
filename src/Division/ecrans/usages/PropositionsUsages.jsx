@@ -11,14 +11,14 @@ const TYPOS = ["T1", "T2", "T3", "T4+"];
 
 export default function PropositionsUsages({ T, s, typos, onTypos, lot, enCours, occupe, lectureSeule, estProposition, onGenerer, onOuvrir }) {
   if (estProposition) {
-    return <div style={{ fontSize: 12.5, color: T.textSub }}>Proposition ouverte. Choisissez la découpe d’origine pour en générer d’autres.</div>;
+    return <div style={{ fontSize: 13, color: T.textSub }}>Proposition ouverte. Choisissez la découpe d’origine pour en générer d’autres.</div>;
   }
   const res = lot?.resultat;
   return (
     <div data-plan-v2-propositions-usages="" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <div style={{ fontSize: 12.5, fontWeight: 700 }}>Typologies souhaitées</div>
-      <div style={{ display: "flex", gap: 10 }}>{TYPOS.map((t) => (
-        <label key={t} style={{ fontSize: 12.5, display: "flex", gap: 4, alignItems: "center" }}>
+      <div style={{ fontSize: 13, fontWeight: 700 }}>Typologies souhaitées</div>
+      <div style={{ display: "flex", gap: 8 }}>{TYPOS.map((t) => (
+        <label key={t} style={{ fontSize: 13, display: "flex", gap: 4, alignItems: "center" }}>
           <input type="checkbox" aria-label={`Typologie souhaitée ${t}`} checked={typos.includes(t)} disabled={enCours}
             onChange={(e) => onTypos(e.target.checked ? TYPOS.filter((x) => x === t || typos.includes(x)) : typos.filter((x) => x !== t))}/> {t}
         </label>))}

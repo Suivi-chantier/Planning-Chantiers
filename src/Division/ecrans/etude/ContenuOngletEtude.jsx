@@ -44,14 +44,14 @@ export default function ContenuOngletEtude(p) {
   else if (aide) corps = <AFaire T={T} s={s} aide={aide} onAller={onAller}/>;
   else if (onglet === "releve") {
     corps = (
-      <div style={s.card} data-plan-v2-releve={niveauOuvert.id}>
+      <div style={s.contenuOnglet} data-plan-v2-releve={niveauOuvert.id}>
         <PanneauReleve key={niveauOuvert.id} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersionPlan={p.onVersionReleve}
           revision={JSON.stringify(statuts.parNiveau[niveauOuvert.id] ?? null)}/>
       </div>
     );
   } else {
     corps = (
-      <div style={s.card} data-plan-v2-plan-ouvert={niveauOuvert.id}>
+      <div style={s.contenuOnglet} data-plan-v2-plan-ouvert={niveauOuvert.id}>
         <PanneauPlan key={`${niveauOuvert.id}:${p.revisionPlan}:${p.appliquees}`} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee}
           vue={onglet === "plan" ? p.vuePlan : o.vue} onVue={p.onVuePlan} onglets={onglet === "plan" ? VUES_ONGLET_PLAN : [o.vue]}
           messageSansPlan={sansPlan && <AFaire T={T} s={s} aide={sansPlan} onAller={onAller}/>}

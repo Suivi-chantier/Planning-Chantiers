@@ -26,7 +26,7 @@ function Etape({ s, x, onAller }) {
       <button type="button" onClick={() => onAller(x.cible)} data-plan-avancement-etape={x.cle} data-etat={x.etat}
         title={`${x.numero}. ${x.libelle} — ${x.libelleEtat}${x.detail ? ` : ${traduireTexte(x.detail)}` : ""}`}
         aria-label={`Étape ${x.numero}, ${x.libelle} : ${x.libelleEtat}${x.detail ? `, ${traduireTexte(x.detail)}` : ""}`}
-        style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 8px", minHeight: 30, borderRadius: 999, cursor: "pointer",
+        style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", minHeight: 30, borderRadius: 999, cursor: "pointer",
           border: `1px solid ${x.etat === "a_faire" ? s.etats.info.bord : c.bord}`, background: x.etat === "a_faire" ? "transparent" : c.fond,
           color: c.texte, fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
         <Icon as={ICONE[x.etat]} size={13}/>
@@ -51,16 +51,16 @@ export default function BarreAvancement({ T, s, avancement, onAller, etroit = fa
   const { suivante } = avancement;
   const boutonSuivante = suivante && (
     <button type="button" onClick={() => onAller(suivante.cible)} data-plan-avancement-suivante={suivante.cle}
-      style={{ ...(suivante.etat === "inconnu" ? s.bouton() : s.boutonPrincipal()), minHeight: 34, padding: "6px 12px", flexShrink: 0,
+      style={{ ...(suivante.etat === "inconnu" ? s.bouton() : s.boutonPrincipal()), minHeight: 34, padding: "8px 12px", flexShrink: 0,
         justifyContent: "center", ...(etroit ? { flex: "1 1 0", minWidth: 0, whiteSpace: "normal", textAlign: "left" } : {}) }}>
       Étape suivante : {suivante.texte} <Icon as={ArrowRight} size={14}/>
     </button>
   );
   if (avancement.vide) {
     return (
-      <div data-plan-avancement="vide" style={{ ...s.card, padding: "10px 14px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+      <div data-plan-avancement="vide" style={{ ...s.card, padding: "8px 16px", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <Icon as={Info} size={16} style={{ flexShrink: 0, color: T.textSub }}/>
-        <div style={{ flex: 1, minWidth: 200, fontSize: 13.5, fontWeight: 600 }} data-plan-avancement-accueil="">{avancement.accueil}</div>
+        <div style={{ flex: 1, minWidth: 200, fontSize: 14, fontWeight: 600 }} data-plan-avancement-accueil="">{avancement.accueil}</div>
         {boutonSuivante}
       </div>
     );
@@ -80,19 +80,19 @@ export default function BarreAvancement({ T, s, avancement, onAller, etroit = fa
         {boutonSuivante}
       </div>
       {(alerte || /préfaisable/.test(avancement.synthese)) && (
-        <div data-plan-avancement-message="" style={{ marginTop: 6, fontSize: 12.5, fontWeight: 600,
+        <div data-plan-avancement-message="" style={{ marginTop: 8, fontSize: 13, fontWeight: 600,
           color: alerte ? s.etats[ETATS_ETAPE[suivante.etat].ton].texte : T.textSub }}>
           {alerte ? `${suivante.numero}. ${suivante.libelle} — ${ETATS_ETAPE[suivante.etat].libelle} : ${traduireTexte(suivante.detail)}`
             : `Étude : ${avancement.synthese} (vérifiez les réserves de chaque niveau avant toute décision).`}
         </div>
       )}
       {detail && (
-        <ul data-plan-avancement-detail="" style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 4, fontSize: 12.5 }}>
+        <ul data-plan-avancement-detail="" style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 4, fontSize: 13 }}>
           {avancement.etapes.map((x) => (
             <li key={x.cle} style={{ color: T.text }}>
               <b>{x.numero}. {x.libelle}</b> — <span style={{ color: s.etats[x.ton].texte, fontWeight: 700 }}>{x.libelleEtat}</span>
               {x.niveaux.length > 1
-                ? x.niveaux.map((n) => <div key={n.id} style={{ paddingLeft: 14, color: T.textSub }}>{n.libelle} : {ETATS_ETAPE[n.etat].libelle}{n.detail ? ` — ${traduireTexte(n.detail)}` : ""}</div>)
+                ? x.niveaux.map((n) => <div key={n.id} style={{ paddingLeft: 16, color: T.textSub }}>{n.libelle} : {ETATS_ETAPE[n.etat].libelle}{n.detail ? ` — ${traduireTexte(n.detail)}` : ""}</div>)
                 : x.detail ? <span style={{ color: T.textSub }}> : {traduireTexte(x.detail)}</span> : null}
             </li>
           ))}

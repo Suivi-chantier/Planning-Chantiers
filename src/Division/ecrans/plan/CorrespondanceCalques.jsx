@@ -30,9 +30,9 @@ export default function CorrespondanceCalques({ s, T, calques, valeur, onChange,
   };
   const declares = Object.keys(corr).length;
   return (
-    <div data-plan-v2-correspondance={declares} style={{ marginTop: 10, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
-      <div style={{ fontWeight: 700, fontSize: 13.5 }}>Correspondance des calques</div>
-      <div style={{ fontSize: 12.5, color: T.textSub, margin: "4px 0 8px" }}>
+    <div data-plan-v2-correspondance={declares} style={{ marginTop: 8, padding: "8px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
+      <div style={{ fontWeight: 700, fontSize: 14 }}>Correspondance des calques</div>
+      <div style={{ fontSize: 13, color: T.textSub, margin: "4px 0 8px" }}>
         Si l'import ne reconnaît pas les pièces ou les murs, indiquez ce que contient chaque calque du fichier (ex. « A-AREA » = Pièce),
         puis relancez. Laissez « automatique » pour garder le classement du moteur. N'indiquez qu'un seul calque pour un même contour :
         deux calques qui portent les mêmes contours (ex. A-AREA et A-AREA-ONE-POLYLINE) donneraient chaque pièce en double.
@@ -42,12 +42,12 @@ export default function CorrespondanceCalques({ s, T, calques, valeur, onChange,
           <thead><tr><th style={s.th}>Calque du fichier</th><th style={s.th}>Éléments</th><th style={s.th}>Classement actuel (moteur)</th><th style={s.th}>Contient</th></tr></thead>
           <tbody>{calques.map((c) => (
             <tr key={c.calque}>
-              <td style={{ ...s.td, fontFamily: "monospace", fontSize: 12.5 }}>{c.calque}</td>
+              <td style={{ ...s.td, fontFamily: "monospace", fontSize: 13 }}>{c.calque}</td>
               <td style={s.td}>{c.elements}</td>
               <td style={{ ...s.td, fontSize: 12, color: T.textSub }}>{texteClassements(c.classements)}</td>
               <td style={s.td}>
                 <select value={corr[c.calque] || ""} onChange={(e) => choisir(c.calque, e.target.value)} disabled={enCours}
-                  data-plan-v2-calque-type={c.calque} style={{ ...s.input, padding: "5px 8px", width: "auto" }}>
+                  data-plan-v2-calque-type={c.calque} style={{ ...s.input, padding: "4px 8px", width: "auto" }}>
                   <option value="">automatique</option>
                   {TYPES_CORRESPONDANCE.map((t) => <option key={t.valeur} value={t.valeur}>{t.libelle}</option>)}
                 </select>
@@ -60,7 +60,7 @@ export default function CorrespondanceCalques({ s, T, calques, valeur, onChange,
         <button onClick={onRelancer} disabled={!peutRelancer || enCours} style={s.bouton(peutRelancer && !enCours)} data-plan-v2-relancer-correspondance="">
           Relancer l'import avec cette correspondance{declares ? ` (${declares} calque${declares > 1 ? "s" : ""})` : ""}
         </button>
-        {!peutRelancer && <span style={{ fontSize: 12, color: T.textMuted }}>Choisissez d'abord le fichier DXF (bouton ci-dessus) pour relancer l'import.</span>}
+        {!peutRelancer && <span style={{ fontSize: 12, color: T.textSub }}>Choisissez d'abord le fichier DXF (bouton ci-dessus) pour relancer l'import.</span>}
       </div>
     </div>
   );

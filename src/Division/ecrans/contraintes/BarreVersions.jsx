@@ -34,8 +34,8 @@ export default function BarreVersions({ T, s, version, peutAnnuler, peutRetablir
   const bloque = lectureSeule || enCours || !!consultee;
   return (
     <div data-plan-v2-versions={version} style={{ marginBottom: 8 }}>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-        <span style={{ fontSize: 12.5, fontWeight: 800 }}>Version {version}{consultee ? ` · consultation de la v${consultee}` : ""}</span>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <span style={{ fontSize: 13, fontWeight: 800 }}>Version {version}{consultee ? ` · consultation de la v${consultee}` : ""}</span>
         <button type="button" title="Annuler (Ctrl+Z)" disabled={bloque || !peutAnnuler} onClick={() => onAction("annuler")} style={s.bouton(!bloque && peutAnnuler)}>
           <Icon as={Undo2} size={13}/> Annuler</button>
         <button type="button" title="Rétablir (Ctrl+Maj+Z)" disabled={bloque || !peutRetablir} onClick={() => onAction("retablir")} style={s.bouton(!bloque && peutRetablir)}>
@@ -47,16 +47,16 @@ export default function BarreVersions({ T, s, version, peutAnnuler, peutRetablir
         <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} style={s.boutonDiscret}><Icon as={History} size={13}/> Historique</button>
       </div>
       {consultee && (
-        <div style={{ fontSize: 12.5, marginTop: 4, padding: "4px 8px", borderRadius: 8, background: VAR.accent.fond10 }}>
+        <div style={{ fontSize: 13, marginTop: 4, padding: "4px 8px", borderRadius: 8, background: VAR.accent.fond10 }}>
           Consultation de la version {consultee} en lecture seule.{" "}
           <button type="button" style={lienStyle} onClick={() => onConsulter(null)}>Revenir à la version courante</button>
         </div>
       )}
       {ouvert && (
-        <div data-plan-v2-historique={historique.length} style={{ marginTop: 6, maxHeight: 220, overflow: "auto", border: `1px solid ${T.border}`, borderRadius: 8, padding: 6 }}>
-          {!historique.length && <div style={{ fontSize: 12, color: T.textMuted }}>Historique inconnu.</div>}
+        <div data-plan-v2-historique={historique.length} style={{ marginTop: 8, maxHeight: 220, overflow: "auto", border: `1px solid ${T.border}`, borderRadius: 8, padding: 8 }}>
+          {!historique.length && <div style={{ fontSize: 12, color: T.textSub }}>Historique inconnu.</div>}
           {historique.map((h) => (
-            <div key={h.version} style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: 12.5, padding: "2px 0", fontWeight: h.courante ? 800 : 400 }}>
+            <div key={h.version} style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: 13, padding: "2px 0", fontWeight: h.courante ? 800 : 400 }}>
               <span>Version {h.version}</span><span>{ORIGINE[h.origine] || h.origine}{h.libelle ? ` « ${h.libelle} »` : ""}{h.courante ? " (courante)" : ""}</span>
               {!h.courante && <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8 }}>
                 <button type="button" style={lienStyle} onClick={() => onConsulter(h.version)}>Consulter</button>

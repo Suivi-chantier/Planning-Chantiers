@@ -142,11 +142,11 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
   const [gBiens, gOperations] = groupes;
   return (
     <div style={s.page}>
-      <div style={{ marginBottom: 14 }}>
+      <div style={{ marginBottom: 16 }}>
         <MobileHero accent={acc.accent}
           eyebrow={<span style={{ textTransform: "none" }}>Division de bâtiments · étude de préfaisabilité</span>}
           title="Profero Plan">
-          <div data-profero-plan-bandeau style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: HERO.sous }}>
+          <div data-profero-plan-bandeau style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: HERO.sous }}>
             Étudier la division d'un bâtiment existant en logements. Chaque étude est rattachée à un bien Invest (avant l'achat) ou à une opération Réno.
             Elle ne remplace pas un plan d'exécution. Tout est en ligne : import du relevé iMapper, bâtiments et niveaux,
             contraintes, relevé technique, découpes (regroupement ou redécoupage), usages des pièces, assistant IA et exports.
@@ -167,7 +167,7 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
           </select>
         )}
         {biens.charge && (
-          <div style={{ fontSize: 12, color: T.textMuted, marginTop: 6, display: "flex", flexDirection: "column", gap: 2 }}>
+          <div style={{ fontSize: 12, color: T.textSub, marginTop: 8, display: "flex", flexDirection: "column", gap: 2 }}>
             {biens.erreur ? <span style={s.erreur}>{gBiens.groupe} illisibles ({biens.erreur}) : ils ne sont pas proposés.</span>
               : !gBiens.options.length ? <span data-plan-v2-aucun-bien="">{gBiens.groupe} : aucun bien visible (il faut l'accès au Stock de biens de Profero Invest, ou aucun bien n'est en cours).</span> : null}
             {!gOperations.options.length && <span>{gOperations.groupe} : aucune opération reçue (liste vide ou illisible).</span>}
@@ -178,10 +178,10 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
 
       {cible && (
         <div style={s.card}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
             <div style={s.titre}>Études — {libelleCible}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <label style={{ fontSize: 12.5, color: T.textSub, display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <label style={{ fontSize: 13, color: T.textSub, display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
                 <input type="checkbox" checked={avecArchivees} onChange={(e) => setAvecArchivees(e.target.checked)}/> Afficher les études archivées
               </label>
               {!form && etudes.charge && !etudes.erreur && (
@@ -193,7 +193,7 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
           </div>
 
           {form && (
-            <div style={{ padding: "12px 14px", borderRadius: 14, border: `1px solid ${acc.border}`, background: acc.bg10, marginBottom: 12 }}>
+            <div style={{ padding: "12px 16px", borderRadius: 14, border: `1px solid ${acc.border}`, background: acc.bg10, marginBottom: 12 }}>
               <div style={s.grille}>
                 <div><label style={s.label}>Nom de l'étude *</label>
                   <input value={form.nom} disabled={envoi.enCours} style={s.input} placeholder="ex. Division en 4 logements"
@@ -202,11 +202,11 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
                   <input value={form.adresse} disabled={envoi.enCours} style={s.input}
                     onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, adresse: v })); }}/></div>
               </div>
-              <div style={{ marginTop: 10 }}><label style={s.label}>Notes (facultatif)</label>
+              <div style={{ marginTop: 8 }}><label style={s.label}>Notes (facultatif)</label>
                 <textarea value={form.notes} disabled={envoi.enCours} rows={2} style={{ ...s.input, resize: "vertical" }}
                   onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, notes: v })); }}/></div>
               {envoi.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{envoi.erreur}</div>}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 10 }}>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
                 <button onClick={() => setForm(null)} disabled={envoi.enCours} style={s.bouton(!envoi.enCours)}>Annuler</button>
                 <button onClick={enregistrer} disabled={envoi.enCours} style={s.boutonPrincipal(!envoi.enCours)}>{envoi.enCours ? "Création…" : "Créer l'étude"}</button>
               </div>
@@ -226,12 +226,12 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {etudes.liste.map((e) => (
-                <div key={e.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12, opacity: e.archivee_le ? 0.7 : 1 }}>
+                <div key={e.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", border: `1px ${e.archivee_le ? "dashed" : "solid"} ${T.border}`, borderRadius: 12 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{e.nom}
-                      {e.archivee_le && <span style={{ marginLeft: 8, fontSize: 11.5, color: T.textMuted }}><Icon as={Archive} size={11}/> archivée le {dateFr(e.archivee_le)}</span>}
+                      {e.archivee_le && <span style={{ marginLeft: 8, fontSize: 12, color: T.textSub }}><Icon as={Archive} size={11}/> archivée le {dateFr(e.archivee_le)}</span>}
                     </div>
-                    <div style={{ fontSize: 12, color: T.textMuted }}>
+                    <div style={{ fontSize: 12, color: T.textSub }}>
                       Créée le {dateFr(e.created_at)}{e.adresse ? ` · ${e.adresse}` : ""}
                       {!memeRattachement(rattachementDeLEtude(e), cible) ? ` · ${libelleRattachement(rattachementDeLEtude(e), listes)}` : ""}
                     </div>

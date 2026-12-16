@@ -32,7 +32,7 @@ function FormNiveau({ s, T, acc, initial, enCours, erreurs, onAnnuler, onValider
         onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, [cle]: v })); }}/></div>
   );
   return (
-    <div style={{ padding: "12px 14px", borderRadius: 14, border: `1px solid ${acc.border}`, background: acc.bg10, margin: "8px 0" }}>
+    <div style={{ padding: "12px 16px", borderRadius: 14, border: `1px solid ${acc.border}`, background: acc.bg10, margin: "8px 0" }}>
       <div style={s.grille}>
         {champ("libelle", "Niveau *", "ex. RDC, R+1")}
         {champ("altitude", "Altitude Z (m)", "vide = inconnue")}
@@ -40,7 +40,7 @@ function FormNiveau({ s, T, acc, initial, enCours, erreurs, onAnnuler, onValider
         {champ("hsp", "Hauteur sous plafond (m)", "vide = inconnue")}
       </div>
       {erreurs.length > 0 && <div style={{ ...s.erreur, marginTop: 8 }}>{erreurs.map((m, i) => <div key={i}>{m}</div>)}</div>}
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 10 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
         <button onClick={onAnnuler} disabled={enCours} style={s.bouton(!enCours)}>Annuler</button>
         <button onClick={() => onValider(f)} disabled={enCours} style={s.boutonPrincipal(!enCours)}>{enCours ? "Enregistrement…" : libelleBouton}</button>
       </div>
@@ -103,16 +103,16 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
 
   return (
     <div style={s.card}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
         <div style={s.titre}>Bâtiments et niveaux</div>
         {!lectureSeule && nouveauBat === null && donnees.charge && !donnees.erreurBat && (
           <button onClick={() => { setNouveauBat(""); setEnvoi({ enCours: false, erreurs: [] }); }} style={donnees.batiments.length === 0 ? s.boutonPrincipal() : s.bouton()} data-plan-v2-ajouter-batiment=""><Icon as={Plus} size={14}/> Ajouter un bâtiment</button>
         )}
       </div>
-      {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 8 }}>Étude archivée : consultation seule.</div>}
+      {lectureSeule && <div style={{ fontSize: 13, color: T.textSub, marginBottom: 8 }}>Étude archivée : consultation seule.</div>}
 
       {nouveauBat !== null && (
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", padding: "12px 14px", borderRadius: 14, border: `1px solid ${acc.border}`, background: acc.bg10, marginBottom: 10 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", padding: "12px 16px", borderRadius: 14, border: `1px solid ${acc.border}`, background: acc.bg10, marginBottom: 8 }}>
           <div style={{ flex: 1, minWidth: 200 }}><label style={s.label}>Nom du bâtiment *</label>
             <input value={nouveauBat} disabled={envoi.enCours} style={s.input} placeholder="ex. Bâtiment A, Corps principal" onChange={(e) => setNouveauBat(e.target.value)}/></div>
           <button onClick={() => setNouveauBat(null)} disabled={envoi.enCours} style={s.bouton(!envoi.enCours)}>Annuler</button>
@@ -137,9 +137,9 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
           {donnees.batiments.map((b) => {
             const niveaux = niveauxDuBatiment(donnees.niveaux, b.id);
             return (
-              <div key={b.id} style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 12px", marginBottom: 10 }}>
+              <div key={b.id} style={s.sectionTitre} data-plan-v2-batiment={b.id}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                  <div style={{ fontWeight: 800, fontSize: 14.5 }}>{b.libelle}</div>
+                  <div style={{ fontWeight: 800, fontSize: 15 }}>{b.libelle}</div>
                   {!lectureSeule && !donnees.erreurNiv && !edition && (
                     <button onClick={() => ouvrirEdition(b.id)} style={niveaux.length === 0 ? s.boutonPrincipal() : s.bouton()} data-plan-v2-ajouter-niveau={b.id}><Icon as={Plus} size={13}/> Ajouter un niveau</button>
                   )}
@@ -149,7 +149,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
                     onAnnuler={() => setEdition(null)} onValider={enregistrerNiveau} libelleBouton="Créer le niveau"/>
                 )}
                 {donnees.erreurNiv ? null : niveaux.length === 0 ? (
-                  <div style={{ ...s.vide, marginTop: 6 }}>Aucun niveau pour ce bâtiment.</div>
+                  <div style={{ ...s.vide, marginTop: 8 }}>Aucun niveau pour ce bâtiment.</div>
                 ) : (
                   <div style={GRILLE_CARTES} data-plan-v2-cartes-niveaux={b.id}>
                     {niveaux.map((n) => formOuvert(b.id, n.id) ? (

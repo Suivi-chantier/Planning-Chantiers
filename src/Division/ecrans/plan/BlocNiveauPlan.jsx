@@ -35,9 +35,9 @@ export default function BlocNiveauPlan({ T, s, client, etude, niveau, version, a
     if (!r.erreur && r.niveau) onNiveauModifie?.(r.niveau);
     return r.erreur;
   };
-  const carte = { border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 12px", flex: "1 1 260px", minWidth: 240 };
+  const carte = { border: `1px solid ${T.border}`, borderRadius: 12, padding: "8px 12px", flex: "1 1 260px", minWidth: 240 };
   return (
-    <div data-plan-v2-bloc-niveau={niveau.id} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start", marginTop: 14 }}>
+    <div data-plan-v2-bloc-niveau={niveau.id} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start", marginTop: 16 }}>
       <div style={carte}><FicheNiveau T={T} s={s} niveau={niveau} lectureSeule={lectureSeule} onEnregistrer={enregistrerNiveau}/></div>
       <div style={carte}>
         <ValidationGeometrie T={T} s={s} statut={statut.valeur} erreurStatut={statut.erreur} analyse={analyse} rapport={rapport} mesure={mesure} contours={contours} localiser={localiser}
