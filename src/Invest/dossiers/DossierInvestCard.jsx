@@ -14,10 +14,11 @@
 // Les calculs d'affichage sont dans dossierVue.mjs et transitions.mjs (purs).
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
-import { ETAPES_PARCOURS, STATUTS_ETAPE, STATUTS_AVEC_BALLE } from "./parcours";
+import { ETAPES_PARCOURS, STATUTS_ETAPE, STATUTS_AVEC_BALLE, etapeSuivante } from "./parcours";
 import {
   gestesDisponibles, preparerGeste, preparerPoint, statutsPoint, gestesRares, ouvertureDepuisGeste,
   BALLES_AVEC_COLLABORATEUR, BALLES_AVEC_TIERS, LIBELLES_QUI_AGIT, LIBELLES_POINT,
+  saisieDemarrageSuivante, preparerDemarrageSuivante, messageEchecSuivante,
 } from "./transitions";
 import {
   choisirDossier, listeDossiers, ruban, maintenant, anomalies, tachesParEtape,
@@ -227,6 +228,7 @@ export default function DossierInvestCard({ client, T, profil, onDossierChange, 
           taches={vue.taches[panneau]} utilisateurs={utilisateurs} monId={monId}
           journal={journal(evenements, etapes.find((e) => e.etape === panneau)?.id)}
           aujourdhui={aujourdhui}
+          suivante={etapeSuivante(etapes, panneau)} onSuivanteDemarree={setPanneau}
           onFermer={() => setPanneau(null)}
           onEnregistre={(txt) => { setMessage(txt); charger(); }}
         />
@@ -361,7 +363,10 @@ export function DemarrerMission({ T, client, utilisateurs = [], monId = "", onCr
 // la sous-section porte déjà le nom de l'étape et son bouton « Fermer »).
 // `gesteInitial` (facultatif, { geste, n }) : geste à ouvrir d'emblée, formulaire en évidence (projet simplification-crm, tâche 7 :
 // « Définir la prochaine action » ouvre l'étape sur place avec son formulaire). Sans lui, rien ne change (CRM, autres entrées).
-export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateurs, monId, journal: lignes, aujourdhui, onFermer, onEnregistre, extra = null, enLigne = false, gesteInitial = null }) {
+// `suivante` (projet completion-avancement, tâche 3) : résultat de etapeSuivante(lignes du dossier, cle), calculé par l'appelant
+// avec les lignes qu'il a déjà (aucune lecture ici). « Terminée » propose alors, par une case décochée, de démarrer cette étape.
+// `onSuivanteDemarree(cle)` (facultatif) : l'appelant ouvre l'étape suivante après un démarrage réussi.
+export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateurs, monId, journal: lignes, aujourdhui, onFermer, onEnregistre, extra = null, enLigne = false, gesteInitial = null, suivante = null, onSuivanteDemarree = null }) {
   const ref = ETAPES_PARCOURS.find((e) => e.cle === cle);
   // Projet completion-avancement, tâche 1 : un seul formulaire « Faire le point » (geste = POINT) ;
   // les gestes rares (Non applicable, Rouvrir, Confirmer la reprise) restent derrière « Autres actions ».
@@ -378,6 +383,10 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
   const [tacheOccupee, setTacheOccupee] = useState(null); // id de la tâche en cours d'écriture
   const [erreursTache, setErreursTache] = useState({}); // refus de la base, affiché près de la tâche
   const [alerteTaches, setAlerteTaches] = useState(""); // écriture à moitié faite (étape enregistrée, tâches non)
+  // Tâche 3 : « Et ensuite ? » — démarrer l'étape suivante. Case DÉCOCHÉE par défaut : rien n'avance sans choix explicite.
+  const [demarrerSuivante, setDemarrerSuivante] = useState(false);
+  const [saisieSuivante, setSaisieSuivante] = useState({});
+  const [alerteSuivante, setAlerteSuivante] = useState(""); // étape terminée, suivante non démarrée
   const saisieDepart = (statut) => ({
     statut,
     balle: etape.balle || "profero",
@@ -389,6 +398,7 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
   const ouvrirPoint = (statut = etape.statut, champ = null) => {
     setErreurs([]); setGeste(POINT); setFocus(champ); setOuvertures((n) => n + 1);
     setTachesAFermer("laisser"); setSaisie(saisieDepart(statut)); setCochees([]); setAlerteTaches("");
+    setDemarrerSuivante(false); setSaisieSuivante(saisieDemarrageSuivante(suivante?.ligne, monId)); setAlerteSuivante("");
   };
   // Un geste rare ouvre son formulaire ; tout autre geste (demande de la mission) ouvre « Faire le point ».
   const ouvrirGeste = (g) => {
@@ -399,6 +409,7 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
   };
   useEffect(() => { setGeste(null); setSaisie({}); setErreurs([]); setTachesAFermer(null); setFocus(null);
     setCochees([]); setErreursTache({}); setAlerteTaches(""); setTacheOccupee(null);
+    setDemarrerSuivante(false); setSaisieSuivante({}); setAlerteSuivante("");
     setAutres(["terminee", "non_applicable"].includes(etape?.statut)); }, [cle, etape?.id]);
   // Geste demandé à l'ouverture : seulement s'il est permis pour cette étape (mêmes règles que les boutons ci-dessous).
   useEffect(() => {
@@ -419,6 +430,14 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
     if (estPoint) ({ patch, erreurs: errs, geste: cleStatut } = preparerPoint(etape, saisie, aujourdhui));
     else ({ patch, erreurs: errs } = preparerGeste(etape, geste.cle, saisie, aujourdhui));
     if (errs.length) { setErreurs(errs); return; }
+    // Étape suivante : préparée AVANT toute écriture (une saisie incomplète n'écrit rien du tout).
+    const avecSuivante = estPoint && cleStatut === "terminer" && demarrerSuivante && !!suivante?.ligne;
+    let patchSuivante = null;
+    if (avecSuivante) {
+      const rs = preparerDemarrageSuivante(suivante.ligne, saisieSuivante, aujourdhui);
+      if (rs.erreurs.length) { setErreurs(rs.erreurs); return; }
+      patchSuivante = rs.patch;
+    }
     setEnCours(true);
     const { data, error } = await supabase.from("invest_dossier_etapes").update(patch).eq("id", etape.id).select("id");
     if (error || !data?.length) {
@@ -453,11 +472,26 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
       }
     }
     if (alerte) complement += ` Attention : ${alerte}`;
-    setAlerteTaches(alerte);
-    setEnCours(false); setGeste(null); setCochees([]);
+    // « Et ensuite ? » : TROISIÈME écriture, distincte, sur la ligne de l'étape suivante (patch du geste « demarrer »).
+    // Refus (erreur ou 0 ligne) : l'étape courante reste terminée, et c'est dit clairement.
+    let echecSuivante = "";
+    let suivanteDemarree = false;
+    if (avecSuivante) {
+      const { data: dS, error: eS } = await supabase.from("invest_dossier_etapes").update(patchSuivante).eq("id", suivante.ligne.id).select("id");
+      if (eS || !dS?.length) {
+        echecSuivante = messageEchecSuivante(cle, suivante.cle, eS ? eS.message : "modification refusée (droits insuffisants ou étape introuvable)");
+        complement += ` Attention : ${echecSuivante}`;
+      } else {
+        suivanteDemarree = true;
+        complement += ` Étape ${suivante.numero}. ${suivante.libelle} démarrée.`;
+      }
+    }
+    setAlerteTaches(alerte); setAlerteSuivante(echecSuivante);
+    setEnCours(false); setGeste(null); setCochees([]); setDemarrerSuivante(false);
     onEnregistre(estPoint
       ? `${ref.libelle} : point enregistré (${LIBELLES_POINT[patch.statut ?? etape.statut] ?? STATUTS_ETAPE[etape.statut]}).${complement}`
       : `${ref.libelle} : « ${geste.libelle} » enregistré.${complement}`);
+    if (suivanteDemarree) onSuivanteDemarree?.(suivante.cle);
   };
 
   // Tâche cochée sur place : UNE écriture dans invest_mission_actions (patch de tacheEtat.mjs), jamais de suppression.
@@ -491,22 +525,25 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
   const surligne = !!demande && (demande.mode === "point" ? estPoint : geste?.cle === demande.cle);
 
   const echeance = libelleEcheance(etape.echeance, aujourdhui);
-  const blocQuiAgit = (
+  // Même composant « Qui doit agir ? » pour l'étape et pour l'étape suivante (`s` = saisie, `m` = mise à jour).
+  const quiAgitPour = (s, m, avecFocus = true) => (
     <>
-      <select className="inv-sel" value={saisie.balle} onChange={(e) => maj("balle", e.target.value)} aria-label="Qui doit agir ?" autoFocus={focus === "balle"}>
+      <select className="inv-sel" value={s.balle} onChange={(e) => m("balle", e.target.value)} aria-label="Qui doit agir ?" autoFocus={avecFocus && focus === "balle"}>
         {Object.entries(LIBELLES_QUI_AGIT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
       </select>
-      {BALLES_AVEC_COLLABORATEUR.includes(saisie.balle) && (
-        <select className="inv-sel" value={saisie.balle_utilisateur_id || ""} onChange={(e) => maj("balle_utilisateur_id", e.target.value)} aria-label="Collaborateur">
+      {BALLES_AVEC_COLLABORATEUR.includes(s.balle) && (
+        <select className="inv-sel" value={s.balle_utilisateur_id || ""} onChange={(e) => m("balle_utilisateur_id", e.target.value)} aria-label="Collaborateur">
           <option value="">Collaborateur : non précisé</option>
-          {utilisateurs.filter((u) => u.actif || u.id === saisie.balle_utilisateur_id).map((u) => <option key={u.id} value={u.id}>{u.nom || u.email}</option>)}
+          {utilisateurs.filter((u) => u.actif || u.id === s.balle_utilisateur_id).map((u) => <option key={u.id} value={u.id}>{u.nom || u.email}</option>)}
         </select>
       )}
-      {BALLES_AVEC_TIERS.includes(saisie.balle) && (
-        <input className="inv-inp" value={saisie.balle_tiers_libelle} onChange={(e) => maj("balle_tiers_libelle", e.target.value)} placeholder="Nom (banque, étude, interlocuteur…)" />
+      {BALLES_AVEC_TIERS.includes(s.balle) && (
+        <input className="inv-inp" value={s.balle_tiers_libelle} onChange={(e) => m("balle_tiers_libelle", e.target.value)} placeholder="Nom (banque, étude, interlocuteur…)" />
       )}
     </>
   );
+  const blocQuiAgit = quiAgitPour(saisie, maj);
+  const majSuivante = (k, v) => setSaisieSuivante((p) => ({ ...p, [k]: v }));
   const restantes = tachesNonCochees(taches.ouvertes, estPoint ? cochees : []);
   const choixTaches = restantes.length > 0 && (
     <div style={{ fontSize: 12, border: "1px solid #fde68a", background: "#fffbeb", borderRadius: 8, padding: 8 }}>
@@ -517,6 +554,31 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
     </div>
   );
   const etiquette = (txt) => <div style={{ fontSize: 11, color: T.textMuted, fontWeight: 800 }}>{txt}</div>;
+  // « Et ensuite ? » : seulement quand l'étape est déclarée « Terminée » et que l'appelant a fourni la suivante.
+  const etEnsuite = gesteCible === "terminer" && suivante && (
+    <div data-et-ensuite="oui" style={{ fontSize: 12.5, border: `1px solid ${T.border}`, background: T.input, borderRadius: 8, padding: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+      {etiquette("Et ensuite ?")}
+      {suivante.ligne ? (
+        <>
+          <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <input type="checkbox" data-demarrer-suivante="oui" checked={demarrerSuivante} onChange={(e) => setDemarrerSuivante(e.target.checked)} disabled={enCours} />
+            Démarrer l'étape suivante : {suivante.numero}. {suivante.libelle}
+          </label>
+          {demarrerSuivante && (
+            <>
+              {etiquette(`Qui doit agir sur « ${suivante.libelle} » ?`)}
+              {quiAgitPour(saisieSuivante, majSuivante, false)}
+              {etiquette("Prochaine action")}
+              <input className="inv-inp" value={saisieSuivante.prochaine_action || ""} onChange={(e) => majSuivante("prochaine_action", e.target.value)} placeholder="Prochaine action (vide = aucune)" aria-label={`Prochaine action de « ${suivante.libelle} »`} />
+              {etiquette("Pour quand ?")}
+              <input className="inv-inp" type="date" value={saisieSuivante.echeance || ""} onChange={(e) => majSuivante("echeance", e.target.value)} aria-label={`Pour quand ? « ${suivante.libelle} » (vide = aucune échéance)`} />
+              <div style={{ fontSize: 11, color: T.textMuted }}>Enregistrée après l'étape terminée et les tâches, par une écriture séparée.</div>
+            </>
+          )}
+        </>
+      ) : <div data-sans-suivante="oui" style={{ color: T.textMuted }}>{suivante.raison} Aucune étape suivante à démarrer.</div>}
+    </div>
+  );
   const piedFormulaire = (
     <>
       {erreurs.length > 0 && <div style={{ fontSize: 12, color: "#be123c" }}>{erreurs.join(" ")}</div>}
@@ -557,6 +619,8 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
             ))}
           </div>
         )}
+
+        {alerteSuivante && <div data-alerte-suivante="oui" role="alert" style={{ fontSize: 12.5, color: "#be123c", fontWeight: 700, border: "1px solid #fecdd3", background: "#fff1f2", borderRadius: 8, padding: "8px 10px" }}>{alerteSuivante}</div>}
 
         {estPoint && (
           <Encadre key={`point-${ouvertures}`} T={T} titre="Faire le point" style={surligne ? { border: "2px solid #d6a84c" } : undefined}>
@@ -599,6 +663,7 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
                 </div>
               )}
               {gesteCible === "terminer" && choixTaches}
+              {etEnsuite}
               {piedFormulaire}
             </div>
           </Encadre>

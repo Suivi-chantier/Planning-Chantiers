@@ -97,8 +97,8 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | « Faire le point » : formulaire unique (statut, qui agit, prochaine action, échéance, note) dans le panneau d'étape partagé ; gestes rares dans « Autres actions » ; vocabulaire conseiller | en ligne | contrôles verts | `verif-crm-faire-le-point` : un seul Enregistrer écrit statut + balle + action + échéance en une mise à jour ; transitions refusées non proposées ; module pur testé | #758 |
-| 2 | Tâches de l'étape cochables sur place (faite / non concerné / rouvrir), dans le panneau et dans « Faire le point » | en cours | contrôles verts | `verif-crm-taches-sur-place` : mêmes écritures que la mission complète, aucune suppression | #763 |
-| 3 | « Terminée » propose de démarrer l'étape suivante (choix explicite) ; échec de la seconde écriture affiché | à faire | contrôles verts | `verif-crm-terminer-suivante` : suivante = prochaine étape « à venir » du parcours ; jamais sans choix | — |
+| 2 | Tâches de l'étape cochables sur place (faite / non concerné / rouvrir), dans le panneau et dans « Faire le point » | en ligne | contrôles verts | `verif-crm-taches-sur-place` : mêmes écritures que la mission complète, aucune suppression | #763 |
+| 3 | « Terminée » propose de démarrer l'étape suivante (choix explicite) ; échec de la seconde écriture affiché | en cours | contrôles verts | `verif-crm-terminer-suivante` : suivante = prochaine étape « à venir » du parcours ; jamais sans choix | #765 |
 | 4 | Fiche client et bandeau lisent l'avancement dans les étapes de mission ; anciens champs plus présentés comme avancement ; mesure des écarts sur la base ; journal des mises à jour | à faire | contrôles verts ; arrêt si reprise de données | `verif-crm-avancement-source-unique` + tableau des écarts sur les vrais dossiers | — |
 
 ## Journal des décisions
@@ -136,3 +136,24 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
   aucun autre statut dans « Faire le point » (Rouvrir reste dans « Autres
   actions »).
 - Aucun chiffre financier touché, aucune migration.
+
+### Tâche 2 — tâches cochables sur place (en ligne, #763, 16/12/2026)
+
+- Ce qui change pour le conseiller : dans une étape ouverte (tableau
+  Avancement, fiche client, mission), chaque tâche ouverte a une case « faite »
+  et un bouton « Non concerné » ; une tâche faite se décoche, une tâche non
+  concernée se rouvre. Dans « Faire le point », une rubrique « Ce qui a été
+  fait » permet de cocher les tâches en même temps ; l'étape est écrite
+  d'abord, les tâches ensuite, et un échec des tâches est dit en rouge.
+- Mêmes écritures que la mission complète, désormais par le même module
+  (`src/Invest/crm/tacheEtat.mjs`) : « fait » pose la date de réalisation,
+  rouvrir la vide. Aucune suppression. Droits vérifiés en lecture sur la base
+  (policy existante, aucun changement).
+- Vérifié : 18 contrôles GitHub verts, fusion, déploiement Vercel terminé,
+  application répond. Écran non ouvert dans un navigateur connecté.
+- Points ouverts : l'e-mail « Tâche complétée » envoyé par la mission complète
+  n'est pas envoyé depuis le panneau (le déclencheur de notification de la
+  base reste) ; « C'est fait » de la vue d'ensemble client
+  (`FicheEnsemble.jsx`) écrit encore « fait » sans date de réalisation
+  (écart antérieur au projet, non corrigé ici).
+

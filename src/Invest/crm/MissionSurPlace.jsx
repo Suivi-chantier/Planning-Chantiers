@@ -11,7 +11,7 @@
 import React, { useMemo } from "react";
 import { ruban } from "../dossiers/dossierVue";
 import { cheminEtapes } from "../dossiers/ficheDossierVue";
-import { etapeCourante } from "../dossiers/parcours";
+import { etapeCourante, etapeSuivante } from "../dossiers/parcours";
 import { CheminEtapes, EtapeDepliee } from "../dossiers/MissionUi";
 import CrmEtapePanneau from "./CrmEtapePanneau";
 
@@ -27,6 +27,8 @@ export default function MissionSurPlace({ T, dossier, etapes = [], utilisateurs 
   const ch = etape ? chemin.find((x) => x.cle === etape) : null;
   const ligneEtape = etape ? parcours.find((x) => x.cle === etape) : null;
   const ligne = { dossierId: dossier.id, reference: dossier.reference, enCours: !!dossier.enCours };
+  // Étape suivante proposée quand l'étape ouverte est déclarée « Terminée » (completion-avancement, tâche 3) : lignes déjà lues.
+  const suivante = useMemo(() => (etape ? etapeSuivante(siennes, etape) : null), [siennes, etape]);
   return (
     <div data-zone-chemin="oui" data-mission-sur-place={dossier.id}>
       <CheminEtapes T={T} pastilles={chemin.map((x) => ({ ...x, courante: x.courante && ligne.enCours,
@@ -37,7 +39,8 @@ export default function MissionSurPlace({ T, dossier, etapes = [], utilisateurs 
         <EtapeDepliee T={T} cle={ch.cle} titre={`${ch.numero}. ${ch.libelle}`} statut={ch.statutLibelle} onFermer={() => onEtape(ch.cle)}>
           {ligneEtape?.id
             ? <CrmEtapePanneau key={ligneEtape.id} T={T} ligne={ligne} cellule={{ id: ligneEtape.id, etape: ch.cle }} utilisateurs={utilisateurs} taches={taches} profil={profil}
-                onFermer={() => onEtape(ch.cle)} onChange={onChange} />
+                onFermer={() => onEtape(ch.cle)} onChange={onChange}
+                suivante={suivante} onSuivanteDemarree={(cle) => { if (cle && cle !== etape) onEtape(cle); }} />
             : <div data-etape-absente="oui" style={{ fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>Étape absente : elle n'est pas enregistrée pour ce dossier (dossier historique).</div>}
         </EtapeDepliee>
       ) : (

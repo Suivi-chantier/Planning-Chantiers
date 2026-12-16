@@ -9,7 +9,7 @@
 //
 // Règle absolue : rien ne fait avancer une étape sans geste d'un collaborateur.
 
-import { STATUTS_AVEC_BALLE } from "./parcours.mjs";
+import { STATUTS_AVEC_BALLE, ETAPES_PARCOURS } from "./parcours.mjs";
 
 export const BALLES_AVEC_COLLABORATEUR = Object.freeze(["profero"]);
 export const BALLES_AVEC_TIERS = Object.freeze(["banque", "notaire", "tiers"]);
@@ -271,4 +271,51 @@ export function preparerPoint(etape, saisie = {}, aujourdhui = "") {
   if (!erreurs.length && !Object.keys(patch).length) erreurs.push("Rien à enregistrer : aucune information n'a changé.");
   if (patch.statut && !transitionAutorisee(etape.statut, patch.statut)) erreurs.push("Enchaînement de statut interdit.");
   return erreurs.length ? { patch: null, erreurs: [...new Set(erreurs)], geste } : { patch, erreurs: [], geste };
+}
+
+// ── « Terminée » → démarrer l'étape suivante (projet completion-avancement, tâche 3) ──
+// Choix explicite du conseiller (case décochée par défaut). TROISIÈME écriture,
+// distincte : après l'étape terminée (1) et les tâches cochées (2). Le patch est
+// celui de « Faire le point » sur la ligne suivante avec le statut « en cours »,
+// c'est-à-dire exactement le geste « demarrer » (qui agit) + prochaine action +
+// échéance. Aucune fonction serveur : les règles de la base restent la référence.
+
+/** Saisie de départ pour démarrer la suivante : reprend ce que la ligne porte déjà (rien n'est effacé sans le vouloir). */
+export function saisieDemarrageSuivante(suivante, monId = "") {
+  const l = suivante ?? {};
+  return {
+    statut: "en_cours",
+    balle: l.balle || "profero",
+    balle_utilisateur_id: l.balle_utilisateur_id || (l.balle ? "" : monId),
+    balle_tiers_libelle: l.balle_tiers_libelle || "",
+    prochaine_action: l.prochaine_action || "", prochaine_action_id: l.prochaine_action_id || "",
+    echeance: l.echeance ? String(l.echeance).slice(0, 10) : "", note: "",
+  };
+}
+
+/**
+ * Prépare le démarrage de l'étape suivante.
+ * @param {object} suivante  ligne invest_dossier_etapes « à venir » (etapeSuivante().ligne)
+ * @param {object} saisie    { balle, balle_utilisateur_id, balle_tiers_libelle, prochaine_action, prochaine_action_id, echeance }
+ * @param {string} aujourdhui date AAAA-MM-JJ (fournie par l'appelant)
+ * @returns {{ patch: object|null, erreurs: string[] }}
+ */
+export function preparerDemarrageSuivante(suivante, saisie = {}, aujourdhui = "") {
+  if (!suivante) return { patch: null, erreurs: ["Aucune étape suivante à démarrer."] };
+  if (suivante.operation_id) return { patch: null, erreurs: ["Étape d'opération : non concernée."] };
+  if (suivante.statut !== "a_venir") return { patch: null, erreurs: ["L'étape suivante n'est plus « à venir » : rechargez l'écran."] };
+  const r = preparerPoint(suivante, { ...saisie, statut: "en_cours", note: "" }, aujourdhui);
+  if (r.erreurs.length) return { patch: null, erreurs: r.erreurs.map((e) => `Étape suivante : ${e}`) };
+  return { patch: r.patch, erreurs: [] };
+}
+
+const nomEtape = (cle) => {
+  const ref = ETAPES_PARCOURS.find((e) => e.cle === cle);
+  return ref ? `${ref.numero}. ${ref.libelle}` : String(cle ?? "");
+};
+
+/** Écriture à moitié faite : l'étape est terminée, la suivante n'a pas démarré. Dit clairement. */
+export function messageEchecSuivante(cleCourante, cleSuivante, raison) {
+  const r = texte(raison).replace(/[.\s]+$/, "") || "raison inconnue";
+  return `L'étape ${nomEtape(cleCourante)} est terminée, mais l'étape ${nomEtape(cleSuivante)} n'a pas pu être démarrée : ${r}. Démarrez-la depuis le chemin.`;
 }
