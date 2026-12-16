@@ -1,20 +1,25 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Espace « Profero Plan » — une étude ouverte : en-tête (nom, adresse, notes),
-// archivage, bâtiments et niveaux (BlocBatiments), plan d'un niveau
-// (import du relevé iMapper et affichage : plan/PanneauPlan ; niveau actif,
-// validation de la géométrie, sortie paramétrique : plan/BlocNiveauPlan),
-// assistant IA (assistant/PanneauAssistant), étapes à venir.
-// À l'ouverture, la version courante du plan de chaque niveau est relue ; le
-// premier niveau qui a un plan s'affiche directement.
-// Étude d'un bien (avant l'achat) ou d'une opération issue d'un bien : carte
-// « Visite terrain du bien » (BlocRepriseVisite) pour reprendre la visite.
+// Espace « Profero Plan » — une étude ouverte. Depuis le 16/12/2026 (projet
+// design-profero-plan, tâche 3, décision de François : « en onglets ») :
+// en-tête compact (nom, bien ou opération, adresse, archivage), puis une barre
+// d'onglets (etude/BarreOngletsEtude.jsx) et un seul contenu à la fois
+// (etude/ContenuOngletEtude.jsx) : Niveaux (visite terrain du bien, bâtiments
+// et niveaux), Plan (plan et import, contraintes), Relevé technique, Découpes,
+// Usages, Exports. L'assistant IA est un panneau latéral repliable
+// (etude/AssistantLateral.jsx), plein écran sur téléphone.
+// Ce fichier garde l'état partagé par les onglets : versions des plans et
+// statuts de la géométrie par niveau (relus à l'ouverture), niveaux de l'étude,
+// niveau courant (le même d'un onglet à l'autre ; à l'ouverture, celui
+// mémorisé, sinon le premier qui a un plan, sinon le premier). L'onglet, le
+// sous-onglet du plan et le niveau sont mémorisés pour la session
+// (ongletsEtude.mjs) : rouvrir l'étude ramène au même endroit.
 // rattachement : libellé du bien ou de l'opération de l'étude ; retour :
 // libellé du bien ou de l'opération choisi dans la liste (rattachementEtude.mjs).
 // On n'efface jamais une étude : on l'archive (elle reste consultable avec
 // « Afficher les études archivées »).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Archive, ArchiveRestore, Clock, Lock } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Clock } from "lucide-react";
 import { Icon } from "../../ui";
 import { supabase } from "../../supabase";
 import { archiverEtude } from "../donnees/etudesDonnees.js";
@@ -22,22 +27,29 @@ import { versionsCourantesEtude } from "../donnees/importDonnees.js";
 import { statutsNiveauxEtude } from "../donnees/niveauxDonnees.js";
 import { ETAPES_A_VENIR } from "./saisieNiveau.js";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
-import BlocBatiments from "./BlocBatiments.jsx";
-import PanneauPlan from "./plan/PanneauPlan.jsx";
-import PanneauAssistant from "./assistant/PanneauAssistant.jsx";
-import { peutUtiliserAssistant } from "../assistant/protocole.mjs";
-import PanneauReleve from "./releve/PanneauReleve.jsx";
-import BlocRepriseVisite from "./BlocRepriseVisite.jsx";
+import { lirePosition, ecrirePosition, niveauParDefaut } from "./etude/ongletsEtude.js";
+import { useNiveauxEtude } from "./etude/useNiveauxEtude.js";
+import BarreOngletsEtude from "./etude/BarreOngletsEtude.jsx";
+import ContenuOngletEtude from "./etude/ContenuOngletEtude.jsx";
+import AssistantLateral, { LARGEUR_ASSISTANT } from "./etude/AssistantLateral.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
+const stockageSession = () => { try { return window.sessionStorage; } catch { return null; } };
+const largeurFenetre = () => (typeof window === "undefined" ? 1440 : window.innerWidth);
 
 export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattachement = "", retour = "", onRetour }) {
   const s = stylesPlanV2(T, acc);
   const [etude, setEtude] = useState(etudeInitiale);
   const [archivage, setArchivage] = useState({ enCours: false, erreur: null });
   const archivee = !!etude.archivee_le;
+  const [position] = useState(() => lirePosition(stockageSession(), etudeInitiale.id));
+  const [onglet, setOnglet] = useState(position.onglet);
+  const [vuePlan, setVuePlan] = useState(position.vuePlan);
+  const [assistant, setAssistant] = useState({ ouvert: false, monte: false });
+  const [largeur, setLargeur] = useState(largeurFenetre);
   const [plans, setPlans] = useState({ charge: false, parNiveau: {}, erreur: null });
-  const [niveauOuvert, setNiveauOuvert] = useState(null);
+  const [niveauxEtude, setNiveauxEtude] = useState({ charge: false, liste: [], batiments: [], erreur: null });
+  const [niveauOuvert, setNiveauOuvert] = useState(null); // niveau courant des onglets
   const [statuts, setStatuts] = useState({ charge: false, parNiveau: {}, erreur: null }); // validation de la géométrie par niveau
   const [rafraichir, setRafraichir] = useState(0);
   const [appliquees, setAppliquees] = useState(0); // actions de l'assistant appliquées : plan relu
@@ -47,15 +59,23 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
   const plansRef = useRef(plans);
   const auto = useRef(false);
 
-  // Ouverture automatique du premier niveau qui a un plan (une seule fois,
-  // quand les niveaux ET les versions sont lus, dans n'importe quel ordre).
+  useEffect(() => {
+    const maj = () => setLargeur(largeurFenetre());
+    window.addEventListener("resize", maj);
+    return () => window.removeEventListener("resize", maj);
+  }, []);
+  useEffect(() => { ecrirePosition(stockageSession(), etude.id, { onglet, vuePlan, niveauId: niveauOuvert?.id ?? null }); }, [etude.id, onglet, vuePlan, niveauOuvert?.id]);
+
+  // Niveau courant à l'ouverture (une seule fois, quand les niveaux ET les
+  // versions sont lus, dans n'importe quel ordre) : mémorisé, sinon le premier
+  // qui a un plan, sinon le premier.
   const ouvrirPremier = useCallback(() => {
     const p = plansRef.current;
     if (auto.current || !niveaux.current || !p.charge) return;
     auto.current = true;
-    const n = niveaux.current.find((x) => p.parNiveau[x.id]);
+    const n = niveauParDefaut(niveaux.current, p.parNiveau, position.niveauId);
     if (n) setNiveauOuvert(n);
-  }, []);
+  }, [position.niveauId]);
   useEffect(() => {
     let actif = true;
     versionsCourantesEtude(supabase, etude.id).then((r) => {
@@ -69,23 +89,31 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
   }, [etude.id, ouvrirPremier]);
   const statutNiveau = useCallback((niveauId, st) => setStatuts((x) => ({ ...x, parNiveau: { ...x.parNiveau, [niveauId]: st } })), []);
   const niveauModifie = useCallback((n) => { setNiveauOuvert(n); setRafraichir((x) => x + 1); }, []);
-  const niveauxCharges = useCallback((liste) => {
+  // Niveaux lus (par l'écran ou par le tableau des niveaux après une modification).
+  const niveauxCharges = useCallback((liste, batiments) => {
     niveaux.current = liste;
-    setNiveauOuvert((o) => (o ? liste.find((x) => x.id === o.id) || null : o)); // valeurs du niveau à jour (HSP…)
+    setNiveauxEtude((x) => ({ charge: true, liste, batiments: batiments || x.batiments, erreur: null }));
+    // Valeurs du niveau courant à jour (HSP…) ; un niveau est choisi d'office dès qu'il en existe un.
+    setNiveauOuvert((o) => (o && liste.find((x) => x.id === o.id)) || (auto.current ? niveauParDefaut(liste, plansRef.current.parNiveau) : null));
     ouvrirPremier();
   }, [ouvrirPremier]);
+  const niveauxIllisibles = useCallback((erreur) => setNiveauxEtude((x) => ({ ...x, charge: true, erreur })), []);
+  useNiveauxEtude(etude.id, rafraichir, niveauxCharges, niveauxIllisibles);
   const actionAppliquee = useCallback(() => { setAppliquees((x) => x + 1); setRafraichir((x) => x + 1); }, []);
   const versionEnregistree = (niveauId, version) => {
     plansRef.current = { ...plansRef.current, parNiveau: { ...plansRef.current.parNiveau, [niveauId]: version } };
     setPlans(plansRef.current);
   };
+  const ouvrirPlan = (n) => { setNiveauOuvert(n); setVuePlan("plan"); setOnglet("plan"); };
 
-  // « Importer le plan de la visite » : ouvre le plan du niveau avec le DXF présélectionné.
+  // « Importer le plan de la visite » : ouvre l'onglet Plan du niveau avec le DXF présélectionné.
   const importerPlanVisite = useCallback((niveauId, fichier) => {
     const n = (niveaux.current || []).find((x) => x.id === niveauId);
     if (!n) return;
     setFichierPropose({ niveauId, fichier });
     setNiveauOuvert(n);
+    setVuePlan("plan");
+    setOnglet("plan");
   }, []);
   const cible = rattachement ? ` · ${rattachement}` : "";
 
@@ -103,78 +131,44 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
     setArchivage({ enCours: false, erreur: null });
   };
 
-  return (
-    <>
-      <div style={{ marginBottom: 10 }}>
-        <button onClick={onRetour} style={s.bouton()}><Icon as={ArrowLeft} size={14}/> Toutes les études{retour ? ` — ${retour}` : ""}</button>
-      </div>
+  // Assistant : plein écran sur téléphone ; à droite sur grand écran, l'étude se décale pour rester lisible à côté.
+  const pleinEcran = largeur < 760;
+  const decalage = assistant.ouvert && !pleinEcran ? Math.max(0, Math.round(LARGEUR_ASSISTANT - (largeur - 1000) / 2 + 8)) : 0;
 
-      <div style={s.card}>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12, color: T.textMuted, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>
-              Étude{cible}
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>{etude.nom}</div>
-            <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 4 }}>
-              Adresse : {etude.adresse ? etude.adresse : <span style={s.inconnu}>non renseignée</span>} · créée le {dateFr(etude.created_at)}
-            </div>
-            {etude.notes && <div style={{ fontSize: 13, color: T.textSub, marginTop: 6, whiteSpace: "pre-wrap" }}>{etude.notes}</div>}
-            {archivee && (
-              <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700, color: T.textSub }}>
-                <Icon as={Archive} size={12}/> Étude archivée le {dateFr(etude.archivee_le)}.
-              </div>
-            )}
-          </div>
+  return (
+    <div data-plan-etude={etude.id} style={{ paddingRight: decalage }}>
+      <div style={{ ...s.card, padding: "10px 14px" }} data-plan-etude-entete="">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+          <button onClick={onRetour} style={{ ...s.boutonDiscret, display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={ArrowLeft} size={13}/> Toutes les études{retour ? ` — ${retour}` : ""}</button>
           <button onClick={basculerArchive} disabled={archivage.enCours} style={s.boutonDiscret}>
             <Icon as={archivee ? ArchiveRestore : Archive} size={12}/> {archivage.enCours ? "…" : archivee ? "Ressortir des archives" : "Archiver l'étude"}
           </button>
         </div>
+        <div style={{ marginTop: 6, minWidth: 0 }}>
+          <div style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.2 }}>{etude.nom}</div>
+          <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 2 }}>
+            Étude{cible} · Adresse : {etude.adresse ? etude.adresse : <span style={s.inconnu}>non renseignée</span>} · créée le {dateFr(etude.created_at)}
+            {archivee && <span style={{ fontWeight: 700 }}> · <Icon as={Archive} size={12}/> archivée le {dateFr(etude.archivee_le)} (consultation seule)</span>}
+          </div>
+          {etude.notes && <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 4, whiteSpace: "pre-wrap" }}>{etude.notes}</div>}
+        </div>
         {archivage.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{archivage.erreur}</div>}
       </div>
 
-      <BlocRepriseVisite T={T} s={s} etude={etude} lectureSeule={archivee} revision={`${rafraichir}:${Object.keys(plans.parNiveau).length}`}
-        onRepris={() => { setNiveauOuvert(null); setRafraichir((x) => x + 1); }} onImporterPlan={importerPlanVisite}/>
+      <BarreOngletsEtude T={T} s={s} onglet={onglet} onChoisir={setOnglet} assistantOuvert={assistant.ouvert}
+        onAssistant={() => setAssistant((a) => ({ ouvert: !a.ouvert, monte: true }))}/>
 
-      <BlocBatiments T={T} acc={acc} etudeId={etude.id} lectureSeule={archivee} plans={plans} statuts={statuts} rafraichir={rafraichir}
-        niveauOuvertId={niveauOuvert?.id || null} onOuvrirPlan={setNiveauOuvert} onNiveauxCharges={niveauxCharges}/>
+      <ContenuOngletEtude T={T} acc={acc} s={s} onglet={onglet} onAller={setOnglet} etude={etude} archivee={archivee}
+        plans={plans} statuts={statuts} rafraichir={rafraichir} revisionPlan={revisionPlan} appliquees={appliquees} fichierPropose={fichierPropose}
+        niveauxEtude={niveauxEtude} niveauOuvert={niveauOuvert} onChoisirNiveau={setNiveauOuvert} vuePlan={vuePlan} onVuePlan={setVuePlan}
+        onRepris={() => { setNiveauOuvert(null); setRafraichir((x) => x + 1); }} onImporterPlan={importerPlanVisite}
+        onOuvrirPlan={ouvrirPlan} onNiveauxCharges={niveauxCharges}
+        onVersion={versionEnregistree} onNiveauModifie={niveauModifie} onStatut={statutNiveau} onVersionReleve={versionReleve}/>
 
-      {plans.erreur && <div style={{ ...s.card, ...s.erreur }}>Versions des plans illisibles ({plans.erreur}) : l'état des plans par niveau est inconnu.</div>}
-
-      {niveauOuvert && (
-        <div style={s.card} data-plan-v2-plan-ouvert={niveauOuvert.id}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <div style={s.titre}>Plan du niveau « {niveauOuvert.libelle} »</div>
-            <button onClick={() => setNiveauOuvert(null)} style={s.boutonDiscret}>Fermer le plan</button>
-          </div>
-          <PanneauPlan key={`${niveauOuvert.id}:${revisionPlan}:${appliquees}`} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersion={versionEnregistree}
-            onNiveauModifie={niveauModifie} onStatut={statutNiveau}
-            fichierPropose={fichierPropose?.niveauId === niveauOuvert.id ? fichierPropose.fichier : null}/>
-        </div>
+      {assistant.monte && (
+        <AssistantLateral T={T} s={s} role={role} etude={etude} niveauOuvert={niveauOuvert} lectureSeule={archivee} onEtudeModifiee={actionAppliquee}
+          ouvert={assistant.ouvert} pleinEcran={pleinEcran} onFermer={() => setAssistant((a) => ({ ...a, ouvert: false }))}/>
       )}
-
-      {niveauOuvert && (
-        <div style={s.card} data-plan-v2-releve={niveauOuvert.id}>
-          <div style={s.titre}>Relevé technique du niveau « {niveauOuvert.libelle} »</div>
-          <PanneauReleve key={niveauOuvert.id} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersionPlan={versionReleve}
-            revision={JSON.stringify(statuts.parNiveau[niveauOuvert.id] ?? null)}/>
-        </div>
-      )}
-
-      <div style={s.card}>
-        <div style={s.titre}>Assistant IA</div>
-        {peutUtiliserAssistant(role)
-          ? <PanneauAssistant T={T} s={s} etude={etude} niveauOuvert={niveauOuvert} lectureSeule={archivee} onEtudeModifiee={actionAppliquee}/>
-          : (
-            <div data-plan-v2-assistant-reserve style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", border: `1px dashed ${T.border}`, borderRadius: 12, color: T.textSub, fontSize: 13 }}>
-              <Icon as={Lock} size={15} style={{ marginTop: 2, flexShrink: 0 }}/>
-              <div>
-                <div style={{ fontWeight: 700, color: T.text }}>L'assistant IA est réservé aux administrateurs et conducteurs.</div>
-                <div style={{ marginTop: 2 }}>Tout le reste de l'étude reste utilisable. Pour une question à l'assistant, demandez à un conducteur de travaux ou à un administrateur.</div>
-              </div>
-            </div>
-          )}
-      </div>
 
       {ETAPES_A_VENIR.length > 0 && <div style={s.card}>
         <div style={s.titre}>Étapes suivantes de l'étude</div>
@@ -194,6 +188,6 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
           ))}
         </div>
       </div>}
-    </>
+    </div>
   );
 }

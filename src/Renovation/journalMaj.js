@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
+    type: "amelioration",
+    titre: "Profero Plan : une étude se lit en onglets, l'assistant en panneau à côté",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Une étude ne s'affiche plus sur une seule longue page où s'empilaient visite, niveaux, plan, relevé technique et assistant. Sous le nom de l'étude, une barre d'onglets montre un sujet à la fois : Niveaux, Plan, Relevé technique, Découpes, Usages, Exports. La page devient bien plus courte et l'onglet ouvert reste visible en haut quand on fait défiler. Rien ne change dans les calculs ni dans les données : mêmes blocs, mêmes surfaces, mêmes scénarios.",
+    comment: "L'onglet Niveaux regroupe la visite terrain du bien et le tableau des bâtiments et niveaux ; sur un niveau sans plan, « Importer le relevé » est un bouton plein qui ouvre l'onglet Plan. Les autres onglets commencent par le choix du niveau, qui reste le même d'un onglet à l'autre. S'il manque quelque chose, l'onglet le dit et propose d'y aller (« Importez d'abord le relevé du niveau dans l'onglet Plan », « Ajoutez d'abord un bâtiment et ses niveaux dans l'onglet Niveaux »). Le bouton « Assistant » ouvre l'assistant IA dans un panneau à droite (plein écran sur téléphone) et le replie sans perdre la conversation. En rouvrant une étude (sans avoir fermé le navigateur), on retrouve l'onglet et le niveau où on l'avait laissée. Sur téléphone, la barre d'onglets défile de côté.",
+  },
+  {
+    date: "2026-12-16",
     type: "nouveaute",
     titre: "Portail : nouvelle carte « Profero Énergie »",
     pages: [],

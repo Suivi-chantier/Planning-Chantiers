@@ -10,6 +10,11 @@
 // version courante (decoupes/PanneauDecoupes.jsx). Onglet « Usages » : saisie,
 // statuts et affectations d'usages sur une variante (usages/PanneauUsages.jsx).
 // Onglet « Exports » (tâche 18) : fichiers JSON de l'original (exports/PanneauExports.jsx).
+// Depuis la tâche 3 du projet design-profero-plan, l'étude est en onglets
+// (etude/ContenuOngletEtude.jsx) : la vue est choisie par l'onglet de l'étude
+// (`vue`, `onVue`) et seuls les sous-onglets `onglets` s'affichent ici (« Plan
+// et import » et « Contraintes » dans l'onglet Plan). Sans plan, une vue qui en a
+// besoin affiche `messageSansPlan` (quoi faire d'abord) au lieu de l'import.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -27,11 +32,17 @@ import PanneauExports from "../exports/PanneauExports.jsx";
 const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
 const ORIGINE = { IMPORT: "import du relevé", USER_EDIT: "modification", UNDO: "annulation", REDO: "rétablissement", CHECKPOINT: "jalon" };
 
-export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion, onNiveauModifie, onStatut, fichierPropose = null }) {
+const ONGLETS = [["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (modes A et B)"], ["usages", "Usages"], ["exports", "Exports"]];
+const TOUS = ONGLETS.map(([k]) => k);
+
+export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion, onNiveauModifie, onStatut, fichierPropose = null,
+  vue: vueImposee = null, onVue = null, onglets = TOUS, messageSansPlan = null }) {
   const [plan, setPlan] = useState({ charge: false, version: null, erreur: null });
   const [rapport, setRapport] = useState({ import: null, fichier: null, erreur: null });
   const [message, setMessage] = useState(null);
-  const [vue, setVue] = useState("plan");
+  const [vueLocale, setVueLocale] = useState("plan");
+  const vue = vueImposee ?? vueLocale;
+  const setVue = onVue || setVueLocale;
 
   const charger = useCallback(async () => {
     setPlan({ charge: false, version: null, erreur: null });
@@ -56,15 +67,16 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   const versionContraintes = (nv) => { setPlan({ charge: true, version: nv, erreur: null }); onVersion?.(niveau.id, nv); };
   return (
     <div data-plan-v2-panneau={niveau.id}>
-      {v && (
+      {v && onglets.length > 1 && (
         <div role="tablist" style={{ ...s.barreOnglets, marginBottom: 12 }}>
-          {[["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (modes A et B)"], ["usages", "Usages"], ["exports", "Exports"]].map(([k, l]) => (
+          {ONGLETS.filter(([k]) => onglets.includes(k)).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={vue === k} aria-pressed={vue === k} data-plan-v2-onglet={k} data-plan-v2-vue={k}
               onClick={() => setVue(k)} style={s.onglet(vue === k)}>{l}</button>
           ))}
         </div>
       )}
-      {v && vue === "decoupes" ? (
+      {!v && plan.charge && !plan.erreur && messageSansPlan && vue !== "plan" && vue !== "contraintes" ? messageSansPlan
+      : v && vue === "decoupes" ? (
         <PanneauDecoupes key={`${niveau.id}:${v.version}`} T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule}/>
       ) : v && vue === "usages" ? (
         <PanneauUsages key={niveau.id} T={T} s={s} etude={etude} niveau={niveau} lectureSeule={lectureSeule}/>

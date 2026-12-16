@@ -304,8 +304,8 @@ const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 const cles = S.ETAPES_A_VENIR.map((e) => e.cle);
 // Le relevé technique (tâche 11b) n'est plus « à venir » non plus (vérifié par verif-division-ecran-releve).
 ok(!cles.includes("import") && !cles.includes("contraintes") && !cles.includes("releve") && !cles.includes("decoupes"), `étapes encore « à venir » : ${cles.join(", ") || "aucune"} (l'import, les contraintes, le relevé et les découpes n'y sont plus)`);
-const ECRAN = lire("src/Division/ecrans/EcranEtude.jsx");
-ok(/import PanneauPlan from "\.\/plan\/PanneauPlan\.jsx"/.test(ECRAN) && /versionsCourantesEtude\(supabase, etude\.id\)/.test(ECRAN), "EcranEtude.jsx : plan du niveau et versions courantes lues à l'ouverture");
+const ECRAN = lire("src/Division/ecrans/EcranEtude.jsx") + lire("src/Division/ecrans/etude/ContenuOngletEtude.jsx"); // étude en onglets (design-profero-plan, tâche 3)
+ok(/import PanneauPlan from "\.\.\/plan\/PanneauPlan\.jsx"/.test(ECRAN) && /versionsCourantesEtude\(supabase, etude\.id\)/.test(ECRAN), "EcranEtude.jsx : plan du niveau et versions courantes lues à l'ouverture");
 ok(/Importer le relevé iMapper \(DXF\)/.test(BLOC), "bouton « Importer le relevé iMapper (DXF) »");
 const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
 const entree = JOURNAL_MAJ.find((e) => e.pages?.some((x) => x.id === "plan_v2") && /relevé/i.test(e.titre));

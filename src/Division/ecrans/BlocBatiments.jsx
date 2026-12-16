@@ -6,7 +6,9 @@
 // division_niveaux uniquement (src/Division/donnees/etudesDonnees.js).
 // Colonne « Plan » : version courante du plan de chaque niveau (lue par
 // EcranEtude), statut de la géométrie (non validée, validée, à revalider,
-// refusée) et bouton d'ouverture du plan / de l'import du relevé.
+// refusée) et bouton d'ouverture du plan / de l'import du relevé (onglet Plan de
+// l'étude). Sur un niveau sans plan, « Importer le relevé » est l'action
+// attendue : bouton principal (projet design-profero-plan, tâche 3).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Pencil, Map as IconePlan } from "lucide-react";
@@ -56,7 +58,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
     setDonnees((d) => ({ ...d, charge: false }));
     const [b, n] = await Promise.all([listerBatiments(supabase, etudeId), listerNiveaux(supabase, etudeId)]);
     setDonnees({ charge: true, batiments: b.batiments, niveaux: n.niveaux, erreurBat: b.erreur, erreurNiv: n.erreur });
-    if (!b.erreur && !n.erreur) onNiveauxCharges?.(b.batiments.flatMap((bat) => niveauxDuBatiment(n.niveaux, bat.id)));
+    if (!b.erreur && !n.erreur) onNiveauxCharges?.(b.batiments.flatMap((bat) => niveauxDuBatiment(n.niveaux, bat.id)), b.batiments);
   }, [etudeId, rafraichir]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { charger(); }, [charger]);
 
@@ -169,7 +171,10 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
                                     : <Pastille statut={statuts.parNiveau[n.id].geometry.status} prefixe="Géométrie "/>}</div>
                                 )}
                                 {onOuvrirPlan && (
-                                  <div><button onClick={() => onOuvrirPlan(n)} style={{ ...s.choixDiscret(niveauOuvertId === n.id), marginTop: 4 }}>
+                                  <div><button onClick={() => onOuvrirPlan(n)} data-plan-v2-ouvrir-plan={n.id}
+                                    style={plans.parNiveau?.[n.id] || lectureSeule || !plans.charge || plans.erreur
+                                      ? { ...s.choixDiscret(niveauOuvertId === n.id), marginTop: 4 }
+                                      : { ...s.boutonPrincipal(), minHeight: 32, padding: "4px 10px", fontSize: 12, marginTop: 4 }}>
                                     <Icon as={IconePlan} size={12}/> {plans.parNiveau?.[n.id] ? "Voir le plan" : lectureSeule ? "Plan" : "Importer le relevé"}
                                   </button></div>
                                 )}
