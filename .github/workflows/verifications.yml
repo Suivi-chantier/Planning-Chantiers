@@ -964,6 +964,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-taches-sur-place.mjs
 
+      # --- CRM : « Terminée » propose de démarrer l'étape suivante (projet completion-avancement, tâche 3)
+      - name: 'CRM Clients — « Terminée » propose de démarrer l''étape suivante (case décochée par défaut : rien n''avance sans choix ; suivante = prochaine étape « à venir » du même dossier dans l''ordre du parcours, lignes d''opération ignorées, rien de proposé après la dernière étape ou sans étape à venir et c''est dit ; démarrage = exactement le geste « Démarrer » + prochaine action + échéance ; trois écritures distinctes dans l''ordre étape, tâches, étape suivante, sans fonction serveur ; échec du démarrage dit clairement ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-terminer-suivante.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

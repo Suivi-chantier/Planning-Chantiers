@@ -199,6 +199,36 @@ export function etapeCourante(etapes = []) {
 }
 
 /**
+ * Étape suivante à proposer quand une étape est terminée (projet
+ * completion-avancement, tâche 3) : la prochaine ligne du MÊME dossier, sans
+ * opération, au statut « à venir », dans l'ordre du parcours. Le parcours réel
+ * du dossier = ses lignes enregistrées (une étape absente ou déjà démarrée,
+ * terminée, non applicable n'est jamais proposée). Jamais appliquée seule :
+ * c'est une proposition que le conseiller coche.
+ * @param lignes       lignes invest_dossier_etapes du dossier
+ * @param cleCourante  clé de l'étape qui se termine
+ * @returns {{ ligne: object, cle: string, numero: number, libelle: string, raison: null }
+ *          | { ligne: null, cle: null, numero: null, libelle: null, raison: string }}
+ */
+export function etapeSuivante(lignes = [], cleCourante) {
+  const aucune = (raison) => ({ ligne: null, cle: null, numero: null, libelle: null, raison });
+  const i = ordre(cleCourante);
+  if (i < 0) return aucune("Étape inconnue du parcours.");
+  const courante = lignes.find((l) => l && !l.operation_id && l.etape === cleCourante);
+  const memeDossier = (l) => !courante?.dossier_id || l.dossier_id === courante.dossier_id;
+  const apres = lignes
+    .filter((l) => l && !l.operation_id && memeDossier(l) && ordre(l.etape) > i)
+    .sort((a, b) => ordre(a.etape) - ordre(b.etape));
+  const s = apres.find((l) => l.statut === "a_venir");
+  if (s) {
+    const ref = ETAPES_PARCOURS[ordre(s.etape)];
+    return { ligne: s, cle: s.etape, numero: ref.numero, libelle: ref.libelle, raison: null };
+  }
+  if (!apres.length && i === CLES_ETAPES.length - 1) return aucune("Dernière étape du parcours.");
+  return aucune("Aucune étape à venir enregistrée après celle-ci.");
+}
+
+/**
  * Suggestions de changement de statut à partir des tâches (A6) : proposées à
  * Profero, JAMAIS appliquées. Une étape « à venir » avec des tâches ouvertes
  * est suggérée « en cours » ; une étape en cours dont toutes les tâches sont

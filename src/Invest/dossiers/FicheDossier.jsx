@@ -22,7 +22,7 @@
 // défilement jusqu'au chemin) ; le panneau latéral d'étape n'est plus ouvert depuis la mission.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
-import { ETAPES_PARCOURS, STATUTS_LETTRE_MISSION } from "./parcours";
+import { ETAPES_PARCOURS, STATUTS_LETTRE_MISSION, etapeSuivante } from "./parcours";
 import { patchOffre, patchRestitution, patchCadrage, patchForfait, patchLettre, offreDe, STATUTS_CADRAGE } from "./offres";
 import { tachesParEtape, journal as journalVue, champsNouvelleTache } from "./dossierVue";
 import { construireFiche, ONGLETS_FICHE, cibleOngletFiche, basculerDepliee, DETAIL_ETAPE_FICHE } from "./ficheDossierVue";
@@ -155,6 +155,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
     if (!ligne) return null;
     return <PanneauEtape key={`${cle}-${ligne.id}`} enLigne T={T} cle={cle} dossier={fiche.dossier} clos={e.clos} etape={ligne} taches={tachesEtape[cle]}
       utilisateurs={donnees.utilisateurs} monId={monId} journal={journalVue(donnees.evenements, ligne.id)} aujourdhui={aujourdhui} gesteInitial={gesteInitial}
+      suivante={etapeSuivante(donnees.etapes, cle)} onSuivanteDemarree={(c) => setDepliee(c)}
       onFermer={() => setDepliee(null)} onEnregistre={(txt) => { setMessage(txt); rafraichir(); }} />;
   };
   // Ouvrir une étape SUR PLACE (tâche 7) : dépliée sous le chemin (jamais refermée par ce geste), écran remonté jusqu'au chemin.
