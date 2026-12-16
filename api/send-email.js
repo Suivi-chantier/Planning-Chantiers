@@ -20,7 +20,7 @@ const {
   modeAutorisation, identifierAppelant, evaluerEnvoi, entreeJournal, ligneJournal,
 } = require("./_lib/autorisationEmail");
 
-const EXPEDITEUR_DEFAUT = "Profero Planning <onboarding@resend.dev>";
+const EXPEDITEUR_DEFAUT = "Profero App <onboarding@resend.dev>";
 
 function dependancesParDefaut() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;

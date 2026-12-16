@@ -1954,7 +1954,7 @@ const EMAIL_TEMPLATES_DEFAUT = {
   todo_assign: {
     nom: "Assignation d'une tâche To-Do",
     subject: "Nouvelle tâche : {texte}",
-    body: "Bonjour {prenom},\n\n{assigneur} vous a assigné cette tâche :\n{texte}\n{note}\nPriorité : {priorite}\n\nConnectez-vous à Profero Planning, onglet Notes & To-do, pour cocher la tâche une fois terminée.",
+    body: "Bonjour {prenom},\n\n{assigneur} vous a assigné cette tâche :\n{texte}\n{note}\nPriorité : {priorite}\n\nConnectez-vous à Profero App, onglet Notes & To-do, pour cocher la tâche une fois terminée.",
     variables: ["{prenom}", "{texte}", "{note}", "{priorite}", "{assigneur}"],
   },
   todo_assign_copie: {
@@ -1972,7 +1972,7 @@ const EMAIL_TEMPLATES_DEFAUT = {
   todo_update: {
     nom: "Mise à jour d'une tâche To-Do",
     subject: "Mise à jour : {texte}",
-    body: "Bonjour {prenom},\n\n{acteur} a ajouté une mise à jour sur la tâche :\n{texte}\n\nMise à jour du {date} :\n{maj}\n\nConnectez-vous à Profero Planning, onglet Notes & To-do, pour voir la tâche complète.",
+    body: "Bonjour {prenom},\n\n{acteur} a ajouté une mise à jour sur la tâche :\n{texte}\n\nMise à jour du {date} :\n{maj}\n\nConnectez-vous à Profero App, onglet Notes & To-do, pour voir la tâche complète.",
     variables: ["{prenom}", "{texte}", "{acteur}", "{maj}", "{date}"],
   },
 };

@@ -82,7 +82,7 @@ function escapeHtml(s) {
 function buildMailHtml(prenom, dateFr) {
   return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a1f2e">
     <div style="background:#080a0d;padding:24px;border-radius:10px 10px 0 0;border-bottom:3px solid #FFC200">
-      <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero Planning · Rappel</div>
+      <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero App · Rappel</div>
       <div style="color:#fff;font-size:20px;font-weight:800">📝 Compte rendu en attente</div>
     </div>
     <div style="background:#fff;border:1px solid #e0e4ef;border-top:none;border-radius:0 0 10px 10px;padding:24px">
@@ -114,7 +114,7 @@ function buildTodoRetardHtml(todo, joursRetard) {
   });
   return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a1f2e">
     <div style="background:#080a0d;padding:24px;border-radius:10px 10px 0 0;border-bottom:3px solid #e05c5c">
-      <div style="color:#e05c5c;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero Planning · Tâche en retard</div>
+      <div style="color:#e05c5c;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero App · Tâche en retard</div>
       <div style="color:#fff;font-size:20px;font-weight:800">⏰ Date limite dépassée</div>
     </div>
     <div style="background:#fff;border:1px solid #e0e4ef;border-top:none;border-radius:0 0 10px 10px;padding:24px">
@@ -128,7 +128,7 @@ function buildTodoRetardHtml(todo, joursRetard) {
         <div style="margin-top:10px;font-size:12px;color:#666">Priorité : ${prioLabel}</div>
       </div>
       <p style="margin:18px 0 0;font-size:13px;color:#666">
-        Connectez-vous à <a href="https://planning-chantiers.vercel.app" style="color:#FFC200;font-weight:700;text-decoration:none">Profero Planning</a>
+        Connectez-vous à <a href="https://planning-chantiers.vercel.app" style="color:#FFC200;font-weight:700;text-decoration:none">Profero App</a>
         → onglet <strong>Notes &amp; To-do</strong> pour mettre à jour cette tâche.
       </p>
       <p style="margin:14px 0 0;font-size:11px;color:#999">
@@ -148,7 +148,7 @@ function buildDstAlertHtml({ weekday, hour, minute }, expectedHour, sens) {
     : "Décalage horaire détecté";
   return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a1f2e">
     <div style="background:#080a0d;padding:24px;border-radius:10px 10px 0 0;border-bottom:3px solid #FFC200">
-      <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero Planning · Action requise</div>
+      <div style="color:#FFC200;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-bottom:6px">Profero App · Action requise</div>
       <div style="color:#fff;font-size:20px;font-weight:800">⚠ Cron à ajuster : ${escapeHtml(sensTexte)}</div>
     </div>
     <div style="background:#fff;border:1px solid #e0e4ef;border-top:none;border-radius:0 0 10px 10px;padding:24px">
@@ -190,7 +190,7 @@ async function envoyerAlerteDstSiNecessaire(supabase, req, t, expectedHour) {
 
   const sens = t.hour < expectedHour ? "ete_vers_hiver" : "hiver_vers_ete";
   const html = buildDstAlertHtml(t, expectedHour, sens);
-  const r = await envoyerMail(req, adminEmail, `⚠ Profero Planning : ajustement cron requis (${sens === "ete_vers_hiver" ? "heure d'hiver" : "heure d'été"})`, html);
+  const r = await envoyerMail(req, adminEmail, `⚠ Profero App : ajustement cron requis (${sens === "ete_vers_hiver" ? "heure d'hiver" : "heure d'été"})`, html);
 
   await supabase.from("planning_config").upsert(
     { key: "dst_alert_state", value: { last_alert_date: t.dateFr, sens } },

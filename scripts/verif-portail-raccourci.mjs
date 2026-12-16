@@ -94,7 +94,7 @@ test("3. page d'entrée de l'espace client : balises lues par l'iPhone et Androi
   assert.equal(attribut(h, /name="theme-color" content="([^"]+)"/), CHARTE_FICHE.marine900);
   assert.equal(attribut(h, /name="apple-mobile-web-app-status-bar-style" content="([^"]+)"/), "black", "le logo n'est pas caché sous l'heure");
   assert.equal(attribut(h, /<title>([^<]+)<\/title>/), "Profero Invest · Espace client");
-  assert.ok(!/Profero Planning|manifest\.webmanifest"|href="\/apple-touch-icon\.png"|icon\.svg/.test(h), "plus aucune balise du bureau");
+  assert.ok(!/Profero Planning|Profero App|manifest\.webmanifest"|href="\/apple-touch-icon\.png"|icon\.svg/.test(h), "plus aucune balise du bureau");
   // Le reste de la page est celui du bureau : même filet anti-écran-blanc, même code.
   assert.ok(h.includes("pwa_recovery_at") && h.includes('src="/src/main.jsx"'));
   assert.equal(h.match(/<script/g).length, bureauConstruit.match(/<script/g).length);
@@ -108,13 +108,13 @@ test("4. une balise du bureau introuvable ou en double fait échouer la construc
 });
 
 test("5. page et manifeste du bureau inchangés (index.html, vite.config.js)", () => {
-  assert.match(indexSource, /<meta name="apple-mobile-web-app-title" content="Profero Planning" \/>/);
+  assert.match(indexSource, /<meta name="apple-mobile-web-app-title" content="Profero App" \/>/);
   assert.match(indexSource, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png" \/>/);
   assert.match(indexSource, /<meta name="theme-color" content="#080a0d" \/>/);
-  assert.match(indexSource, /<title>Profero · Planning<\/title>/);
+  assert.match(indexSource, /<title>Profero App<\/title>/);
   const vite = lire("vite.config.js");
   for (const l of [
-    "name: 'Profero · Planning Chantiers'", "short_name: 'Profero Planning'", "start_url: '/'", "scope: '/'",
+    "name: 'Profero App'", "short_name: 'Profero App'", "start_url: '/'", "scope: '/'",
     "{ src: '/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }",
     "{ src: '/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }",
     "{ src: '/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }",

@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "amelioration",
+    titre: "L'application s'appelle désormais « Profero App »",
+    pages: [],
+    quoi: "Le nom « Profero Planning » ne reflétait plus tout ce que fait l'application (chantiers, finances, Invest, CRM…). Elle s'appelle maintenant « Profero App » : dans l'onglet du navigateur, sous l'icône installée sur le téléphone ou l'ordinateur, dans les e-mails automatiques (rappels, récaps commandes, encours fournisseurs, tâches) et dans les en-têtes des documents envoyés. L'espace client garde son nom « Profero Invest ».",
+    comment: "Rien à faire. Sur un téléphone où l'application est déjà installée, le nom sous l'icône peut mettre quelques jours à changer ; s'il ne change pas, supprimer l'icône et réinstaller l'application depuis le navigateur. L'adresse internet de l'application ne change pas pour l'instant.",
+  },
+  {
+    date: "2026-12-16",
+    type: "amelioration",
     titre: "CRM Clients : la fiche client d'abord, la mission se lit sur place",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Depuis le tableau CRM (Avancement, Synthèse, Actions & planning), un clic sur un dossier ou une action ouvre maintenant la fiche du client, et non plus directement la mission : le conseiller voit d'abord le client, ses coordonnées et ce qu'il reste à faire. La mission concernée y est ouverte d'office et l'écran se place dessus. Dans la fiche, chaque mission se lit sur place : son chemin d'étapes et l'étape en cours, avec les mêmes boutons que dans la mission.",
