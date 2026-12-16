@@ -96,8 +96,8 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | « Faire le point » : formulaire unique (statut, qui agit, prochaine action, échéance, note) dans le panneau d'étape partagé ; gestes rares dans « Autres actions » ; vocabulaire conseiller | en cours | contrôles verts | `verif-crm-faire-le-point` : un seul Enregistrer écrit statut + balle + action + échéance en une mise à jour ; transitions refusées non proposées ; module pur testé | #758 |
-| 2 | Tâches de l'étape cochables sur place (faite / non concerné / rouvrir), dans le panneau et dans « Faire le point » | à faire | contrôles verts | `verif-crm-taches-sur-place` : mêmes écritures que la mission complète, aucune suppression | — |
+| 1 | « Faire le point » : formulaire unique (statut, qui agit, prochaine action, échéance, note) dans le panneau d'étape partagé ; gestes rares dans « Autres actions » ; vocabulaire conseiller | en ligne | contrôles verts | `verif-crm-faire-le-point` : un seul Enregistrer écrit statut + balle + action + échéance en une mise à jour ; transitions refusées non proposées ; module pur testé | #758 |
+| 2 | Tâches de l'étape cochables sur place (faite / non concerné / rouvrir), dans le panneau et dans « Faire le point » | en cours | contrôles verts | `verif-crm-taches-sur-place` : mêmes écritures que la mission complète, aucune suppression | — |
 | 3 | « Terminée » propose de démarrer l'étape suivante (choix explicite) ; échec de la seconde écriture affiché | à faire | contrôles verts | `verif-crm-terminer-suivante` : suivante = prochaine étape « à venir » du parcours ; jamais sans choix | — |
 | 4 | Fiche client et bandeau lisent l'avancement dans les étapes de mission ; anciens champs plus présentés comme avancement ; mesure des écarts sur la base ; journal des mises à jour | à faire | contrôles verts ; arrêt si reprise de données | `verif-crm-avancement-source-unique` + tableau des écarts sur les vrais dossiers | — |
 
@@ -119,4 +119,20 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
 
 ## Comptes rendus
 
-- Tâche 1 — demande de fusion #758 ouverte (« Faire le point » : formulaire unique dans le panneau d'étape, `preparerPoint` dans `transitions.mjs`, gestes rares dans « Autres actions », « Qui doit agir » au lieu de « Balle »). En attente des contrôles et de la fusion par la session principale.
+### Tâche 1 — « Faire le point » (en ligne, #758, 16/12/2026)
+
+- Ce qui change pour le conseiller : sur une étape (ligne dépliée du tableau
+  Avancement, fiche client, mission), la rangée de 5 à 7 boutons est remplacée
+  par « Faire le point » : où en est l'étape (seuls les choix permis), qui doit
+  agir, prochaine action, pour quand, note (obligatoire seulement pour
+  « Bloquée ») — un seul « Enregistrer », une seule mise à jour, identique à
+  celle de l'ancien bouton pour chaque statut. « Autres actions » regroupe
+  Non applicable, Rouvrir, Confirmer la reprise. « Balle » devient « Qui doit
+  agir » à l'écran.
+- Vérifié : 18 contrôles GitHub verts, fusion, déploiement Vercel terminé,
+  application répond. Écran non ouvert dans un navigateur connecté.
+- Points laissés ouverts : « Bloquée → On attend quelqu'un » (autorisé par la
+  base, jamais proposé avant) non ajouté ; une étape terminée ne propose
+  aucun autre statut dans « Faire le point » (Rouvrir reste dans « Autres
+  actions »).
+- Aucun chiffre financier touché, aucune migration.
