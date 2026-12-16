@@ -124,6 +124,10 @@ migration attendue ; toute reprise de données appliquée pour de vrai = arrêt.
   faire « Faire le point » sur ces dossiers. Question posée à Matthieu ; une
   reprise réelle serait un arrêt obligatoire.
 
+- 16/12/2026 — Réponse de Matthieu : « Oui, pas de reprise ». Les 5 anciennes
+  informations restent dans la fiche (en gris), rien n'est recopié dans les
+  étapes. Suite : projet `docs/projets/crm-frise-cartes.md` (option C).
+
 ## Comptes rendus
 
 ### Tâche 1 — « Faire le point » (en ligne, #758, 16/12/2026)
