@@ -77,7 +77,7 @@ Repères C1, B3, A6… : constats de l'audit.
 | 3 | Une étude en onglets en haut de page (Niveaux, Plan, Relevé technique, Découpe, Usages, Export), assistant en panneau latéral (A3) | en ligne | défaut + captures dans le compte rendu | hauteur de page d'une étude divisée par ~3 ; chaque onglet en 1 geste | #785 |
 | 4 | Avancement de l'étude et bouton « Étape suivante », message d'accueil sur étude vide (A1) | en ligne | défaut | parcours de test : étude vide → « Importer le plan » ; une étape bloquée s'affiche « bloqué : raison », jamais « fait » | #786 |
 | 5 | Niveaux en cartes avec gros bouton « Importer le relevé / Ouvrir le plan » (A2, F2) | en ligne | défaut | capture 390 px : toutes les actions visibles sans défilement horizontal | #787 |
-| 6 | Vocabulaire : codes 3A/3B/PRO/BEDROOM/UNKNOWN remplacés ou repliés dans « Détails techniques », une seule commande par question dans les fiches A–F (B1–B6) | à faire | défaut + liste avant / après dans le compte rendu | vérification : codes listés absents hors « Détails techniques » | — |
+| 6 | Vocabulaire : codes 3A/3B/PRO/BEDROOM/UNKNOWN remplacés ou repliés dans « Détails techniques », une seule commande par question dans les fiches A–F (B1–B6) | en ligne | défaut + liste avant / après dans le compte rendu | vérification : codes listés absents hors « Détails techniques » | #788 |
 | 7 | Découpe : « Exploration » par défaut, « Relancer en exploration » en cas d'échec, un bouton principal par scénario (A4, A5) | à faire | défaut | sur le plan de test, la 1re recherche donne au moins un scénario ; scénarios identiques aux références | — |
 | 8 | Plan allégé : bouton « Calques », légende courte, « Que voulez-vous placer ? », fond sombre du plan (E2–E4, D4) | à faire | défaut | saisie d'une chute EU/EV en 2 clics au lieu de 3 | — |
 | 9 | Lisibilité alignée sur Rénovation (D5, D6) | à faire | défaut | texte courant ≥ 13 px, au plus 2 niveaux d'encadrés | — |
@@ -151,6 +151,20 @@ Repères C1, B3, A6… : constats de l'audit.
   l'« Étape suivante : Ajouter le bâtiment et ses niveaux » pointe vers un
   bouton visible ; secondaires sinon. Étude archivée ou versions illisibles :
   pas d'« Importer le relevé », simple bouton secondaire « Onglet Plan ».
+
+- 16/12/2026 — Tâche 6 : une seule table de libellés d'affichage
+  (`src/Division/ecrans/vocabulaire.mjs`) ; les textes produits par les modules
+  (explications du bilan, réserves, raisons) sont traduits à l'affichage
+  (`traduireTexte`), leurs sorties restent identiques aux références. Le libellé
+  des aptitudes (« Découpes (regroupement) », « Affectations d'usages ») n'est
+  pas changé : il est partagé avec la visite terrain Invest (hors périmètre).
+  Fiches A–F : la liste d'état est remplacée par une case « à confirmer » à côté
+  de la valeur (vide = « Inconnu ») ; seul l'état « Connu sans valeur » (incohérent,
+  compté comme renseigné par le bilan) ne peut plus être créé ; s'il existe déjà,
+  la valeur s'affiche « Inconnu (marqué « connu » sans valeur) ». « Graine du
+  générateur » devient « Numéro de tirage ». B5 (abréviations PI, COUL sur le plan)
+  laissé à la tâche 8 (légende courte). Raccourci de l'assistant « Étude T2 » →
+  « Découpe en T2 ? » ; ses messages au modèle gardent leurs codes.
 
 ## Comptes rendus
 
@@ -329,3 +343,47 @@ mises à jour (elles lisaient le tableau). Entrée au journal des mises à jour.
 Captures (exemple issu des tests, données fictives) :
 `/tmp/claude-0/s/035559896740/scratchpad/design-t5/` (onglet Niveaux en 1 440 et
 390 px, sombre et clair ; formulaire « Modifier » ouvert en 390 px).
+
+### Tâche 6 — Vocabulaire métier (demande de fusion #788)
+
+Ce qui change à l'écran (Profero Plan) — liste avant / après :
+
+| Où | Avant | Après |
+|----|-------|-------|
+| Onglets de l'étude | Découpes · Exports | Découpe · Export |
+| Bilan, à compléter | Renseigner : chute EU/EV confirmée — débloque USAGES | Renseigner : chute EU/EV confirmée — débloque : les usages des pièces |
+| Bilan, à compléter | Compléter : usages LIVING / BEDROOM — débloque PRO-003 | Compléter : usages Séjour / Chambre — débloque : la règle « Lumière naturelle » |
+| Bilan, à compléter | Confirmer 1 élément(s) … : SOIL_STACK | Confirmer 1 élément(s) … : Colonne d'évacuation EU/EV |
+| Bilan, à compléter | « Renseigner : chute EU/EV confirmée » et « Renseigner : Chute EU/EV confirmée » | une seule ligne (ce qu'elles débloquent est réuni) |
+| Bilan, indispensable | ☐ Type de bâtiment (A · 3A) ; Référentiel altimétrique (A · 3D) | ☐ Type de bâtiment (rubrique A · utile pour : la découpe (regroupement des pièces)) ; … (utile pour : la préparation 3D) |
+| Bilan, aptitude | … PRO-002 non évaluable ; … inconnu (PRO-003) | … règle « Proximité des évacuations EU/EV » non évaluable ; … (règle « Lumière naturelle ») |
+| Bilan, aptitude redécoupage | Aucune variante de redécoupage (mode B) … onglet « Découpes (modes A et B) » | Aucun redécoupage pour ce niveau … onglet « Découpe » |
+| Bilan, règles | Règles Profero non évaluables : PRO-003 Lumière naturelle | Règles d'aménagement Profero non évaluables : Lumière naturelle (codes dans « Détails techniques ») |
+| Fiches A–F | liste « — choisir — » + liste d'état Connu / À confirmer / Inconnu | une liste (vide = « Inconnu », en gris) + case « à confirmer » |
+| Relevé, rattachement | PRO-008 reste non évaluable | la règle « Mutualisation verticale » … reste non évaluable |
+| Relevé, en-tête | Fiche du niveau v0 · fiche du bâtiment v0 | Fiche du niveau : version 0 · fiche du bâtiment : version 0 |
+| Contraintes | Règles Profero PRO-001 à 010 (colonne des codes) | Règles d'aménagement Profero (10), titres seuls (codes dans « Détails techniques ») |
+| Découpe, paramètres | Mode de génération : A — Regroupement / B — Redécoupage | Type de découpe : Regrouper les pièces / Redécouper avec de nouvelles cloisons |
+| Découpe, paramètres avancés | Graine du générateur | Numéro de tirage |
+| Découpe, résultats | 1 scénario(s) · générateur v3a.1.0 · plan v2 · 127 ms | 1 scénario(s) · plan version 2 (+ « Détails techniques » : version du générateur, durée) |
+| Redécoupage | Redécoupage (mode B) · générateur v… ; bandeau « base : scénario 3A », « plan v2 » | Redécoupage (version dans « Détails techniques ») ; « base : scénario de regroupement », « plan version 2 » |
+| Redécoupage, règles | pastille PRO-003 ; statut technique conditionnel/prefaisable_a_confirmer | pastille « satisfaite / non satisfaite… » + titre ; statut en clair |
+| Usages | Redécoupage 5 · redécoupage · plan v2 ; « calcul 42 ms » | … · plan version 2 ; durée dans « Détails techniques » |
+| Plan, rapport d'import | (classifieur v0.2.0) ; calques « ROOM:PROPOSED × 1 » | version dans « Détails techniques » ; « Pièce (proposé) × 1 » |
+| Plan, modèle paramétrique | Préparation 3D (schéma 0.1.0) | Préparation 3D (version du format dans « Détails techniques ») |
+| Plan, fiche d'un mur | Nature du mur : BEARING | Nature du mur : Porteur |
+| Assistant | pastille « Claude · claude-… » ; appels · jetons · coût ; ligne de jetons sous chaque réponse | « Utilisation du jour : 3 / 300 appels » ; modèle, jetons et coût dans « Détails techniques » |
+| Assistant | raccourci « Étude T2 » ; « résultats dans l'onglet « Découpes (mode A) » » | « Découpe en T2 ? » ; « … dans l'onglet « Découpe » » |
+
+Une seule table de libellés d'affichage (`src/Division/ecrans/vocabulaire.mjs`,
+module pur + façade), reprise par l'écran du relevé (options et états partagés
+avec la visite terrain Invest : mêmes objets) et l'écran de redécoupage (usages).
+Aucune migration, aucun droit d'accès, aucun chiffre financier, aucun calcul
+modifié : aucun module de calcul n'utilise la table, sorties identiques aux
+références. Vérification `scripts/verif-plan-design-vocabulaire.mjs` (lot
+rapides-2) ; vérifications mises à jour pour les nouveaux libellés
+(verif-plan-design-correctifs, -onglets, verif-division-ecran-decoupes,
+-ecran-mode-b, -exports). Entrée au journal des mises à jour. Captures (exemple
+issu des tests, données fictives), sombre 1 440 px :
+`/tmp/claude-0/s/035559896740/scratchpad/design-t6/` (bilan du relevé, fiche A,
+découpe paramètres et résultats, usages ; texte affiché avant / après).

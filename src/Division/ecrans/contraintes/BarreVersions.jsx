@@ -21,7 +21,7 @@ function Difference({ T, d }) {
   );
   return (
     <div data-plan-v2-difference={`${d.from_version}-${d.to_version}`} style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>
-      Différences v{d.from_version} → {d.to_version ? `v${d.to_version}` : "courante"} ({n(d.objects) + n(d.constraints)}) :
+      Différences version {d.from_version} → {d.to_version ? `version ${d.to_version}` : "courante"} ({n(d.objects) + n(d.constraints)}) :
       <ul style={{ margin: "2px 0 0", paddingLeft: 16 }}>{ligne("Objets", d.objects)}{ligne("Contraintes", d.constraints)}</ul>
     </div>
   );
@@ -57,7 +57,7 @@ export default function BarreVersions({ T, s, version, peutAnnuler, peutRetablir
           {!historique.length && <div style={{ fontSize: 12, color: T.textMuted }}>Historique inconnu.</div>}
           {historique.map((h) => (
             <div key={h.version} style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: 12.5, padding: "2px 0", fontWeight: h.courante ? 800 : 400 }}>
-              <span>v{h.version}</span><span>{ORIGINE[h.origine] || h.origine}{h.libelle ? ` « ${h.libelle} »` : ""}{h.courante ? " (courante)" : ""}</span>
+              <span>Version {h.version}</span><span>{ORIGINE[h.origine] || h.origine}{h.libelle ? ` « ${h.libelle} »` : ""}{h.courante ? " (courante)" : ""}</span>
               {!h.courante && <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8 }}>
                 <button type="button" style={lienStyle} onClick={() => onConsulter(h.version)}>Consulter</button>
                 <button type="button" style={lienStyle} onClick={() => onComparer(h.version)}>Comparer</button></span>}

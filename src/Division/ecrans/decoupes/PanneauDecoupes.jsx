@@ -173,7 +173,7 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
         {!ctx.charge && <div style={s.vide}>Chargement…</div>}
         {ctx.erreur && <div style={s.erreur}>Recherche impossible : {ctx.erreur}.</div>}
         {message && <Alerte genre={message.genre} data-plan-v2-message-decoupes="">{message.texte}</Alerte>}
-        {contexteB.erreur && <Alerte genre="bloquant">Redécoupage (mode B) indisponible : {contexteB.erreur}.</Alerte>}
+        {contexteB.erreur && <Alerte genre="bloquant">Redécoupage indisponible : {contexteB.erreur}.</Alerte>}
         {b.message && <Alerte genre={b.message.genre} data-plan-v2-message-mode-b="">{b.message.texte}</Alerte>}
         {onglet === "params" && (<>
           <RapportPreparation T={T} s={s} preparation={preparation}/>

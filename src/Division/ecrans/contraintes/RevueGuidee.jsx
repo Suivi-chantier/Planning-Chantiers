@@ -16,6 +16,7 @@ import ReglesPro from "./ReglesPro.jsx";
 import ContoursInvalides from "../plan/ContoursInvalides.jsx";
 import { contoursInvalides } from "../../niveaux/niveaux.js";
 import { VAR, tonStatut } from "../couleursPlan.js";
+import { traduireTexte } from "../vocabulaire.js";
 
 const COULEUR = Object.fromEntries(["blocking", "conditional", "unknown", "info"].map((g) => [g, VAR.etat[tonStatut(g)].bord]));
 
@@ -82,7 +83,7 @@ export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, 
           {!groupes[l.cle].length && <div style={{ fontSize: 12, color: T.textMuted }}>Rien à signaler.</div>}
           {groupes[l.cle].map((it) => (
             <div key={it.cle} style={{ borderLeft: `3px solid ${COULEUR[l.genre]}`, padding: "3px 8px", margin: "4px 0", fontSize: 12.5 }}>
-              {it.texte}
+              {traduireTexte(it.texte)}
               {it.cle === "GEOMETRY_INVALID" ? <ContoursInvalides contours={contoursInvalides(etat)} localiser={localiser}/>
                 : <div><Refs refs={it.refs} etat={etat} localiser={localiser}/></div>}
             </div>
@@ -95,7 +96,7 @@ export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, 
             <tr key={t.nom} style={{ borderBottom: `1px solid ${T.border}` }}>
               <td style={{ padding: "4px 4px", fontWeight: 700, verticalAlign: "top" }}>{t.nom}</td>
               <td style={{ padding: "4px 4px", verticalAlign: "top" }}><Pastille genre={t.genre}>{LIBELLE_GENRE[t.genre]}</Pastille></td>
-              <td style={{ padding: "4px 4px" }}>{t.texte}<div><Refs refs={t.refs} etat={etat} localiser={localiser}/></div></td>
+              <td style={{ padding: "4px 4px" }}>{traduireTexte(t.texte)}<div><Refs refs={t.refs} etat={etat} localiser={localiser}/></div></td>
             </tr>
           ))}
         </tbody></table>

@@ -103,7 +103,7 @@ export default function PanneauReleve({ T, s, etude, niveau, lectureSeule = fals
   return (
     <div data-releve-panneau={niveau.id} data-releve-version-fiche={fn.version}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12.5 }}>
-        <span>Fiche du niveau v{fn.version} · fiche du bâtiment v{entrees.fiches.batiment.version}</span>
+        <span>Fiche du niveau : version {fn.version} · fiche du bâtiment : version {entrees.fiches.batiment.version}</span>
         <span style={{ display: "flex", gap: 6 }}>
           <button type="button" title="Annuler (fiche du niveau)" aria-label="Annuler (fiche du niveau)" disabled={!fn.can_undo || desactive}
             onClick={() => annulerRetablir(false)} style={s.bouton(fn.can_undo && !desactive)}><Icon as={Undo2} size={14}/> Annuler</button>

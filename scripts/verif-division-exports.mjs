@@ -236,7 +236,7 @@ for (const cas of CAS.cas) {
   vrai(F, "scénarios lus par donnees/scenariosDonnees.js et relus comme l'onglet Découpes", /from "\.\.\/\.\.\/donnees\/scenariosDonnees\.js"/.test(CH) && /depuisEnregistrement\(ligne, l\.scenarios\)/.test(CH) && /generationAffichable/.test(CH));
   vrai(F, "lecture impossible affichée comme telle (jamais « aucun scénario »)", /Scénarios illisibles/.test(PE) && /Rapport d'import illisible/.test(PE));
   const PP = lire("src/Division/ecrans/plan/PanneauPlan.jsx");
-  vrai(F, "onglet « Exports » branché sous le plan d'un niveau (plan et import lus par donnees/)", /\["exports", "Exports"\]/.test(PP) && /<PanneauExports [^>]*client=\{supabase\}[^>]*version=\{v\}[^>]*importLigne=\{rapport\.import\}/.test(PP) && /lireVersionCourante\(supabase/.test(PP));
+  vrai(F, "onglet « Export » branché sous le plan d'un niveau (plan et import lus par donnees/)", /\["exports", "Export"\]/.test(PP) && /<PanneauExports [^>]*client=\{supabase\}[^>]*version=\{v\}[^>]*importLigne=\{rapport\.import\}/.test(PP) && /lireVersionCourante\(supabase/.test(PP));
   const S = await import("../src/Division/ecrans/saisieNiveau.mjs");
   vrai(F, "les exports ne sont plus affichés « à venir »", !S.ETAPES_A_VENIR.some((e) => /export/i.test(`${e.titre} ${e.detail}`)));
   const { JOURNAL_MAJ } = await import("../src/Renovation/journalMaj.js");

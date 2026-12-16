@@ -179,11 +179,14 @@ export function depuisEnregistrement(g, scenarios) {
 /** Génération affichée à l'ouverture : la plus récente qui n'est pas un refus (comme l'original). */
 export const generationAffichable = (generations) => (generations || []).find((g) => g.statut !== "REFUSED") || null;
 
-/** Ligne de résumé d'une génération (statut, exhaustivité, versions, durée). */
+/** Ligne de résumé d'une génération (statut, exhaustivité, version du plan). Versions et durée : detailsGeneration. */
 export function resumeGeneration(run) {
   const debut = run.status === "COMPLETED" ? `${run.scenarios.length} scénario(s)` : "Aucune solution";
-  return `${debut}${run.exhaustive ? "" : " · recherche non exhaustive"} · générateur v${run.generator_version} · plan v${run.plan_version} · ${run.duration_ms} ms`;
+  return `${debut}${run.exhaustive ? "" : " · recherche non exhaustive"} · plan version ${run.plan_version}`;
 }
+
+/** Détails techniques d'une génération (bloc replié « Détails techniques ») : version du générateur, durée du calcul. */
+export const detailsGeneration = (run) => [`Générateur : version ${run.generator_version}`, `Durée du calcul : ${run.duration_ms} ms`];
 
 // ── Cartes et comparateur ────────────────────────────────────────────────────
 

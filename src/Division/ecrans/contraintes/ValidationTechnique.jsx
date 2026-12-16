@@ -42,7 +42,7 @@ export default function ValidationTechnique({ T, s, statut, derniere, erreur, en
         <div data-plan-v2-resultat-validation={derniere.statut} style={{ marginTop: 8, padding: "6px 8px", borderRadius: 8, border: `1px solid ${T.border}` }}>
           <div style={{ fontWeight: 800, fontSize: 12.5, marginBottom: 2 }}>
             Validation technique : <Pastille genre={GENRE[derniere.statut]}>{LIBELLE_STATUT[derniere.statut]}</Pastille>
-            <span style={{ fontWeight: 400, color: T.textMuted, marginLeft: 6 }}>v{derniere.version_plan} · {dateFr(derniere.created_at)}</span>
+            <span style={{ fontWeight: 400, color: T.textMuted, marginLeft: 6 }}>plan version {derniere.version_plan} · {dateFr(derniere.created_at)}</span>
           </div>
           <Liste items={derniere.bloquants} signe="✕" couleur={VAR.etat.bloquant.texte} etat={etat} localiser={localiser}/>
           <Liste items={derniere.reserves} signe="⚠" couleur={VAR.etat.reserve.texte} etat={etat} localiser={localiser}/>

@@ -10,6 +10,7 @@ import { Download } from "lucide-react";
 import { Icon } from "../../../ui";
 import { contenuParametrique, nomFichierParametrique, resumeParametrique } from "../../niveaux/niveaux.js";
 import { afficherMetres } from "../saisieNiveau.js";
+import DetailsTechniques from "../DetailsTechniques.jsx";
 
 function telecharger(nom, texte) {
   const url = URL.createObjectURL(new Blob([texte], { type: "application/json" }));
@@ -30,7 +31,7 @@ export default function SortieParametrique({ T, s, parametrique, libelleNiveau }
   return (
     <div data-plan-v2-parametrique={r.inconnues} style={{ fontSize: 12.5 }}>
       <div style={{ fontWeight: 800, fontSize: 13.5 }}>Modèle paramétrique du niveau</div>
-      <div style={{ fontSize: 11.5, color: T.textMuted, marginBottom: 4 }}>Préparation 3D (schéma {r.version}) : murs, ouvertures, pièces, altitudes ; aucun rendu 3D.</div>
+      <div style={{ fontSize: 11.5, color: T.textMuted, marginBottom: 4 }}>Préparation 3D : murs, ouvertures, pièces, altitudes ; aucun rendu 3D.</div>
       {ligne("Altitude Z du plancher", val(r.niveau.altitude))}
       {ligne("Épaisseur de plancher", val(r.niveau.plancher))}
       {ligne("Hauteur sous plafond", val(r.niveau.hsp))}
@@ -45,6 +46,7 @@ export default function SortieParametrique({ T, s, parametrique, libelleNiveau }
           {r.inconnuesParChamp.map((u) => <li key={`${u.niveau}${u.champ}`}>{u.niveau ? `niveau : ${u.libelle}` : `${u.libelle} : ${u.nombre} élément(s)`}</li>)}
         </ul>
       )}
+      <DetailsTechniques T={T}><div>Version du format : {r.version}</div></DetailsTechniques>
       <button onClick={() => telecharger(nomFichierParametrique(libelleNiveau), contenuParametrique(parametrique))} style={{ ...s.bouton(), marginTop: 8 }} data-plan-v2-telecharger-parametrique="">
         <Icon as={Download} size={14}/> Télécharger (JSON)
       </button>

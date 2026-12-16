@@ -2,19 +2,24 @@
 // Page « Plan v2 » — saisie des fiches A–F du relevé technique (SectionForm et
 // FieldInput de Profero Plan) : une rubrique à la fois, enregistrement
 // progressif. Une valeur vide reste « inconnue » ; rien n'est supposé.
+// Une seule commande par question (tâche 6) : la valeur (vide = « Inconnu »,
+// en gris italique) et une case « à confirmer » à côté. Les trois états Connu /
+// À confirmer / Inconnu restent atteignables et visibles (basculerAConfirmer).
 // Les champs « bâtiment » vont dans la fiche du bâtiment, les autres dans la
 // fiche du niveau (même découpage que l'original).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useMemo, useState } from "react";
 import { SECTIONS } from "../../releve/releve.js";
 import { afficherMetres } from "../saisieNiveau.js";
-import { STATUT_LIBELLE, libelleOption, libelleValeurVide, lireNombre, saisirValeur, valeurChamp } from "./ecranReleve.js";
+import { STATUT_LIBELLE, basculerAConfirmer, libelleOption, libelleValeurVide, lireNombre, saisirValeur, valeurChamp } from "./ecranReleve.js";
 import RattachementNiveau from "./RattachementNiveau.jsx";
 
-function Saisie({ f, d, onChange, s, desactive }) {
+function Saisie({ f, d, onChange, s, T, desactive }) {
   const set = (v) => onChange(saisirValeur(d, v));
   const vide = libelleValeurVide(d.status);
-  const commun = { "aria-label": f.label, disabled: desactive, style: { ...s.input, padding: "6px 8px", fontSize: 13 } };
+  const estVide = d.value == null || (Array.isArray(d.value) && !d.value.length);
+  const commun = { "aria-label": f.label, disabled: desactive,
+    style: { ...s.input, padding: "6px 8px", fontSize: 13, ...(estVide ? { fontStyle: "italic", color: T.textMuted } : null) } };
   if (f.kind === "bool") {
     return (
       <select {...commun} value={d.value == null ? "" : String(d.value)} onChange={(e) => set(e.target.value === "" ? null : e.target.value === "true")}>
@@ -30,7 +35,7 @@ function Saisie({ f, d, onChange, s, desactive }) {
   if (f.kind === "multi") {
     const cur = Array.isArray(d.value) ? d.value : [];
     return (
-      <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>{f.options.map((o) => (
+      <span style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>{!cur.length && <i style={{ fontSize: 12.5, color: T.textMuted }}>{vide}</i>}{f.options.map((o) => (
         <label key={o} style={{ fontSize: 12.5, display: "inline-flex", gap: 4, alignItems: "center" }}>
           <input type="checkbox" aria-label={`${f.label} ${o}`} disabled={desactive} checked={cur.includes(o)}
             onChange={(e) => { const n = e.target.checked ? [...cur, o] : cur.filter((x) => x !== o); set(n.length ? n : null); }}/> {o}
@@ -57,11 +62,12 @@ function Champ({ f, d, onChange, s, T, desactive }) {
         {f.label}{f.unit ? ` (${f.unit})` : ""}{f.scope === "BUILDING" ? " · bâtiment" : ""}
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-        <span style={{ flex: 1, minWidth: 0 }}><Saisie f={f} d={d} onChange={onChange} s={s} desactive={desactive}/></span>
-        <select aria-label={`Statut : ${f.label}`} value={d.status} disabled={desactive} onChange={(e) => onChange({ ...d, status: e.target.value })}
-          style={{ ...s.input, width: 130, padding: "6px 6px", fontSize: 12.5 }}>
-          {["KNOWN", "TO_CONFIRM", "UNKNOWN"].map((x) => <option key={x} value={x}>{STATUT_LIBELLE[x]}</option>)}
-        </select>
+        <span style={{ flex: 1, minWidth: 0 }}><Saisie f={f} d={d} onChange={onChange} s={s} T={T} desactive={desactive}/></span>
+        <label title={`État : ${STATUT_LIBELLE[d.status] ?? STATUT_LIBELLE.UNKNOWN}`} data-releve-etat={d.status}
+          style={{ display: "inline-flex", gap: 4, alignItems: "center", fontSize: 12.5, whiteSpace: "nowrap", color: d.status === "TO_CONFIRM" ? T.text : T.textMuted }}>
+          <input type="checkbox" aria-label={`À confirmer : ${f.label}`} checked={d.status === "TO_CONFIRM"} disabled={desactive}
+            onChange={(e) => onChange(basculerAConfirmer(d, e.target.checked))}/> à confirmer
+        </label>
       </div>
       {f.help && <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 2 }}>{f.help}</div>}
     </div>

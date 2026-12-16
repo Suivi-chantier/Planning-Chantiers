@@ -7,6 +7,8 @@
 import React from "react";
 import { texteErreur, nomImapper } from "./importPlan.js";
 import { texteSurface } from "./affichagePlan.js";
+import { libelleCode } from "../vocabulaire.js";
+import DetailsTechniques from "../DetailsTechniques.jsx";
 
 const LIBELLE_AVERTISSEMENT = {
   CONTOUR_INCOMPLETE: "Contours ouverts (jamais refermés automatiquement)",
@@ -79,7 +81,7 @@ export default function RapportImport({ s, T, importLigne, fichier }) {
       {importLigne.erreur && <div style={{ ...s.erreur, marginTop: 6 }}>{texteErreur(importLigne.erreur)}</div>}
       {Object.keys(classes).length > 0 && (
         <div style={{ marginTop: 6 }}>Classement : identifiés {classes.IDENTIFIED ?? 0} · proposés {classes.PROPOSED ?? 0} · inconnus {classes.UNKNOWN ?? 0}
-          {rep.classifier_version ? <span style={{ color: T.textMuted }}> (classifieur v{rep.classifier_version})</span> : null}</div>
+</div>
       )}
       {rep.plan_groups?.length > 0 && (
         <Details T={T} titre={`Plans détectés (${rep.plan_groups.length})${rep.selected_plan_group ? ` — importé : ${rep.selected_plan_group}` : ""}`} ouvert={rep.plan_groups.length > 1}>
@@ -104,8 +106,9 @@ export default function RapportImport({ s, T, importLigne, fichier }) {
         {nonReconnus.length + ecartes.length > 100 && <div style={s.vide}>Liste tronquée à l'écran.</div>}
       </Details>
       <Details T={T} titre={`Calques du fichier (${rep.layers?.length ?? 0})`}>
-        {(rep.layers || []).map((l) => <div key={l.layer}><code>{l.layer}</code> — {Object.entries(l.classifications || {}).map(([k, v]) => `${k} × ${v}`).join(", ")}</div>)}
+        {(rep.layers || []).map((l) => <div key={l.layer}><code>{l.layer}</code> — {Object.entries(l.classifications || {}).map(([k, v]) => `${libelleCode(k)} × ${v}`).join(", ")}</div>)}
       </Details>
+      {rep.classifier_version ? <DetailsTechniques T={T}><div>Version du classement automatique : {rep.classifier_version}</div></DetailsTechniques> : null}
       <Details T={T} titre="Journal de l'import">
         {(rep.log || []).map((l, i) => <div key={i}>{l}</div>)}
       </Details>

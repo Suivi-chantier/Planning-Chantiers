@@ -65,7 +65,7 @@ function DialogueActualisation({ T, s, vue, comparerReleve, actualiser, onFermer
         <div style={s.titre}>Comparer avec le dernier relevé</div>
         {err && <Alerte genre="bloquant"><span data-plan-v2-erreur-actualisation="">{err}</span></Alerte>}
         {!p ? (!err && <div style={s.vide}>Comparaison en cours…</div>) : (<>
-          <div style={{ fontSize: 12.5 }}>Relevé de référence : plan v{p.from.plan_version} → relevé courant : plan v{p.to.plan_version}.{" "}
+          <div style={{ fontSize: 12.5 }}>Relevé de référence : plan version {p.from.plan_version} → relevé courant : plan version {p.to.plan_version}.{" "}
             <b>{p.counts.GEOMETRY}</b> changement(s) de géométrie, <b>{p.counts.VALIDITY}</b> pouvant changer l’évaluation, <b>{p.counts.INFO}</b> informatif(s).</div>
           {p.unknown.map((u) => <Alerte key={u} genre="inconnu">{u}</Alerte>)}
           {p.conflicts.length > 0 && (

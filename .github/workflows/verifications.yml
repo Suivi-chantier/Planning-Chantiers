@@ -152,6 +152,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-niveaux.mjs
 
+      # --- Profero Plan : vocabulaire métier (projet design-profero-plan, tâche 6)
+      - name: 'Profero Plan — vocabulaire métier (aucun code technique à l''écran hors « Détails techniques » : 3A, 3B, USAGES, PRO-00x, BEDROOM, SOIL_STACK, UNKNOWN, PASS, numéros de version, jetons ; chaque code connu a un libellé français ; « débloque : … » en clair ; compléments en double regroupés ; fiches A–F à une commande par question avec les états Connu / À confirmer / Inconnu ; onglets Découpe et Export ; bilan identique aux références ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-design-vocabulaire.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest

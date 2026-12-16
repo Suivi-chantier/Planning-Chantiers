@@ -16,8 +16,9 @@ import { compteurJour, MODELE, RACCOURCIS, REGLAGES } from "../../assistant/assi
 import { lancerGenerateur } from "../decoupes/lancerGenerateur.js";
 import { lancerModeB } from "../modeB/lancerModeB.js";
 import { lancerUsages } from "../usages/lancerUsages.js";
-import { Alerte, Pastille } from "../decoupes/elements.jsx";
+import { Alerte } from "../decoupes/elements.jsx";
 import MessageAssistant from "./MessageAssistant.jsx";
+import DetailsTechniques from "../DetailsTechniques.jsx";
 
 const DEPS = { client: supabase, appelerModele, lancerGenerateur, lancerModeB, lancerUsages };
 
@@ -67,13 +68,16 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
   return (
     <div data-plan-v2-assistant={etude.id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <span style={{ fontSize: 12 }}><Pastille genre="info">Claude · {MODELE}</Pastille></span>
+        <span style={{ fontSize: 12, fontWeight: 700 }}>Assistant de l'étude</span>
         <button type="button" style={s.boutonDiscret} disabled={occupe} onClick={() => recharger(null)}>Nouvelle conversation</button>
       </div>
       {cpt && (
         <div data-plan-v2-compteur-ia={cpt.atteint ? "atteint" : "ok"} style={{ fontSize: 12, color: T.textSub }}>
-          Aujourd'hui pour cette étude : <b>{cpt.appels}</b> appels · <b>{cpt.jetons}</b> jetons · coût <b>{cpt.cout}</b>
-          {etat.limites.propresEtude ? " (plafonds propres à l'étude)" : " (plafonds par défaut)"}
+          Utilisation du jour pour cette étude : <b>{cpt.appels}</b> appels
+          <DetailsTechniques T={T}>
+            <div>Modèle : Claude · {MODELE}</div>
+            <div>Jetons : {cpt.jetons} · coût : {cpt.cout}{etat.limites.propresEtude ? " (plafonds propres à l'étude)" : " (plafonds par défaut)"}</div>
+          </DetailsTechniques>
         </div>
       )}
       {cpt?.atteint && <Alerte genre="bloquant" titre="Plafond du jour atteint">L'assistant ne répond plus aujourd'hui pour cette étude. Il sera de nouveau disponible demain.</Alerte>}

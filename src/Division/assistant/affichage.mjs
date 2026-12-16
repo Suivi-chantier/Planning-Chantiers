@@ -8,7 +8,7 @@ export const RACCOURCIS = Object.freeze([
   { libelle: "Contraintes du niveau", texte: "Quelles contraintes sont connues sur ce niveau, et lesquelles manquent ?" },
   { libelle: "Données à renseigner", texte: "Quelles informations dois-je renseigner pour améliorer l'analyse ?" },
   { libelle: "Vue d'ensemble", texte: "Fais une analyse de l'étude : niveaux, plans et validations." },
-  { libelle: "Étude T2", texte: "Propose une recherche de découpes privilégiant les T2." },
+  { libelle: "Découpe en T2 ?", texte: "Propose une recherche de découpes privilégiant les T2." },
 ]);
 
 const GENRE_RUBRIQUE = { "faits vérifiés": "valide", "hypothèses": "inconnu", "recommandations": "info", "limites": "conditionnel" };

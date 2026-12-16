@@ -69,7 +69,7 @@ function ParcoursGuide({ T, s, vue, act, choix, scenario, onChoisir, lectureSeul
   const affecte = espace ? ev.units.flatMap((u) => u.space_ids).includes(espace) : false;
   return (
     <ol style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }} data-plan-v2-parcours="">
-      <Etape T={T} {...e1} ouvert={false}><div style={{ fontSize: 12.5 }}>{scenario?.label ?? (vue.source_scenario_id ? "Scénario 3A" : "Plan source")}</div></Etape>
+      <Etape T={T} {...e1} ouvert={false}><div style={{ fontSize: 12.5 }}>{scenario?.label ?? (vue.source_scenario_id ? "Scénario de regroupement" : "Plan source")}</div></Etape>
       <Etape T={T} {...e2} ouvert={false}><div style={{ fontSize: 12.5 }}>Copie de travail créée ; le scénario et le plan source restent inchangés.</div></Etape>
       <Etape T={T} {...e3}>
         <div style={{ fontSize: 12.5, color: T.textMuted }}>{espace ? `Espace choisi${affecte ? " (affecté à un lot)" : ""}.` : "Outil « Choisir un espace », puis cliquez sur le plan."}</div>

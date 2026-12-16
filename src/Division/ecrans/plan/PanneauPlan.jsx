@@ -32,7 +32,7 @@ import PanneauExports from "../exports/PanneauExports.jsx";
 const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
 const ORIGINE = { IMPORT: "import du relevé", USER_EDIT: "modification", UNDO: "annulation", REDO: "rétablissement", CHECKPOINT: "jalon" };
 
-const ONGLETS = [["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (modes A et B)"], ["usages", "Usages"], ["exports", "Exports"]];
+const ONGLETS = [["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpe"], ["usages", "Usages"], ["exports", "Export"]];
 const TOUS = ONGLETS.map(([k]) => k);
 
 export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion, onNiveauModifie, onStatut, fichierPropose = null,

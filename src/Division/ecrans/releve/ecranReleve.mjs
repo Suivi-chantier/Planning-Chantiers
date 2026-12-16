@@ -22,9 +22,12 @@ import { contexteNiveau } from "../../releve/rattachement.mjs";
 import { construireEnvironnement } from "../../redecoupage/contexte.mjs";
 import { entreesBilanModeB } from "../../redecoupage/bilanModeB.mjs";
 import { etatDepuisBase } from "../../redecoupage/etatBase.mjs";
+import { libelleDebloque, traduireTexte } from "../vocabulaire.mjs";
 
 // ── Libellés (SurveyPanel.tsx) ───────────────────────────────────────────────
-export const STATUT_LIBELLE = Object.freeze({ KNOWN: "Connu", TO_CONFIRM: "À confirmer", UNKNOWN: "Inconnu" });
+// États des fiches, options des listes : table des libellés d'affichage (../vocabulaire.mjs, tâche 6),
+// reprise ici telle quelle (mêmes objets) pour la visite terrain Invest.
+export { STATUT_LIBELLE, LIBELLES_OPTIONS, libelleOption } from "../vocabulaire.mjs";
 export const APTITUDE_LIBELLE = Object.freeze({
   READY: "prête", READY_WITH_RESERVES: "possible avec réserves", LIMITED: "limitée", NOT_READY: "ne peut pas aboutir",
   NON_CALCULABLE: "non calculable",
@@ -32,29 +35,6 @@ export const APTITUDE_LIBELLE = Object.freeze({
 export const GENERATION_LIBELLE = Object.freeze({ "3A": "Découpes (regroupement)", "3B": "Redécoupage", USAGES: "Affectations d’usages" });
 export const CONFIRMATION_LIBELLE = Object.freeze({ CONFIRMED: "Confirmé (vérifié)", OBSERVED: "Observé (constaté, non vérifié)", PROPOSED: "Supposé" });
 export const EXISTENCE_LIBELLE = Object.freeze({ EXISTING: "Existant", PLANNED: "Projeté", UNKNOWN: "Inconnu" });
-
-/**
- * Libellés lisibles des options de la fiche de relevé (catalogue.mjs) —
- * partagés par Profero Plan et la visite terrain Invest. Une option absente
- * de cette table garde l'ancien affichage (« 1948_1974 » → « 1948 1974 »).
- */
-export const LIBELLES_OPTIONS = Object.freeze({
-  IMMEUBLE_COLLECTIF: "Immeuble collectif", MAISON: "Maison", LOCAL_COMMERCIAL: "Local commercial",
-  BUREAUX: "Bureaux", MIXTE: "Mixte", AUTRE: "Autre",
-  AVANT_1948: "Avant 1948", "1948_1974": "De 1948 à 1974", "1975_2000": "De 1975 à 2000", APRES_2000: "Après 2000",
-  MONOPROPRIETE: "Monopropriété", COPROPRIETE: "Copropriété",
-  NGF: "Altitudes NGF", RELATIF_RDC: "Relatif au rez-de-chaussée",
-  BOIS: "Bois", BETON: "Béton", METAL: "Métal", VOUTAINS: "Voûtains",
-  OUI: "Oui", NON: "Non", A_ETUDIER: "À étudier",
-  SEPARATIF: "Séparatif (eaux usées et pluviales séparées)", UNITAIRE: "Unitaire (un seul réseau)",
-  COLLECTIF: "Collectif", INDIVIDUEL_GAZ: "Individuel gaz", INDIVIDUEL_ELEC: "Individuel électrique",
-  PAC: "Pompe à chaleur", AUCUN: "Aucun",
-  VMC_SIMPLE_FLUX: "VMC simple flux", VMC_DOUBLE_FLUX: "VMC double flux", NATURELLE: "Naturelle", AUCUNE: "Aucune",
-  MONOPHASE: "Monophasé", TRIPHASE: "Triphasé",
-});
-
-/** Libellé d'une option de liste (table ci-dessus ; à défaut « 1948_1974 » → « 1948 1974 »). */
-export const libelleOption = (o) => LIBELLES_OPTIONS[String(o)] ?? String(o).replace(/_/g, " ").toLowerCase();
 
 // ── Saisie d'un champ (FieldInput de SurveyPanel.tsx) ────────────────────────
 /**
@@ -89,9 +69,9 @@ export function repartirBrouillon(brouillon) {
 // level_status de Profero Plan) : même chiffre = même service, aucun doublon ici.
 
 // ── Bilan de préparation ─────────────────────────────────────────────────────
-export const MSG_MODE_B = "Aucune variante de redécoupage (mode B) pour ce niveau : aptitude non calculable tant qu'aucune variante n'existe (onglet « Découpes (modes A et B) » du plan du niveau : « Modifier la distribution » ou « Lancer le redécoupage »).";
-export const MSG_USAGES = "Variantes du niveau illisibles : aptitude des affectations d'usages non calculable.";
-export const AIDE_USAGES = "Créez une copie de travail d'un scénario retenu dans l'onglet « Usages » du plan.";
+export const MSG_MODE_B = "Aucun redécoupage pour ce niveau : aptitude non calculable tant qu'aucune variante n'existe (onglet « Découpe » : « Modifier la distribution » ou « Lancer le redécoupage »).";
+export const MSG_USAGES = "Variantes du niveau illisibles : aptitude des usages des pièces non calculable.";
+export const AIDE_USAGES = "Créez une copie de travail d'un scénario retenu dans l'onglet « Usages ».";
 export const MSG_REGLES = "Règles Profero : calcul impossible";
 const BLOCAGE_USAGES = "Une découpe (variante) du niveau";
 
@@ -208,11 +188,41 @@ export function largeurBarre(x) {
 export const libelleSuggestion = (action) => String(action).replace(/^Renseigner :e /, "Renseigner : ");
 
 /**
- * Texte d'une valeur vide dans une fiche A–F. L'état « Inconnu » est déjà affiché juste à côté : on ne le répète
- * pas (« — choisir — »). Si l'état dit autre chose (« Connu », « À confirmer ») alors que la valeur est vide,
- * la valeur reste « inconnu » : un vide ne s'affiche jamais comme une donnée.
+ * Compléments prioritaires tels que l'écran les liste : texte corrigé (libelleSuggestion) puis mis en langage
+ * métier (traduireTexte), une seule ligne par texte (le bilan peut produire « Renseigner : chute EU/EV confirmée »
+ * et « Renseigner : Chute EU/EV confirmée », deux compléments distincts pour lui : ils sont regroupés à
+ * l'affichage, ce qu'ils débloquent est réuni). Ordre du bilan conservé ; la sortie du bilan ne change pas.
+ * → [{ texte, unlocks, debloque }].
  */
-export const libelleValeurVide = (statut) => (statut === "UNKNOWN" ? "— choisir —" : "inconnu");
+export function suggestionsRegroupees(suggestions) {
+  const out = new Map();
+  for (const s of suggestions || []) {
+    const texte = traduireTexte(libelleSuggestion(s.action));
+    const cle = texte.toLowerCase();
+    const cur = out.get(cle);
+    if (cur) cur.unlocks = [...new Set([...cur.unlocks, ...s.unlocks])];
+    else out.set(cle, { texte, unlocks: [...s.unlocks] });
+  }
+  return [...out.values()].map((x) => ({ ...x, debloque: libelleDebloque(x.unlocks) }));
+}
+
+/**
+ * Texte d'une valeur vide dans une fiche A–F (une seule commande par question, tâche 6 : la valeur, plus la case
+ * « à confirmer »). Vide = « Inconnu ». Si la fiche enregistrée dit « Connu » alors que la valeur est vide (ancienne
+ * saisie), le texte le dit : un vide n'est jamais présenté comme une donnée.
+ */
+export const libelleValeurVide = (statut) => (statut === "KNOWN" ? "Inconnu (marqué « connu » sans valeur)" : "Inconnu");
+
+/**
+ * Case « à confirmer » d'une question des fiches A–F → nouvelle saisie { value, status }. Cochée : « À confirmer »
+ * (avec ou sans valeur, comme l'ancien choix d'état) ; décochée : « Connu » si une valeur est saisie, sinon « Inconnu ».
+ * Les trois états restent atteignables et visibles.
+ */
+export function basculerAConfirmer(courant, coche) {
+  const value = courant?.value ?? null;
+  const vide = value === null || value === "" || (Array.isArray(value) && !value.length);
+  return { value, status: coche ? "TO_CONFIRM" : vide ? "UNKNOWN" : "KNOWN" };
+}
 
 /**
  * Suggestions du bilan. Avec variante : telles quelles. Sans variante : sans les mentions 3B (aptitude non

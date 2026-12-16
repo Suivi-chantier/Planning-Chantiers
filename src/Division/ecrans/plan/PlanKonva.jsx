@@ -25,11 +25,12 @@ import CoucheMesure from "./CoucheMesure.jsx";
 import { useMesure } from "./useMesure.js";
 import { texteMesure } from "../../niveaux/niveaux.js";
 import { DESSIN, VAR } from "../couleursPlan.js";
+import { NATURES_MUR, TYPES_PLAN } from "../vocabulaire.js";
 
 const SEUIL_GLISSER_PX = 3;
 const TOLERANCE_PX = 6;
 const LIBELLE_CLASSEMENT = { IDENTIFIED: "identifié", PROPOSED: "proposé, à confirmer", UNKNOWN: "inconnu" };
-const LIBELLE_TYPE = { WALL: "Mur", ROOM: "Pièce", OPENING: "Ouverture", DOOR: "Porte", WINDOW: "Fenêtre" };
+const LIBELLE_TYPE = TYPES_PLAN; // table des libellés d'affichage (../vocabulaire.mjs)
 
 function Bouton({ T, titre, onClick, actif, children }) {
   return (
@@ -56,7 +57,7 @@ function FicheElement({ o, T }) {
       {ligne("Calque du fichier", o.layer || inconnu)}
       {o.kind === "POLYGON" && ligne("Surface (moteur)", texteSurface(o.area_m2) ?? inconnu)}
       {o.element_type === "WALL" && ligne("Épaisseur", p.thickness_m != null ? `${String(p.thickness_m).replace(".", ",")} m` : inconnu)}
-      {o.element_type === "WALL" && ligne("Nature du mur", p.structural_status && p.structural_status !== "UNKNOWN" ? p.structural_status : inconnu)}
+      {o.element_type === "WALL" && ligne("Nature du mur", p.structural_status && p.structural_status !== "UNKNOWN" ? (NATURES_MUR[p.structural_status] ?? p.structural_status) : inconnu)}
       {p.plan_group && ligne("Plan", p.plan_group)}
       {p.text && ligne("Texte", p.text)}
       {p.geometry_error && ligne("Contour", <span style={{ color: VAR.etat.bloquant.texte, fontWeight: 700 }}>invalide — {p.geometry_error.message || p.geometry_error.code}</span>)}

@@ -149,7 +149,7 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
           <div data-profero-plan-bandeau style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: HERO.sous }}>
             Étudier la division d'un bâtiment existant en logements. Chaque étude est rattachée à un bien Invest (avant l'achat) ou à une opération Réno.
             Elle ne remplace pas un plan d'exécution. Tout est en ligne : import du relevé iMapper, bâtiments et niveaux,
-            contraintes, relevé technique, découpes (modes A et B), usages des pièces, assistant IA et exports.
+            contraintes, relevé technique, découpes (regroupement ou redécoupage), usages des pièces, assistant IA et exports.
           </div>
         </MobileHero>
       </div>

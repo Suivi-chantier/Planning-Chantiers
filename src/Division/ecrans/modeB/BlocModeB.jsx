@@ -8,8 +8,10 @@ import { miniature } from "../decoupes/decoupes.js";
 import { Alerte, Pastille, Repli } from "../decoupes/elements.jsx";
 import { carteVariante, lignesComparateurVariantes, superpositionVariante } from "./modeB.js";
 import { DESSIN, OMBRE_MODALE, VOILE_MODALE } from "../couleursPlan.js";
+import { traduireTexte } from "../vocabulaire.js";
+import DetailsTechniques from "../DetailsTechniques.jsx";
 
-/** Explication affichée quand le mode B est choisi (base du redécoupage). */
+/** Explication affichée quand « Redécouper avec de nouvelles cloisons » est choisi (base du redécoupage). */
 export function InfoRedecoupage({ scenario }) {
   return (
     <Alerte genre="info" titre="Redécoupage" data-plan-v2-info-redecoupage="">
@@ -129,14 +131,15 @@ export function ResultatsLot({ T, s, lot, onOuvrir }) {
   const liste = lot.variantes.filter((v) => compare.includes(cle(v)));
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-lot-variantes={lot.status}>
-      <b>Redécoupage (mode B)</b>
+      <b>Redécoupage</b>
       <div style={{ fontSize: 11.5, color: T.textMuted }} data-plan-v2-resume-lot="">
         {lot.variantes.length} variante(s) admissible(s) sur {String(d.admissible ?? "inconnu")} · {String(d.transformations_valid ?? "inconnu")} transformation(s)
-        géométrique(s) valide(s) · générateur v{lot.generator_version}
+        géométrique(s) valide(s)
+        <DetailsTechniques T={T}><div>Générateur : version {lot.generator_version}</div></DetailsTechniques>
       </div>
       {lot.status === "NO_SOLUTION" && (
         <Alerte genre="conditionnel" titre="Aucune variante redécoupée admissible" data-plan-v2-aucune-variante="">
-          <ul style={{ margin: 0, paddingLeft: 16 }}>{(d.rejected || []).slice(0, 6).map((r, i) => <li key={i}>{r.reason} [{r.code}]</li>)}</ul>
+          <ul style={{ margin: 0, paddingLeft: 16 }}>{(d.rejected || []).slice(0, 6).map((r, i) => <li key={i} title={r.code}>{traduireTexte(r.reason)}</li>)}</ul>
           {!(d.targets || []).length && <div>Aucun espace assez grand pour être divisé (deux fois le seuil de confort T1).</div>}
         </Alerte>
       )}

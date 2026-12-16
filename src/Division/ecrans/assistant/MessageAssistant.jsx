@@ -8,6 +8,7 @@ import React from "react";
 import { blocsTexte, ligneUsage } from "../../assistant/assistant.js";
 import { Alerte, Pastille, Repli } from "../decoupes/elements.jsx";
 import CarteAction from "./CarteAction.jsx";
+import DetailsTechniques from "../DetailsTechniques.jsx";
 
 function Texte({ T, texte }) {
   return (
@@ -29,7 +30,7 @@ export default function MessageAssistant({ T, s, m, actions, occupe, lectureSeul
     <div data-plan-v2-reponse-assistant="" style={{ display: "flex", flexDirection: "column", gap: 8, borderLeft: `3px solid ${T.border}`, paddingLeft: 10 }}>
       {m.simulated
         ? <div style={{ fontSize: 11.5, fontWeight: 700, color: s.etats.reserve.texte }} data-plan-v2-simule="">Exemple, réponse simulée (aucun appel au modèle)</div>
-        : <div style={{ fontSize: 11.5, color: T.textMuted }} data-plan-v2-usage="">{ligneUsage(m)}</div>}
+        : <div data-plan-v2-usage=""><DetailsTechniques T={T}><div>{ligneUsage(m)}</div></DetailsTechniques></div>}
       <Texte T={T} texte={m.text}/>
       {m.missing_data?.length > 0 && <Repli T={T} titre={`Données manquantes (${m.missing_data.length})`}>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12 }}>{m.missing_data.map((x) => <li key={x}>{x}</li>)}</ul></Repli>}
