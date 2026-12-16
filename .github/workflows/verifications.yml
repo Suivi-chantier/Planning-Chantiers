@@ -889,9 +889,13 @@ jobs:
         run: node scripts/verif-crm-mission-chemin.mjs
 
       # --- CRM : étape dépliée sous le chemin de la mission (projet simplification-crm, tâche 6)
-      - name: 'CRM Clients — étape dépliée sur place dans la mission (un clic sur une étape du chemin ou sur une carte Avancement ouvre une sous-section juste sous le chemin, sans changer d''onglet ni de page ni ouvrir de panneau latéral ; une seule étape dépliée, refermée par un second clic ou « Fermer » ; statut, balle, prochaine action et échéance en rouge si en retard, gestes de l''étape identiques au panneau d''étape, informations clés reprises des blocs existants ; 8 jalons Offre 2 et 11 étapes des autres offres ont chacun un contenu ; étape absente dite explicitement ; données fictives)'
+      - name: 'CRM Clients — étape dépliée sur place dans la mission (un clic sur une étape du chemin ouvre une sous-section juste sous le chemin, sans changer d''onglet ni de page ni ouvrir de panneau latéral ; une seule étape dépliée, refermée par un second clic ou « Fermer » ; statut, balle, prochaine action et échéance en rouge si en retard, gestes de l''étape identiques au panneau d''étape, informations clés reprises des blocs existants ; 8 jalons Offre 2 et 11 étapes des autres offres ont chacun un contenu ; étape absente dite explicitement ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-etape-depliee.mjs
+
+      - name: 'CRM Clients — vue d''ensemble de la mission allégée (plus de grille Avancement en double du chemin ; À faire maintenant, Points d''attention qui regroupent l''état du dossier et les alertes, En bref, Activité récente ; aucun bouton ne change d''onglet ni n''ouvre de panneau latéral : chaque étape s''ouvre sur place sous le chemin, « Définir la prochaine action » avec son formulaire ouvert ; patrimoine et documents vers la fiche du client ; entrée du journal des mises à jour ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-mission-ensemble-allegee.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
