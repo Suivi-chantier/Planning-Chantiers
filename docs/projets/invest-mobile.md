@@ -95,19 +95,21 @@ Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b �
 | 2a | Coque : bouton Profero AI qui ne recouvre plus les fenêtres, boutons et champs ≥ 40 px, barre du haut, libellés de la barre du bas, tuiles compactes | en cours | automatique | Contrôles verts ; bloquant n° 1 du relevé levé | |
 | 2b | Règle unique « fenêtre plein écran sur téléphone » pour la trentaine de fenêtres Invest | à faire | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | |
 | 2c | Débordements : Suivi financier (onglets inatteignables), Urbanisme (en-tête), Admin, Finance, fiche bien | à faire | automatique | Bloquant n° 5 levé | |
-| 2d | Ordre de la barre du bas | en attente de Matthieu (question 1) | automatique après réponse | Prospection accessible sans passer par « Plus » | |
+| 2d | Ordre de la barre du bas : Accueil, Prospection, CRM, Biens, Plus (État des lieux dans « Plus ») | à faire | automatique | Prospection accessible sans passer par « Plus » | |
 | 4a | Prospects : « Appelé » depuis la fiche et le pipeline, lien SMS | à faire | automatique | L'échange noté apparaît dans l'historique existant | |
 | 3 | Accueil « ma journée » = vue téléphone du Tableau de bord | à faire | automatique ; arrêt si nouvelle page à déclarer dans les accès | Rendez-vous, relances et actions du jour depuis les données existantes | |
 | 7a | Prospection : listes repensées (en-tête compact, cartes) | à faire | automatique | Première fiche visible dès le premier écran | |
 | 5a | Regrouper les enregistrements création / appel / relance de Prospection dans un module commun (préalable au « + ») | à faire | automatique | Contrôles verts ; aucun changement visible | |
 | 7b | Prospection : fiche prospect repensée | à faire | automatique | Bloquant n° 4 levé | |
-| 5b | Bouton « + » : prospect, compte rendu d'appel, relance | à faire | automatique (emplacement : question 5) | Chaque saisie retrouvée dans la page classique | |
+| 5b | Bouton « + » en bas à droite : prospect, compte rendu d'appel, relance ; le bouton Profero AI lui laisse la place (barre du haut) | à faire | automatique | Chaque saisie retrouvée dans la page classique | |
 | 4b | Clients : appel depuis la liste, puis note | à faire | automatique | Idem 4a | |
+| 4c | Relance datée directement sur la fiche client | à faire | automatique ; migration additive seulement si aucun rangement existant ne convient | Relance visible dans « ma journée » et dans les actions du CRM | |
 | 8 | CRM Clients : finitions | à faire | automatique | Défauts du relevé levés | |
 | 9a | Biens : liste en cartes, statut modifiable depuis la liste | à faire | automatique | Bloquant n° 3 levé | |
 | 9b | Biens : fiche et Visite terrain | à faire | automatique | Bloquant n° 2 levé | |
 | 5c | Bouton « + » : bien repéré | à faire | automatique | Bien retrouvé dans la page Biens | |
-| 6a | Photo dans une fiche (biens : rangement existant ; prospects et clients : question 3, arrêt obligatoire si règle d'accès) | à faire | automatique pour les biens | Photo retrouvée dans la fiche | |
+| 6a | Photo dans une fiche bien (rangement existant) | à faire | automatique | Photo retrouvée dans la fiche | |
+| 6c | Photo dans une fiche prospect et client : nouveau rangement de photos | à faire | migration additive + `profero_collaborateurs_seulement` vérifiée ; ARRÊT si une autre règle d'accès est nécessaire | Photo retrouvée dans la fiche |  |
 | 9c | Dossier investisseur | à faire | automatique | Page tenant dans l'écran | |
 | 9d | Sourcing et Opportunités | à faire | automatique | Défauts du relevé levés | |
 | 10a | État des lieux : finitions | à faire | automatique | Idem | |
@@ -156,6 +158,17 @@ Ordre d'exécution : 2a → 2b → 2c → 2d → 4a → 3 → 7a → 5a → 7b �
   biens seulement, ou aussi sur prospects et clients ? 4. relance datée
   directement sur la fiche client ? 5. bouton AI ou bouton « + » en bas à
   droite ?
+- **16/12/2026** — Réponses de Matthieu aux cinq questions :
+  1. barre du bas « Accueil, Prospection, CRM, Biens, Plus » : oui ;
+  2. « visite sur place » = visite d'un bien à acheter (Biens → Visite
+     terrain). L'État des lieux (logement loué) n'est donc plus une page
+     prioritaire : la tâche 10a reste en simples finitions ;
+  3. photos aussi sur les fiches prospects et clients → tâche 6c ajoutée
+     (nouveau rangement ; seule la pose de `profero_collaborateurs_seulement`
+     peut se faire sans arrêt) ;
+  4. relance datée sur la fiche client : oui → tâche 4c ajoutée ;
+  5. le bouton « + » prend la place en bas à droite ; le bouton Profero AI
+     se déplace (barre du haut sur téléphone).
 
 ## Comptes rendus
 
