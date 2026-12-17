@@ -110,10 +110,10 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | 3.1 | Fiche compétences par collaborateur (aptitude, catégorie, habilitation électrique, échéances, PDF) | en ligne | Arrêt (stockage des PDF, règle d'accès) — accordé le 17/12 | Technicien non habilité refusé sur une intervention fluides | n° 848 fusionnée (189d5c97), migration appliquée (renommée 20261217233100) |
 | 3.2 | Outillage fluides dans le module Matériel (n° de série, étalonnage) | en ligne | Contrôles verts / migration additive | Détecteur non étalonné signalé | n° 845 (fusionnée le 17/12/2026, migration additive appliquée) |
 | 3.3 | Coffre administratif (attestation de capacité, assurance, Kbis) avec échéances | en ligne | Arrêt (stockage, règle d'accès) — accordé le 17/12 | Attestation expirée → mise en service bloquée | n° 847 fusionnée (0e1b4239), migration appliquée (renommée 20261217233200) |
-| B.1 | Contrôles bloquants sur la fiche de mise en service : signature refusée si technicien non habilité (3.1), outillage fluides non conforme (3.2) ou attestation de capacité expirée (3.3) ; motif affiché | en cours | Contrôles verts (aucune règle d'accès nouvelle attendue) | Fiche refusée avec le motif ; fiche conforme signable | |
-| 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | à faire | Arrêt (règle d'accès) | Bilan par bouteille juste | |
+| B.1 | Contrôles bloquants sur la fiche de mise en service : signature refusée si technicien non habilité (3.1), outillage fluides non conforme (3.2) ou attestation de capacité expirée (3.3) ; motif affiché | en ligne | Contrôles verts (aucune règle d'accès nouvelle) | Fiche refusée avec le motif ; fiche conforme signable | n° 869 fusionnée (2f1cf603), sans migration |
+| 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | en cours | Arrêt (règle d'accès) | Bilan par bouteille juste | |
 | 3.5 | Registre et déclaration annuelle des fluides (export) | à faire | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | |
-| 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | à faire | Arrêt (règle d'accès) | Contrat lié aux équipements | |
+| 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | en cours | Arrêt (règle d'accès) | Contrat lié aux équipements | |
 | 4.2 | Attestation d'entretien envoyée par e-mail sous 15 jours | à faire | Contrôles verts | E-mail envoyé à la clôture | |
 | 4.3 | Relances et notifications du plan | à faire | Contrôles verts | Alertes aux bonnes échéances | |
 | 5.x | Visite technique, catalogue clim, dossiers CEE, tournées, indicateurs (découpage détaillé au lot 5) | à faire | — | — | |
@@ -286,6 +286,9 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 
 - 17/12/2026 — François : « D'accord, continue ». Ajout de la tâche B.1 (contrôles bloquants), qui relie 3.1, 3.2 et 3.3 à la fiche ; elle découle des preuves de réussite de 3.1 et 3.3 du tableau.
 
+- 17/12/2026 — B.1 en ligne (n° 869) : contrôle à l'écran seulement, pas de garde-fou en base (il aurait fallu réécrire les règles des modules en SQL, recalcul parallèle interdit). Signataires = bureau, qui lit déjà les 4 tables concernées : aucun droit ouvert. Limite : la fiche n'enregistre pas le détecteur utilisé.
+- 17/12/2026 — Lancement en parallèle (décision du 17/12) de 3.4 (stock de bouteilles) et 4.1 (contrats d'entretien) : nouvelles tables, donc arrêt avant application. 3.5 attend 3.4, 4.2 attend 4.1.
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
@@ -423,3 +426,11 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 - Conducteurs : ils entrent dans Énergie et ne voient que le Parc (aucun compte conducteur n'existe aujourd'hui).
 - Base : 0 ligne dans les 3 nouvelles tables (rien à reprendre). Site en ligne, répond normalement.
 - Reste à brancher : les contrôles bloquants sur la fiche de mise en service (habilitation, outillage, coffre).
+
+### Tâche B.1 — contrôles bloquants avant signature (17/12/2026) — en ligne
+
+- Encadré « Contrôles réglementaires avant signature » sur la fiche : habilitation A1 / A1 HC du technicien, au moins un détecteur de fuites étalonné à jour, attestation de capacité en vigueur.
+- Chaque point : Conforme / Bloquant / Non renseigné / Lecture impossible, avec motif. Avertissement (sans blocage) si échéance proche.
+- Contrôle à l'écran, refait juste avant l'enregistrement de la signature ; aucune migration, aucun droit ajouté.
+- Base au 17/12 : 0 habilitation, 0 document au coffre, 0 outil fluides, 0 fiche. Dès la première fiche, la signature sera refusée tant que ces trois éléments ne sont pas saisis.
+- Technicien retrouvé par son nom dans les collaborateurs du planning (8 ouvriers listés, 7 retrouvés).
