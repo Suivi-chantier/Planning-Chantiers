@@ -170,8 +170,9 @@ test("16. les listes de chantiers du front lisent la table, pas le bloc planning
 
 test("17. App : les pages d'exploitation reçoivent la liste filtrée par la règle", () => {
   const app = lire("src/App.jsx");
-  assert.match(app, /const chantiersExploitation=useMemo\(\(\)=>filtrerChantiersActifs\(chantiers,\{inclureTermines:true\}\),\[chantiers\]\)/);
-  const brutes = [...app.matchAll(/<(\w+)[^>]*\bchantiers=\{chantiers\}/g)].map(m => m[1]).sort();
+  // Profero Énergie, tâche 3 : la règle s'applique à la liste de l'espace ouvert.
+  assert.match(app, /const chantiersExploitation=useMemo\(\(\)=>filtrerChantiersActifs\(chantiersEspace,\{inclureTermines:true\}\),\[chantiersEspace\]\)/);
+  const brutes = [...app.matchAll(/<(\w+)[^>]*\bchantiers=\{chantiersEspace\}/g)].map(m => m[1]).sort();
   assert.deepEqual(brutes, ["PageAdmin", "PageChantiers", "PageInfoClient", "PageOperations"],
     "seules la gestion (Chantiers, Opérations, Administration) et le Chiffrage reçoivent la liste complète");
   assert.match(app, /if\(key==="chantiers"\)\{\s*const r=await sauverChantiers\(value\)/, "saveConfig(\"chantiers\") écrit ligne par ligne");
