@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "correctif",
+    titre: "CRM Clients : le panneau « Faire le point » s'affiche en entier",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Depuis une carte, « Faire le point » ouvrait un panneau coupé sur la gauche : le nom du client, le début du chemin d'étapes et les libellés du formulaire étaient cachés. Le panneau s'affiche maintenant en entier.",
+    comment: "Le chemin d'étapes défile de côté à l'intérieur du panneau au lieu de l'élargir ; le panneau est un peu plus large (860 px sur grand écran) et ne défile plus jamais de côté. Dans une étape ouverte, le bouton qui la referme s'appelle désormais « Replier », pour ne plus le confondre avec « Fermer » qui ferme le panneau.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Une notification quand un sous-traitant dépose une facture",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
