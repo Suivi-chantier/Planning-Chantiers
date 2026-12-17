@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "CRM Clients : enregistrer la signature chez le notaire, avec l'acte rangé dans les documents",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Quand l'acte authentique est signé, le conseiller l'enregistre en un seul geste : l'acte (PDF) est rangé dans les documents de la mission sous « Acte authentique », les étapes d'achat (Financement, Structuration, Acquisition) sont terminées et le dossier passe en Suivi (travaux, mise en location). Le dossier n'est pas clôturé : il reste dans le CRM jusqu'à la fin du suivi.",
+    comment: "Ouvrez l'étape Financement, Structuration ou Acquisition du dossier, puis « Autres actions » → « Signature chez le notaire ». Saisissez la date de signature et déposez l'acte en PDF, vérifiez le récapitulatif, puis « Confirmer la signature ». La fiche affiche ensuite « Acte signé le JJ/MM/AAAA » avec un lien vers l'acte. L'acte n'est pas montré au client sur son portail, sauf si vous le partagez depuis l'onglet Documents.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "CRM Clients : « Le projet ne se fait pas » renvoie le dossier à la recherche, sans date",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Quand un projet tombe après le compromis (financement refusé, urbanisme refusé, vendeur qui se retire…), le dossier ne reste plus bloqué en Financement : il revient proprement à la Recherche, sans date fixée, avec le motif gardé. Rien n'est supprimé : l'historique et le motif restent visibles.",
+    comment: "Sur une étape après la Recherche (Opportunités, Financement, Structuration, Acquisition, Suivi), ouvrez « Autres actions » → « Le projet ne se fait pas → retour à la recherche ». Choisissez le motif (pour « Autre », une précision est obligatoire), le bien à marquer abandonné s'il y en a un, vérifiez le récapitulatif puis confirmez. Les étapes suivantes repassent « à venir », leurs tâches ouvertes passent « non concerné », et la Recherche est rouverte avec « Relancer la recherche », Profero qui agit. Si une écriture échoue en route, le message dit exactement ce qui est fait et ce qui reste à faire à la main.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Phasage sur téléphone : se repérer d'un coup d'œil et retrouver une tâche par son nom",
     pages: [{ id: "phasage-v2", label: "Phasage" }],
