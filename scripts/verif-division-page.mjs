@@ -116,14 +116,19 @@ ok(carte.length > 0 && /src=\{LOGO_PLAN_H\} alt="Profero Plan"/.test(carte) && /
   && ["Relevé iMapper", "Contraintes", "Découpes", "Usages", "Exports"].every((t) => carte.includes(`"${t}"`))
   && /Accéder <span/.test(carte) && /Accès non autorisé/.test(carte) && /#5F6670/.test(carte) && !/#059669|#6ED3AA|110,211,170/.test(APP),
   "portail : 3e carte « Profero Plan » (logo, étiquettes Relevé iMapper / Contraintes / Découpes / Usages / Exports, « Accéder → » ou « Accès non autorisé », barre grise, plus aucun vert)");
-ok((portail.match(/className=\{`portal-card/g) || []).length === 3 && /maxWidth:920/.test(portail) && /minmax\(min\(400px,100%\),1fr\)/.test(portail),
-  "portail : trois cartes d'espace, grille 2 × 2 (920 px) qui passe en une colonne sur téléphone");
+ok((portail.match(/className=\{`portal-card/g) || []).length === 4 && /maxWidth:920/.test(portail) && /minmax\(min\(400px,100%\),1fr\)/.test(portail),
+  "portail : quatre cartes d'espace (Énergie comprise), grille 2 × 2 (920 px) qui passe en une colonne sur téléphone");
 const carteEnergie = portail.slice(portail.indexOf('data-portail-carte="energie"'));
-ok(portail.includes('data-portail-carte="energie"') && /className="portal-card portal-card-energie disabled"/.test(carteEnergie)
-  && /src=\{LOGO_ENERGIE_H\} alt="Profero Énergie"/.test(carteEnergie) && /Bientôt disponible/.test(carteEnergie)
-  && !/onClick/.test(carteEnergie.slice(0, carteEnergie.indexOf("</div>\n        </div>")))
+// Profero Énergie (projet profero-energie, tâche 2) : la carte ne s'ouvre que
+// si branchesEffectives donne « energie » (admin seul) ; sinon grisée,
+// « Bientôt disponible », aucun clic. Détail : scripts/verif-energie-acces.mjs.
+ok(portail.includes('data-portail-carte="energie"') && /className=\{`portal-card portal-card-energie\$\{!hasEnergie\?" disabled":""\}`\}/.test(carteEnergie)
+  && /const hasEnergie\s*=\s*branches\.includes\(BRANCHE_ENERGIE\);/.test(portail)
+  && /onClick=\{\(\)=>hasEnergie&&onSelectBranche\(BRANCHE_ENERGIE\)\}/.test(carteEnergie)
+  && (carteEnergie.match(/onClick/g) || []).length === 1
+  && /src=\{LOGO_ENERGIE_H\} alt="Profero Énergie"/.test(carteEnergie) && /\{hasEnergie\s*\?[\s\S]*?Accéder <span[\s\S]*?:[\s\S]*?Bientôt disponible/.test(carteEnergie)
   && existsSync(join(racine, "public/logos/profero-energie-h.png")),
-  "portail : 4e carte « Profero Énergie » (logo orange, « Bientôt disponible », ne s'ouvre pas tant qu'aucun espace n'existe)");
+  "portail : 4e carte « Profero Énergie » (logo orange ; « Accéder → » si le rôle y donne droit, sinon grisée, « Bientôt disponible », aucun clic)");
 ok(/const peutChangerBranche=branchesEffectives\(profil\)\.length>1;/.test(APP), "Rénovation : bouton « Portail » dès qu'il y a plusieurs espaces (branchesEffectives)");
 const CONST = lire("src/constants.js");
 ok(/export const LOGO_PLAN_H\s*=\s*"\/logos\/profero-plan-h\.png";/.test(CONST) && /export const LOGO_PLAN_V\s*=\s*"\/logos\/profero-plan-v\.png";/.test(CONST)
@@ -283,8 +288,9 @@ ok(/export \{ normalizeBranches, BRANCHE_PLAN, ROLES_PROFERO_PLAN, aAccesProfero
 for (const role of ["admin", "conducteur", "commercial", "comptable", "charge_affaires"]) {
   const profil = Object.freeze({ role, branches: Object.freeze(["renovation"]) });
   const b = EP.branchesEffectives(profil);
-  ok(EP.aAccesProferoPlan(profil) && b.join(",") === "renovation,plan" && profil.branches.join(",") === "renovation",
-    `${role} : accès à Profero Plan ; espaces renovation + plan (le profil reçu n'est pas modifié)`);
+  const attendu = role === "admin" ? "renovation,plan,energie" : "renovation,plan"; // energie : admin seul (tâche 2 profero-energie)
+  ok(EP.aAccesProferoPlan(profil) && b.join(",") === attendu && profil.branches.join(",") === "renovation",
+    `${role} : accès à Profero Plan ; espaces ${attendu.replace(/,/g, " + ")} (le profil reçu n'est pas modifié)`);
 }
 for (const role of ["ouvrier", "super_admin", "Super Admin", "", null, "inconnu"]) {
   const profil = { role, branches: ["renovation", "plan"] }; // « plan » saisie à la main en base (fictif) : ignorée
@@ -292,8 +298,8 @@ for (const role of ["ouvrier", "super_admin", "Super Admin", "", null, "inconnu"
 }
 ok(/\/\/ "super_admin",/.test(SRC_EP) && !EP.ROLES_PROFERO_PLAN.includes("super_admin"),
   "super_admin exclu (décision antérieure « pas besoin »), ligne commentée prête à être réactivée");
-ok(EP.branchesEffectives({ role: "admin", branches: ["renovation", "invest"] }).join(",") === "renovation,invest,plan"
-  && EP.branchesEffectives({ role: "admin", branches: '{renovation}' }).join(",") === "renovation,plan"
+ok(EP.branchesEffectives({ role: "admin", branches: ["renovation", "invest"] }).join(",") === "renovation,invest,plan,energie"
+  && EP.branchesEffectives({ role: "admin", branches: '{renovation}' }).join(",") === "renovation,plan,energie"
   && EP.branchesEffectives({ role: "comptable", branches: null }).join(",") === "renovation,plan"
   && EP.branchesEffectives({ role: "ouvrier", branches: ["plan"] }).join(",") === "renovation",
   "branchesEffectives : formats tolérés comme normalizeBranches, jamais de doublon, repli Rénovation");
