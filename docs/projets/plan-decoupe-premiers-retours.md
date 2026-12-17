@@ -178,7 +178,7 @@ Vérification : `scripts/verif-plan-pdf-imapper.mjs` (lot rapides-2) ;
 (exemple issu des tests, données fictives, sauf `francois-*` = vrai PDF sur le
 plan de référence) : `/tmp/claude-0/s/035559896740/scratchpad/retours-t2/`.
 
-### Suite : noms des pièces dans l'assistant (#NUM)
+### Suite : noms des pièces dans l'assistant (#839)
 
 Ce qui change : l'assistant IA de l'étude parle des pièces avec les noms du plan
 (« Pièce 4 » du PDF iMapper du niveau, sinon « Pièce à définir N » ou le nom donné) ;
