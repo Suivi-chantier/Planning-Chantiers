@@ -39,7 +39,7 @@ import { FILTRES_VIDES } from "./rechercheRattachement.js";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
 import EcranEtude from "./EcranEtude.jsx";
 import EcranRecherche from "./recherche/EcranRecherche.jsx";
-import { useDonneesRecherche } from "./recherche/useDonneesRecherche.js";
+import { useEtudesRecherche } from "./recherche/useEtudesRecherche.js";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 const FORM_VIDE = { nom: "", adresse: "", notes: "" };
@@ -62,7 +62,7 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
   const [envoi, setEnvoi] = useState({ enCours: false, erreur: null });
   const [etudeOuverte, setEtudeOuverte] = useState(null);
   const [filtres, setFiltres] = useState(FILTRES_VIDES);
-  const donneesRecherche = useDonneesRecherche();
+  const donneesRecherche = useEtudesRecherche();
 
   // Biens Invest non archivés, avec les droits de l'utilisateur (un compte sans accès au Stock de biens n'en voit aucun).
   const [biens, setBiens] = useState({ charge: false, liste: [], erreur: null });

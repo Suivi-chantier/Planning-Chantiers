@@ -10,7 +10,7 @@ import { supabase } from "../../../supabase";
 import { listerEtudesActives } from "../../donnees/etudesDonnees.js";
 import { liensBiensOperations } from "../../visite/lectureVisiteBien.js";
 
-export function useDonneesRecherche() {
+export function useEtudesRecherche() {
   const [etat, setEtat] = useState({ charge: false, etudes: [], erreurEtudes: null, liens: [], erreurLiens: null });
   const recharger = useCallback(async () => {
     const [e, l] = await Promise.all([listerEtudesActives(supabase), liensBiensOperations(supabase)]);

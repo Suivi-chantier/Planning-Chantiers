@@ -121,7 +121,7 @@ ok(/<EcranRecherche T=\{T\} s=\{s\} listes=\{listes\} donnees=\{donneesRecherche
 ok(/lireDemandePlanBien\(stockageSession\(\)\)/.test(P) && /useState\(\(\) => \(bienDemande \? valeurRattachement\("bien", bienDemande\) : ""\)\)/.test(P),
   "présélection depuis la fiche d'un bien conservée (le bien s'ouvre directement)");
 ok(/onClick=\{\(\) => choisir\(""\)\}/.test(P) && />Bien ou opération</.test(P) && /const ouvrirEtude = /.test(P), "« Changer » ramène à la recherche ; une étude récente s'ouvre directement");
-const H = lire("src/Division/ecrans/recherche/useDonneesRecherche.js");
+const H = lire("src/Division/ecrans/recherche/useEtudesRecherche.js").replace(/\/\/[^\n]*/g, "");
 ok(/listerEtudesActives\(supabase\)/.test(H) && /liensBiensOperations\(supabase\)/.test(H) && !/listerBiensPourPlan|chargerOperations/.test(H),
   "lectures : études et liens seulement ; biens et opérations repris de la page (pas relus)");
 const L = lire("src/Division/visite/lectureVisiteBien.js");

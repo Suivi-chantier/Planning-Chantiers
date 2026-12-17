@@ -7,7 +7,7 @@
 // casse), les filtres combinables, le compteur « N résultats » et les cartes.
 // Aucun résultat : « Aucun résultat pour « … » avec ces filtres » + « Effacer ».
 // Calculs dans le module pur rechercheRattachement.mjs ; données reçues de la
-// page (biens, opérations) et de useDonneesRecherche (études, liens).
+// page (biens, opérations) et de useEtudesRecherche (études, liens).
 import React, { useMemo } from "react";
 import { Search, Clock, FolderOpen } from "lucide-react";
 import { Icon } from "../../../ui";
