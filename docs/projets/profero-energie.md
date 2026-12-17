@@ -77,8 +77,8 @@ Règle par défaut de `CLAUDE.md`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Colonne « chantier clim » sur les chantiers + case à cocher dans la fiche chantier | à faire | Migration purement additive (automatique) ; mise en ligne si contrôles verts | La case s'enregistre et se relit ; aucun chantier existant n'est marqué | |
-| 2 | Branche « énergie » ouverte au seul admin (règle dans `src/espacesPortail.mjs`, comme Profero Plan) ; carte du portail cliquable pour l'admin | à faire | **Arrêt obligatoire** (droits d'accès) : présenter le changement à François avant mise en ligne | L'admin ouvre Énergie ; un conducteur voit toujours « Bientôt disponible » | |
+| 1 | Colonne « chantier clim » sur les chantiers + case à cocher dans la fiche chantier | en ligne | Migration purement additive (automatique) ; mise en ligne si contrôles verts | La case s'enregistre et se relit ; aucun chantier existant n'est marqué | n° 796 |
+| 2 | Branche « énergie » ouverte au seul admin (règle dans `src/espacesPortail.mjs`, comme Profero Plan) ; carte du portail cliquable pour l'admin | en attente de François | **Arrêt obligatoire** (droits d'accès) : présenter le changement à François avant mise en ligne | L'admin ouvre Énergie ; un conducteur voit toujours « Bientôt disponible » | n° 797 (contrôles verts, non fusionnée) |
 | 3 | Espace Énergie = les outils de Rénovation, filtrés sur les chantiers clim ; Rénovation exclut les chantiers clim ; logo et couleur orange | à faire | Tableau avant / après sur les vrais chantiers (chiffres par chantier identiques) ; totaux de Rénovation comparés | Chaque chantier présent dans un seul espace ; écart nul par chantier | |
 | 4 | Table des fiches de mise en service (avec `profero_collaborateurs_seulement`) + écran de saisie depuis un chantier clim | à faire | Migration purement additive (automatique) | Une fiche se crée, s'enregistre et se relit sur un chantier clim | |
 | 5 | Signature client, verrouillage, PDF à la charte Profero | à faire | Contrôles verts | Fiche signée non modifiable ; PDF conforme au modèle | |
@@ -98,6 +98,23 @@ Règle par défaut de `CLAUDE.md`.
   mise en service suit le contenu de l'étape 4. Conséquence : les totaux de
   Rénovation baisseront du montant des chantiers clim, c'est voulu ; à la
   tâche 3, seul l'écart **par chantier** doit être nul.
+- **16/12/2026** — Tâche 1 en ligne (demande de fusion n° 796). Colonne
+  nommée `est_clim` (comme `est_sous_traitant` des fournisseurs). Migration
+  appliquée sans demander (mode projet, purement additive, vérifiée).
+  Un premier passage des contrôles GitHub a échoué pour une raison extérieure
+  au projet (paquet momentanément introuvable sur le registre npm) ; relancés
+  sans modification quelques minutes plus tard : tous verts.
+- **16/12/2026** — Tâche 2 préparée (demande de fusion n° 797), contrôles
+  verts, **non fusionnée** : arrêt obligatoire de CLAUDE.md (droits d'accès).
+  Choix techniques : la règle d'accès vit dans `src/espacesPortail.mjs`
+  (admin seul), comme Profero Plan, sans rien écrire en base ni dans
+  `src/access.js`. L'espace Énergie réutilise la coquille de Rénovation
+  (`MainApp`) avec un paramètre `espace` qui ne change que l'habillage (logo,
+  couleur, bandeau) ; les pages reçoivent toujours `branch="renovation"`,
+  pour ne changer ni les droits des pages ni les données (l'agenda du tableau
+  de bord filtre l'équipe sur la branche : lui passer « energie » l'aurait
+  vidé). Bandeau « Espace Énergie en construction » tant que la tâche 3 n'a
+  pas séparé les chantiers clim.
 
 ## Comptes rendus
 
@@ -110,3 +127,57 @@ Règle par défaut de `CLAUDE.md`.
    Rénovation (même liste d'ouvriers, même espace ouvrier sur téléphone) ?
 3. Avez-vous un modèle papier de fiche de mise en service à reproduire ? Sinon,
    le contenu de l'étape 4 sert de modèle.
+
+### Tâche 1 — case « Chantier clim » (16/12/2026) — en ligne
+
+- **Ce qui change pour les utilisateurs** : sur la fiche d'un chantier (page
+  Chantiers, ouvrir un chantier), sous les blocs « Devis classique ou avenant »
+  et « Exécution », un nouveau bloc « Profero Énergie » contient la case
+  « Chantier clim — Profero Énergie », avec l'aide « Le chantier sera suivi
+  dans l'espace Profero Énergie (pose et mise en service de clim). ». On coche
+  ou décoche : c'est enregistré tout de suite, un message vert le confirme, et
+  la case est retrouvée cochée à la réouverture. Rien d'autre ne bouge : aucune
+  liste n'est filtrée, aucun accès n'a changé, les chiffres sont les mêmes.
+- **Migration** `20261216230557_energie_chantier_clim` : ajoute à la table des
+  chantiers une seule information « chantier clim : oui / non », « non » par
+  défaut. Vérifié avant : l'information n'existait pas. Vérifié après :
+  migration enregistrée comme appliquée, colonne présente (oui/non, « non »
+  par défaut), 90 chantiers en base, **0 coché**. Aucune donnée réécrite,
+  aucune règle d'accès touchée.
+- **Contrôles** : 18 contrôles GitHub verts (après une relance due à une panne
+  passagère du registre npm), fusion, déploiement terminé, l'application
+  répond.
+- **Journal des mises à jour** : entrée « Fiche chantier : nouvelle case
+  « Chantier clim — Profero Énergie » ».
+- **Pour la tâche 2/3** : la copie de secours des chantiers (bloc
+  planning_config, utilisée seulement si la table ne répond pas) ne contient
+  pas cette information ; à la tâche 3, un chantier lu par ce secours serait
+  vu comme « non clim » — à traiter (afficher l'impossibilité plutôt que le
+  ranger dans Rénovation).
+
+### Tâche 2 — espace Énergie ouvert au seul admin (16/12/2026) — en attente de François
+
+- **Ce qui change** : sur le portail, la carte « Profero Énergie » affiche
+  « Accéder → » en orange pour l'administrateur et ouvre l'espace Énergie.
+  On y retrouve les mêmes outils que Rénovation, avec le logo et la couleur
+  orange d'Énergie dans le menu et en haut de l'écran, et un bandeau visible
+  « Espace Énergie en construction : les chantiers affichés sont encore ceux
+  de Rénovation. ». Le bouton « Portail » ramène au choix des espaces.
+- **Qui pourra entrer** : l'administrateur seulement. Conducteur, commercial,
+  comptable, chargé d'affaires : la carte reste « Bientôt disponible »,
+  grisée, sans clic (même si « energie » était saisi à la main dans leur
+  fiche utilisateur, c'est ignoré). Ouvrier : aucun changement, pas d'accès.
+  Rien ne change dans Rénovation, Invest ni Plan.
+- **Non touché** : `src/access.js`, règles de sécurité de la base, fonctions
+  SECURITY DEFINER, base de données.
+- **Contrôles** : 18 contrôles GitHub verts, dont la nouvelle vérification
+  `verif-energie-acces` (profils fictifs).
+- **Journal des mises à jour** : entrée « Portail : l'administrateur peut
+  ouvrir l'espace Profero Énergie (espace en construction) ».
+- **Pour la tâche 3** : les pages reçoivent `branch="renovation"` ; le
+  filtrage clim devra se faire sur la liste des chantiers transmise par
+  `MainApp` selon `espace`, pas en changeant `branch` (l'agenda du tableau
+  de bord et la bulle « Mes tâches » utilisent `branch`). Penser aussi à la
+  copie de secours des chantiers sans `est_clim` (voir tâche 1).
+- **Question à François** (réponse en une phrase) : **« Je mets en ligne
+  l'accès admin à l'espace Énergie ? »**

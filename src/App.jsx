@@ -5,7 +5,7 @@ import { lienAuthInitial, modeMotDePasse, consommerLienAuth } from "./authLien.m
 import { markDirty, markClean } from "./pwa";
 import { chargerChantiers, sauverChantiers, sauverOperations, abonnerChantiersOperations } from "./Renovation/chantiersDonnees";
 import { filtrerChantiersActifs } from "./Renovation/chantierActif";
-import { THEMES, DEFAULT_OUVRIERS, getWeekId, getCurrentWeek, LOGO_GROUPE_H, LOGO_RENO_H, LOGO_INVEST_H, LOGO_PLAN_H, LOGO_ENERGIE_H, getBranchAccent, loginEmailFromIdentifiant, normalizeBranches, branchesEffectives, aAccesProferoPlan, BRANCHE_PLAN } from "./constants";
+import { THEMES, DEFAULT_OUVRIERS, getWeekId, getCurrentWeek, LOGO_GROUPE_H, LOGO_RENO_H, LOGO_INVEST_H, LOGO_PLAN_H, LOGO_ENERGIE_H, getBranchAccent, loginEmailFromIdentifiant, normalizeBranches, branchesEffectives, aAccesProferoPlan, BRANCHE_PLAN, aAccesProferoEnergie, BRANCHE_ENERGIE } from "./constants";
 import { EVT_OUVRIR_PLAN_BIEN } from "./espacesPortail.mjs";
 import { LayoutGrid, Sun, Moon, LogOut, Lock, Smartphone } from "lucide-react";
 import { Icon } from "./ui";
@@ -322,6 +322,10 @@ const CSS_BASE = `
     border-color: rgba(253,186,116,0.6) !important;
     box-shadow: 0 20px 50px rgba(0,0,0,0.4), 0 0 0 1px rgba(253,186,116,0.25) !important;
   }
+  .portal-card-energie:hover:not(.disabled) {
+    border-color: rgba(234,108,20,0.6) !important;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4), 0 0 0 1px rgba(234,108,20,0.25) !important;
+  }
   @media (max-width: 640px) {
     .portal-card { padding: 26px 22px; }
   }
@@ -514,11 +518,12 @@ function PageLogin({ onLogin }) {
 
 // ─── PORTAIL GROUPE ───────────────────────────────────────────────────────────
 function PagePortail({ user, profil, onSelectBranche, onLogout }) {
-  // Branches de la base + « plan » ajoutée d'après le rôle (src/constants.js).
+  // Branches de la base + « plan » et « energie » ajoutées d'après le rôle (src/constants.js).
   const branches    = branchesEffectives(profil);
   const hasReno     = branches.includes("renovation");
   const hasInvest   = branches.includes("invest");
   const hasPlan     = branches.includes(BRANCHE_PLAN);
+  const hasEnergie  = branches.includes(BRANCHE_ENERGIE);
   const ROLE_LABELS = { admin:"Administrateur", conducteur:"Conducteur de travaux", commercial:"Commercial", comptable:"Comptable", charge_affaires:"Chargé d'affaires" };
 
   return (
@@ -597,9 +602,10 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
               : <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>
             }
           </div>
-          {/* Profero Énergie : nouvelle branche annoncée sur le portail. Aucun espace
-              derrière pour l'instant : la carte ne s'ouvre pas et l'affiche clairement. */}
-          <div data-portail-carte="energie" className="portal-card portal-card-energie disabled" title="Espace Profero Énergie bientôt disponible">
+          {/* Profero Énergie : ouvert au seul admin (décision de François du 16/12/2026,
+              aAccesProferoEnergie). Pour les autres rôles, la carte reste « Bientôt
+              disponible » et ne s'ouvre pas. */}
+          <div data-portail-carte="energie" className={`portal-card portal-card-energie${!hasEnergie?" disabled":""}`} title={hasEnergie?"Ouvrir l'espace Profero Énergie":"Espace Profero Énergie bientôt disponible"} onClick={()=>hasEnergie&&onSelectBranche(BRANCHE_ENERGIE)}>
             <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#FDBA74,#EA6C14)", borderRadius:"20px 20px 0 0" }}/>
             <div style={{ display:"flex", alignItems:"center", minHeight:56 }}>
               <img src={LOGO_ENERGIE_H} alt="Profero Énergie" style={{ height:56, maxWidth:"100%", objectFit:"contain", objectPosition:"left" }}/>
@@ -607,10 +613,13 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
             <div style={{ fontSize:14, color:"rgba(255,255,255,0.4)", lineHeight:1.6 }}>
               La nouvelle branche énergie du groupe Profero.
             </div>
-            <div style={{ display:"inline-flex", alignItems:"center", gap:6, background:"rgba(234,108,20,0.10)", border:"1px solid rgba(234,108,20,0.35)", borderRadius:8, padding:"8px 14px", alignSelf:"flex-start" }}>
-              <span style={{ width:7, height:7, borderRadius:"50%", background:"#EA6C14", display:"inline-block" }}/>
-              <span style={{ fontSize:12, color:"#FDBA74", fontWeight:700, letterSpacing:1, textTransform:"uppercase" }}>Bientôt disponible</span>
-            </div>
+            {hasEnergie
+              ? <div style={{ display:"flex", alignItems:"center", gap:8, color:"#EA6C14", fontWeight:700, fontSize:14 }}>Accéder <span style={{fontSize:18}}>→</span></div>
+              : <div style={{ display:"inline-flex", alignItems:"center", gap:6, background:"rgba(234,108,20,0.10)", border:"1px solid rgba(234,108,20,0.35)", borderRadius:8, padding:"8px 14px", alignSelf:"flex-start" }}>
+                  <span style={{ width:7, height:7, borderRadius:"50%", background:"#EA6C14", display:"inline-block" }}/>
+                  <span style={{ fontSize:12, color:"#FDBA74", fontWeight:700, letterSpacing:1, textTransform:"uppercase" }}>Bientôt disponible</span>
+                </div>
+            }
           </div>
         </div>
         <SloganGroupe style={{ marginTop:48 }}/>
@@ -620,8 +629,13 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
   );
 }
 
-// ─── MAIN APP (Rénovation) ────────────────────────────────────────────────────
-function MainApp({ user, profil, onLogout, onRetourPortail }) {
+// ─── MAIN APP (Rénovation, et coquille de Profero Énergie) ────────────────────
+// `espace` ne change que l'habillage (logo, couleur, bandeau) : « energie »
+// pour l'espace Profero Énergie (projet profero-energie, tâche 2), qui reprend
+// pour l'instant les mêmes pages et les mêmes chantiers que Rénovation. Les
+// pages reçoivent toujours branch="renovation" (droits des pages, données).
+const LOGOS_ESPACE = { renovation: { h: LOGO_RENO_H, alt: "Profero Rénovation", texte: "Profero · Rénovation" }, energie: { h: LOGO_ENERGIE_H, alt: "Profero Énergie", texte: "Profero · Énergie" } };
+function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation" }) {
   const{year:iY,week:iW}=getCurrentWeek();
   const[year,setYear]=useState(iY);
   const[week,setWeek]=useState(iW);
@@ -685,6 +699,9 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
   // Plusieurs espaces (branches de la base + Profero Plan d'après le rôle) → bouton « Portail ».
   const peutChangerBranche=branchesEffectives(profil).length>1;
   const branch="renovation";
+  const espaceEnergie=espace===BRANCHE_ENERGIE;
+  const accEspace=getBranchAccent(espaceEnergie?BRANCHE_ENERGIE:"renovation");
+  const logoEspace=LOGOS_ESPACE[espaceEnergie?BRANCHE_ENERGIE:"renovation"];
 
   // ID du chantier à pré-sélectionner dans PageChantiers. SEUL chemin pour
   // ouvrir une fiche chantier (Opérations, Alertes, Notes des ouvriers) :
@@ -1187,7 +1204,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
     <div style={{display:"flex",height:"100vh",overflow:"hidden"}}>
       <style>{css}</style>
       <div className="app-sidebar"><Sidebar
-        page={page} setPage={setPage} T={T} role={role} rolePages={rolePages} branch="renovation" onOuvrirDansNouvelOnglet={ouvrirOnglet}
+        page={page} setPage={setPage} T={T} role={role} rolePages={rolePages} branch={espaceEnergie?BRANCHE_ENERGIE:"renovation"} onOuvrirDansNouvelOnglet={ouvrirOnglet}
         onNouvelOnglet={onglets.length<2?()=>ouvrirOnglet("dashboard"):null}
         profil={profil} theme={theme} setTheme={setTheme}
         onLogout={onLogout} onOuvrirProfil={role!=="ouvrier"?()=>setProfilOuvert(true):null}
@@ -1196,10 +1213,10 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
         syncing={syncing} connected={connected} lastSync={lastSync}
       /></div>
       <div style={{flex:1,display:"flex",flexDirection:"column",minWidth:0,overflow:"hidden"}}>
-        <div className="app-topbar" style={{background:T.surface,borderBottom:`2px solid #FFC200`,padding:"8px 28px",alignItems:"center",gap:12,flexShrink:0,display:"none"}}>
-          <img src={LOGO_RENO_H} alt="Profero Rénovation" className="topbar-logo-mobile" style={{height:36,objectFit:"contain",display:"none"}}/>
-          <div className="topbar-text-desktop" style={{fontSize:11,fontWeight:700,letterSpacing:2,color:"rgba(255,194,0,0.5)",textTransform:"uppercase"}}>
-            Profero · Rénovation
+        <div className="app-topbar" style={{background:T.surface,borderBottom:`2px solid ${accEspace.accent}`,padding:"8px 28px",alignItems:"center",gap:12,flexShrink:0,display:"none"}}>
+          <img src={logoEspace.h} alt={logoEspace.alt} className="topbar-logo-mobile" style={{height:36,objectFit:"contain",display:"none"}}/>
+          <div className="topbar-text-desktop" style={{fontSize:11,fontWeight:700,letterSpacing:2,color:espaceEnergie?accEspace.accentLight:"rgba(255,194,0,0.5)",textTransform:"uppercase"}}>
+            {logoEspace.texte}
           </div>
           <div className="topbar-sync" style={{display:"flex",alignItems:"center",gap:6,padding:"4px 10px",background:T.card,borderRadius:8,fontSize:12,color:T.textSub,whiteSpace:"nowrap"}}>
             {syncing
@@ -1241,6 +1258,15 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
             </button>
           </div>
         </div>
+        {/* Espace Énergie en construction (tâche 2) : les chantiers clim ne sont pas
+            encore séparés (tâche 3). Bandeau toujours visible, pour que personne ne
+            prenne cet écran pour un espace déjà filtré. */}
+        {espaceEnergie && (
+          <div data-energie-bandeau role="status" style={{flexShrink:0,padding:"8px 20px",background:accEspace.bg20,borderBottom:`1px solid ${accEspace.border}`,color:T.text,fontSize:13,fontWeight:600,display:"flex",alignItems:"center",gap:8}}>
+            <span style={{width:8,height:8,borderRadius:"50%",background:accEspace.accent,display:"inline-block",flexShrink:0}}/>
+            Espace Énergie en construction : les chantiers affichés sont encore ceux de Rénovation.
+          </div>
+        )}
         {/* Barre d'onglets masquée tant qu'il n'y a qu'un onglet : le « + » du pied de menu la fait apparaître. */}
         {onglets.length>1 && <BarreOnglets onglets={onglets} actifId={ongletActif} onSelect={setOngletActif} onFermer={fermerOnglet} onNouveau={()=>ouvrirOnglet("dashboard")} labels={LABELS_PAGES} T={T} acc={getBranchAccent("renovation")}/>}
         <div className="page-content-area" style={{flex:1,display:"flex",minHeight:0,overflow:"hidden"}}>
@@ -1296,7 +1322,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
           </Suspense>
         </div>
       </div>
-      <BottomNav page={page} setPage={setPage} T={T} role={role} rolePages={rolePages} profil={profil}/>
+      <BottomNav page={page} setPage={setPage} T={T} role={role} rolePages={rolePages} profil={profil} branch={espaceEnergie?BRANCHE_ENERGIE:"renovation"}/>
       {profilOuvert&&role!=="ouvrier"&&<PanneauProfil profil={profil} role={role} rolePages={rolePages} T={T} onClose={()=>setProfilOuvert(false)}/>}
       {boiteOuverte&&role!=="ouvrier"&&<PanneauBoite boite={boite} T={T} onClose={()=>setBoiteOuverte(false)} onNaviguer={naviguerVersLien}/>}
       {/* Barre todo persistante : visible sur toutes les pages, chaque
@@ -1309,7 +1335,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
 
 // ─── ROUTEUR RACINE ───────────────────────────────────────────────────────────
 export default function App() {
-  // authState : "loading" | "login" | "creer-mdp" | "portail" | "renovation" | "invest" | "plan" | "ouvrier" | "externe-erreur"
+  // authState : "loading" | "login" | "creer-mdp" | "portail" | "renovation" | "invest" | "plan" | "energie" | "ouvrier" | "externe-erreur"
   const [authState, setAuthState] = useState("loading");
   const [user, setUser]           = useState(null);
   const [profil, setProfil]       = useState(null);
@@ -1500,6 +1526,16 @@ export default function App() {
       </Suspense>
     </ErrorBoundary>
   );
+
+  // Espace Profero Énergie (projet profero-energie, tâche 2) : admin seul
+  // (aAccesProferoEnergie). Pour l'instant, la coquille de Rénovation avec le
+  // logo et la couleur d'Énergie, et un bandeau « en construction ». Rôle non
+  // autorisé → portail.
+  if (authState === BRANCHE_ENERGIE) return aAccesProferoEnergie(profil) ? (
+    <ErrorBoundary titre="Profero Énergie n'a pas pu s'ouvrir">
+      <MainApp user={user} profil={profil} onLogout={handleLogout} onRetourPortail={handleRetourPortail} espace={BRANCHE_ENERGIE}/>
+    </ErrorBoundary>
+  ) : <PagePortail user={user} profil={profil} onSelectBranche={handleSelectBranche} onLogout={handleLogout}/>;
 
   // Espace Profero Plan : même modèle que Profero Invest (coquille propre,
   // ErrorBoundary, chargement à la demande). Rôle non autorisé → portail.

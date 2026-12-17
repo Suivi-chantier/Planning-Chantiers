@@ -57,6 +57,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-16",
     type: "nouveaute",
+    titre: "Portail : l'administrateur peut ouvrir l'espace Profero Énergie (espace en construction)",
+    pages: [],
+    quoi: "Deuxième étape de Profero Énergie, la branche réservée à la pose et à la mise en service de climatisations. L'administrateur peut maintenant entrer dans l'espace Profero Énergie depuis le portail, pour le découvrir pendant sa construction. L'espace reprend les mêmes outils que Rénovation, avec le logo et la couleur orange d'Énergie. Attention : pour l'instant, les chantiers affichés sont encore ceux de Rénovation ; la séparation des chantiers clim viendra à l'étape suivante, et un bandeau le rappelle en haut de l'espace. Pour tous les autres rôles, rien ne change : la carte reste « Bientôt disponible » et ne s'ouvre pas.",
+    comment: "Sur le portail, la carte « Profero Énergie » affiche « Accéder → » pour l'administrateur : un clic ouvre l'espace. Le bouton « Portail » du menu ramène au choix des espaces.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
     titre: "Fiche chantier : nouvelle case « Chantier clim — Profero Énergie »",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "Première étape de Profero Énergie, la branche de Profero Rénovation réservée à la pose et à la mise en service de climatisations. Chaque chantier peut désormais être marqué « clim » : c'est ce marquage qui, plus tard, fera passer le chantier dans l'espace Profero Énergie. Pour l'instant rien d'autre ne change : un chantier coché reste visible partout dans Rénovation, avec les mêmes chiffres. Aucun chantier existant n'a été coché.",
