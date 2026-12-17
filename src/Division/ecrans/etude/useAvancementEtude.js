@@ -12,11 +12,14 @@ import { supabase } from "../../../supabase";
 import { lireEntreesBilan, lireFichesNiveaux } from "../../donnees/releveDonnees.js";
 import { listerGenerations, listerVariantes, lireSelection } from "../../donnees/scenariosDonnees.js";
 import { calculerBilan } from "../releve/ecranReleve.js";
+import { lirePdfNiveau } from "../../donnees/pdfImapperDonnees.js";
+import { rapprocherPdfPlan } from "../plan/pdfImapperPlan.js";
 
 async function lireNiveau(etudeId, niveau, niveaux, fiches) {
-  const [b, sel, gen, va] = await Promise.all([
+  const [b, sel, gen, va, pdf] = await Promise.all([
     lireEntreesBilan(supabase, { etudeId, niveauId: niveau.id, batimentId: niveau.batiment_id }),
     lireSelection(supabase, niveau.id), listerGenerations(supabase, niveau.id), listerVariantes(supabase, niveau.id),
+    lirePdfNiveau({ etudeId, niveauId: niveau.id }),
   ]);
   const erreur = [fiches, b, sel, gen, va].map((x) => x.erreur).filter(Boolean)[0] || null;
   if (erreur) return { charge: true, erreur };
@@ -27,8 +30,10 @@ async function lireNiveau(etudeId, niveau, niveaux, fiches) {
   } catch (x) {
     calcul = { bilan: null, erreurPreparation: String(x?.message ?? x) };
   }
-  // preparation et plan : pièces en cause d'un blocage nommées dans la barre (blocagesActions.mjs).
-  return { charge: true, erreur: null, bilan: calcul.bilan, erreurPreparation: calcul.erreurPreparation || null,
+  // preparation et plan : pièces en cause d'un blocage nommées dans la barre (blocagesActions.mjs) ;
+  // noms : « Pièce N » du PDF iMapper du niveau (PDF illisible ou absent : noms du plan).
+  const r = b.version?.etat && pdf.fiche ? rapprocherPdfPlan(b.version.etat, pdf.fiche) : null;
+  return { noms: r?.avecPdf ? r.noms : null, charge: true, erreur: null, bilan: calcul.bilan, erreurPreparation: calcul.erreurPreparation || null,
     preparation: calcul.preparation || null, plan: b.version?.etat ?? null,
     selection: sel.selection, generations: gen.generations, variantes: va.variantes,
     usages: { variante: b.modeB?.variante ?? null, revision: b.modeB?.revision ?? null } };

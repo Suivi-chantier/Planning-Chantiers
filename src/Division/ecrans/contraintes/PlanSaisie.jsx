@@ -34,6 +34,7 @@ import { CoucheContraintes, CoucheMurs, CoucheSaisie, EtiquettesContraintes } fr
 import { DESSIN, LIEN, fondPlan } from "../couleursPlan.js";
 import { pointViseur } from "./viseur.js";
 import ViseurPlan from "./ViseurPlan.jsx";
+import { useNomsPdf } from "../plan/pdfPlanContexte.js";
 
 const TOL_DESIGNATION_PX = 6, SEUIL_GLISSER_PX = 3, ZOOM_FOCUS_MAX = 160;
 const MASQUES = ["releve", "stations", "faces"];
@@ -163,7 +164,8 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
   const lignes = lignesGrille(vue, taille.w, taille.h, pas);
   const barre = barreEchelle(vue.echelle);
   const t = transformationGroupe(vue);
-  const etiquettes = placerEtiquettes(piecesEtiquetables(affiches, objets), vue, taille, selection);
+  const noms = useNomsPdf(); // noms « Pièce N » du PDF iMapper (null sans PDF)
+  const etiquettes = placerEtiquettes(piecesEtiquetables(affiches, objets, noms), vue, taille, selection);
   return (
     <div data-plan-v2-saisie="">
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>

@@ -20,6 +20,7 @@ import React, { useEffect, useRef } from "react";
 import { texteSurface } from "./affichagePlan.js";
 import { compteHauteurs } from "../contraintes/hauteursPieces.js";
 import { nomElement } from "../nomsPieces.js";
+import { useNomsPdf } from "./pdfPlanContexte.js";
 import { VAR } from "../couleursPlan.js";
 
 function Ligne({ T, libelle, valeur, fort, cle = null, active = false, onChoisir = null, refActive = null }) {
@@ -59,7 +60,8 @@ export default function ResumePlan({ T, s, resume, niveau, etat = null, actives 
   useEffect(() => {
     if (defiler) refActive.current?.scrollIntoView?.({ block: "nearest" });
   }, [actives, defiler]);
-  const nom = (id) => (etat ? nomElement(etat, id) : id);
+  const noms = useNomsPdf();
+  const nom = (id) => (etat ? nomElement(etat, id, { noms }) : id);
   return (
     <div data-plan-v2-resume="" style={{ fontSize: 13 }}>
       {fiche}

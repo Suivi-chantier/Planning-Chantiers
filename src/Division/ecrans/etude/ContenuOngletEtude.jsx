@@ -64,6 +64,7 @@ export default function ContenuOngletEtude(p) {
           messageSansPlan={sansPlan && <AFaire T={T} s={s} aide={sansPlan} onAller={onAller}/>}
           onVersion={p.onVersion} onNiveauModifie={p.onNiveauModifie} onStatut={p.onStatut}
           fichierPropose={p.fichierPropose?.niveauId === niveauOuvert.id ? p.fichierPropose.fichier : null}
+          pdfPropose={p.fichierPropose?.niveauId === niveauOuvert.id ? p.fichierPropose.pdf ?? null : null}
           demande={p.demande?.niveauId === niveauOuvert.id ? p.demande : null}/>
       </div>
     );

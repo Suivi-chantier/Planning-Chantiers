@@ -181,10 +181,11 @@ export function texteSurface(v) {
 
 /**
  * Étiquettes des pièces affichées : { id, surface, ancre, anneau, nom }. Noms : nomsPieces.mjs, calculés sur
- * `tous` les objets du plan (numéros stables, quels que soient les calques affichés).
+ * `tous` les objets du plan (numéros stables, quels que soient les calques affichés). `nomsFournis` :
+ * noms « Pièce N » lus dans le PDF iMapper (tâche 2 du projet plan-decoupe-premiers-retours), sinon null.
  */
-export function piecesEtiquetables(objets, tous = objets) {
-  const noms = nomsPieces({ objects: Object.fromEntries(tous.map((o) => [o.id, o])) });
+export function piecesEtiquetables(objets, tous = objets, nomsFournis = null) {
+  const noms = nomsPieces({ objects: Object.fromEntries(tous.map((o) => [o.id, o])) }, { noms: nomsFournis });
   return objets.filter((o) => o.element_type === "ROOM" && o.kind === "POLYGON" && o.label_point)
     .map((o) => ({ id: o.id, surface: o.area_m2 ?? null, ancre: o.label_point, anneau: o.geometry.coordinates[0], nom: noms[o.id]?.nom ?? null }));
 }

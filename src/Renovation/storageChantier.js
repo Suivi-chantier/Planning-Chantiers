@@ -151,6 +151,25 @@ export async function supprimerDocumentChantier(path) {
   return true;
 }
 
+// Liste d'un dossier du bucket privé (noms seulement, du plus récent au plus
+// ancien) → { fichiers: [{ nom, chemin }], erreur }. Ajouté pour Profero Plan
+// (PDF iMapper d'un niveau, projet plan-decoupe-premiers-retours, tâche 2).
+export async function listerDocumentsChantier(dossier) {
+  const d = dossierStockage(dossier).replace(/\/+$/, "");
+  const { data, error } = await supabase.storage.from(BUCKET_CHANTIER_DOCS)
+    .list(d, { limit: 1000, sortBy: { column: "name", order: "desc" } });
+  if (error) return { fichiers: [], erreur: error.message || String(error) };
+  return { fichiers: (data || []).filter((f) => f?.id && f.name).map((f) => ({ nom: f.name, chemin: `${d}/${f.name}` })), erreur: null };
+}
+
+// Contenu d'un fichier du bucket privé (Blob) → { blob, erreur }.
+export async function telechargerDocumentChantier(path) {
+  if (!path) return { blob: null, erreur: "Document introuvable." };
+  const { data, error } = await supabase.storage.from(BUCKET_CHANTIER_DOCS).download(path);
+  if (error) return { blob: null, erreur: error.message || String(error) };
+  return { blob: data, erreur: null };
+}
+
 // ─── Fiche sécurité : preuves (tâche 4 du projet fiche-securite-chantier) ────
 // Bucket privé "securite-preuves" : images de signature (et, tâche 5, PDF de
 // version). Rien ne s'y efface ni ne s'y remplace (aucune règle de

@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Plan : le PDF iMapper se joint au DXF, avec les photos de chaque pièce",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Le PDF « pour les devis » exporté d'iMapper peut maintenant être joint au DXF du relevé. Profero Plan y lit chaque pièce (« Pièce #1 », son aire, ses 10 photos) et la retrouve sur le plan par sa surface : la pièce s'appelle alors « Pièce 1, Pièce 2… » comme dans iMapper, partout (plan, liste, fiches, contraintes, hauteurs, barre d'avancement), et ses photos s'affichent quand on la clique. Pour placer fenêtres, chutes et rampants depuis le bureau, on a les photos sous les yeux. Une pièce du PDF qu'on ne retrouve pas avec certitude n'est jamais devinée : elle reste « Pièce à définir », et l'écran dit pourquoi (deux pièces de même surface, surface différente — « Pièce 2 : 73,94 m² dans le PDF, 73,90 m² dans le plan » — ou pièce présente d'un seul côté). Les photos restent privées, comme celles de la page Plans.",
+    comment: "Onglet « Plan » › « Plan et import » : après avoir choisi le DXF, cliquez « Joindre le PDF iMapper (photos, facultatif) », puis « Lancer l'import ». Sur un niveau qui a déjà un plan, le même bouton ajoute le PDF après coup. Le bloc « PDF iMapper (photos des pièces) » sous l'import dit, pièce par pièce, si elle a été retrouvée, et permet de voir les photos de chacune. Cliquez ensuite une pièce sur le plan ou dans la liste : ses photos apparaissent en haut de la colonne de droite ; touchez une vignette pour l'agrandir, puis « Précédente » / « Suivante ». Depuis la visite terrain d'un bien, « Importer le plan de la visite » joint aussi le PDF déposé à la visite. Les numéros des photos dessinés sur le plan du PDF ne sont pas reportés sur le plan de Profero Plan : les photos sont rangées par pièce, dans l'ordre 1 à 10. Sans PDF, rien ne change.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : signature du client et PDF de la fiche de mise en service clim",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "La fiche de mise en service d'une climatisation se fait maintenant signer par le client directement à l'écran (au doigt, au stylet ou à la souris), avec son nom, la date et l'heure ; le technicien peut signer aussi. Une fois signée, la fiche est figée : plus personne ne peut la modifier, et une empreinte numérique prouve que son contenu n'a pas changé. Le PDF à la charte Profero (chantier, client et adresse, matériel, fluide et charge totale, étanchéité, tirage au vide, mesures, technicien, attestation de capacité de l'entreprise, signatures, empreinte) se télécharge depuis la fiche signée. Si une mise en service doit être refaite, une nouvelle fiche est créée et l'ancienne reste consultable.",

@@ -56,7 +56,7 @@ Règle par défaut de `CLAUDE.md` (mode projet).
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Lisibilité après import : pièces nommées « Pièce à définir N » (numéro stable partout ; nom/usage s'il existe ; code dans « Détails techniques ») ; doublons iMapper (A-AREA, etc.) masqués avec mention ; « Pièces sans hauteur » remplacé par « N pièces à la hauteur du niveau (x m) » / « non mesurée » ; sélection synchronisée plan ↔ colonne de droite, fiche de l'élément en haut à droite ; blocages : un bouton d'action par blocage, pièces en cause nommées et mises en évidence (« Pièce 2 et Pièce 3 se recouvrent sur ~45 m² »), possibilité de retirer une pièce en trop vérifiée | en ligne | défaut | captures sur la fixture iMapper réelle ; vérification : nom stable, sélection, libellés de blocage | #818 |
-| 2 | Import du PDF iMapper avec le DXF (facultatif) : réutilise releveImapperImport.js / releveImapper.mjs ; pièces nommées « Pièce N » d'après le PDF (par surface) ; photos de la pièce affichées en la cliquant ; écart de surface PDF/DXF signalé ; reprise du PDF déposé à la visite terrain | à faire | défaut ; arrêt si droits du stockage à modifier | vérification sur un PDF iMapper ; photos en stockage privé | — |
+| 2 | Import du PDF iMapper avec le DXF (facultatif) : réutilise releveImapperImport.js / releveImapper.mjs ; pièces nommées « Pièce N » d'après le PDF (par surface) ; photos de la pièce affichées en la cliquant ; écart de surface PDF/DXF signalé ; reprise du PDF déposé à la visite terrain | en ligne | défaut ; arrêt si droits du stockage à modifier | vérification sur un PDF iMapper ; photos en stockage privé | #824 |
 
 ## Journal des décisions
 
@@ -76,6 +76,24 @@ Règle par défaut de `CLAUDE.md` (mode projet).
 - 17/12/2026 — Tâche 1 : les plans de test nommés « Piece__3 » gardent « Pièce 3 »
   (convention des plans de test, attendue par la vérification des hauteurs) ;
   tout autre calque donne « Pièce à définir N ».
+
+- 17/12/2026 — Tâche 2 : la liste pièce → photos n'a pas de table. Une nouvelle
+  table aurait demandé une policy d'accès en plus de `profero_collaborateurs_seulement`
+  (arrêt obligatoire), et `division_fichiers_sources` n'accepte que le type DXF
+  (contrainte à réécrire). Choix : une « fiche du PDF » (JSON, chemins seulement)
+  dans le dossier privé de l'étude, `division/etudes/<étude>/niveaux/<niveau>/pdf-imapper/`,
+  la plus récente faisant foi. Aucune migration, aucune policy touchée.
+- 17/12/2026 — Tâche 2 : correspondance PDF ↔ plan par la surface du moteur
+  (`area_m2`, jamais recalculée) à 0,01 m² près (le PDF arrondit au centième).
+  Une pièce proche d'une seule pièce du plan (moins de 0,5 m² ou 3 %) est signalée
+  comme écart, sans nom ni photos : on ne devine pas.
+- 17/12/2026 — Tâche 2 : positions des pastilles photo NON reportées sur le plan :
+  le PDF donne leurs coordonnées sur la page, mais rien ne relie la page au plan
+  (ni origine ni rotation). Photos rangées par pièce, ordre 1 à 10, avec le mur
+  montré quand le tableau du PDF le dit.
+- 17/12/2026 — Tâche 2 : PDF de la visite terrain lu avec les droits de
+  l'utilisateur (bucket invest-documents, lecture déjà ouverte aux collaborateurs) ;
+  non recopié, seules ses photos sont extraites dans le dossier de l'étude.
 
 ## Comptes rendus
 
@@ -112,3 +130,72 @@ relevé iMapper réel du dépôt ; `verif-division-ecran-import` et
 données fictives ; plan = relevé iMapper réel du dépôt + chevauchement fabriqué) :
 `/tmp/claude-0/s/035559896740/scratchpad/retours-t1/` (avant / après, 1440 et 390 px).
 
+### Tâche 2 — PDF iMapper joint au DXF (#824)
+
+Ce qui change à l'écran (onglet Plan › Plan et import) :
+- bouton « Joindre le PDF iMapper (photos, facultatif) » à côté du DXF ; sur un
+  niveau qui a déjà un plan, le même bouton ajoute le PDF après coup ; DXF seul :
+  rien ne change ;
+- lecture du PDF par la fonction de la page Plans de Rénovation
+  (`lirePdfImapperFichier`, extraite de `lireSourcesReleve` sans changer son
+  comportement) : une seule lecture dans l'application ;
+- pièce du PDF retrouvée sur le plan par sa surface → « Pièce N » partout (plan,
+  liste, fiche, Contraintes, hauteurs, barre d'avancement) ; un nom déjà donné
+  n'est pas remplacé ; deux pièces de même surface ou aucune → « Pièce à définir N »
+  et « pièce du PDF non retrouvée » ;
+- bloc « PDF iMapper (photos des pièces) » : retrouvée / écart de surface
+  (« Pièce 5 : 23,54 m² dans le PDF, 23,50 m² dans le plan ») / non retrouvée,
+  pièces du plan absentes du PDF, photos de chaque pièce du PDF consultables ;
+- pièce cliquée (plan ou liste) : photos sous sa fiche, en haut de la colonne de
+  droite, agrandissement, « Précédente / Suivante », flèches du clavier ; sur
+  téléphone sous le plan avec la fiche ;
+- visite terrain : « Importer le plan de la visite » joint aussi le PDF du niveau.
+
+Stockage : bucket privé chantier-documents, dossier de l'étude, URL signées à
+l'affichage, chemins seulement (fiche JSON). Aucune migration ; aucune policy ni
+droit modifiés.
+
+Vérifié sur le vrai PDF de François (au banc, fichier non commité) : 7 pages,
+3 pièces lues (Pièce #1 27,28 m², #2 73,94 m², #3 45,13 m²), photos extraites
+page par page : 10, 6 et 10 (la Pièce #2 n'a que 6 photos dans le PDF : 4 cases
+vides dans iMapper), photos réelles affichées dans le navigateur. Son DXF n'étant
+pas disponible ici, la correspondance par la surface a été vérifiée sur le relevé
+de référence du dépôt (6 pièces sur 6 retrouvées à 0,005 m² près).
+
+Vérification : `scripts/verif-plan-pdf-imapper.mjs` (lot rapides-2) ;
+`verif-plan-retours-lisibilite` et `verif-division-ecran-import` adaptés. Captures
+(exemple issu des tests, données fictives, sauf `francois-*` = vrai PDF sur le
+plan de référence) : `/tmp/claude-0/s/035559896740/scratchpad/retours-t2/`.
+
+## Synthèse finale
+
+Ce qui a changé pour l'équipe (conducteurs, direction) dans Profero Plan :
+- après l'import d'un relevé iMapper, les pièces ne portent plus des noms de
+  calques illisibles : « Pièce à définir 1, 2… », ou « Pièce 1, 2… » comme dans
+  iMapper quand le PDF est joint ;
+- ce qu'on clique sur le plan est surligné dans la liste de droite, et
+  inversement ; la fiche de l'élément s'ouvre en haut de la colonne ;
+- chaque blocage de l'étude a son bouton (« Placer l'entrée », « Voir les pièces
+  qui se recouvrent ») au lieu d'un « Lever le blocage » sans explication ;
+- le PDF iMapper se joint au DXF : les photos de chaque pièce s'affichent en la
+  cliquant, pour placer fenêtres, chutes et rampants depuis le bureau ; les
+  surfaces du PDF et du plan sont comparées et tout écart est signalé.
+
+Chiffres : aucun calcul de découpe changé ; sur le relevé de référence, 6 pièces
+sur 6 retrouvées par la surface.
+
+Points en suspens :
+- les numéros des photos ne sont pas placés sur le plan (pas de repère commun
+  entre le PDF et le plan) ;
+- une pièce en écart de surface n'est pas rattachée à la main : il faut corriger
+  le relevé dans iMapper ou réimporter ;
+- reprise de la visite : le PDF n'est joint qu'avec l'import du DXF de la visite ;
+  sur un niveau qui a déjà un plan, joindre le PDF à la main ;
+- l'assistant IA nomme encore les pièces « Pièce à définir N » (il ne lit pas le PDF) ;
+- le relevé de François (pièces 2 et 3 qui se recouvrent) reste à corriger dans
+  iMapper ou à reprendre avec « Ce n'est pas une pièce ».
+
+Entrées ajoutées dans `src/Renovation/journalMaj.js` (17/12/2026) :
+« Profero Plan : pièces nommées, sélection suivie dans la liste, blocages avec
+leur bouton » et « Profero Plan : le PDF iMapper se joint au DXF, avec les photos
+de chaque pièce ».

@@ -24,6 +24,7 @@ import {
 } from "./affichagePlan.js";
 import FicheElement from "./FicheElement.jsx";
 import { nomElement } from "../nomsPieces.js";
+import { useNomsPdf } from "./pdfPlanContexte.js";
 import { useHauteurPlan, useVuePlan } from "./useVuePlan.js";
 import { BoutonCalques, LegendeCourte } from "./Calques.jsx";
 import { CoucheObjets, ordreDessin } from "./CouchesPlan.jsx";
@@ -160,7 +161,8 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
   const lignes = grille ? lignesGrille(vue, taille.w, taille.h, pas) : { xs: [], ys: [] };
   const barre = barreEchelle(vue.echelle);
   const t = transformationGroupe(vue);
-  const etiquettes = useMemo(() => (superposition ? [] : placerEtiquettes(piecesEtiquetables(affiches, objets), vue, taille, selection)),
+  const noms = useNomsPdf(); // noms « Pièce N » du PDF iMapper (null sans PDF)
+  const etiquettes = useMemo(() => (superposition ? [] : placerEtiquettes(piecesEtiquetables(affiches, objets, noms), vue, taille, selection)),
     [affiches, objets, vue, taille, selection, superposition]);
   const etiquettesLots = useMemo(() => (superposition ? etiquettesSuperposition(superposition, (p) => versEcran(vue, p)) : []), [superposition, vue]);
   const textes = affiches.filter((o) => o.kind === "TEXT" && o.geometry?.type === "Point");
@@ -222,7 +224,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
         </Stage>
       </div>
       <LegendeCourte T={T} masques={masques}/>
-      {!controlee && choisi && <FicheElement T={T} o={choisi} nom={nomElement({ objects: Object.fromEntries(objets.map((o) => [o.id, o])) }, choisi.id)}/>}
+      {!controlee && choisi && <FicheElement T={T} o={choisi} nom={nomElement({ objects: Object.fromEntries(objets.map((o) => [o.id, o])) }, choisi.id, { noms })}/>}
     </div>
   );
 }

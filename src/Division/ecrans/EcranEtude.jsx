@@ -56,7 +56,7 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
   const [rafraichir, setRafraichir] = useState(0);
   const [appliquees, setAppliquees] = useState(0); // actions de l'assistant appliquées : plan relu
   const [revisionPlan, setRevisionPlan] = useState(0); // plan modifié depuis le relevé technique : il est relu
-  const [fichierPropose, setFichierPropose] = useState(null); // { niveauId, fichier } : DXF de la visite à importer
+  const [fichierPropose, setFichierPropose] = useState(null); // { niveauId, fichier, pdf } : DXF (et PDF iMapper) de la visite à importer
   const [demande, setDemande] = useState(null); // action demandée par la barre d'avancement (etude/demandesEtude.js)
   const niveaux = useRef(null);
   const plansRef = useRef(plans);
@@ -112,11 +112,11 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
   const allerA = ({ onglet: o, vuePlan: v = null, niveauId = null, demande: d = null }) => {
     const n = (niveaux.current || []).find((x) => x.id === niveauId); if (n) setNiveauOuvert(n); if (v) setVuePlan(v); setOnglet(o);
     if (d) setDemande({ ...d, niveauId: n?.id ?? niveauOuvert?.id ?? null, n: Date.now() }); };
-  // « Importer le plan de la visite » : ouvre l'onglet Plan du niveau avec le DXF présélectionné.
-  const importerPlanVisite = useCallback((niveauId, fichier) => {
+  // « Importer le plan de la visite » : ouvre l'onglet Plan du niveau avec le DXF (et le PDF iMapper de la visite, s'il y en a un) présélectionnés.
+  const importerPlanVisite = useCallback((niveauId, fichier, pdf = null) => {
     const n = (niveaux.current || []).find((x) => x.id === niveauId);
     if (!n) return;
-    setFichierPropose({ niveauId, fichier });
+    setFichierPropose({ niveauId, fichier, pdf });
     setNiveauOuvert(n);
     setVuePlan("plan");
     setOnglet("plan");
