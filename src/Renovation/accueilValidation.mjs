@@ -30,10 +30,15 @@ const s = n => (n > 1 ? "s" : "");
  *        sous-traitée à part », tâche 2a) : ajoute sous le total la ligne
  *        « dont nos équipes X € · dont sous-traitance Y € » (texte du module),
  *        le total restant inchangé
+ * @param {object|null} [p.sousTraitanceJour] sousTraitanceJourneeV1(...) (tâche 2b) ou null
+ *        (chargement) : case « Sous-traitance du jour » À CÔTÉ de l'argent
+ *        produit du jour, qui reste celui de nos équipes (décision du
+ *        17/12/2026) ; affichée seulement si un chantier sous-traité a avancé
+ *        ce jour-là, ou si on ne peut pas le savoir (« inconnue »)
  * @param {number} p.nbValides          comptes rendus validés de la journée
  * @returns {Array<{cle, libelle, valeur, sous, ton, info?}>}
  */
-export function tuilesValidationJournee({ resume, productionJour = null, productionSemaine = null, nbValides = 0 }) {
+export function tuilesValidationJournee({ resume, productionJour = null, productionSemaine = null, sousTraitanceJour = null, nbValides = 0 }) {
   if (!resume) return [];
   const pj = productionJour, ps = productionSemaine;
   const tuiles = [
@@ -50,6 +55,13 @@ export function tuilesValidationJournee({ resume, productionJour = null, product
       sous: pj == null ? "chargement des relevés…" : pj.erreur ? "relevés illisibles : montant inconnu"
         : pj.total != null ? `sur ${pj.nbChantiers} chantier${s(pj.nbChantiers)} validé${s(pj.nbChantiers)}`
           : `* ${pj.texteTotal}` });
+  }
+  // Sous-traitance du jour : textes et explication du module, rien n'est
+  // recalculé ici ; l'argent produit du jour (nos équipes) n'est pas touché.
+  const stj = sousTraitanceJour;
+  if (stj?.afficher) {
+    tuiles.push({ cle: "sous_traitance_jour", libelle: "Sous-traitance du jour", info: stj.explication, ton: TONS_VALIDATION.NEUTRE,
+      valeur: stj.texteValeur, sous: [stj.texteChantiers, stj.texteIncomplet].filter(Boolean) });
   }
   const sousSemaine = ps == null ? "chargement des relevés…" : ps.erreur ? "relevés illisibles : montant inconnu"
     : [ps.texteBornes, ps.texteInconnus && `* ${ps.texteInconnus}`].filter(Boolean).join(" · ");

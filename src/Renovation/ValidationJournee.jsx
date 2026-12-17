@@ -204,7 +204,7 @@ function EncartManquant({ manquants, T }) {
 export default function ValidationJournee({
   T, acc, dateFilter, setDateFilter, titreDate, actionsEntete = null,
   rapports = [], classements = {}, attendus = [], resume, joursRetard = [],
-  avancementParChantier = {}, productionJour = null, productionSemaine = null, arbitrages = {}, onAppliquerArbitrage,
+  avancementParChantier = {}, productionJour = null, productionSemaine = null, sousTraitanceJour = null, arbitrages = {}, onAppliquerArbitrage,
   peutDirect = () => false, onValiderDirect, onOuvrir, validating = false, journeeCloturee = false,
 }) {
   const isMobile = useIsMobile();
@@ -230,7 +230,7 @@ export default function ValidationJournee({
   }, [visibles, mode, attendus]);
 
   const pct = pourcentageJournee(resume);
-  const tuiles = tuilesValidationJournee({ resume, productionJour, productionSemaine, nbValides: valides.length });
+  const tuiles = tuilesValidationJournee({ resume, productionJour, productionSemaine, sousTraitanceJour, nbValides: valides.length });
   const INFOS = { production_jour: EXPLICATION_PRODUCTION_JOUR, production_semaine: EXPLICATION_PRODUCTION_SEMAINE };
   const couleurTuile = (ton) => ({ [TONS_VALIDATION.ATTENTION]: "#fbbf24", [TONS_VALIDATION.ALERTE]: "#f87171", [TONS_VALIDATION.OK]: "#4ade80" }[ton] || "#fff");
   // Téléphone : flèches de date et boutons d'au moins 40 px (doigt).
