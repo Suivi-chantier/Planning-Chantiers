@@ -6,7 +6,7 @@ import {
   ChevronLeft, ChevronRight, Sun, Moon, LogOut, LayoutGrid, Menu, X, ShoppingCart,
   Calculator, CheckCircle2, Camera, Receipt, Wallet, Hourglass, Landmark,
   Pencil, Check, RotateCcw, GripVertical, Clock, ChartBar, Newspaper, Wrench, Building2, Lightbulb, Bell, NotebookPen,
-  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus,
+  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus, Snowflake,
 } from "lucide-react";
 import { LOGO_RENO_H, LOGO_RENO_V, LOGO_ENERGIE_H, LOGO_ENERGIE_V, getBranchAccent, RADIUS, FONT } from "../constants";
 
@@ -200,6 +200,10 @@ const ALL_NAV_ITEMS = [
   { id:"suggestions-mat",  icon:Lightbulb,       label:"Suggestions",longLabel:"Suggestions de matériaux" },
   { id:"guide-ouvrages",   icon:BookMarked,      label:"Guide",      longLabel:"Guide ouvrages"      },
   { id:"journal-maj",      icon:Newspaper,       label:"MAJ",        longLabel:"Journal des MAJ"     },
+  // Page propre à l'espace Énergie (Pôle Énergie, tâche 1.1) : n'apparaît que
+  // si App.jsx la met dans rolePages (src/Energie/pagesEnergie.mjs), donc
+  // jamais dans Rénovation.
+  { id:"energie-parc",     icon:Snowflake,       label:"Parc",       longLabel:"Parc d'équipements"  },
   { id:"admin",            icon:Settings,        label:"Réglages",   longLabel:"Réglages"            },
 ];
 
@@ -438,6 +442,7 @@ const allNav = [
   { id:"suggestions-mat",  icon:Lightbulb,       label:"Suggestions de matériaux" },
   { id:"guide-ouvrages",   icon:BookMarked,      label:"Guide ouvrages"   },
   { id:"journal-maj",      icon:Newspaper,       label:"Journal des MAJ"  },
+  { id:"energie-parc",     icon:Snowflake,       label:"Parc d'équipements" },   // espace Énergie seulement (pagesEnergie.mjs)
   { id:"admin",            icon:Settings,        label:"Réglages"         },
 ];
 const LABELS_PAGES = Object.fromEntries(allNav.map(n => [n.id, n.label]));

@@ -122,6 +122,8 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
   le détail d'un indicateur (fenêtre partagée avec 5 autres pages, déjà en
   feuille du bas) et « Préparer le chantier » (hors périmètre). Projet
   terminé.
+- 17/12/2026 — François, sur « non saisi » contre « 0 % » : « non, laisse
+  0 % ». Décision close : un avancement jamais saisi reste affiché 0 %.
 
 ## Comptes rendus
 
@@ -244,8 +246,8 @@ d'écran (exemple issu des tests, données fictives, 390 px) : en-tête
 débordement).
 
 **Points en suspens** :
-- un avancement jamais saisi s'affiche « 0 % » : la donnée ne distingue pas
-  « jamais saisi » de « 0 » (toute tâche naît à 0) ; à décider par François ;
+- un avancement jamais saisi s'affiche « 0 % » : décision de François du
+  17/12/2026, on garde 0 % (point clos) ;
 - le bouton retour du téléphone garde son fonctionnement habituel
   (l'application n'utilise l'historique nulle part) ;
 - le comportement « clavier ouvert » est vérifié par simulation, pas sur un
