@@ -278,8 +278,8 @@ dernier relevé disponible (16/12).
 
 **Ce qui change à l'écran.** Validation fin de journée, case « Argent
 produit · semaine N » : le chiffre principal reste le total ; dessous, après
-la ligne des dates, une ligne « dont nos équipes 10 590 € · dont sous-traitance
-13 775 € » (S51, vraies données). Info-bulle : explication de la semaine, puis
+la ligne des dates, une ligne « dont nos équipes 10 591 € · dont sous-traitance
+13 775 € » (S51, vraies données ; arrondis recomposés, voir plus bas). Info-bulle : explication de la semaine, puis
 l'explication unique de la sous-traitance, puis « Chantiers sous-traités de
 la semaine : PROD'HOMME (DEVIS COMPLÉMENTAIRE) 655 € · PROD'HOMME LES PONTS DE
 CE 13 120 €. »
@@ -313,7 +313,12 @@ dans un script ponctuel non versé au dépôt ; aucun pointage le week-end).
 - S50 : PROD'HOMME y figure à 0,00 € avec un relevé de fin (11/12) sans
   marque : classé « nos équipes » pour 0 €, d'où aucune ligne. Aucun chiffre
   n'en dépend.
-- Arrondi d'affichage : la case montre « 24 366 € » et « 10 590 € · 13 775 € »
-  (arrondis à l'euro de chaque montant) ; les montants au centime sont exacts.
+- Arrondi d'affichage (correction avant fusion, demandée par la session
+  principale) : les montants affichés à l'euro se recomposent. Total et
+  sous-traitance arrondis à l'euro, nos équipes = total arrondi −
+  sous-traitance arrondie : S51 « 24 366 € », « dont nos équipes 10 591 € ·
+  dont sous-traitance 13 775 € » (10 591 + 13 775 = 24 366). Règle unique dans
+  le module (`arrondisRecomposesV1`, texte « dont ») ; les montants au centime
+  du module ne changent pas.
 - Non vérifié : rendu réel de l'écran (pas de construction ni de navigateur
   en local ; la construction tourne sur GitHub).

@@ -30,7 +30,7 @@ import {
 } from "../src/Renovation/productionSousTraiteeV1.mjs";
 import { productionSemaineV1 } from "../src/Renovation/productionJourneeV1.mjs";
 import { CODE_RELEVE_SOUS_TRAITE } from "../src/chantierFinance.mjs";
-import { separerProductionSemaineV1, afficherLigneDontV1 } from "../src/Renovation/productionSousTraiteeV1.mjs";
+import { separerProductionSemaineV1, afficherLigneDontV1, arrondisRecomposesV1 } from "../src/Renovation/productionSousTraiteeV1.mjs";
 import { tuilesValidationJournee } from "../src/Renovation/accueilValidation.mjs";
 import { EXPLICATION_PRODUCTION_SEMAINE, fmtEurJour } from "../src/Renovation/productionJourneeV1.mjs";
 
@@ -240,6 +240,27 @@ egal(natureProductionReleveV1(null), null, "pas de relevé → nature inconnue")
   const acc = sansCom("src/Renovation/accueilValidation.mjs");
   ok(/afficherLigneDontV1/.test(acc) && /sep\.texteDont/.test(acc) && /sep\.explication/.test(acc), "2a : textes de la tuile pris dans le module");
   ok(!/production_cumulee|productionEntreRelevesV3|montantConnu \+|nosEquipes\.montant \+/.test(acc), "2a : aucun recalcul dans la présentation");
+}
+
+// ── 10. Affichage : les arrondis à l'euro se recomposent ────────────────────
+{
+  // Exemple issu des tests, données fictives : 10 590,12 + 13 775,40 = 24 365,52
+  // tombait mal (10 590 + 13 775 ≠ 24 366).
+  const r = separerProductionSousTraiteeV1({ lignes: [
+    { chantierId: "A", montant: 10590.12, releveFin: rel("A", "2026-01-09", 0) },
+    { chantierId: "S", montant: 13775.4, releveFin: rel("S", "2026-01-09", 0, MARQUE) },
+  ] });
+  egal(r.total.montant, 24365.52, "montants au centime inchangés (total)");
+  egal(r.nosEquipes.montant, 10590.12, "montants au centime inchangés (nos équipes)");
+  const a = arrondisRecomposesV1(r);
+  egal(a.total, 24366, "total arrondi");
+  egal(a.sousTraitance, 13775, "sous-traitance arrondie");
+  egal(a.nosEquipes, 10591, "nos équipes = total arrondi − sous-traitance arrondie");
+  egal(a.nosEquipes + a.sousTraitance, Math.round(r.total.montant), "les arrondis affichés se recomposent");
+  const txt = r.texteDont.replace(/\u202f|\u00a0/g, " ");
+  egal(txt, "dont nos équipes 10 591 € · dont sous-traitance 13 775 €", `texte « dont » recomposé : ${txt}`);
+  egal(fmtEurJour(r.total.montant).replace(/\u202f|\u00a0/g, " "), "24 366 €", "chiffre principal de la case = 24 366 €");
+  egal(arrondisRecomposesV1({ ...r, sousTraitance: { ...r.sousTraitance, montant: null } }), null, "part inconnue : pas de recomposition, l'inconnu reste écrit");
 }
 
 console.log(`OK — production sous-traitée à part : ${nb} contrôles (exemple issu des tests, données fictives).`);
