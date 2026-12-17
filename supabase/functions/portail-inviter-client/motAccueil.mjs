@@ -65,7 +65,7 @@ export function motAccueilParDefaut({ prenom = "", nom = "", conseiller = "" } =
     "",
     `Je suis ${nomConseiller}, votre conseiller Profero Invest. Bienvenue dans votre espace client !`,
     "Vous y suivrez l'avancement de votre projet, étape par étape, ainsi que les biens et les propositions que je prépare pour vous.",
-    "Une question, une précision ? Répondez-moi simplement ici : je vous réponds sous 72 h ouvrées.",
+    "Une question, une précision ? Répondez-moi simplement ici : je vous réponds sous 24 h ouvrées.",
     "",
     "À très bientôt,",
     signature,

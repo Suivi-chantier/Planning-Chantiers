@@ -154,7 +154,15 @@ rendez-vous : affichage propre et message clair, jamais un bouton mort.
 ## Échanges et rendez-vous
 
 - Fil de messages client ↔ conseiller dans le portail, avec l'engagement
-  affiché : **« Réponse sous 72 h ouvrées »**.
+  affiché : **« Réponse sous 24 h ouvrées »** (décision de Matthieu du
+  17/12/2026 : « J'aimerais que l'on réduise à 24h ouvré (réponse) » ; 72 h
+  ouvrées auparavant). 24 h ouvrées = 1 jour ouvré plein, week-ends et jours
+  fériés exclus ; le bandeau du bureau passe orange à moins de 4 h ouvrées de
+  l'échéance. Ce délai est écrit dans `ENGAGEMENT` (`messagesVue.mjs`),
+  `ENGAGEMENT_HEURES_OUVREES` (`alerteMessages.mjs`), la notification de la
+  base (`invest_portail_messages_alerte`) et les e-mails (invitation, mot
+  d'accueil, récapitulatif) : les changer ensemble. Ne pas confondre avec le
+  délai de réponse du client à une proposition (72 heures, ci-dessous).
 - Rendez-vous : le client choisit lui-même un créneau sur la **page de
   réservation Google Agenda de son conseiller** (jamais le calendrier iPhone,
   jamais un rendez-vous créé à l'aveugle). **Rendez-vous téléphonique par

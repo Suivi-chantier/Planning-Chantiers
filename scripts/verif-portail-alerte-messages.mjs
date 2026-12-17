@@ -13,7 +13,10 @@
 //     enregistré quand même, trace « erreur » ; trace figée ; la cloche ne montre la notification qu'à son
 //     destinataire ; la vue client ne montre rien de l'alerte ; invest_dossier_etapes intacte ;
 //   - module pur des heures ouvrées (week-ends, jours fériés, heure d'été) et du bandeau (états distincts) ; écran ;
-//     branchements (fiche client, cloche, workflow, journal).
+//     branchements (fiche client, cloche, workflow, journal) ;
+//   - tâche 4k du projet lancement-portail-client (17/12/2026, décision de Matthieu) : engagement ramené de 72 h à
+//     24 h ouvrées. Migration 20261217233000 : même fonction invest_portail_messages_alerte, corps identique à celui de
+//     la tâche 13 au texte près ; seuil « proche » ramené à 4 h ouvrées.
 // Données : exemple issu des tests, données fictives (aucune donnée réelle).
 //   npm ci && npm install --no-save @electric-sql/pglite@0.5.8
 //   node scripts/verif-portail-alerte-messages.mjs
@@ -40,6 +43,8 @@ const MESSAGES = "supabase/migrations/20261210220000_portail_client_invest_messa
 const RESPONSABLE = "supabase/migrations/20261210200000_invest_responsable_equipe.sql";
 const REPONSE = "supabase/migrations/20261210190000_portail_client_invest_reponse_proposition.sql";
 const SQL = lire(MIGRATION);
+const MIGRATION_24H = "supabase/migrations/20261217233000_portail_messages_engagement_24h_ouvrees.sql";
+const SQL_24H = lire(MIGRATION_24H);
 const CODE = SQL.replace(/--.*$/gm, "");
 const INSTRUCTIONS = CODE.replace(/comment on [\s\S]*?';\n/g, "");
 const ROLLBACK = lire(ROLLBACK_F);
@@ -112,6 +117,23 @@ test("4. retour arrière : sauvegarde datée d'abord (protégée), puis déclenc
   assert.equal(fonction(CODE_RB, "invest_portail_messages_fige").replace("create or replace function", "create function"), FIGE_T12, "définition de la tâche 12 à l'identique");
   assert.ok(!/delete from|truncate/i.test(CODE_RB), "les notifications de la cloche sont gardées");
   assert.match(CODE_RB, /^begin;[\s\S]*commit;\s*$/m);
+});
+
+test("4b. migration 24 h ouvrées (tâche 4k) : UNIQUEMENT la même fonction, corps identique à la tâche 13 hormis « 72 h » → « 24 h »", () => {
+  const code = SQL_24H.replace(/--.*$/gm, "");
+  const creations = [...code.matchAll(/\bcreate\s+(or\s+replace\s+)?(unique\s+)?(table|view|function|policy|trigger|index)\s+([\w.]+)/gi)].map((m) => `${m[1] ? "or replace " : ""}${m[3].toLowerCase()} ${m[4]}`);
+  assert.deepEqual(creations, ["or replace function public.invest_portail_messages_alerte"], "une seule instruction : la même fonction");
+  const ALERTE_24H = fonction(code, "invest_portail_messages_alerte");
+  assert.equal(code.trim(), ALERTE_24H.trim(), "rien d'autre que la fonction (ni GRANT, ni REVOKE, ni ALTER, ni commentaire, ni donnée)");
+  assert.ok(!/security\s+definer|\bgrant\b|\brevoke\b|\balter\b|owner|policy|invest_dossier_etapes/i.test(code), "ni SECURITY DEFINER, ni droits, ni propriétaire, jamais invest_dossier_etapes");
+  // Le corps en base ne garde pas les commentaires de la tâche 13 : on compare sans commentaires ni lignes vides.
+  const net = (f) => f.replace("create or replace function", "create function").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim()).join("\n");
+  const attendu = net(ALERTE).replace("réponse sous 72 h ouvrées", "réponse sous 24 h ouvrées");
+  assert.notEqual(attendu, net(ALERTE), "le texte des 72 h a bien été trouvé dans la tâche 13");
+  assert.equal(net(ALERTE_24H), attendu, "corps identique à la tâche 13, au texte près");
+  assert.ok(ALERTE_24H.includes("Engagement affiché au client : réponse sous 24 h ouvrées. Ouvrez la fiche client pour lire et répondre."));
+  assert.ok(!/72/.test(ALERTE_24H), "plus aucune trace de 72 h dans la notification");
+  assert.ok(MIGRATION_24H > MIGRATION, "appliquée après la tâche 13");
 });
 
 // ── 2. Banc réel (PGlite) ───────────────────────────────────────────────────────────────────────
@@ -209,6 +231,7 @@ test("5. banc : migration appliquée par-dessus le fil de messages (tâche 12) e
   db = await base();
   etapesAvant = await empreinteEtapes();
   await db.exec(SQL);
+  await db.exec(SQL_24H);
   const p = (await db.query(`select proname, prosecdef, proconfig from pg_proc where proname in ('invest_portail_messages_alerte', 'invest_portail_messages_alerte_lue') order by proname`)).rows;
   assert.deepEqual(p.map((x) => [x.proname, x.prosecdef, x.proconfig]), [["invest_portail_messages_alerte", false, ["search_path=\"\""]], ["invest_portail_messages_alerte_lue", false, ["search_path=\"\""]]]);
 });
@@ -221,7 +244,7 @@ test("6. banc : message du client → 1 notification au conseiller (cloche, cat�
   assert.deepEqual([n[0].id, n[0].destinataire_id, n[0].recipient, n[0].categorie, n[0].linked_entity_type, n[0].status, n[0].source_module, n[0].cle_etat],
     [m.alerte_notification_id, U.cons, "Camille Conseil", "message", "client", "unread", "portail_message", `portail_message|${m.id}`]);
   assert.match(n[0].title, /^Message du client — Alice Client A$/);
-  assert.match(n[0].message, /^Nouveau message dans l'espace client, reçu le \d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}\. Engagement affiché au client : réponse sous 72 h ouvrées\./);
+  assert.match(n[0].message, /^Nouveau message dans l'espace client, reçu le \d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}\. Engagement affiché au client : réponse sous 24 h ouvrées\./);
   assert.ok(!n[0].message.includes("question fictive"), "le texte du message n'est pas recopié dans la cloche");
   assert.ok(CATEGORIES.some((c) => c.code === "message"), "catégorie connue de la cloche");
 });
@@ -323,21 +346,34 @@ test("16. banc : retour arrière → colonnes, déclencheurs, index retirés ; s
   assert.equal(await compter(`pg_indexes where indexname = 'invest_action_notifications_portail_message_non_lue'`), 0);
   assert.ok((await envoyer(J.client, "Question fictive après retour arrière")).id);
   await db.exec(SQL);
+  await db.exec(SQL_24H);
   assert.equal(await compter(`pg_trigger where tgname like 'invest_portail_messages_alerte%'`), 2, "réapplicable après retour arrière");
+  assert.equal((await db.query(`select prosecdef from pg_proc where proname = 'invest_portail_messages_alerte'`)).rows[0].prosecdef, false);
 });
 
 // ── 3. Module pur ───────────────────────────────────────────────────────────────────────────────
-test("17. heures ouvrées : week-ends et jours fériés exclus, jours de Paris (heure d'été / d'hiver), 72 h = 3 jours ouvrés", () => {
-  assert.equal(ENGAGEMENT_HEURES_OUVREES, 72); assert.equal(SEUIL_PROCHE_HEURES, 24);
+test("17. heures ouvrées : week-ends et jours fériés exclus, jours de Paris (heure d'été / d'hiver), 24 h = 1 jour ouvré plein", () => {
+  assert.equal(ENGAGEMENT_HEURES_OUVREES, 24, "décision de Matthieu du 17/12/2026 (72 h auparavant)");
+  assert.equal(SEUIL_PROCHE_HEURES, 4, "orange pendant les 4 dernières heures ouvrées");
+  assert.ok(SEUIL_PROCHE_HEURES > 0 && SEUIL_PROCHE_HEURES < ENGAGEMENT_HEURES_OUVREES / 2, "le seuil « proche » reste une fin de délai, pas un orange dès la réception");
   assert.equal(heuresOuvreesEntre("2026-12-07T08:00:00Z", "2026-12-10T08:00:00Z"), 72, "lundi 9 h → jeudi 9 h");
   assert.equal(heuresOuvreesEntre("2026-12-11T09:00:00Z", "2026-12-14T09:00:00Z"), 24, "vendredi 10 h → lundi 10 h : le week-end ne compte pas");
   assert.equal(heuresOuvreesEntre("2026-12-12T09:00:00Z", "2026-12-13T20:00:00Z"), 0, "tout le week-end : 0");
   assert.equal(heuresOuvreesEntre("2026-12-10T08:00:00Z", "2026-12-10T08:00:00Z"), 0);
   assert.ok(Number.isNaN(heuresOuvreesEntre("pas une date", "2026-12-10T08:00:00Z")));
-  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-07T08:00:00Z")), "10/12/2026 à 09:00");
-  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-11T09:00:00Z")), "16/12/2026 à 10:00", "vendredi → mercredi suivant");
-  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-12T09:00:00Z")), "17/12/2026 à 00:00", "samedi → compte à partir du lundi 0 h");
-  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-23T09:00:00Z")), "29/12/2026 à 10:00", "Noël ne compte pas");
+  // Échéance de l'engagement (24 h ouvrées, valeur par défaut) : 1 jour ouvré plein.
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-07T08:00:00Z")), "08/12/2026 à 09:00", "lundi 9 h → mardi 9 h");
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-10T22:30:00Z")), "11/12/2026 à 23:30", "jeudi 23 h 30 → vendredi 23 h 30");
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-11T09:00:00Z")), "14/12/2026 à 10:00", "vendredi 10 h → lundi 10 h : le week-end ne compte pas");
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-12T09:00:00Z")), "15/12/2026 à 00:00", "samedi → compte à partir du lundi 0 h, le lundi entier");
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-13T22:00:00Z")), "15/12/2026 à 00:00", "dimanche 23 h → idem");
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-24T09:00:00Z")), "28/12/2026 à 10:00", "jeudi 24/12 10 h : Noël et le week-end ne comptent pas");
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-31T09:00:00Z")), "04/01/2027 à 10:00", "31/12 : 1er janvier (vendredi) et le week-end ne comptent pas");
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2027-03-26T09:00:00Z")), "30/03/2027 à 10:00", "vendredi avant Pâques 10 h → mardi 10 h (lundi de Pâques férié ; passage à l'heure d'été sans effet)");
+  assert.equal(heuresOuvreesEntre("2026-12-24T09:00:00Z", echeanceHeuresOuvrees("2026-12-24T09:00:00Z")), 24, "l'échéance tombe exactement à 24 h ouvrées");
+  // Le calcul garde la même règle pour une autre durée (contrôle de non-régression du moteur).
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-07T08:00:00Z", 72)), "10/12/2026 à 09:00");
+  assert.equal(dateHeureParis(echeanceHeuresOuvrees("2026-12-23T09:00:00Z", 72)), "29/12/2026 à 10:00", "Noël ne compte pas");
   assert.ok(!estJourOuvre("2027-03-29") && !estJourOuvre("2026-05-14") && !estJourOuvre("2026-07-14") && !estJourOuvre("2026-12-26"), "lundi de Pâques, Ascension, 14 juillet, samedi");
   assert.ok(estJourOuvre("2026-12-10"));
   assert.equal(new Date(debutJourParis("2027-03-29")).toISOString(), "2027-03-28T22:00:00.000Z", "heure d'été");
@@ -368,18 +404,26 @@ test("18. bandeau : chargement, erreur, base pas à jour, aucun non lu, non lus 
   assert.equal(etats.size, 5, "cinq affichages différents");
   assert.ok(!e.titre.includes(TA.aucun) && !ind.titre.includes(TA.aucun));
 });
-test("19. bandeau : nombre, ancienneté du plus ancien, échéance 72 h ouvrées dans les temps / proche / dépassée ; qui a été prévenu", () => {
+test("19. bandeau : nombre, ancienneté du plus ancien, échéance 24 h ouvrées dans les temps / proche (moins de 4 h) / dépassée ; qui a été prévenu", () => {
   const a = (lignes, maintenant) => alerteMessages({ lecture: L(lignes), maintenant, utilisateurs: UT, baseNonAJour });
   const lignes = [MSG("b", "2026-12-08T08:00:00Z", { alerte_statut: "regroupe" }), MSG("a", "2026-12-07T08:00:00Z"), MSG("c", "2026-12-08T09:00:00Z", { alerte_statut: "regroupe" })];
   const t = a(lignes, "2026-12-07T13:00:00Z");
   assert.deepEqual([t.etat, t.ton, t.titre, t.nonLus], ["non_lus", "info", "3 messages non lus du client", 3]);
   assert.deepEqual(t.lignes, ["Le plus ancien attend depuis 5 h (reçu le 07/12/2026 à 09:00).",
-    "Engagement « réponse sous 72 h ouvrées » : répondre avant le 10/12/2026 à 09:00.", "Notification envoyée à Camille Exemple (conseiller du client) dans la cloche."]);
-  const p = a(lignes, "2026-12-09T10:00:00Z");
-  assert.deepEqual([p.ton, p.lignes[1]], ["proche", "Échéance proche : moins d'un jour ouvré pour répondre, avant le 10/12/2026 à 09:00 (engagement « réponse sous 72 h ouvrées »)."]);
-  const d = a(lignes, "2026-12-10T08:00:01Z");
-  assert.deepEqual([d.ton, d.lignes[0], d.lignes[1]], ["depasse", "Le plus ancien attend depuis 3 jours (reçu le 07/12/2026 à 09:00).", "Engagement « réponse sous 72 h ouvrées » dépassé depuis le 10/12/2026 à 09:00."]);
-  assert.equal(d.echeance, Date.parse("2026-12-10T08:00:00Z"));
+    "Engagement « réponse sous 24 h ouvrées » : répondre avant le 08/12/2026 à 09:00.", "Notification envoyée à Camille Exemple (conseiller du client) dans la cloche."]);
+  assert.equal(a(lignes, "2026-12-08T04:00:00Z").ton, "info", "il reste exactement 4 h : encore dans les temps");
+  const p = a(lignes, "2026-12-08T04:00:01Z");
+  assert.deepEqual([p.ton, p.lignes[1]], ["proche", "Échéance proche : moins de 4 h ouvrées pour répondre, avant le 08/12/2026 à 09:00 (engagement « réponse sous 24 h ouvrées »)."]);
+  assert.equal(a(lignes, "2026-12-08T07:59:59Z").ton, "proche");
+  assert.equal(a(lignes, "2026-12-08T08:00:00Z").ton, "depasse", "à l'échéance : dépassé");
+  const d = a(lignes, "2026-12-08T08:00:01Z");
+  assert.deepEqual([d.ton, d.lignes[0], d.lignes[1]], ["depasse", "Le plus ancien attend depuis 24 h (reçu le 07/12/2026 à 09:00).", "Engagement « réponse sous 24 h ouvrées » dépassé depuis le 08/12/2026 à 09:00."]);
+  assert.equal(d.echeance, Date.parse("2026-12-08T08:00:00Z"));
+  // Message du vendredi 18 h : le week-end ne compte pas, toujours dans les temps le lundi matin, orange le lundi après 14 h.
+  const ven = [MSG("v", "2026-12-11T17:00:00Z")];
+  assert.deepEqual([a(ven, "2026-12-14T08:00:00Z").ton, a(ven, "2026-12-14T08:00:00Z").echeance], ["info", Date.parse("2026-12-14T17:00:00Z")]);
+  assert.equal(a(ven, "2026-12-14T13:30:00Z").ton, "proche");
+  assert.equal(a(ven, "2026-12-14T17:00:01Z").ton, "depasse");
   const un = a([MSG("a", "2026-12-10T09:59:40Z")], "2026-12-10T10:00:00Z");
   assert.deepEqual([un.titre, un.lignes[0]], ["1 message non lu du client", "Le plus ancien attend depuis moins d'une minute (reçu le 10/12/2026 à 10:59)."]);
   // Qui : trace du dernier message non lu.
@@ -428,7 +472,8 @@ test("21. écran du bandeau : construit sans la base ; états distincts à l'éc
   const dep = h(L(lignes), "2026-12-11T08:00:00Z");
   assert.match(dep, /data-alerte-messages="non_lus" data-alerte-ton="depasse" role="alert"/);
   assert.ok(dep.includes("#dc2626") && dep.includes("1 message non lu du client") && dep.includes("dépassé depuis"));
-  assert.ok(h(L(lignes), "2026-12-09T10:00:00Z").includes("#d97706"), "proche : orange");
+  assert.ok(h(L(lignes), "2026-12-08T06:00:00Z").includes("#d97706"), "proche : orange");
+  assert.ok(!h(L(lignes), "2026-12-07T13:00:00Z").includes("#d97706"), "le jour de réception : pas orange");
   assert.ok(h(L([MSG("a", "2026-12-10T09:00:00Z", { alerte_statut: "aucun_destinataire" })])).includes("aucun conseiller ni responsable à prévenir"));
 });
 test("22. branchements : même lecture que le fil (+ trace) ; relecture sans la trace si la base n'est pas à jour ; bandeau sous l'engagement ; cloche", () => {

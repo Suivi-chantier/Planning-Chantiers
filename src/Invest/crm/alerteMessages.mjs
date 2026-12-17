@@ -1,16 +1,22 @@
 // src/Invest/crm/alerteMessages.mjs — bandeau « messages non lus du client » de la fiche client (tâche 13 du projet
-// portail-client-invest) et calcul de l'engagement « Réponse sous 72 h ouvrées ».
+// portail-client-invest) et calcul de l'engagement « Réponse sous 24 h ouvrées » (72 h jusqu'au 17/12/2026 : décision de
+// Matthieu de réduire à 24 h ouvrées, tâche 4k du projet lancement-portail-client).
 //
 // Module PUR : aucun accès à la base, aucune horloge (« maintenant » arrive en paramètre), aucun effet de bord.
 // Façade front : alerteMessages.js.
 //
 // HEURES OUVRÉES
-//   « 72 h ouvrées » = 72 heures comptées uniquement pendant les jours ouvrés, soit 3 jours ouvrés pleins : les
+//   « 24 h ouvrées » = 24 heures comptées uniquement pendant les jours ouvrés, soit 1 jour ouvré plein : les
 //   samedis, dimanches et jours fériés légaux de France métropolitaine ne comptent pas (jours fériés : module existant
 //   joursFeriesFrance de src/Renovation/relevesHeures.mjs, Pâques calculée ; pas de jour férié propre à l'Alsace-
 //   Moselle). Les jours sont ceux de Paris (heure d'été / d'hiver comprises). Un message reçu un samedi commence à
 //   compter le lundi à 0 h.
-//   L'échéance est « proche » quand il reste moins de 24 h ouvrées (moins d'un jour ouvré).
+//   Exemples : message du lundi 10 h → mardi 10 h ; du vendredi 10 h → lundi 10 h ; du samedi → mardi 0 h (le lundi
+//   compte en entier) ; du 24/12 à 10 h → 28/12 à 10 h (Noël et le week-end ne comptent pas).
+//   L'échéance est « proche » quand il reste moins de 4 h ouvrées. Avec 72 h, le seuil était d'un jour ouvré (le
+//   dernier tiers) ; avec 24 h, un seuil d'un jour mettrait le bandeau en orange dès la réception. 4 h = la dernière
+//   demi-journée de bureau avant l'échéance : le bandeau reste bleu le jour où le message arrive et passe orange
+//   quand il est temps de répondre en priorité.
 //
 // LE BANDEAU NE CALCULE RIEN EN DOUBLE
 //   Nombre de messages non lus et ancienneté : lus dans les colonnes de la table invest_portail_messages (lu_bureau_le,
@@ -18,8 +24,8 @@
 //   (alerte_statut, alerte_destinataire_id, alerte_destinataire_role), jamais recalculée ici.
 import { joursFeriesFrance } from "../../Renovation/relevesHeures.mjs";
 
-export const ENGAGEMENT_HEURES_OUVREES = 72;
-export const SEUIL_PROCHE_HEURES = 24;
+export const ENGAGEMENT_HEURES_OUVREES = 24;
+export const SEUIL_PROCHE_HEURES = 4;
 export const COLONNES_ALERTE = Object.freeze(["alerte_statut", "alerte_destinataire_id", "alerte_destinataire_role", "alerte_notification_id", "alerte_erreur"]);
 
 const H = 3600000;
@@ -124,9 +130,9 @@ export const TEXTES_ALERTE = Object.freeze({
   aucun: "Aucun message non lu du client.",
   titre: (n) => `${pluriel(n, "message non lu", "messages non lus")} du client`,
   anciennete: (duree, date) => `Le plus ancien attend depuis ${duree} (reçu le ${date}).`,
-  dansLesTemps: (date) => `Engagement « réponse sous 72 h ouvrées » : répondre avant le ${date}.`,
-  proche: (date) => `Échéance proche : moins d'un jour ouvré pour répondre, avant le ${date} (engagement « réponse sous 72 h ouvrées »).`,
-  depasse: (date) => `Engagement « réponse sous 72 h ouvrées » dépassé depuis le ${date}.`,
+  dansLesTemps: (date) => `Engagement « réponse sous ${ENGAGEMENT_HEURES_OUVREES} h ouvrées » : répondre avant le ${date}.`,
+  proche: (date) => `Échéance proche : moins de ${SEUIL_PROCHE_HEURES} h ouvrées pour répondre, avant le ${date} (engagement « réponse sous ${ENGAGEMENT_HEURES_OUVREES} h ouvrées »).`,
+  depasse: (date) => `Engagement « réponse sous ${ENGAGEMENT_HEURES_OUVREES} h ouvrées » dépassé depuis le ${date}.`,
   dateIllisible: "Date de réception illisible : échéance non calculable.",
   prevenuConseiller: (nom) => `Notification envoyée à ${nom} (conseiller du client) dans la cloche.`,
   prevenuResponsable: (nom) => `Notification envoyée à ${nom} (responsable d'équipe, faute de conseiller actif) dans la cloche.`,

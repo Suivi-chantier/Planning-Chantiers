@@ -135,5 +135,13 @@ export function useArgentPlanningSemaine({ chantiers, chantiersTous, cells, date
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reelData, weekId, chantiersTous]);
 
-  return { prevu, reel, joursPasses };
+  // Argent prévu du jour sur les AUTRES chantiers (fenêtre d'une case, qui
+  // ajoute sa propre case en cours d'édition) ; undefined tant que les
+  // phasages ne sont pas lus, null s'ils sont illisibles.
+  const prevuJourSans = (jour, chantierId) => {
+    if (!phasagesPrets) return undefined;
+    return argentPrevuCases({ cases: casesDuJour(jour).filter(c => c.chantierId !== String(chantierId)), phasages: phasages.data });
+  };
+
+  return { prevu, reel, joursPasses, prevuJourSans };
 }
