@@ -12,7 +12,7 @@
 //   5. dossier clos / abandonné hors frise ; mission non signée hors frise ; données contradictoires = phase indéterminée ;
 //   6. jalon coché à la main = fait ; mini-jauge : jalon en cours nommé ;
 //   7. retour à la recherche : les preuves de l'ancien projet ne comptent plus ;
-//   8. module pur (ni Supabase, ni horloge), façade .js, rien branché dans l'interface, workflow.
+//   8. module pur (ni Supabase, ni horloge), façade .js, seul le bloc Jalons de la fiche branché (tâche 2), workflow.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -154,7 +154,7 @@ test("retour à la recherche : les preuves de l'ancien projet ne comptent plus ;
   assert.equal(p8.compromis_signe.etat, "non_renseigne");
 });
 
-test("module pur, façade .js, rien branché dans l'interface, une étape rapides-* du workflow", () => {
+test("module pur, façade .js, seul le bloc Jalons de la fiche branché (frise : tâche 3), une étape rapides-* du workflow", () => {
   const src = sansCommentaires(lire("src/Invest/crm/phasesCrm.mjs"));
   assert.ok(!/supabase/i.test(src), "aucun accès Supabase");
   assert.ok(!/new Date\(|Date\.now\(/.test(src), "aucune horloge");
@@ -162,7 +162,9 @@ test("module pur, façade .js, rien branché dans l'interface, une étape rapide
   const fichiers = [];
   const parcourir = (dir) => { for (const n of readdirSync(join(racine, dir))) { const rel = `${dir}/${n}`; if (statSync(join(racine, rel)).isDirectory()) parcourir(rel); else if (/\.jsx$/.test(n)) fichiers.push(rel); } };
   parcourir("src");
-  for (const f of fichiers) assert.ok(!/phasesCrm/.test(lire(f)), `${f} n'utilise pas encore phasesCrm (tâche 3)`);
+  // Tâche 2 : seul le bloc « Jalons » de la fiche dossier lit les phases ; la frise n'y passe qu'à la tâche 3.
+  const branches = fichiers.filter((f) => /phasesCrm|jalonsCoches/.test(lire(f)));
+  assert.deepEqual(branches, ["src/Invest/dossiers/JalonsDossier.jsx"], "seul le bloc Jalons utilise les phases (frise : tâche 3)");
   const WF = lire(".github/workflows/verifications.yml");
   const i = WF.indexOf("run: node scripts/verif-crm-phases.mjs");
   assert.ok(i > 0, "branché dans verifications.yml");

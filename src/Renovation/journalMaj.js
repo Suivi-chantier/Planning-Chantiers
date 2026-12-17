@@ -89,6 +89,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "CRM Clients : bloc « Jalons » sur la fiche dossier, avec la phase du client et les jalons à cocher",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Chaque dossier affiche sa phase (1 Mission & stratégie, 2 Recherche, 3 Achat, 4 Suivi) et sa mini-jauge (●●○○) avec le jalon en cours nommé. Chaque jalon dit d'où vient son état : fait (avec sa source et sa date), à faire, non renseigné ou sans objet. Quand aucune donnée ne prouve un jalon (par exemple les visites ou l'offre de prêt), le conseiller peut le cocher lui-même : le dossier change de phase seulement quand le dernier jalon de sa phase est coché, jamais « au jugé ».",
+    comment: "Ouvrez la fiche du dossier dans CRM Clients : le bloc « Jalons » montre la phase en cours ; « Les 4 phases » affiche tous les jalons. Sur un jalon non prouvé, « Cocher » → choisissez « Fait » (avec la date, jamais dans le futur) ou « Sans objet », un commentaire si besoin, puis « Enregistrer ». Un jalon déjà prouvé par les données (étape terminée, document, onglet) ne se coche pas : il s'affiche fait avec sa source. « Décocher » annule un cochage ; la trace (qui, quand) est conservée. La frise CRM passera aux 4 phases dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Relance Phasage : prévenu avant le début d'un chantier dont le phasage n'est pas prêt",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
     quoi: "Le responsable Phasage (réglé dans Réglages → Relances, François proposé par défaut) reçoit un e-mail quand un chantier planifié, en cours ou en pause approche de sa date de début sans que l'étape « Phasage créé » soit validée, c'est-à-dire sans phasage contenant les matériaux prévus. La relance se répète chaque semaine jusqu'à ce que l'étape soit validée, même si le chantier a déjà commencé. Comme les autres relances : rien ne part tant que l'interrupteur des relances est éteint, aucune relance pour un chantier perdu, archivé, à l'étude ou terminé, et jamais deux relances du même chantier la même semaine.",
