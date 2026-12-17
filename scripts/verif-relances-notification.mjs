@@ -196,6 +196,7 @@ function base(value, { responsables = RESP } = {}) {
       select: () => api, eq: (c, v) => { q.filtres.push([c, v]); return api; }, in: () => api,
       match: (o) => { Object.entries(o).forEach(([c, v]) => q.filtres.push([c, v])); return api; },
       range: (a, b) => { q.plage = [a, b]; return api; },
+      order: () => api,
       insert: (v) => { q.action = "insert"; q.valeurs = v; return api; },
       update: (v) => { q.action = "update"; q.valeurs = v; return api; },
       maybeSingle: async () => { const r = exec(); return { ...r, data: Array.isArray(r.data) ? (r.data[0] || null) : r.data }; },

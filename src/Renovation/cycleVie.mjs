@@ -102,7 +102,7 @@ export const CYCLE_VIE_PHASES = [
         hint: "Se valide en important les plans techniques (visibles aussi des ouvriers dans leur espace)." },
       { id: "phasage_cree", nom: "Phasage créé", nature: "auto", signal: "phasage_materiaux",
         relances: ["phasage"],
-        hint: "Automatique : validé quand le phasage existe ET contient les matériaux prévus (pas seulement des heures). Relance au responsable Phasage (Réglages → Relances) : le délai réglé avant la date de début du chantier (première date prévue au phasage), puis chaque semaine jusqu'à la validation." },
+        hint: "Automatique : validé quand le phasage existe ET contient les matériaux prévus (pas seulement des heures). Relance au responsable Phasage (Réglages → Relances) : le délai réglé avant la date de début du chantier (première date prévue au phasage, sinon premier jour posé au planning), puis chaque semaine jusqu'à la validation." },
       { id: "planning_previsionnel", nom: "Planning prévisionnel", nature: "document", accept: ".pdf,application/pdf",
         hint: "Se valide en important le planning prévisionnel (PDF)." },
       { id: "visite_conducteur_chef", nom: "Visite conducteur + chef de chantier", nature: "coche",
