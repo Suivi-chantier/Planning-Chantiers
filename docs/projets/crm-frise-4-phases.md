@@ -101,7 +101,7 @@ d'accès (honoraires réservés à la direction).
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
-| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en cours | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | PR_T2 |
+| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en cours | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | à faire | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | — |
 | 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
@@ -281,7 +281,7 @@ Dossiers de test (à part) :
 
 ### Tâche 2 — 17/12/2026 (sous-agent)
 
-- Demande de fusion PR_T2, branche `claude/crm-4-phases-t2-1797510292`.
+- Demande de fusion #837, branche `claude/crm-4-phases-t2-1797510292`.
 - **Migration** `supabase/migrations/20261217123355_invest_dossier_jalons.sql`
   (version attribuée par la base : 20261217123355, nom `invest_dossier_jalons`),
   purement additive : une table `invest_dossier_jalons` (une ligne au plus par
