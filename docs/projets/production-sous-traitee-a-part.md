@@ -66,11 +66,11 @@ chantiers pour chaque tâche qui touche un chiffre.)
 | 0 | Inventaire : tous les écrans et modules qui affichent ou calculent de l'argent généré / de la production, et ce que chacun doit montrer | en cours (inventaire écrit, demande de fusion ouverte) | Auto (aucun code) | Liste complète écrite dans ce fichier (compte rendu « Tâche 0 ») | #798 |
 | 1 | Module pur `productionSousTraitee.mjs` (+ façade `.js`) : pour une liste de montants par chantier (jour, semaine ou période), dit lesquels sont sous-traités d'après la marque `chantier_sous_traite` du relevé de fin (colonne `warnings` déjà écrite), et rend total / dont nos équipes / dont sous-traitance, détail par chantier, inconnus gardés à part ; € par heure « nos équipes » ; une seule explication (texte) réutilisée partout ; `verif-production-sous-traitee.mjs` branché dans `rapides-*`. Aucun écran | à faire | Auto | Sur les vrais relevés (semaines 49 à 51, requête en lecture seule) : équipes + sous-traitance = total actuel au centime ; équipes = total − PROD'HOMME ; chantiers internes identiques | — |
 | 2a | Validation fin de journée, tuile « Argent produit · semaine » : total inchangé, dessous « dont nos équipes X € / dont sous-traitance Y € » (lecture de `warnings` ajoutée aux relevés de la semaine) ; entrée `journalMaj.js` | à faire | Auto | Tableau avant / après semaines 50 et 51 : total identique au centime, part sous-traitée = PROD'HOMME (10 404 € en S50) | — |
-| 2b | Validation fin de journée, la journée : ligne « Sous-traitance » avec les chantiers sous-traités qui ont avancé ce jour-là (lus dans les relevés du jour, ils n'ont pas de compte rendu), selon la réponse de François à la question du compte rendu tâche 0 | à faire (attend la réponse) | Auto | Vraies journées du 12/12 et du 16/12 : ligne PROD'HOMME ; journée sans avancement sous-traité : « 0 € » seulement si les relevés sont lus | — |
+| 2b | Validation fin de journée, la journée : ligne « Sous-traitance » avec les chantiers sous-traités qui ont avancé ce jour-là (lus dans les relevés du jour, ils n'ont pas de compte rendu), le chiffre du jour de nos équipes reste inchangé, la ligne s'affiche à côté (décision du 17/12) | à faire | Auto | Vraies journées du 12/12 et du 16/12 : ligne PROD'HOMME ; journée sans avancement sous-traité : « 0 € » seulement si les relevés sont lus | — |
 | 3a | Bilan de période (écran) et bloc « Bilan de la semaine passée » de l'accueil : tuile « Production de la période » = total + « dont nos équipes / dont sous-traitance » ; « € produits / h » du bandeau calculé sur nos équipes (`bandeauV3`) ; mention « sous-traité » sur la ligne du chantier | à faire | Auto (chiffres : tableau avant / après) | Vraies semaines 49 à 51 et mois de décembre : production totale identique au centime ; € / h équipes = production équipes ÷ heures ; chantiers internes inchangés | — |
 | 3b | Exports du Bilan : PDF direction et détaillé (`bilanPdfV3`, bandeau et bloc « Généré cette semaine ») et notification push « synthèse de la semaine » (cron D3 : ajout de `warnings` aux colonnes lues) ; les Bilans déjà exportés restent figés | à faire | Auto | PDF de la semaine 50 régénéré : mêmes chiffres que l'écran (3a) ; texte de la notification sur la semaine 50 | — |
 | 4a | Planning semaine : tuile « Argent produit · semaine » total + « dont » ; pastille « Réel » du jour alignée sur la décision de la tâche 2b | à faire | Auto | Semaines 50 et 51 : même total et même partage que la tuile de la Validation (même module) | — |
-| 4b | Ancien Bilan, onglet « Détail des comptes rendus » : « Généré semaine », documents Word / PDF et résumé e-mail (« Valeur générée ») avec la part sous-traitée à part | à faire | Auto ; **à confirmer** : ce chiffre est recalculé depuis le journal d'avancement et non lu dans les relevés (tension déjà existante, voir compte rendu) | Semaine 50 : total identique au centime, part sous-traitée = PROD'HOMME | — |
+| 4b | Ancien Bilan, onglet « Détail des comptes rendus » : « Généré semaine », documents Word / PDF et résumé e-mail (« Valeur générée ») avec la part sous-traitée à part | abandonnée (François ne l'utilise plus, 17/12) | Auto ; **à confirmer** : ce chiffre est recalculé depuis le journal d'avancement et non lu dans les relevés (tension déjà existante, voir compte rendu) | Semaine 50 : total identique au centime, part sous-traitée = PROD'HOMME | — |
 
 Aucune migration prévue : la marque « chantier sous-traité » est déjà écrite dans chaque relevé journalier et hebdomadaire d'un chantier sous-traité depuis le 12/12 (vérifié en base, voir compte rendu tâche 0).
 
@@ -97,6 +97,14 @@ Aucune migration prévue : la marque « chantier sous-traité » est déjà écr
   qui change de mode ne réécrive pas le passé ; sur les vraies données les
   deux critères donnent aujourd'hui le même résultat. Tâche 2b suspendue à
   une question pour François (chiffre du jour).
+
+- 17/12/2026 — Réponses de François aux questions de la tâche 0 : (1) il
+  constate que l'argent de PROD'HOMME apparaît dans le total de la semaine
+  (exact : c'est la tuile semaine, traitée en 2a) ; pour la journée, Claude
+  retient l'option recommandée — chiffre du jour de nos équipes inchangé +
+  ligne « Sous-traitance du jour » à côté — en le lui signalant, modifiable
+  sur simple demande ; (2) ancien Bilan « Détail des comptes rendus » : il ne
+  l'utilise plus → tâche 4b abandonnée.
 
 ## Comptes rendus
 
