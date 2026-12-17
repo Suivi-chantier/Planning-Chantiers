@@ -1126,6 +1126,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-retour-recherche.mjs
 
+      # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
+      - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-signature-notaire.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
