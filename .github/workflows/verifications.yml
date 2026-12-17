@@ -1469,6 +1469,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-photos-mes.mjs
 
+      # --- Pôle Énergie : outillage fluides avec étalonnage (projet pole-energie, tâche 3.2)
+      - name: 'Pôle Énergie — outillage fluides dans le Matériel : étalonnage à jour, à refaire bientôt à 11 mois, expiré le jour de l''échéance, « date d''étalonnage non renseignée » (jamais « à jour »), mise en service bloquée sans détecteur de fuites étalonné à jour avec la raison en clair, cinq colonnes ajoutées à materiel sans toucher aux règles d''accès ni aux outils existants (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-outillage.mjs
+
   construction:
     name: 'Construction de l''application'
     runs-on: ubuntu-latest
