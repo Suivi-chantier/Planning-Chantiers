@@ -184,7 +184,7 @@ await test("2. pagesEnergie.mjs : module pur (seul import : espacesPortail.mjs) 
   assert.doesNotMatch(code, /\bnew Date\b|Date\.now|supabase|fetch\(|localStorage/);
   assert.match(lire("src/Energie/pagesEnergie.js"), /export \* from "\.\/pagesEnergie\.mjs";/);
   assert.equal(PAGE_PARC, "energie-parc");
-  assert.deepEqual(PAGES_ENERGIE.map((p) => p.id), ["energie-parc"]);
+  assert.ok(PAGES_ENERGIE.map((p) => p.id).includes("energie-parc"), "page du parc déclarée (d'autres pages Énergie peuvent s'ajouter)");
   assert.ok(estPageEnergie("energie-parc") && !estPageEnergie("dashboard"));
 });
 await test("2. droits (rôles fictifs) : admin dans Énergie oui ; Rénovation jamais ; autres rôles non", () => {
@@ -200,7 +200,8 @@ await test("2. menu : ajouté pour admin dans Énergie ; retiré partout dans R�
   const enBase = { admin: ["dashboard", "operations"], conducteur: ["dashboard", "energie-parc"], ouvrier: ["ouvrier-dashboard"] }; // configuration fictive
   const gele = JSON.stringify(enBase);
   const energie = rolePagesPourEspace(enBase, "energie");
-  assert.deepEqual(energie.admin, ["dashboard", "operations", "energie-parc"]);
+  assert.deepEqual(energie.admin, ["dashboard", "operations", ...PAGES_ENERGIE.map((p) => p.id)], "pages Énergie ajoutées en fin de liste");
+  assert.ok(energie.admin.includes("energie-parc"));
   assert.deepEqual(energie.conducteur, ["dashboard"], "rôle hors espace Énergie : retirée");
   assert.deepEqual(energie.ouvrier, ["ouvrier-dashboard"]);
   const reno = rolePagesPourEspace(enBase, "renovation");
