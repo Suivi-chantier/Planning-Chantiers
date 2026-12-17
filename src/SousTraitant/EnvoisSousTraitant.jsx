@@ -2,7 +2,8 @@
 // (projet « Chantiers sous-traités », tâche 13)
 //
 // Sur la fiche d'un de ses chantiers, le sous-traitant :
-//   - envoie un compte rendu de journée (date, quelques mots, photos) ;
+//   - envoie un compte rendu de la semaine (semaine en cours ou précédente, quelques mots, photos) ;
+//     enregistré à la date du lundi de la semaine choisie (semaineCompteRendu.mjs, base inchangée) ;
 //   - dépose ses factures (elles arrivent chez Profero dans le rapprochement des factures) ;
 //   - dépose ses documents (décennale, attestation URSSAF, Kbis…), rattachés à son entreprise.
 // Aucun appel direct à la base ici : tout passe par `actions` (envoisSousTraitantDonnees.js,
@@ -12,8 +13,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   NATURE_PHOTO, NATURE_FACTURE, NATURE_DOCUMENT, TYPES_DOCUMENT, PHOTOS_MAX, TEXTE_MAX,
-  MESSAGE_BIENTOT, verifierFichier, verifierCompteRendu, messageDepotReussi, decalerDate, JOURS_PASSES_MAX,
+  MESSAGE_BIENTOT, verifierFichier, verifierCompteRendu, messageDepotReussi,
 } from "./envoisSousTraitantVue.mjs";
+import { semainesProposees, nbDejaEnvoyes, messageDejaEnvoye } from "./semaineCompteRendu.mjs";
 
 const Info = ({ children }) => <div className="st-info" role="status">{children}</div>;
 const Erreur = ({ children }) => <div className="st-erreur" role="alert">{children}</div>;
@@ -23,8 +25,11 @@ const Retour = ({ r }) => (r ? <div style={{ marginTop: 10 }}>{r.ok ? <Ok>{r.mes
 /** Date du jour à Paris (AAAA-MM-JJ). */
 export const aujourdhuiParis = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
-function CompteRendu({ chantierId, actions, onEnvoye, aujourdhui }) {
-  const [date, setDate] = useState(aujourdhui);
+function CompteRendu({ chantierId, actions, onEnvoye, aujourdhui, envois }) {
+  const semaines = semainesProposees(aujourdhui);
+  // Date enregistrée = lundi de la semaine choisie (semaine en cours par défaut).
+  const [date, setDate] = useState(semaines[0]?.lundi || "");
+  const dejaEnvoyes = envois?.etat === "ok" ? nbDejaEnvoyes(envois.comptesRendus.map((r) => r.dateJour), date) : 0;
   const [texte, setTexte] = useState("");
   const [photos, setPhotos] = useState([]);           // { cle, fichier, apercu, depotId|null }
   const [envoi, setEnvoi] = useState(null);           // texte d'avancement
@@ -69,11 +74,20 @@ function CompteRendu({ chantierId, actions, onEnvoye, aujourdhui }) {
 
   return (
     <div className="st-carte st-carte-accent">
-      <h2 className="st-h2">Compte rendu de la journée</h2>
-      <label className="st-libelle" htmlFor="st-cr-date">Journée</label>
-      <input id="st-cr-date" className="st-input" type="date" value={date} max={aujourdhui} min={decalerDate(aujourdhui, -JOURS_PASSES_MAX) || undefined}
-        onChange={(e) => { setDate(e.target.value); setRetour(null); }} />
-      <label className="st-libelle" style={{ marginTop: 14 }} htmlFor="st-cr-texte">Ce qui a été fait, ce qui bloque</label>
+      <h2 className="st-h2">Compte rendu de la semaine</h2>
+      <p className="st-meta" style={{ marginBottom: 10 }}>Un compte rendu par semaine, à envoyer en fin de semaine.</p>
+      <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+        <legend className="st-libelle">Semaine</legend>
+        {semaines.map((s) => (
+          <label key={s.cle} className="st-texte" style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 15, padding: "6px 0", minHeight: 44, cursor: "pointer" }}>
+            <input type="radio" name={`st-cr-semaine-${chantierId}`} value={s.lundi} checked={date === s.lundi} disabled={!!envoi}
+              style={{ marginTop: 4, width: 20, height: 20, flex: "none" }} onChange={() => { setDate(s.lundi); setRetour(null); }} />
+            <span><strong>{s.titre}</strong><br /><span className="st-meta">{s.libelle}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      {dejaEnvoyes > 0 && <div style={{ marginTop: 8 }}><Info>{messageDejaEnvoye(dejaEnvoyes)}</Info></div>}
+      <label className="st-libelle" style={{ marginTop: 14 }} htmlFor="st-cr-texte">Ce qui a été fait cette semaine, ce qui bloque</label>
       <textarea id="st-cr-texte" className="st-input" rows={4} maxLength={TEXTE_MAX} value={texte}
         style={{ resize: "vertical", fontFamily: "inherit" }}
         onChange={(e) => { setTexte(e.target.value); setRetour(null); }} />
@@ -167,7 +181,7 @@ export function HistoriqueEnvois({ envois, onRecharger }) {
       {envois.comptesRendus.length === 0 ? <p className="st-meta">Aucun compte rendu envoyé sur ce chantier.</p>
         : envois.comptesRendus.map((r) => (
           <div key={r.id} className="st-ligne-envoi">
-            <p className="st-meta"><strong className="st-valeur">{r.date}</strong>{r.nbPhotos ? ` · ${r.nbPhotos} photo${r.nbPhotos > 1 ? "s" : ""}` : ""}{r.auteur ? ` · ${r.auteur}` : ""}</p>
+            <p className="st-meta"><strong className="st-valeur">{r.libelle}</strong>{r.nbPhotos ? ` · ${r.nbPhotos} photo${r.nbPhotos > 1 ? "s" : ""}` : ""}{r.auteur ? ` · ${r.auteur}` : ""}</p>
             {r.texte && <p className="st-texte" style={{ fontSize: 15 }}>{r.texte}</p>}
           </div>
         ))}
@@ -218,7 +232,7 @@ export default function EnvoisSousTraitant({ fiche, actions, aujourdhui = aujour
         <div className="st-carte"><Info>Ce chantier est archivé : les comptes rendus et les factures y sont fermés. Vous pouvez encore déposer les documents de votre entreprise.</Info></div>
       ) : (
         <>
-          <CompteRendu chantierId={fiche.id} actions={actions} onEnvoye={charger} aujourdhui={aujourdhui} />
+          <CompteRendu chantierId={fiche.id} actions={actions} onEnvoye={charger} aujourdhui={aujourdhui} envois={envois} />
           <Depot titre="Vos factures" nature={NATURE_FACTURE} chantierId={fiche.id} actions={actions} onEnvoye={charger}
             aide="Déposez ici vos factures pour ce chantier. Profero les reçoit dans son rapprochement des factures, rattachées à vous et à ce chantier." />
         </>
