@@ -11,7 +11,9 @@
 //   - « solde_non_regle »     : facture de solde émise et pas encore réglée.
 //   Famille Phasage (tâche 3 du projet) :
 //   - « phasage »             : chantier planifié ou en cours dont l'étape
-//                               « Phasage créé » n'est pas validée.
+//                               « Phasage créé » n'est pas validée. Date de
+//                               début : première date prévue au phasage,
+//                               sinon premier jour posé au planning (tâche 7).
 // Première relance au bout du délai réglé (7 jours par défaut, Réglages), puis
 // une par semaine jusqu'à la signature / l'encaissement. Phasage : première
 // relance le MÊME délai AVANT la date de début du chantier, puis une par
@@ -49,6 +51,8 @@ import { estChantierArchive, STATUT_A_L_ETUDE, STATUT_TERMINE } from "./chantier
 import { getEtape, evaluerEtape, etatPhasageMateriaux } from "./cycleVie.mjs";
 import { statutChantier, trouverPhasage } from "./factureAEmettre.mjs";
 import { premiereDatePrevuePhasage } from "./securiteAlertesPush.mjs";
+import { dateDepuisSemaineJour } from "./securitePreRemplissage.mjs";
+import { celluleRemplie } from "./planningSousTraitant.mjs";
 
 export const CLE_REGLAGES_RELANCES = "relances_cycle_vie";
 export const DELAI_RELANCE_DEFAUT = 7;
@@ -264,6 +268,9 @@ function envoyees(journal, { chantierId, type, reference }) {
  *   journal        : lignes de relances_cycle_vie (tous chantiers acceptés)
  *   reglages       : lireReglagesRelances(…)
  *   todayISO       : date du jour AAAA-MM-JJ (Paris)
+ *   libelleReference : nom de la date de référence dans les textes (phasage :
+ *                    « début prévu au phasage » / « premier jour au
+ *                    planning ») ; null = celui du type
  * → { statut, raison, periode, prochaineLe, nbEnvoyees, derniereLe, destinataire,
  *     destinataireNom, famille, libelleFamille }
  *   statut : "terminee" | "perdu" | "sans_objet" | "impossible" | "en_attente"
@@ -271,9 +278,12 @@ function envoyees(journal, { chantierId, type, reference }) {
  */
 export function decisionRelance({
   type, chantierId, reference = null, termine = false, perdu = false, impossible = null, sansObjet = null,
-  responsable = null, journal = [], reglages = lireReglagesRelances(null), todayISO,
+  responsable = null, journal = [], reglages = lireReglagesRelances(null), todayISO, libelleReference = null,
 } = {}) {
-  const lib = LIBELLES_RELANCE[type] || LIBELLES_RELANCE.devis;
+  const libType = LIBELLES_RELANCE[type] || LIBELLES_RELANCE.devis;
+  // Phasage : la référence dit d'où vient la date (« début prévu au phasage »
+  // / « premier jour au planning », referencePhasage().libelleReference).
+  const lib = libelleReference ? { ...libType, reference: String(libelleReference) } : libType;
   const ref = jour(reference);
   const toutes = envoyees(journal, { chantierId, type, reference: null })
     .sort((a, b) => String(a.envoye_le || "").localeCompare(String(b.envoye_le || "")));
@@ -405,19 +415,57 @@ export function referencesRelances({ etats = {}, acompte = null, solde = null } 
 }
 
 /**
+ * Premier jour où le chantier est posé au planning hebdomadaire.
+ *   cellules : lignes planning_cells DU chantier { week_id, jour, planifie,
+ *              reel, ouvriers, vehicules } ; null / non-tableau = planning
+ *              non lu.
+ * Une case compte si elle est remplie au sens de la grille du planning
+ * (celluleRemplie, planningSousTraitant.mjs) ; sa date vient de la semaine
+ * et du jour (dateDepuisSemaineJour). Case vide ou date illisible : ignorée.
+ * → "AAAA-MM-JJ" | null (aucune case remplie lisible, ou planning non lu)
+ */
+export function premierJourPlanning(cellules) {
+  if (!Array.isArray(cellules)) return null;
+  let min = null;
+  for (const c of cellules) {
+    if (!celluleRemplie(c)) continue;
+    const d = dateDepuisSemaineJour(c.week_id, c.jour);
+    if (d && (min === null || d < min)) min = d;
+  }
+  return min;
+}
+
+/** Colonnes de planning_cells lues pour la relance phasage (fiche et tâche planifiée). */
+export const COLONNES_PLANNING_RELANCE_PHASAGE = "chantier_id, week_id, jour, planifie, reel, ouvriers, vehicules";
+
+/** Nom de la date de début dans les textes, selon sa source. */
+export const LIBELLES_SOURCE_DEBUT_PHASAGE = Object.freeze({
+  phasage: "début prévu au phasage",
+  planning: "premier jour au planning",
+});
+
+/**
  * Référence de la relance phasage d'UN chantier, À PARTIR DES MÊMES DONNÉES
  * que la fiche chantier :
  *   chantier : ligne chantiers ; phasage : le phasage que la fiche lui
- *   attribue (trouverPhasage), ligne complète (ouvrages) ou null.
+ *   attribue (trouverPhasage), ligne complète (ouvrages) ou null ;
+ *   cellulesPlanning : cases planning_cells DU chantier (null = non lues).
  * Terminé  = étape « Phasage créé » validée, par la MÊME évaluation que la
  *            fiche (evaluerEtape + etatPhasageMateriaux) ;
- * Référence = date de début du chantier = première date prévue du phasage
- *            (premiereDatePrevuePhasage, la date « Démarrage prévu » des
- *            alertes de la fiche sécurité) ;
+ * Référence = date de début du chantier :
+ *            1. première date prévue du phasage (premiereDatePrevuePhasage,
+ *               la date « Démarrage prévu » des alertes de la fiche
+ *               sécurité) — prioritaire quand elle existe ;
+ *            2. sinon premier jour posé au planning (premierJourPlanning) —
+ *               décision de François du 17/12/2026 (« prends le planning ») ;
+ *            dans le passé (chantier commencé) : normal, relance chaque
+ *            semaine.
  * Concernés : statut de la fiche (statutChantier) Planifié, En cours ou En
- *            pause ; sinon « sans objet » avec la raison. Date inconnue →
- *            « relance impossible », jamais une date de remplacement.
- * → { reference, termine, impossible, sansObjet, debut, statut, etatEtape }
+ *            pause ; sinon « sans objet » avec la raison. Aucune des deux
+ *            dates → « relance impossible », jamais une date de remplacement.
+ * → { reference, termine, impossible, sansObjet, debut, source,
+ *     libelleReference, debutPhasage, debutPlanning, statut, etatEtape }
+ *   source : "phasage" | "planning" | null
  */
 /** Raison affichée quand la relance phasage n'a pas d'objet, par statut de la fiche. */
 const RAISONS_SANS_OBJET_PHASAGE = Object.freeze({
@@ -425,21 +473,30 @@ const RAISONS_SANS_OBJET_PHASAGE = Object.freeze({
   [STATUT_TERMINE]: "Pas de relance phasage : chantier terminé.",
 });
 
-export function referencePhasage({ chantier = null, phasage = null } = {}) {
+export function referencePhasage({ chantier = null, phasage = null, cellulesPlanning = null } = {}) {
   const ph = phasage || null;
   const etape = evaluerEtape(getEtape("phasage_cree"), { phasage: etatPhasageMateriaux(ph) });
   const statut = statutChantier(chantier, ph);
-  const debut = ph ? premiereDatePrevuePhasage(ph.ouvrages) : null;
+  const debutPhasage = ph ? premiereDatePrevuePhasage(ph.ouvrages) : null;
+  const planningLu = Array.isArray(cellulesPlanning);
+  const debutPlanning = premierJourPlanning(cellulesPlanning);
+  const source = debutPhasage ? "phasage" : debutPlanning ? "planning" : null;
+  const debut = debutPhasage || debutPlanning || null;
   const concerne = STATUTS_RELANCE_PHASAGE.includes(statut);
   const sansObjet = concerne ? null
     : (RAISONS_SANS_OBJET_PHASAGE[statut] || `Pas de relance phasage pour un chantier au statut « ${statut} ».`);
+  const cotePhasage = !ph ? "aucun phasage n'est lié à ce chantier"
+    : "aucune tâche du phasage n'a de date prévue";
+  const cotePlanning = planningLu ? "le chantier n'est posé sur aucun jour du planning"
+    : "le planning du chantier n'a pas pu être lu";
   const impossible = !concerne || debut ? null
-    : !ph ? "relance impossible : date de début du chantier inconnue — aucun phasage n'est lié à ce chantier."
-    : "relance impossible : date de début du chantier inconnue — aucune tâche du phasage n'a de date prévue (elle se remplit quand les tâches sont posées au planning).";
+    : `relance impossible : date de début du chantier inconnue — ${cotePhasage}, et ${cotePlanning}.`;
   return {
     reference: concerne ? debut : null,
     termine: etape.fait === true,
-    impossible, sansObjet, debut, statut,
+    impossible, sansObjet, debut, source,
+    libelleReference: source ? LIBELLES_SOURCE_DEBUT_PHASAGE[source] : null,
+    debutPhasage, debutPlanning, statut,
     etatEtape: etape.raison || null,
   };
 }
@@ -466,6 +523,10 @@ export function emailCompte(utilisateur) {
  *   utilisateurs              : { id, email, actif }
  *   echeancierDefaut          : lignes du réglage planning_config
  *                               « echeancier_facturation » (null = défaut Profero)
+ *   cellulesPlanning          : planning_cells { chantier_id, week_id, jour,
+ *                               planifie, reel, ouvriers, vehicules } (relance
+ *                               phasage : premier jour au planning si le
+ *                               phasage n'a aucune date) ; null = non lues
  * Facture de solde : MÊME calcul que la fiche — échéancier du chantier
  * (surcharge du phasage, sinon réglage, sinon défaut), factures du bloc
  * Facturation (source « manuel », comme la fiche), etatFacturation, puis
@@ -479,6 +540,7 @@ export function emailCompte(utilisateur) {
 export function construireDossiersRelances({
   chantiers = [], operations = [], lignesCycleVie = [], phasages = [],
   factures = [], reglements = [], quoteParChantier = {}, utilisateurs = [], echeancierDefaut = null,
+  cellulesPlanning = null,
 } = {}) {
   const opParId = new Map((operations || []).map((o) => [o.id, o]));
   const userParId = new Map((utilisateurs || []).map((u) => [String(u.id), u]));
@@ -495,6 +557,9 @@ export function construireDossiersRelances({
   };
   const lignesPar = grouper(lignesCycleVie, "chantier_id");
   const facturesPar = grouper(factures, "chantier_id");
+  // Planning hebdomadaire (relance phasage) : null = non lu pour TOUS les
+  // chantiers (« planning non lu », jamais « aucun jour au planning »).
+  const planningPar = Array.isArray(cellulesPlanning) ? grouper(cellulesPlanning, "chantier_id") : null;
 
   return (chantiers || []).filter((c) => c && c.id && !estChantierArchive(c)).map((c) => {
     const op = opParId.get(c.operation_id) || null;
@@ -522,7 +587,10 @@ export function construireDossiersRelances({
       acompte_non_facture: { ...refs.acompte_non_facture, quoteId },
       solde_non_emis: { ...refs.solde_non_emis, quoteId },
       solde_non_regle: refs.solde_non_regle,
-      phasage: referencePhasage({ chantier: c, phasage: trouverPhasage(phasages || [], c) }),
+      phasage: referencePhasage({
+        chantier: c, phasage: trouverPhasage(phasages || [], c),
+        cellulesPlanning: planningPar ? (planningPar.get(String(c.id)) || []) : null,
+      }),
     };
   });
 }
@@ -556,6 +624,7 @@ export function planifierRelances({ dossiers = [], journal = [], reglages, today
       const dec = decisionRelance({
         type, chantierId: d.chantierId, reference: source.reference, termine: !!source.termine,
         impossible: source.impossible || null, sansObjet: source.sansObjet || null, perdu: !!d.perdu, responsable: responsables[type], journal, reglages: r, todayISO,
+        libelleReference: source.libelleReference || null,
       });
       decisions.push({ chantierId: d.chantierId, type, ...dec });
       parStatut[dec.statut] = (parStatut[dec.statut] || 0) + 1;
@@ -594,7 +663,7 @@ export function contenuEmailRelance({ type, dossier, periode, lien, delaiJours =
     acompte_non_facture: `Le devis du chantier ${ch} a été signé le ${le} et aucune facture d'acompte n'est encore émise.`,
     solde_non_emis: `La réception du chantier ${ch} a eu lieu le ${le} (date du PV) et la facture de solde n'est pas encore émise.`,
     solde_non_regle: `La facture de solde${num(dossier?.solde_non_regle?.numero)} du chantier ${ch} a été émise le ${le} et n'est pas encore réglée.`,
-    phasage: `Le chantier ${ch} ${jours != null && jours > 0 ? "a commencé" : "commence"} le ${le} (première date prévue au phasage) et l'étape « Phasage créé » n'est pas validée${dossier?.phasage?.etatEtape ? ` : ${esc(dossier.phasage.etatEtape)}` : "."}`,
+    phasage: `Le chantier ${ch} ${jours != null && jours > 0 ? "a commencé" : "commence"} le ${le} (${dossier?.phasage?.source === "planning" ? "premier jour posé au planning ; aucune date prévue au phasage" : "première date prévue au phasage"}) et l'étape « Phasage créé » n'est pas validée${dossier?.phasage?.etatEtape ? ` : ${esc(dossier.phasage.etatEtape)}` : "."}`,
   }[type] || `Chantier ${ch} : ${esc(lib.objet)} depuis le ${le}.`;
   const bouton = lien?.url && lien.app
     ? `<p style="margin:18px 0"><a href="${esc(lien.url)}" style="background:#FFC200;color:#080a0d;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:700">${esc(lien.libelle || "Ouvrir dans Profero")}</a></p>
