@@ -57,7 +57,7 @@ Règle par défaut de `CLAUDE.md` (mode projet).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Lisibilité après import : pièces nommées « Pièce à définir N » (numéro stable partout ; nom/usage s'il existe ; code dans « Détails techniques ») ; doublons iMapper (A-AREA, etc.) masqués avec mention ; « Pièces sans hauteur » remplacé par « N pièces à la hauteur du niveau (x m) » / « non mesurée » ; sélection synchronisée plan ↔ colonne de droite, fiche de l'élément en haut à droite ; blocages : un bouton d'action par blocage, pièces en cause nommées et mises en évidence (« Pièce 2 et Pièce 3 se recouvrent sur ~45 m² »), possibilité de retirer une pièce en trop vérifiée | en ligne | défaut | captures sur la fixture iMapper réelle ; vérification : nom stable, sélection, libellés de blocage | #818 |
 | 2 | Import du PDF iMapper avec le DXF (facultatif) : réutilise releveImapperImport.js / releveImapper.mjs ; pièces nommées « Pièce N » d'après le PDF (par surface) ; photos de la pièce affichées en la cliquant ; écart de surface PDF/DXF signalé ; reprise du PDF déposé à la visite terrain | en ligne | défaut ; arrêt si droits du stockage à modifier | vérification sur un PDF iMapper ; photos en stockage privé | #824 |
-| 3 | Écran de recherche « Bien ou opération » (ordinateur et téléphone) : barre de recherche (référence, adresse, ville, nom ; sans accents ni casse), filtres Tous / Biens Invest / Opérations Réno, conseiller (biens : `conseiller_profero`) / chargé d'affaires (opérations : `charge_affaires_nom`) avec « Non renseigné », ville, avis du bien, « avec une étude » ; résultats en cartes avec nombre d'études ; « Études récentes » ; compteur et message « aucun résultat » | en cours | défaut | vérification : recherche sans accents, filtres combinés, « Non renseigné » ; capture 390 px | — |
+| 3 | Écran de recherche « Bien ou opération » (ordinateur et téléphone) : barre de recherche (référence, adresse, ville, nom ; sans accents ni casse), filtres Tous / Biens Invest / Opérations Réno, conseiller (biens : `conseiller_profero`) / chargé d'affaires (opérations : `charge_affaires_nom`) avec « Non renseigné », ville, avis du bien, « avec une étude » ; résultats en cartes avec nombre d'études ; « Études récentes » ; compteur et message « aucun résultat » | en ligne | défaut | vérification : recherche sans accents, filtres combinés, « Non renseigné » ; capture 390 px | #843 |
 | 4 | Pièces qui se recouvrent : zone commune montrée (surface), corrections en un clic avec aperçu et confirmation (zone à l'une des pièces, pièce à part, réunir, retirer une pièce), nouvelle opération de plan annulable et versionnée (DXF jamais modifié), signalement dès l'import, recommandation possible par l'assistant (confirmation obligatoire) | à faire | défaut ; références de découpe inchangées | vérification : surfaces recalculées par le moteur, annulation, références inchangées ; cas Briollay au banc | — |
 
 ## Journal des décisions
@@ -124,6 +124,16 @@ Règle par défaut de `CLAUDE.md` (mode projet).
   l'application (« Oui, lance la correction des pièces qui se
   recouvrent ») → tâche 4 ; correction calculée par l'application (pas
   l'IA), l'assistant peut seulement recommander.
+
+- 17/12/2026 — Tâche 3 : l'avis du bien est la colonne `invest_biens.statut`, lue
+  par `avisDuBien` (src/Invest/statutBien.mjs, même traduction des anciens statuts
+  que l'onglet Biens) ; la ville d'une opération est lue dans son adresse
+  (« 49125 Briollay »), sinon « Non renseigné » — pas de colonne ville sur
+  `operations`. Biens et opérations : mêmes chargements qu'avant (avis et
+  conseiller ajoutés aux colonnes des biens) ; une lecture des études non
+  archivées et des liens opération → bien pour les nombres d'études et
+  « Études récentes » (date de mise à jour de l'étude, pas de nouvelle table).
+  Études illisibles : « études non lues », jamais « aucune étude ».
 
 ## Comptes rendus
 
@@ -210,6 +220,32 @@ Vérification : `scripts/verif-plan-assistant-noms.mjs` (lot rapides-2) ;
 `verif-plan-retours-lisibilite` adapté. Captures (exemple issu des tests, données
 fictives ; réponse du modèle simulée) : `/tmp/claude-0/s/035559896740/scratchpad/assistant-noms/`.
 
+### Tâche 3 — écran de recherche « Bien ou opération » (#843)
+
+Ce qui change à l'écran (accueil de Profero Plan, ordinateur et téléphone) :
+- la liste déroulante disparaît ; en tête « Études récentes » (5 sur ordinateur,
+  3 sur téléphone) pour rouvrir une étude en un clic ;
+- barre de recherche à chaque frappe : référence, adresse, ville, nom de
+  l'opération, sans accents ni majuscules, mots dans n'importe quel ordre ;
+- filtres combinables, chacun avec son nombre : Tous / Biens Invest / Opérations
+  Réno, « Avec une étude », avis du bien, conseiller / chargé d'affaires (dont
+  « Non renseigné »), ville (liste) ; « Effacer les filtres » ; sur téléphone
+  chaque ligne de puces défile sur elle-même ;
+- cartes : référence ou nom, adresse, type, avis, conseiller ou chargé
+  d'affaires, nombre d'études (l'étude d'un bien compte aussi sur l'opération
+  issue du bien) ; compteur « N résultats » ; « Aucun résultat pour « … » avec
+  ces filtres » + Effacer ; champ vide « non renseigné » ;
+- un clic ouvre les études comme avant ; « Changer » revient à la recherche avec
+  les mêmes filtres ; « Étudier la découpe dans Profero Plan » ouvre toujours
+  directement le bien. Archivés toujours masqués.
+
+Aucune migration, aucun droit modifié. Vérification :
+`scripts/verif-plan-recherche.mjs` (lot rapides-2) ;
+`verif-plan-etude-operation-base` et `verif-plan-reprise-visite` adaptés.
+Captures (exemple issu des tests, données fictives) :
+`/tmp/claude-0/s/035559896740/scratchpad/retours-t3/` (1440 et 390 px : accueil,
+recherche + filtres, aucun résultat, bien choisi ; aucun débordement horizontal).
+
 ## Synthèse finale
 
 Ce qui a changé pour l'équipe (conducteurs, direction) dans Profero Plan :
@@ -243,4 +279,5 @@ Entrées ajoutées dans `src/Renovation/journalMaj.js` (17/12/2026) :
 « Profero Plan : pièces nommées, sélection suivie dans la liste, blocages avec
 leur bouton » et « Profero Plan : le PDF iMapper se joint au DXF, avec les photos
 de chaque pièce ». Suite du 17/12/2026 : « Profero Plan : l'IA appelle les pièces par leur
-nom (Pièce 1, Pièce à définir 2…), comme sur le plan ».
+nom (Pièce 1, Pièce à définir 2…), comme sur le plan ». Tâche 3 : « Profero Plan :
+choisir le bien ou l'opération par une recherche avec filtres ».
