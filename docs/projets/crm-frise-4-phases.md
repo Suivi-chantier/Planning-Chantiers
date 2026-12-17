@@ -100,7 +100,7 @@ d'accès (honoraires réservés à la direction).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en cours | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | — |
+| 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en cours | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
 | 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | à faire | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | — |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | à faire | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | — |
 | 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
@@ -130,5 +130,128 @@ d'accès (honoraires réservés à la direction).
   (`invest_dossier_acquisitions`) est vide pour tous les dossiers ; les biens
   n'existent que comme propositions (`invest_propositions`). La tâche 1 doit
   en tenir compte pour les jalons « Offre acceptée » / « Compromis signé ».
+- 17/12/2026 — Tâche 1 : jalons lus dans les données existantes, jamais
+  « fait » sans preuve (onglet, document, tâche modèle datée, étape
+  terminée). État « sans objet » ajouté pour une étape « non applicable »
+  (2 vrais dossiers en ont). Questions ouvertes pour Matthieu, qui ne
+  bloquent pas la tâche 2 : (1) l'ancienne étape client 9 à 13 (reprise du
+  30/09/2026) vaut-elle preuve du compromis signé ? (retenu : oui ; sinon
+  Bessonneau et LEO et LEA reviennent en Recherche) ; (2) « Mise en
+  location » = dossier transmis à la gestion, « Bien loué » = date « mise en
+  location » de l'onglet Acquisition : correct ? (3) « Visites » non
+  renseigné pour les 7 dossiers en Recherche : coché à la main, ou fait dès
+  qu'un bien est noté « visité » dans la recherche (déjà retenu comme
+  source) ?
 
 ## Comptes rendus
+
+### Tâche 1 — 17/12/2026 (sous-agent)
+
+- Demande de fusion #834, branche `claude/crm-4-phases-t1-1797508862`. Aucune
+  migration, aucune écriture en base, aucun droit modifié, rien de visible
+  (la frise actuelle est intacte). Fichiers : `src/Invest/crm/phasesCrm.mjs`
+  (+ façade `.js`, module pur), `scripts/verif-crm-phases.mjs` (lot
+  `rapides-3`, 9/9 en local ; `verif-regroupement-verifications` vert).
+- États d'un jalon : **fait** (source + date), **à faire** (une donnée dit
+  qu'il n'est pas atteint, ex. étape « à venir »), **non renseigné** (aucune
+  donnée fiable : à cocher, tâche 2), **sans objet** (étape « non
+  applicable » : ne bloque pas la sortie de phase).
+- Phase : celle qui suit la dernière sortie atteinte. Sortie « non
+  renseignée » suivie d'une sortie atteinte = franchie (le jalon reste
+  affiché « non renseigné ») ; sortie « à faire » suivie d'une sortie
+  atteinte = « phase indéterminée ». Clos / abandonné = hors frise
+  (archive) ; mission non signée = hors frise. Suivi ne se quitte que par
+  la clôture manuelle.
+
+**Source retenue pour chaque jalon** (par ordre de priorité ; à défaut,
+repli sur l'étape du parcours qui contient le jalon : terminée = fait, à
+venir = à faire, en cours = non renseigné)
+
+| Phase | Jalon | Source |
+|---|---|---|
+| 1 | Mission signée | lettre de mission « signée » ; sinon étape Signature terminée |
+| 1 | Documents reçus | étape Documents (terminée = fait, sinon à faire) |
+| 1 | Analyse faite | étape Analyse (idem) |
+| 1 | Stratégie validée | étape Stratégie (idem) |
+| 2 | Visites | bien de la recherche « visité » ; étape Recherche |
+| 2 | Projet présenté | bien montré au client (espace client) ; tâche « Envoyer le dossier de présentation » faite et datée ; étape Opportunités |
+| 2 | Offre acceptée | onglet Acquisition (offre acceptée le) ; bien retenu du client dont l'offre d'achat est « Acceptée » ; étape Acquisition |
+| 2 | Compromis signé | onglet Acquisition (compromis signé le) ; tâche « Archiver le compromis dans le Drive » ou « Suivre la signature du compromis » faite et datée ; ancienne étape client 9 à 13 (reprise du 30/09/2026) ; étape Acquisition |
+| 3 | Dossier bancaire | onglet Financement (dossier prêt / transmis) ; tâche « Constituer le dossier bancaire » faite et datée ; étape Financement |
+| 3 | Offre de prêt | onglet Financement (banque « offre reçue » / « offre acceptée ») ; étape Financement |
+| 3 | Conditions levées | onglet Acquisition (toutes conditions levées, ou acte signé) ; étape Acquisition |
+| 3 | Acte signé | document « Acte authentique » (geste Signature chez le notaire) ; onglet Acquisition (acte signé le) ; étape Acquisition |
+| 4 | Travaux | onglet Acquisition (fin des travaux) ; « Pas de travaux » = sans objet ; sinon à cocher |
+| 4 | Mise en location | dossier transmis pour mise en location / gestion (date) ; sinon à cocher |
+| 4 | Bien loué | onglet Acquisition (mise en location le) ; sinon à cocher |
+
+- Tâches : seules les tâches modèles qui nomment le jalon, cochées **avec
+  une date**. Une tâche cochée sans date (reprise en masse) ne prouve rien :
+  cas réel INV-2026-0008 (LUCIENNE), « Archiver l'acte / attestation de
+  propriété » cochée alors que le dossier est en Recherche.
+  « Vérifier les conditions suspensives » n'est PAS retenue (cochée chez
+  Sanyas, dont le financement a été refusé ensuite).
+- Projet tombé : si la Recherche n'est plus terminée (retour à la
+  recherche), tâches, ancienne étape client et offre du bien ne comptent
+  plus pour Offre acceptée, Compromis et la phase Achat ; une acquisition
+  abandonnée ne compte jamais.
+- Offre du bien : le statut est porté par le bien, qui peut être proposé à
+  plusieurs clients (POILVILAIN a un bien « proposé » dont l'offre est
+  « Acceptée » pour un autre client) ; seul un bien **retenu** (« offre en
+  cours ») du client compte.
+- Données vides aujourd'hui : onglet Acquisition (0 ligne), onglet
+  Financement (0 dossier bancaire, 0 banque), 0 acte authentique, 0 bien
+  « visité », 0 bien montré au client. Ces sources comptent dès qu'elles
+  sont remplies.
+
+**Correspondance sur les vrais dossiers** (requête en lecture seule du
+17/12/2026 sur les 21 dossiers non clos ; « frise actuelle » = 7 groupes de
+`friseCartes.mjs` ; « non renseigné » = jalons de la phase courante, puis
+ceux des autres phases)
+
+| Dossier | Frise actuelle (étape) | Phase calculée (jalons atteints) | Jalon en cours | Non renseigné |
+|---|---|---|---|---|
+| INV-2025-0019 ALEX et DELPHINE | 3 Recherche (Recherche) | 2 Recherche (0/4) | Visites (Non renseigné) | Visites |
+| INV-2026-0002 NORNIELLA FABIEN | 6 Acquisition (Acquisition) | 2 Recherche (2/4) | Offre acceptée (Non renseigné) | Offre acceptée, Compromis signé — autres phases : Conditions levées, Acte signé |
+| INV-2026-0004 LEO et LEA | 6 Acquisition (Acquisition) | 3 Achat (0/4) | Dossier bancaire (Non renseigné) | Dossier bancaire, Offre de prêt, Conditions levées, Acte signé — autres phases : Projet présenté |
+| INV-2026-0005 Bessonneau Loris | 5 Financement (Financement) | 3 Achat (0/4) | Dossier bancaire (Non renseigné) | Dossier bancaire, Offre de prêt, Conditions levées, Acte signé — autres phases : Offre acceptée |
+| INV-2026-0007 RABINEAU MATHIEU | 3 Recherche (Recherche) | 2 Recherche (0/4) | Visites (Non renseigné) | Visites |
+| INV-2026-0008 LUCIENNE MARTIN | 3 Recherche (Recherche) | 2 Recherche (0/4) | Visites (Non renseigné) | Visites |
+| INV-2026-0009 SANYAS RAPHAEL | 5 Financement (Financement) | 3 Achat (1/4) | Offre de prêt (Non renseigné) | Offre de prêt, Conditions levées, Acte signé — autres phases : Offre acceptée |
+| INV-2026-0010 PELLETREAU LOUISON | Étape non renseignée | 4 Suivi (0/3) | Travaux (À faire) | Mise en location, Bien loué |
+| INV-2026-0011 LEGAULT THOMAS | 3 Recherche (Recherche) | 2 Recherche (0/4) | Visites (Non renseigné) | Visites |
+| INV-2026-0012 POILVILAIN PIERRE | 2 Stratégie (Stratégie) | 1 Mission & stratégie (3/4) | Stratégie validée (À faire) | aucun |
+| INV-2026-0013 MARTIN THIBAULT | 5 Financement (Financement) | 2 Recherche (2/4) | Offre acceptée (Non renseigné) | Offre acceptée, Compromis signé — autres phases : Dossier bancaire, Offre de prêt, Conditions levées, Acte signé |
+| INV-2026-0014 LANDAIS JULES | 6 Acquisition (Acquisition) | 2 Recherche (2/4) | Offre acceptée (Non renseigné) | Offre acceptée, Compromis signé — autres phases : Dossier bancaire, Offre de prêt, Conditions levées, Acte signé |
+| INV-2026-0015 Bossard Paul | 2 Stratégie (Stratégie) | 1 Mission & stratégie (3/4) | Stratégie validée (À faire) | aucun |
+| INV-2026-0018 MAËLYS et LUCAS | 6 Acquisition (Acquisition) | 3 Achat (1/4) | Offre de prêt (Non renseigné) | Offre de prêt, Conditions levées, Acte signé |
+| INV-2026-0020 Martin Laurent | 1 Collecte (Collecte) | 1 Mission & stratégie (1/4) | Documents reçus (À faire) | aucun |
+| INV-2026-0021 Marcheix Quentin | 2 Stratégie (Stratégie) | 1 Mission & stratégie (3/4) | Stratégie validée (À faire) | aucun |
+| INV-2026-0022 ANITEI WILLIAM | 3 Recherche (Recherche) | 2 Recherche (0/4) | Visites (Non renseigné) | Visites |
+| INV-2026-0024 Marius and co CGP49 | 3 Recherche (Recherche) | 2 Recherche (0/4) | Visites (Non renseigné) | Visites |
+| INV-2026-0025 MARET Stéphane | 3 Recherche (Recherche) | 2 Recherche (0/4) | Visites (Non renseigné) | Visites |
+
+Dossiers de test (à part) :
+
+| Dossier | Frise actuelle (étape) | Phase calculée | Jalon en cours | Non renseigné |
+|---|---|---|---|---|
+| INV-2026-0023 RECETTE-T2A NE PAS UTILISER | 2 Stratégie (Analyse) | 1 Mission & stratégie (2/4) | Analyse faite (À faire) | aucun |
+| INV-2026-0026 TEST FRANÇOIS | 1 Collecte (Signature) | Hors frise — mission non signée | — | aucun |
+
+- Par phase (19 vrais dossiers) : Mission & stratégie 4, Recherche 10,
+  Achat 4, Suivi 1 ; aucune « phase indéterminée », aucun hors frise.
+- Saisie manuelle : 42 jalons « non renseigné » sur les 19 vrais dossiers,
+  dont 29 dans la phase courante (Visites 7, Offre de prêt 4, Conditions
+  levées 4, Acte signé 4, Offre acceptée 3, Compromis signé 3, Dossier
+  bancaire 2, Mise en location 1, Bien loué 1). Toutes phases : Visites 7,
+  Conditions levées 7, Acte signé 7, Offre de prêt 6, Offre acceptée 5,
+  Dossier bancaire 4, Compromis signé 3, Projet présenté 1, Mise en
+  location 1, Bien loué 1. Aucun jalon de la phase 1 n'est « non
+  renseigné ».
+- Écarts avec la frise actuelle : MARTIN Thibault (Financement → Recherche :
+  compromis non prouvé, ancienne étape « 8 Signature du compromis »),
+  NORNIELLA et LANDAIS (Acquisition → Recherche : ancienne étape « 6 Offre
+  d'achat ») ; LEO et LEA, Bessonneau, Sanyas, MAËLYS et LUCAS en Achat
+  (compromis prouvé) ; PELLETREAU, sans étape en cours aujourd'hui, en
+  Suivi (acquisition terminée).
+- Questions pour Matthieu : journal des décisions, 17/12/2026 (1 à 3).
