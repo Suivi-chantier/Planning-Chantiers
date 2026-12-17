@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Profero Plan : les calques des fichiers iMapper sont réglés tout seuls",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Jusqu'ici, après l'import d'un fichier DXF iMapper, presque tous les calques restaient « non classé » et il fallait indiquer à la main lequel contient les pièces et lequel contient les murs avant de relancer. iMapper range toujours ses éléments sur les mêmes calques : Profero Plan reconnaît maintenant un fichier iMapper à l'ensemble de ses calques et règle tout seul la correspondance dès le premier import. Les pièces sont lues sur le calque A-AREA-ONE-POLYLINE (un seul calque de contours, pour ne jamais compter une pièce en double) et les murs sur le calque A-WALL. Les calques de cotes, d'étiquettes et de points de scan restent de simples annotations. Ce réglage ne dit rien du caractère porteur des murs : il reste « inconnu » tant qu'il n'est pas renseigné. Les fichiers qui ne viennent pas d'iMapper sont traités comme avant.",
+    comment: "Dans Profero Plan, ouvrez une étude, puis le niveau, et importez le fichier DXF iMapper comme d'habitude. Un encadré annonce « Relevé iMapper reconnu : calques réglés automatiquement (pièces : A-AREA-ONE-POLYLINE, murs : A-WALL) » et les pièces apparaissent directement sur le plan. Le bouton « Correspondance des calques » reste disponible : le tableau est prérempli avec ce réglage, vous pouvez le modifier puis relancer l'import ; votre choix passe alors avant le réglage automatique. Pour un fichier déjà importé sans pièce, il suffit de le réimporter.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Espace sous-traitant : un compte rendu par semaine au lieu d'un par jour",
     pages: [],
     quoi: "Le sous-traitant n'envoie plus un compte rendu par journée mais un compte rendu de la semaine, en fin de semaine. Dans son espace, la carte « Compte rendu de la journée » devient « Compte rendu de la semaine » : il choisit « Cette semaine » ou « Semaine dernière » (par exemple « Semaine du lun. 14/12 au ven. 18/12/2026 »), écrit ce qui a été fait dans la semaine et ce qui bloque, et ajoute ses photos comme avant. S'il a déjà envoyé un compte rendu pour la semaine choisie, l'écran le lui dit, sans l'empêcher d'en envoyer un autre en complément. Côté bureau, le bloc « Envois du sous-traitant » de la fiche chantier affiche ces comptes rendus « Semaine du … au … ». Un éventuel ancien compte rendu à la journée reste affiché « Journée du … ».",
