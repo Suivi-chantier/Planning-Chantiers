@@ -14,7 +14,7 @@ import { CATEGORIE_ACTE } from "../dossiers/signatureNotaire.mjs";
 export const SOURCES_PHASES = Object.freeze([
   { cle: "dossiers", table: "invest_dossiers", nom: "missions", colonnes: "id,client_id,statut,motif_cloture,lettre_mission_statut,lettre_mission_signee_le,reprise,suivi_offre2", par: "id" },
   { cle: "taches", table: "invest_mission_actions", nom: "tâches", colonnes: "dossier_id,action_title,status,completed_at", par: "dossier_id" },
-  { cle: "pieces", table: "invest_dossier_pieces", nom: "documents", colonnes: "dossier_id,categorie,statut,recu_le", par: "dossier_id" },
+  { cle: "pieces", table: "invest_dossier_pieces", nom: "documents", colonnes: "dossier_id,categorie,statut,recu_le,chemin,nom_fichier", par: "dossier_id" },
   { cle: "propositions", table: "invest_propositions", nom: "biens proposés", colonnes: "client_id,statut,date_proposition,montrer_client,bien:invest_biens(visite_data)", par: "client_id" },
   { cle: "acquisitions", table: "invest_dossier_acquisitions", nom: "acquisition", colonnes: "*", par: "dossier_id" },
   { cle: "financements", table: "invest_dossier_financements", nom: "financement", colonnes: "dossier_id,dossier_statut,transmis_le", par: "dossier_id" },
@@ -24,7 +24,7 @@ export const SOURCES_PHASES = Object.freeze([
 
 /** Seules les tâches modèles qui nomment un jalon servent : la lecture se limite à ces intitulés. */
 export const TITRES_TACHES_JALONS = Object.freeze([...new Set(Object.values(TACHES_JALONS).flat())]);
-/** Seul le document « Acte authentique » sert (jalon « Acte signé »). */
+/** Seul le document « Acte authentique » sert (jalon « Acte signé ») ; chemin et nom_fichier servent au lien vers l'acte de la vue « Archives » (tâche 4). */
 export const CATEGORIE_PIECES_JALONS = CATEGORIE_ACTE;
 
 const liste = (v) => (Array.isArray(v) ? v : []);

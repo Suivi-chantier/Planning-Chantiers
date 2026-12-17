@@ -12,6 +12,8 @@
 //     ROOMS_OVERLAP, pièces en cause dans `refs`) → « Voir les pièces qui se
 //     recouvrent » : onglet Plan, les pièces mises en évidence, avec
 //     « Pièce à définir 2 et Pièce à définir 3 se recouvrent sur environ 45 m² ».
+//     Tâche 4 : l'onglet Plan ouvre alors les corrections de la paire
+//     (plan/CorrectionRecouvrement.jsx), sans retoucher iMapper ni le DXF.
 //     Le rapport ne garde pas la surface recouverte : elle vient de
 //     contraintes/chevauchements.mjs (mêmes fonctions et même tolérance que la
 //     préparation), pour l'affichage seulement ;
@@ -30,7 +32,7 @@ export const ACTION_ENTREE = Object.freeze({
 export const ACTION_CHEVAUCHEMENT = Object.freeze({
   cle: "voir_chevauchement",
   libelle: "Voir les pièces qui se recouvrent",
-  aide: "Corrigez le relevé dans iMapper puis réimportez, ou retirez la pièce en trop (sa fiche : « Ce n'est pas une pièce »).",
+  aide: "Corrigez-les ici, sans retoucher iMapper ni le DXF : la zone commune appartient à l'une des pièces, devient une pièce à part, ou les deux pièces sont réunies (aperçu sur le plan, puis « Confirmer »).",
 });
 
 /** Surface recouverte → « environ 45 m² » (≥ 10 m² : entier ; sinon une décimale). */

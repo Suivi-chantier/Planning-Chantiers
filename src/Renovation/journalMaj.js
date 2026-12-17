@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "CRM Clients : clôturer un dossier avec son motif, et retrouver les dossiers clos ou abandonnés dans les « Archives »",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Un dossier se termine maintenant par une clôture faite à la main, avec un motif : projet terminé (bien loué ou revendu), client qui renonce, projet abandonné, ou autre avec une précision. Le dossier quitte la frise et part dans une nouvelle vue « Archives » du CRM Clients, où l'on retrouve tous les dossiers clos ou abandonnés avec leur motif, leur date de clôture et leur acte. Rien n'est supprimé, et un dossier clôturé par erreur peut être rouvert.",
+    comment: "Sur la fiche dossier, ou dans « Faire le point » depuis une carte de la frise, le bouton « Clôturer le dossier » demande le motif (obligatoire) ; « Projet terminé » met le dossier « Clos », les autres motifs le mettent « Abandonné ». Un récapitulatif s'affiche avant de confirmer ; la date de clôture est celle du jour. Un dossier décalé peut aussi être clôturé. Dans la barre des vues du CRM, « Archives » (en dernier) liste les dossiers clos et abandonnés : client, référence, motif, date de clôture (« date de clôture non renseignée » pour les anciens dossiers repris sans date), phase atteinte avec sa mini-jauge, « ⬇ Acte » quand l'acte authentique est rangé, « Fiche → » et « Rouvrir… ». On peut chercher un client ou un motif, et filtrer par motif et par année de clôture. Les dossiers clôturés avant cette mise à jour gardent leur motif d'origine, classé « Clôture antérieure (motif libre) ». « Rouvrir le dossier » demande un motif : le dossier reprend le statut qu'il avait avant la clôture et revient dans la frise ; le motif de réouverture est noté dans l'activité du client. Sur la fiche client, les missions archivées restent repliées en bas de l'onglet Suivi, avec leur motif.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : 4 photos obligatoires avant la signature de la fiche de mise en service",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "Une fiche de mise en service clim ne peut plus être signée sans ses 4 photos : l'unité extérieure installée, l'unité (ou les unités) intérieure(s), le manomètre ou vacuomètre pendant le tirage au vide, et la plaque signalétique ou l'étiquette fluide posée. Comme le demande le contrôle de l'attestation de capacité, la valeur et la durée du tirage au vide, la pression de l'essai à l'azote et les kilos chargés (le complément de charge, « 0 » s'il n'y en a pas) restent obligatoires eux aussi. Les photos sont figées avec la fiche signée (elles entrent dans son empreinte) et apparaissent en vignettes dans le PDF, avec leur date.",
@@ -77,6 +85,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
     quoi: "Une même relance (par exemple « facture d'acompte pas réglée » sur un chantier) pouvait repartir 4 jours après la précédente : le premier envoi tombait un jeudi, et la semaine de relance suivante commençait dès le lundi. Désormais, pour toutes les relances (Devis, Facturation et Phasage), deux relances du même chantier et du même sujet sont toujours espacées d'au moins 7 jours. Le responsable ne reçoit donc plus de rappel en double dans la même semaine.",
     comment: "Rien à régler. Sur la fiche chantier, l'étape concernée indique « Relance déjà envoyée le … ; prochaine au plus tôt le … » tant que les 7 jours ne sont pas écoulés. Les relances de sujets différents, ou d'autres chantiers, ne sont pas retenues par cette règle. Une relance dont l'envoi a échoué ne compte pas. Le texte de Réglages → Relances et celui des e-mails (« au plus une par semaine ») le précisent.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "Profero Plan : deux pièces qui se recouvrent se corrigent dans l'application, sans retoucher iMapper ni le DXF",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Quand deux pièces d'un fichier iMapper se recouvrent (la même zone dessinée deux fois), l'étude restait bloquée tant que le fichier n'était pas repris dans iMapper. Le problème se corrige maintenant dans Profero Plan, en quelques clics : on choisit à qui appartient la zone commune (« La zone commune appartient à la Pièce 2 »), ou « En faire une pièce à part », ou « Réunir les deux pièces », ou « Ce n'est pas une pièce ». Si une pièce est entièrement dans l'autre, Profero Plan propose d'abord « Retirer la Pièce 3 de la Pièce 2 ». Avant de confirmer, le résultat s'affiche sur le plan avec la surface de chaque pièce, calculée par l'application (pas d'estimation, pas d'IA). Une correction impossible (pièce qui disparaîtrait, coupée en deux ou trouée) est refusée avec la raison. Le recouvrement est signalé dès l'import, sans attendre l'étape des contraintes. Le fichier importé n'est jamais modifié : chaque correction est une nouvelle version du plan, annulable.",
+    comment: "Onglet « Plan » d'une étude : un encadré rouge au-dessus du plan dit quelles pièces se recouvrent ; cliquez « Voir les pièces qui se recouvrent » (même bouton dans la barre d'avancement, et « Corriger le recouvrement » dans la fiche de chacune des deux pièces). Choisissez une correction en haut de la colonne de droite (sous le plan sur téléphone), regardez l'aperçu sur le plan, puis « Confirmer ». Juste après, « Annuler la correction » remet le plan comme avant. Si le PDF iMapper est joint, une pièce corrigée garde son nom et ses photos, avec la mention « modifiée dans l'application ». L'assistant IA peut aussi recommander une de ces corrections : elle s'applique seulement si vous cliquez « Confirmer ».",
   },
   {
     date: "2026-12-17",

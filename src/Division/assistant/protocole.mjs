@@ -68,9 +68,13 @@ const MOTIF = { type: "string", maxLength: 600, description: "Motif de la propos
 const TYPOLOGIES = { type: ["array", "null"], items: { type: "string", enum: ["T1", "T2", "T3", "T4+"] } };
 const objet = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 
-/** Opérations du plan qu'une proposition peut contenir : aucune ne touche à la géométrie. */
+/**
+ * Opérations du plan qu'une proposition peut contenir : aucune ne porte de géométrie. resolve_room_overlap
+ * (plan-decoupe-premiers-retours, tâche 4) ne nomme que deux pièces et une correction : les contours sont
+ * calculés par l'application (etat/correctionContours.mjs), jamais par l'IA.
+ */
 export const OPERATIONS_PROPOSABLES = Object.freeze(["set_wall_structure", "confirm_elements", "classify", "add_constraint",
-  "update_constraint", "delete_constraint", "set_locked", "set_comment"]);
+  "update_constraint", "delete_constraint", "set_locked", "set_comment", "resolve_room_overlap"]);
 
 const REGLAGE_REGLE = objet({
   enabled: { type: "boolean" },
@@ -87,6 +91,7 @@ const OPERATION = objet({
   type: { type: "string" }, target_stable_id: { type: "string" }, values: { type: "object" },
   existence: { type: ["string", "null"] }, confirmation: { type: ["string", "null"] },
   comment: { type: ["string", "null"], maxLength: 2000 }, locked: { type: "boolean" }, element_type: { type: ["string", "null"] },
+  room_a: { type: "string" }, room_b: { type: "string" }, resolution: { type: "string", enum: ["COMMON_TO_A", "COMMON_TO_B", "SEPARATE_ROOM", "MERGE"] },
 }, ["op"]);
 
 /** Outils exposés au modèle. genre : LECTURE (lecture seule) ou PROPOSITION (action en attente, rien d'exécuté). */
@@ -139,7 +144,9 @@ export const OUTILS = Object.freeze([
   { nom: "propose_plan_operations", genre: "PROPOSITION", libelle: "Proposition : plan et contraintes",
     description: "PROPOSE (sans exécuter) des opérations sur le plan du niveau, SANS géométrie : nature d'un mur (set_wall_structure), "
       + "confirmation ou classement d'éléments, contrainte rattachée à un élément existant (add_constraint avec target_stable_id), "
-      + "modification ou suppression d'une contrainte, verrou, commentaire. Chaque opération est contrôlée par le moteur avant "
+      + "modification ou suppression d'une contrainte, verrou, commentaire, correction de deux pièces qui se recouvrent "
+      + "(resolve_room_overlap : room_a, room_b, resolution COMMON_TO_A = zone commune à room_a, COMMON_TO_B, SEPARATE_ROOM = pièce à part, "
+      + "MERGE = réunir ; les contours et surfaces sont calculés par l'application). Chaque opération est contrôlée par le moteur avant "
       + "d'être proposée. L'utilisateur doit confirmer ; ne qualifie jamais un mur porteur sans constat de l'utilisateur.",
     schema: objet({ level_id: NIVEAU, operations: { type: "array", items: OPERATION, minItems: 1, maxItems: 40 }, rationale: MOTIF },
       ["operations"]) },
