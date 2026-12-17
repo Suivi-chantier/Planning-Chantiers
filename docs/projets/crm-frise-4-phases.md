@@ -100,7 +100,7 @@ d'accès (honoraires réservés à la direction).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | à faire | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | — |
+| 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en cours | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | — |
 | 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | à faire | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | — |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | à faire | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | — |
 | 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
@@ -125,5 +125,10 @@ d'accès (honoraires réservés à la direction).
   est porté par l'étape « Acquisition », qui vient après « Financement ». La
   tâche 1 doit le placer dans la phase Recherche par la correspondance, sans
   réécrire les étapes.
+- 17/12/2026 — Projet `issue-projet-client` terminé et en ligne (#814, #826,
+  #830, #831). Constat repris ici : l'onglet Acquisition
+  (`invest_dossier_acquisitions`) est vide pour tous les dossiers ; les biens
+  n'existent que comme propositions (`invest_propositions`). La tâche 1 doit
+  en tenir compte pour les jalons « Offre acceptée » / « Compromis signé ».
 
 ## Comptes rendus
