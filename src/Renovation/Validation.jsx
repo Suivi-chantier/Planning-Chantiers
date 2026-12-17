@@ -67,7 +67,7 @@ import { remarqueAffichee } from "./dicteeCrV1";
 import ValidationJournee from "./ValidationJournee";
 import { filtrerChantiersNosEquipes } from "./chantierNosEquipes";
 import { productionJourneeV1, decalerJourProductionV1, productionSemaineV1, bornesSemaineProductionV1, joursWeekEndSemaineV1 } from "./productionJourneeV1";
-import { separerProductionSemaineV1 } from "./productionSousTraiteeV1";
+import { separerProductionSemaineV1, sousTraitanceJourneeV1 } from "./productionSousTraiteeV1";
 import {
   classerRapport, peutValiderDirect, resumeJournee, joursEnRetard, poserArbitrage, appliquerArbitrages,
   heuresJourOuvrier, CLE_STOCKAGE_ARBITRAGES, arbitragesDuJour, stockerArbitragesDuJour, fusionnerArbitrages,
@@ -748,6 +748,15 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
     const semaine = productionSemaineV1({ date: dateFilter, releves: donneesSemaine.releves, chantiers, joursTravailles: donneesSemaine.joursTravailles });
     // Total inchangé ; la part sous-traitée est rangée par le module, sur les mêmes montants.
     return semaine && { ...semaine, separation: separerProductionSemaineV1({ productionSemaine: semaine, releves: donneesSemaine.releves }) };
+  }, [donneesSemaine, chantiers, dateFilter]);
+  // Sous-traitance du jour (projet « production sous-traitée à part », tâche
+  // 2b) : chantiers sous-traités qui ont avancé ce jour-là, lus dans les
+  // relevés déjà chargés pour la semaine (ils contiennent le jour affiché et
+  // le dernier relevé avant, avec warnings). L'argent produit du jour de nos
+  // équipes (productionJour) n'est pas touché.
+  const sousTraitanceJour = useMemo(() => {
+    if (donneesSemaine.date !== dateFilter || !(chantiers || []).length) return null; // chargement : jamais « 0 € »
+    return sousTraitanceJourneeV1({ date: dateFilter, releves: donneesSemaine.releves, chantiers });
   }, [donneesSemaine, chantiers, dateFilter]);
   const avancementParChantier = useMemo(() => {
     const m = {};
@@ -1590,6 +1599,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
           avancementParChantier={avancementParChantier}
           productionJour={productionJour}
           productionSemaine={productionSemaine}
+          sousTraitanceJour={sousTraitanceJour}
           arbitrages={arbitrages}
           onAppliquerArbitrage={appliquerArbitrage}
           peutDirect={peutDirect} onValiderDirect={validerDirect} onOuvrir={setOpenedId}

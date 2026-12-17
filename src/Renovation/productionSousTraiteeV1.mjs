@@ -31,7 +31,7 @@
 
 import { sousTraitanceDuReleve } from "../chantierFinance.mjs";
 import { indexerRelevesV3, releveAuPlusTardV3 } from "./bilanPeriodeV3.mjs";
-import { fmtEurJour } from "./productionJourneeV1.mjs";
+import { fmtEurJour, productionJourneeV1 } from "./productionJourneeV1.mjs";
 
 const str = v => (v == null ? "" : String(v).trim());
 const num = v => {
@@ -192,4 +192,73 @@ export function separerProductionSemaineV1({ productionSemaine, releves = [], he
 export function afficherLigneDontV1(separation) {
   if (!separation) return false;
   return separation.sousTraitance.nbChantiers > 0 || separation.sousTraitance.montant == null;
+}
+
+// ── Tâche 2b : la journée (Validation fin de journée) ───────────────────────
+// Décision du 17/12/2026 : le chiffre du jour de nos équipes (« Argent
+// produit », comptes rendus validés) reste INCHANGÉ ; la sous-traitance du
+// jour s'affiche À CÔTÉ, sur sa propre ligne. Un chantier sous-traité n'a pas
+// de compte rendu : on le trouve par son relevé du jour, marqué « chantier
+// sous-traité » (même critère que la semaine : la marque du relevé de fin, ici
+// le relevé du jour). Son montant du jour vient de productionJourneeV1, le
+// même calcul que la pastille d'un compte rendu (relevé du jour − dernier
+// relevé avant) : aucun recalcul parallèle, et les mêmes impossibilités
+// (« pas de relevé de départ », « production inconnue dans le relevé »).
+
+/** Complément de l'explication unique, pour la journée. */
+export const EXPLICATION_SOUS_TRAITANCE_JOUR =
+  "Sur la journée : argent produit ce jour-là par chaque chantier sous-traité = relevé du soir − dernier relevé avant ce jour "
+  + "(même calcul que l'argent produit d'un compte rendu). Ce montant est à part : il n'entre pas dans « Argent produit » du jour, "
+  + "qui ne compte que les comptes rendus validés de nos équipes.";
+
+/**
+ * Sous-traitance d'une journée : chantiers dont le relevé du jour porte la
+ * marque « chantier sous-traité » et qui ont avancé ce jour-là (montant
+ * différent de 0 €, ou inconnu : l'inconnu s'affiche toujours).
+ * @param {object} args
+ * @param {string} args.date     jour affiché (AAAA-MM-JJ)
+ * @param {Array|null} args.releves relevés journaliers (colonnes de productionJourneeV1, plus warnings)
+ *                               (le relevé du jour et le dernier avant) ; null = relevés illisibles
+ * @param {Array}  [args.chantiers] chantiers { id, nom } pour les noms
+ * @returns {{ erreur?: true, montant: number|null, montantConnu: number, nbChantiers: number, nbInconnus: number,
+ *            chantiers: Array<{chantierId, nom, montant, etat, texte}>, afficher: boolean,
+ *            texteValeur: string, texteChantiers: string, texteIncomplet: string, explication: string }}
+ */
+export function sousTraitanceJourneeV1({ date, releves, chantiers = [] } = {}) {
+  const explication = [EXPLICATION_PRODUCTION_SOUS_TRAITEE, EXPLICATION_SOUS_TRAITANCE_JOUR].join("\n\n");
+  if (!Array.isArray(releves)) {
+    // Relevés illisibles : on ne sait pas si un sous-traité a avancé → la
+    // ligne s'affiche « inconnue », jamais absente comme si c'était 0 €.
+    return { erreur: true, montant: null, montantConnu: 0, nbChantiers: 0, nbInconnus: 0, chantiers: [], afficher: true,
+      texteValeur: "inconnue", texteChantiers: "relevés illisibles : montant inconnu", texteIncomplet: "", explication };
+  }
+  const d = jour(date);
+  const ids = [...new Set(releves
+    .filter(r => jour(r?.date_releve) === d && natureProductionReleveV1(r) === NATURE_SOUS_TRAITANCE)
+    .map(r => str(r.chantier_id)).filter(Boolean))];
+  const pj = productionJourneeV1({ date: d, releves, rapportsValides: ids.map(id => ({ chantier_id: id })) });
+  const noms = new Map((Array.isArray(chantiers) ? chantiers : []).map(c => [str(c?.id), str(c?.nom)]));
+  const liste = ids
+    .map(id => {
+      const c = pj.parChantier[id];
+      return { chantierId: id, nom: noms.get(id) || id, montant: c.montant, etat: c.etat, texte: c.texte };
+    })
+    .filter(c => c.montant == null || c.montant !== 0)
+    .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  let montantConnu = 0, nbInconnus = 0;
+  for (const c of liste) { if (c.montant == null) nbInconnus += 1; else montantConnu = round2(montantConnu + c.montant); }
+  const nbChantiers = liste.length;
+  const montant = nbInconnus === 0 ? montantConnu : null;
+  const texteValeur = montant != null ? fmtEurJour(montant)
+    : nbInconnus < nbChantiers ? `${fmtEurJour(montantConnu)} *` : "inconnue";
+  const texteIncomplet = montant == null && nbInconnus < nbChantiers
+    ? `* au moins ${fmtEurJour(montantConnu)} : ${nbInconnus} chantier${nbInconnus > 1 ? "s" : ""} sans montant du jour (total incomplet)` : "";
+  return {
+    montant, montantConnu, nbChantiers, nbInconnus, chantiers: liste,
+    afficher: nbChantiers > 0,
+    texteValeur,
+    texteChantiers: liste.map(c => `${c.nom} ${c.texte}`).join(" · "),
+    texteIncomplet,
+    explication,
+  };
 }

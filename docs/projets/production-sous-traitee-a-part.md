@@ -65,8 +65,8 @@ chantiers pour chaque tâche qui touche un chiffre.)
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Inventaire : tous les écrans et modules qui affichent ou calculent de l'argent généré / de la production, et ce que chacun doit montrer | en ligne (#798) | Auto (aucun code) | Liste complète écrite dans ce fichier (compte rendu « Tâche 0 ») | #798 |
 | 1 | Module pur `productionSousTraitee.mjs` (+ façade `.js`) : pour une liste de montants par chantier (jour, semaine ou période), dit lesquels sont sous-traités d'après la marque `chantier_sous_traite` du relevé de fin (colonne `warnings` déjà écrite), et rend total / dont nos équipes / dont sous-traitance, détail par chantier, inconnus gardés à part ; € par heure « nos équipes » ; une seule explication (texte) réutilisée partout ; `verif-production-sous-traitee.mjs` branché dans `rapides-*`. Aucun écran | en ligne (#800) | Auto | Sur les vrais relevés (semaines 49 à 51, requête en lecture seule) : équipes + sous-traitance = total actuel au centime ; équipes = total − PROD'HOMME ; chantiers internes identiques |#800 |
-| 2a | Validation fin de journée, tuile « Argent produit · semaine » : total inchangé, dessous « dont nos équipes X € / dont sous-traitance Y € » (lecture de `warnings` ajoutée aux relevés de la semaine) ; entrée `journalMaj.js` | en cours (demande de fusion ouverte) | Auto | Tableau avant / après semaines 50 et 51 : total identique au centime, part sous-traitée = PROD'HOMME (10 404 € en S50 ; corrigé en tâche 1 : S50 0 €, S51 13 775,40 €) | #803 |
-| 2b | Validation fin de journée, la journée : ligne « Sous-traitance » avec les chantiers sous-traités qui ont avancé ce jour-là (lus dans les relevés du jour, ils n'ont pas de compte rendu), le chiffre du jour de nos équipes reste inchangé, la ligne s'affiche à côté (décision du 17/12) | à faire | Auto | Vraies journées du 12/12 et du 16/12 : ligne PROD'HOMME ; journée sans avancement sous-traité : « 0 € » seulement si les relevés sont lus | — |
+| 2a | Validation fin de journée, tuile « Argent produit · semaine » : total inchangé, dessous « dont nos équipes X € / dont sous-traitance Y € » (lecture de `warnings` ajoutée aux relevés de la semaine) ; entrée `journalMaj.js` | en ligne (#803) | Auto | Tableau avant / après semaines 50 et 51 : total identique au centime, part sous-traitée = PROD'HOMME (10 404 € en S50 ; corrigé en tâche 1 : S50 0 €, S51 13 775,40 €) | #803 |
+| 2b | Validation fin de journée, la journée : ligne « Sous-traitance » avec les chantiers sous-traités qui ont avancé ce jour-là (lus dans les relevés du jour, ils n'ont pas de compte rendu), le chiffre du jour de nos équipes reste inchangé, la ligne s'affiche à côté (décision du 17/12) | en cours (demande de fusion ouverte) | Auto | Vraies journées du 12/12 et du 16/12 : ligne PROD'HOMME ; journée sans avancement sous-traité : « 0 € » seulement si les relevés sont lus | #810 |
 | 3a | Bilan de période (écran) et bloc « Bilan de la semaine passée » de l'accueil : tuile « Production de la période » = total + « dont nos équipes / dont sous-traitance » ; « € produits / h » du bandeau calculé sur nos équipes (`bandeauV3`) ; mention « sous-traité » sur la ligne du chantier | à faire | Auto (chiffres : tableau avant / après) | Vraies semaines 49 à 51 et mois de décembre : production totale identique au centime ; € / h équipes = production équipes ÷ heures ; chantiers internes inchangés | — |
 | 3b | Exports du Bilan : PDF direction et détaillé (`bilanPdfV3`, bandeau et bloc « Généré cette semaine ») et notification push « synthèse de la semaine » (cron D3 : ajout de `warnings` aux colonnes lues) ; les Bilans déjà exportés restent figés | à faire | Auto | PDF de la semaine 50 régénéré : mêmes chiffres que l'écran (3a) ; texte de la notification sur la semaine 50 | — |
 | 4a | Planning semaine : tuile « Argent produit · semaine » total + « dont » ; pastille « Réel » du jour alignée sur la décision de la tâche 2b | à faire | Auto | Semaines 50 et 51 : même total et même partage que la tuile de la Validation (même module) | — |
@@ -123,6 +123,17 @@ Aucune migration prévue : la marque « chantier sous-traité » est déjà écr
   n'est pas touché : autre hook (`useArgentPlanningSemaine.js`) et autre
   composant ; la tâche 4a réutilisera `separerProductionSemaineV1` et
   `afficherLigneDontV1`, ajoutés au module pour cela.
+
+- 17/12/2026 — Tâche 2b : la sous-traitance du jour est une case à part
+  du bandeau, « Sous-traitance du jour », placée juste après « Argent
+  produit » (nos équipes, inchangé) ; elle existe même un jour sans compte
+  rendu validé (ex. samedi 12/12). Un chantier y figure si son relevé du jour
+  porte la marque « chantier sous-traité » et que son montant du jour n'est
+  pas 0 € (« qui ont avancé ») ; un montant incalculable y figure toujours.
+  Montant par chantier = `productionJourneeV1` (même calcul qu'un compte
+  rendu, y compris « pas de relevé de départ ») ; les relevés viennent de la
+  lecture déjà faite pour la semaine (avec `warnings`), aucune requête
+  ajoutée. Relevés illisibles : case « inconnue » ; chargement : pas de case.
 
 ## Comptes rendus
 
@@ -322,3 +333,50 @@ dans un script ponctuel non versé au dépôt ; aucun pointage le week-end).
   du module ne changent pas.
 - Non vérifié : rendu réel de l'écran (pas de construction ni de navigateur
   en local ; la construction tourne sur GitHub).
+
+### Tâche 2b — la journée sur la Validation (17/12/2026, demande de fusion #810)
+
+**Ce qui change à l'écran.** Validation fin de journée, bandeau du haut :
+une case « Sous-traitance du jour » s'ajoute juste après « Argent produit »
+les jours où un chantier sous-traité a avancé. Valeur : le montant du jour ;
+dessous : chaque chantier et son montant ; info-bulle : l'explication unique
+de la sous-traitance, puis une phrase pour la journée (relevé du soir −
+relevé d'avant ; ce montant n'entre pas dans « Argent produit », qui reste
+nos équipes). La case « Argent produit » du jour n'est pas modifiée.
+
+- Module : `sousTraitanceJourneeV1` et `EXPLICATION_SOUS_TRAITANCE_JOUR`
+  ajoutés à `productionSousTraiteeV1.mjs` ; le montant de chaque chantier
+  vient de `productionJourneeV1` (aucun recalcul). `Validation.jsx` passe les
+  relevés déjà lus pour la semaine (colonne `warnings` déjà chargée en 2a) ;
+  `accueilValidation.mjs` place la case avec les textes du module.
+- Impossibilités : chantier sans relevé de départ → « pas de relevé de
+  départ », total marqué « * » et « total incomplet » ; tout inconnu →
+  « inconnue » ; relevés illisibles → case « inconnue » (jamais absente comme
+  un 0 €).
+- Vérification : `verif-production-sous-traitee.mjs` § 11 (données
+  fictives) ; motif de `verif-validation-accueil.mjs` mis à jour (nouveau
+  paramètre). Entrée `journalMaj.js` du 17/12/2026.
+
+**Preuve sur les vraies données** (lecture seule de la base le 17/12/2026 :
+relevés journaliers du 01/11 au 17/12 des chantiers ayant un compte rendu
+validé ces jours-là et des deux chantiers PROD'HOMME, comptes rendus validés
+avec leur heure de validation ; calcul par le code de `origin/main` (avant) et
+de la branche (après) dans un script ponctuel hors dépôt).
+
+| Journée | Comptes rendus validés | Argent produit (nos équipes) avant | après | Sous-traitance du jour (case) | Chantiers |
+|---|---:|---:|---:|---|---|
+| ven. 11/12 | 0 | pas de case | pas de case | pas de case | PROD'HOMME : relevé à 0 € sans marque (rien n'a avancé) |
+| sam. 12/12 | 0 | pas de case | pas de case | 10 404 € | PROD'HOMME LES PONTS DE CE 10 404 € |
+| mar. 15/12 (sans avancement sous-traité) | 20 | 4 247,45 € (« 4 247 € ») | 4 247,45 € | pas de case | aucun relevé sous-traité ce jour-là |
+| mer. 16/12 | 17 | 3 450,00 € (« 3 450 € ») | 3 450,00 € | « 2 716 € * » — « * au moins 2 716 € : 1 chantier sans montant du jour (total incomplet) » | PROD'HOMME LES PONTS DE CE 2 716 € (2 716,20 €) · PROD'HOMME LES PONTS DE CE (DEVIS COMPLÉMENTAIRE) pas de relevé de départ |
+
+- Les quatre journées : case « Argent produit » identique au centime et au
+  caractère près, toutes les autres cases identiques.
+- Devis complémentaire PROD'HOMME : son seul relevé (16/12, 655,20 €) n'a pas
+  de relevé avant ; la journée l'écrit « pas de relevé de départ » et ne
+  l'invente pas (la semaine, elle, le compte avec un départ à 0, règle du
+  Bilan inchangée — d'où 13 775,40 € sur la semaine et « au moins 2 716 € »
+  sur la journée du 16/12).
+- Non vérifié : rendu réel de l'écran (pas de construction ni de navigateur
+  en local) ; les noms affichés viennent de la liste des chantiers chargée par
+  la page (repris ici à la main pour les deux PROD'HOMME).
