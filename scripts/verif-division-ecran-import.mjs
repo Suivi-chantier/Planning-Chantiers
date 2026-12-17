@@ -77,7 +77,7 @@ for (const f of ECRANS) {
 const AFF = lire(`${PLAN}/affichagePlan.mjs`);
 ok(/surface: o\.area_m2 \?\? null/.test(AFF), "résumé : surface de chaque pièce = area_m2 du moteur (absente → null, affichée « inconnue »)");
 ok(/analyserPlan\(etat, niveauMoteur\(niveau, version\)\)/.test(lire(`${PLAN}/VuePlan.jsx`)), "statuts (contrôle de la géométrie, revue) : analyserPlan du moteur");
-ok(/piecesEtiquetables\(affiches, objets\)/.test(lire(`${PLAN}/PlanKonva.jsx`)) && /export function piecesEtiquetables[\s\S]*?surface: o\.area_m2 \?\? null/.test(AFF),
+ok(/piecesEtiquetables\(affiches, objets(, noms)?\)/.test(lire(`${PLAN}/PlanKonva.jsx`)) && /export function piecesEtiquetables[\s\S]*?surface: o\.area_m2 \?\? null/.test(AFF),
   "étiquettes du plan : area_m2 du moteur (piecesEtiquetables, noms partagés nomsPieces.mjs)");
 
 // ── 3. Écritures : division_* seulement ──────────────────────────────────────

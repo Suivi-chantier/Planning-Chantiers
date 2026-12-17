@@ -18,6 +18,7 @@ import {
 import { Champ, Ligne, Pastille, Section, champStyle, lienStyle } from "./uiContraintes.jsx";
 import { VAR } from "../couleursPlan.js";
 import { AIDE_RETIRER_PIECE, nomElement } from "../nomsPieces.js";
+import { useNomsPdf } from "../plan/pdfPlanContexte.js";
 
 const CLASSEMENT = { IDENTIFIED: ["validated", "Confirmé"], PROPOSED: ["conditional", "Proposé — à confirmer"], UNKNOWN: ["unknown", "Inconnu"] };
 const nombre = (v, d = 2) => (v === null || v === undefined ? null : Number(v).toFixed(d).replace(".", ","));
@@ -33,7 +34,8 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
   const ajoutables = typesRattachables(o, rattachees);
   const inconnu = (t = "inconnue") => <span style={s.inconnu}>{t}</span>;
   const [genre, texte] = CLASSEMENT[o.classification] || CLASSEMENT.UNKNOWN;
-  const nom = o.element_type ? nomElement(etat, o.id) || LIBELLE_OBJET[o.element_type] : p.role === "ENVELOPE" ? "Enveloppe" : "Élément non classé";
+  const noms = useNomsPdf();
+  const nom = o.element_type ? nomElement(etat, o.id, { noms }) || LIBELLE_OBJET[o.element_type] : p.role === "ENVELOPE" ? "Enveloppe" : "Élément non classé";
   const retirer = () => window.confirm(`« ${nom} » n'est pas une pièce ?\nElle sort de la liste des pièces. Annulable avec « Annuler ».`) && onOps([opReclasser(o.id, "NONE")]);
   const hsp = rattachees.find((c) => c.type === "CEILING_HEIGHT");
   return (

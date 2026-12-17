@@ -14,7 +14,12 @@
 //      relevé iMapper reconnu (signature de ses calques, profilImapper.mjs) et
 //      rien de saisi → correspondance iMapper appliquée d'office, annoncée,
 //      préremplie et modifiable ; une correspondance saisie garde la priorité ;
-//   5. version de plan origine IMPORT avec l'état produit par le moteur.
+//   5. version de plan origine IMPORT avec l'état produit par le moteur ;
+//   6. PDF iMapper « pour les devis » (facultatif, projet plan-decoupe-premiers-
+//      retours, tâche 2) : choisi avec le DXF, il est transmis avec le plan
+//      importé (`onImporte({ …, pdf })`) ; choisi seul sur un niveau qui a déjà
+//      un plan, il est transmis tout de suite (`onPdf`). Lecture et envoi :
+//      BlocPdfImapper.jsx. DXF seul : rien ne change.
 // Écritures : src/Division/donnees/ uniquement (tables division_*, chemin
 // division/ du stockage des documents de chantier).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -59,8 +64,9 @@ function Progression({ T, etape, debut }) {
  * onImporte({ version, etat, importLigne, fichier, message }) : nouveau plan à afficher.
  * fichierPropose : DXF de la visite terrain du bien (« Importer le plan de la visite »),
  * présélectionné ; l'import ne part qu'au clic sur « Lancer l'import », comme un fichier choisi.
+ * pdfPropose : PDF iMapper de la visite ({ fichier, existant }), présélectionné avec le DXF.
  */
-export default function BlocImport({ s, T, etude, niveau, versionCourante, importCourant = null, onImporte, fichierPropose = null }) {
+export default function BlocImport({ s, T, etude, niveau, versionCourante, importCourant = null, onImporte, fichierPropose = null, pdfPropose = null, onPdf = null }) {
   const [fichier, setFichier] = useState(null);       // File choisi
   const [source, setSource] = useState(null);         // ligne division_fichiers_sources
   const [etat, setEtat] = useState({ etape: "repos" }); // repos | depot | calcul | enregistrement | unite | choixPlan | erreur | fini
@@ -72,6 +78,8 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
   const [rapportLu, setRapportLu] = useState(null);   // rapport de la dernière lecture (calques du fichier)
   const [voirCalques, setVoirCalques] = useState(false);
   const entree = useRef(null);
+  const entreePdf = useRef(null);
+  const [pdf, setPdf] = useState(null);               // { fichier, existant } : PDF iMapper à joindre
   const occupe = ["depot", "calcul", "enregistrement"].includes(etat.etape);
 
   // Plan courant (re)lu : ses options (correspondance, plan choisi) servent de point de départ.
@@ -83,6 +91,9 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
   }, [importCourant?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // DXF de la visite terrain proposé : présélectionné, rien n'est lancé sans clic.
   useEffect(() => { if (fichierPropose) choisirFichier(fichierPropose); }, [fichierPropose]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pdfPropose) setPdf(pdfPropose); }, [pdfPropose]);
+  // PDF seul sur un niveau qui a déjà un plan : transmis tout de suite ; avec un DXF choisi : gardé pour la fin de l'import.
+  const choisirPdf = (f) => { if (!f) return; if (versionCourante && !fichier) { setPdf(null); onPdf?.({ fichier: f, existant: null }); } else setPdf({ fichier: f, existant: null }); };
   const choisirFichier = (f) => { setFichier(f || null); setSource(null); setUnite(""); setRapportLu(null); setCorrespondanceAuto(null); setOptions(optionsImport({ correspondance })); setEtat({ etape: "repos" }); };
   const rapport = rapportLu || importCourant?.rapport || null;
   const calques = calquesDuRapport(rapport);
@@ -97,7 +108,8 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
     if (v.erreur || !v.version) { setEtat({ etape: "erreur", message: v.conflit ? v.erreur : `Plan calculé mais non enregistré : ${v.erreur || "réponse vide"}` }); return; }
     const message = [infoFichier, v.deja ? "Ce relevé est déjà le plan courant de ce niveau : rien n'a été réécrit." : `Version ${v.version.version} du plan enregistrée.`].filter(Boolean).join(" ");
     setEtat({ etape: "fini", message });
-    onImporte({ version: v.version, etat: resultat.etat, importLigne, fichier: src, message });
+    onImporte({ version: v.version, etat: resultat.etat, importLigne, fichier: src, message, pdf });
+    setPdf(null);
   };
 
   const lancer = async (opts) => {
@@ -145,6 +157,10 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
         </button>
         {fichier && fichier === fichierPropose && <span style={{ fontSize: 13, fontWeight: 700 }} data-plan-v2-fichier-visite="">Plan de la visite terrain :</span>}
         {fichier && <span style={{ fontSize: 13 }}>Fichier : <b>{fichier.name}</b> ({Math.round(fichier.size / 1024).toLocaleString("fr-FR")} Ko)</span>}
+        <input ref={entreePdf} type="file" accept=".pdf" disabled={occupe} style={{ display: "none" }} onChange={(e) => { choisirPdf(e.target.files?.[0]); e.target.value = ""; }} data-plan-v2-fichier-pdf=""/>
+        {(fichier || versionCourante) && <button onClick={() => entreePdf.current?.click()} disabled={occupe} style={s.boutonDiscret} data-plan-v2-choisir-pdf="">
+          {pdf ? "Changer le PDF iMapper" : "Joindre le PDF iMapper (photos, facultatif)"}</button>}
+        {pdf && <span style={{ fontSize: 13 }} data-plan-v2-pdf-choisi="">PDF : <b>{pdf.fichier?.name || pdf.existant?.nom}</b>{pdf.existant ? " (visite terrain)" : ""} — lu et rangé par pièce après l'import du DXF</span>}
         {fichier && etat.etape === "repos" && <button onClick={() => lancer({ correspondance })} style={s.boutonPrincipal()} data-plan-v2-lancer="">Lancer l'import</button>}
         {calques.length > 0 && !occupe && (
           <button onClick={() => setVoirCalques(!voirCalques)} style={s.boutonDiscret} data-plan-v2-voir-correspondance="">
@@ -152,7 +168,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
           </button>
         )}
       </div>
-      <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>DXF texte uniquement (DWG et DXF binaire non pris en charge : exportez en DXF depuis iMapper).
+      <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>DXF texte uniquement (DWG et DXF binaire non pris en charge : exportez en DXF depuis iMapper). Le PDF « pour les devis » d'iMapper est facultatif : il nomme les pièces (« Pièce 1, 2… ») et apporte leurs photos.
         {versionCourante ? " Un nouvel import crée une nouvelle version du plan ; les versions précédentes restent conservées." : ""}</div>
 
       {calques.length > 0 && !occupe && (voirCalques || (sansPiece && etat.etape !== "choixPlan")) && (

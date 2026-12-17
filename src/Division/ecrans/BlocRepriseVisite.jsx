@@ -9,6 +9,10 @@
 // l'import existant (le fichier est présélectionné, l'import part au clic sur
 // « Lancer l'import »). Rien de ce qui est déjà saisi dans l'étude n'est
 // remplacé ; un résumé dit ce qui a été repris.
+// Projet plan-decoupe-premiers-retours, tâche 2 : le PDF iMapper du niveau, s'il
+// a été déposé à la visite, est téléchargé avec le DXF (droits de l'utilisateur,
+// lecture seule côté Invest) et joint à l'import ; il n'est pas recopié (son
+// chemin dans le stockage du bien est noté), seules ses photos sont extraites.
 // Lectures côté Invest : ../visite/lectureVisiteBien.js (lecture seule) ;
 // écritures : ../donnees/repriseDonnees.js (chemins existants de Profero Plan).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -70,8 +74,14 @@ export default function BlocRepriseVisite({ T, s, etude, lectureSeule = false, r
     setImport({ cle: n.cle, erreur: null });
     const r = await telechargerFichierVisite(supabase, { bienId: bien.bien.id, chemin: n.dxf.chemin, nom: n.dxf.nom });
     if (r.erreur || !r.fichier) { setImport({ cle: null, erreur: `Plan de la visite non téléchargé : ${r.erreur || "réponse vide"}` }); return; }
-    setImport({ cle: null, erreur: null });
-    onImporterPlan?.(n.niveauId, r.fichier);
+    let pdf = null, avis = null;
+    if (n.pdf) {
+      const p = await telechargerFichierVisite(supabase, { bienId: bien.bien.id, chemin: n.pdf.chemin, nom: n.pdf.nom });
+      if (p.fichier) pdf = { fichier: p.fichier, existant: { nom: n.pdf.nom || p.fichier.name, bucket: "invest-documents", chemin: n.pdf.chemin, taille: p.fichier.size ?? null } };
+      else avis = `PDF iMapper de la visite non téléchargé (${p.erreur || "réponse vide"}) : le plan est importé sans ses photos.`;
+    }
+    setImport({ cle: null, erreur: avis });
+    onImporterPlan?.(n.niveauId, r.fichier, pdf);
   };
 
   const a = apercu.apercu;
@@ -114,7 +124,7 @@ export default function BlocRepriseVisite({ T, s, etude, lectureSeule = false, r
             <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-reprise-plans="">
               {aImporter.map((n) => (
                 <div key={n.cle} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13 }}>
-                  <span>Niveau « {n.libelle} » : {n.dxf.nom}</span>
+                  <span>Niveau « {n.libelle} » : {n.dxf.nom}{n.pdf ? ` + PDF iMapper ${n.pdf.nom}` : ""}</span>
                   <button onClick={() => importer(n)} disabled={!!import_.cle} style={s.bouton(!import_.cle)} data-plan-v2-importer-plan-visite={n.niveauId}>
                     <Icon as={Download} size={14}/> {import_.cle === n.cle ? "Téléchargement…" : "Importer le plan de la visite"}
                   </button>

@@ -10,6 +10,8 @@
 // `demande` (barre d'avancement, « Voir les pièces qui se recouvrent ») :
 // { type: "localiser", ids, message, aide, n } met en évidence les pièces en
 // cause et cadre le plan dessus ; `onRetirerPiece(id)` : « Ce n'est pas une pièce ».
+// Tâche 2 : PDF iMapper du niveau (PdfPlanContexte, fourni par PanneauPlan) :
+// pièces nommées « Pièce N », photos de la pièce choisie sous sa fiche.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { analyserPlan } from "../../import/importDxf.js";
@@ -23,6 +25,9 @@ import { nomElement } from "../nomsPieces.js";
 import { VAR } from "../couleursPlan.js";
 import { useEcranEtroit } from "../useEcranEtroit.js";
 import { prendreDemande } from "../etude/demandesEtude.js";
+import { useRapprochementPdf } from "./pdfPlanContexte.js";
+import { photosPiecePlan } from "./pdfImapperPlan.js";
+import PhotosPiece from "./PhotosPiece.jsx";
 
 /** Clés des lignes de la colonne de droite à surligner pour une sélection (mur → « murs », ouverture → « ouvertures »). */
 function lignesActives(etat, ids) {
@@ -47,7 +52,9 @@ export default function VuePlan({ T, s, etat, niveau, version = 1, cleCadrage = 
   const analyse = useMemo(() => {
     try { return analyserPlan(etat, niveauMoteur(niveau, version)); } catch (e) { return null; }
   }, [etat, niveau, version]);
-  const resume = useMemo(() => resumePlan(etat, analyse), [etat, analyse]);
+  const pdf = useRapprochementPdf();
+  const noms = pdf?.avecPdf ? pdf.noms : null;
+  const resume = useMemo(() => resumePlan(etat, analyse, { noms }), [etat, analyse, noms]);
   const contours = useMemo(() => contoursInvalides(etat), [etat]);
   const localiser = (id) => { setSelection({ id, source: "liste" }); setFocus({ id, n: Date.now() }); };
   const objets = useMemo(() => Object.entries(etat?.objects || {}).map(([id, o]) => ({ id, ...o })), [etat]);
@@ -62,10 +69,15 @@ export default function VuePlan({ T, s, etat, niveau, version = 1, cleCadrage = 
   const idsSurlignes = useMemo(() => (surlignes ? surlignes.ids.filter((id) => etat?.objects?.[id]) : null), [surlignes, etat]);
   const actives = useMemo(() => lignesActives(etat, [selection.id, ...(idsSurlignes || [])].filter(Boolean)), [etat, selection.id, idsSurlignes]);
   const choisi = selection.id && etat?.objects?.[selection.id] ? { id: selection.id, ...etat.objects[selection.id] } : null;
-  const fiche = choisi && (
-    <FicheElement T={T} o={choisi} nom={nomElement(etat, choisi.id)} haut onFermer={() => setSelection({ id: null, source: null })}
+  const nomChoisi = choisi ? nomElement(etat, choisi.id, { noms }) : null;
+  const fiche = choisi && (<>
+    <FicheElement T={T} o={choisi} nom={nomChoisi} haut onFermer={() => setSelection({ id: null, source: null })}
       onRetirerPiece={onRetirerPiece} occupe={occupe}/>
-  );
+    {pdf?.avecPdf && choisi.element_type === "ROOM" && (
+      <PhotosPiece key={choisi.id} T={T} s={s} titre={nomChoisi} photos={photosPiecePlan(pdf, choisi.id)}
+        vide={`Pas de photo : ${nomChoisi} n'a pas été retrouvée dans le PDF iMapper (voir le bloc « PDF iMapper » sous l'import).`}/>
+    )}
+  </>);
   const bandeau = idsSurlignes?.length ? (
     <div data-plan-v2-surlignes={idsSurlignes.join(",")} role="status"
       style={{ display: "flex", gap: 8, alignItems: "flex-start", flexWrap: "wrap", fontSize: 13, padding: "8px 8px", marginBottom: 8, borderRadius: 10,

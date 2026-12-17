@@ -31,6 +31,39 @@ async function motsDePage(doc, n) {
     .map((i) => ({ str: i.str, x: i.transform[4], y: i.transform[5] }));
 }
 
+// Un PDF iMapper « pour les devis » → [{ nom, lecture, images }] : une entrée par
+// pièce (titre « Pièce #N », aire, tableau des murs, photos de la page de la
+// pièce dans l'ordre 1…10). Lecture seule, rien n'est envoyé. Réutilisée par
+// Profero Plan (src/Division/ecrans/plan/lecturePdfImapper.js) : une seule
+// lecture du PDF iMapper dans l'application.
+export async function lirePdfImapperFichier(f) {
+  const pdfs = [];
+  const octets = new Uint8Array(await f.arrayBuffer());
+  try {
+    const doc = await pdfjsLib.getDocument({ data: octets.slice() }).promise;
+    const pages = [];
+    for (let n = 1; n <= doc.numPages; n++) pages.push(await motsDePage(doc, n));
+    const pieces = decouperPdfImapper(pages);
+    const parPage = extraireJpegsParPage(octets);
+    if (!pieces.length) {
+      pdfs.push({ nom: f.name, lecture: {}, images: [] });
+      return pdfs;
+    }
+    // Photos : celles de la page de la pièce. Repli (structure illisible) :
+    // pour un PDF d'une seule pièce, toutes les photos du fichier.
+    const repli = !parPage && pieces.length === 1 ? extraireJpegsPdf(octets) : [];
+    pieces.forEach((p) => pdfs.push({
+      nom: pieces.length > 1 ? `${f.name} — Pièce #${p.lecture.piece_num ?? p.page + 1}` : f.name,
+      lecture: p.lecture,
+      images: parPage ? (parPage[p.page] || []) : repli,
+    }));
+  } catch (e) {
+    console.error("lecture PDF iMapper:", f.name, e);
+    pdfs.push({ nom: f.name, lecture: {}, images: [] });
+  }
+  return pdfs;
+}
+
 // Fichiers déposés → { ok, dxfTexte, pdfs:[{ nom, lecture, images }], originaux,
 // ignores } ou { ok:false, erreur }. Rien n'est envoyé à cette étape.
 // Un PDF peut contenir une pièce ou toutes : une entrée de `pdfs` par pièce.
@@ -46,31 +79,7 @@ export async function lireSourcesReleve(fichiers) {
   const dxfTexte = new TextDecoder("windows-1252").decode(await dxfs[0].arrayBuffer());
 
   const pdfs = [];
-  for (const f of pdfsF) {
-    const octets = new Uint8Array(await f.arrayBuffer());
-    try {
-      const doc = await pdfjsLib.getDocument({ data: octets.slice() }).promise;
-      const pages = [];
-      for (let n = 1; n <= doc.numPages; n++) pages.push(await motsDePage(doc, n));
-      const pieces = decouperPdfImapper(pages);
-      const parPage = extraireJpegsParPage(octets);
-      if (!pieces.length) {
-        pdfs.push({ nom: f.name, lecture: {}, images: [] });
-        continue;
-      }
-      // Photos : celles de la page de la pièce. Repli (structure illisible) :
-      // pour un PDF d'une seule pièce, toutes les photos du fichier.
-      const repli = !parPage && pieces.length === 1 ? extraireJpegsPdf(octets) : [];
-      pieces.forEach((p) => pdfs.push({
-        nom: pieces.length > 1 ? `${f.name} — Pièce #${p.lecture.piece_num ?? p.page + 1}` : f.name,
-        lecture: p.lecture,
-        images: parPage ? (parPage[p.page] || []) : repli,
-      }));
-    } catch (e) {
-      console.error("lecture PDF iMapper:", f.name, e);
-      pdfs.push({ nom: f.name, lecture: {}, images: [] });
-    }
-  }
+  for (const f of pdfsF) pdfs.push(...await lirePdfImapperFichier(f));
   return { ok: true, dxfTexte, pdfs, originaux: [...dxfs, ...pdfsF], ignores };
 }
 
