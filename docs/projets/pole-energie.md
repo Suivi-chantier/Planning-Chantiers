@@ -111,7 +111,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | 3.2 | Outillage fluides dans le module Matériel (n° de série, étalonnage) | en ligne | Contrôles verts / migration additive | Détecteur non étalonné signalé | n° 845 (fusionnée le 17/12/2026, migration additive appliquée) |
 | 3.3 | Coffre administratif (attestation de capacité, assurance, Kbis) avec échéances | en ligne | Arrêt (stockage, règle d'accès) — accordé le 17/12 | Attestation expirée → mise en service bloquée | n° 847 fusionnée (0e1b4239), migration appliquée (renommée 20261217233200) |
 | B.1 | Contrôles bloquants sur la fiche de mise en service : signature refusée si technicien non habilité (3.1), outillage fluides non conforme (3.2) ou attestation de capacité expirée (3.3) ; motif affiché | en ligne | Contrôles verts (aucune règle d'accès nouvelle) | Fiche refusée avec le motif ; fiche conforme signable | n° 869 fusionnée (2f1cf603), sans migration |
-| 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | en cours | Arrêt (règle d'accès) | Bilan par bouteille juste | |
+| 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | en attente de François | Arrêt (règle d'accès) | Bilan par bouteille juste || n° 872 (18/18 verts, non fusionnée, migration 20261218004400 non appliquée) |
 | 3.5 | Registre et déclaration annuelle des fluides (export) | à faire | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | |
 | 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | en attente de François | Arrêt (règle d'accès) | Contrat lié aux équipements || n° 871 (18/18 verts, non fusionnée, migration 20261218010130 non appliquée) |
 | 4.2 | Attestation d'entretien envoyée par e-mail sous 15 jours | à faire | Contrôles verts | E-mail envoyé à la clôture | |
@@ -290,6 +290,9 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 - 17/12/2026 — Lancement en parallèle (décision du 17/12) de 3.4 (stock de bouteilles) et 4.1 (contrats d'entretien) : nouvelles tables, donc arrêt avant application. 3.5 attend 3.4, 4.2 attend 4.1.
 
 - 17/12/2026 — 4.1 prête (n° 871) : arrêt pour la règle d'accès de 2 nouvelles tables (energie_contrats_entretien, energie_contrats_equipements), même modèle que energie_equipements, page admin seul. Question posée à François avec celle de 3.4.
+
+- 17/12/2026 — 3.4 prête (n° 872) : arrêt pour la règle d'accès de 2 nouvelles tables (energie_bouteilles, energie_bouteilles_mouvements), même modèle que energie_equipements, page « Stock fluides » admin seul. Limites : correction d'un mouvement pas encore à l'écran ; n° de bouteille non unique (relivraison possible).
+- **Question en attente (17/12/2026)** : « J'applique pour le stock de bouteilles (n° 872) et les contrats d'entretien (n° 871) la même règle d'accès que pour le parc (bureau oui, ouvriers non, aucune suppression), avec les pages Stock fluides et Contrats visibles par vous seul, et je mets en ligne ? »
 
 ## Comptes rendus
 
