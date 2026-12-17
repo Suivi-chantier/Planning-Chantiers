@@ -57,6 +57,8 @@ Règle par défaut de `CLAUDE.md` (mode projet).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Lisibilité après import : pièces nommées « Pièce à définir N » (numéro stable partout ; nom/usage s'il existe ; code dans « Détails techniques ») ; doublons iMapper (A-AREA, etc.) masqués avec mention ; « Pièces sans hauteur » remplacé par « N pièces à la hauteur du niveau (x m) » / « non mesurée » ; sélection synchronisée plan ↔ colonne de droite, fiche de l'élément en haut à droite ; blocages : un bouton d'action par blocage, pièces en cause nommées et mises en évidence (« Pièce 2 et Pièce 3 se recouvrent sur ~45 m² »), possibilité de retirer une pièce en trop vérifiée | en ligne | défaut | captures sur la fixture iMapper réelle ; vérification : nom stable, sélection, libellés de blocage | #818 |
 | 2 | Import du PDF iMapper avec le DXF (facultatif) : réutilise releveImapperImport.js / releveImapper.mjs ; pièces nommées « Pièce N » d'après le PDF (par surface) ; photos de la pièce affichées en la cliquant ; écart de surface PDF/DXF signalé ; reprise du PDF déposé à la visite terrain | en ligne | défaut ; arrêt si droits du stockage à modifier | vérification sur un PDF iMapper ; photos en stockage privé | #824 |
+| 3 | Écran de recherche « Bien ou opération » (ordinateur et téléphone) : barre de recherche (référence, adresse, ville, nom ; sans accents ni casse), filtres Tous / Biens Invest / Opérations Réno, conseiller (biens : `conseiller_profero`) / chargé d'affaires (opérations : `charge_affaires_nom`) avec « Non renseigné », ville, avis du bien, « avec une étude » ; résultats en cartes avec nombre d'études ; « Études récentes » ; compteur et message « aucun résultat » | en cours | défaut | vérification : recherche sans accents, filtres combinés, « Non renseigné » ; capture 390 px | — |
+| 4 | Pièces qui se recouvrent : zone commune montrée (surface), corrections en un clic avec aperçu et confirmation (zone à l'une des pièces, pièce à part, réunir, retirer une pièce), nouvelle opération de plan annulable et versionnée (DXF jamais modifié), signalement dès l'import, recommandation possible par l'assistant (confirmation obligatoire) | à faire | défaut ; références de découpe inchangées | vérification : surfaces recalculées par le moteur, annulation, références inchangées ; cas Briollay au banc | — |
 
 ## Journal des décisions
 
@@ -105,6 +107,23 @@ Règle par défaut de `CLAUDE.md` (mode projet).
   PDF du niveau courant relu avant chaque question. À l'affichage, identifiants
   restés dans une réponse ou une carte d'action remplacés par le nom ; une action
   proposée avant que le PDF soit joint suit le nom actuel.
+
+- 17/12/2026 — François : la liste « Choisir un bien ou une opération »
+  est trop longue (123 biens, 41 opérations) → vrai écran de recherche avec
+  filtres, dont le conseiller (« Oui, ajoute aussi le filtre par
+  conseiller »). Constat : noms de conseiller saisis de deux façons ;
+  accord de François (« Oui, corrige les 5 biens ») : reprise appliquée le
+  17/12 (migration 20261217124047_reprise_conseillers_biens_noms) —
+  4 « Matthieu » → « Matthieu Fumoleau », 1 « TOM » → « Tom Fourmond »,
+  5 lignes touchées (essai en transaction annulée : 5/5), sauvegarde
+  `invest_biens_conseiller_sauvegarde_20261217` (5 lignes, RLS +
+  profero_collaborateurs_seulement). Après : Tom Fourmond 47, Matthieu
+  Fumoleau 13, Benjamin Suaudeau 4, non renseigné 54 (biens non archivés).
+- 17/12/2026 — François : les conseillers ne retravaillent ni iMapper ni le
+  DXF ; les pièces qui se recouvrent doivent se corriger dans
+  l'application (« Oui, lance la correction des pièces qui se
+  recouvrent ») → tâche 4 ; correction calculée par l'application (pas
+  l'IA), l'assistant peut seulement recommander.
 
 ## Comptes rendus
 
