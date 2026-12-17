@@ -98,4 +98,4 @@ revoke all on function public.sous_traitant_contrat_chantier(text) from public, 
 grant execute on function public.sous_traitant_contrat_chantier(text) to authenticated;
 
 comment on function public.sous_traitant_contrat_chantier(text) is
-  'Espace sous-traitant : chemin du contrat de sous-traitance de SON chantier (dossier sous-traitance-contrat/<chantier>/ seulement). Lecture seule ; 42501 si l''appelant n''est pas un sous-traitant actif.';
+  'Espace sous-traitant : chemin du contrat de sous-traitance de SON chantier (dossier sous-traitance-contrat/<chantier>/ seulement). Lecture seule, erreur 42501 si l''appelant n''est pas un sous-traitant actif.';

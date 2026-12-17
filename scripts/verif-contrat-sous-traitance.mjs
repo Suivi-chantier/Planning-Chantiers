@@ -293,7 +293,7 @@ test("A7. audit : SECURITY DEFINER, search_path vide, lecture seule, identité e
   // service_role : aucun droit donné ici (la fonction serveur appelle avec le jeton du sous-traitant).
   assert.deepEqual(droits, { anon: false, authenticated: true, service_role: false });
   // La migration ne fait QUE créer cette fonction, ses droits et son commentaire.
-  const instructions = sansComSql(MIGRATION).replace(/\$\$[\s\S]*?\$\$/g, "$$CORPS$$").split(";").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const instructions = sansComSql(MIGRATION).replace(/\$\$[\s\S]*?\$\$/g, () => "$$CORPS$$").split(";").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
   assert.equal(instructions.length, 4, instructions.join("\n"));
   assert.match(instructions[0], /^create or replace function public\.sous_traitant_contrat_chantier\(p_chantier_id text\) returns jsonb language plpgsql stable security definer set search_path = '' as \$\$CORPS\$\$$/);
   assert.equal(instructions[1], "revoke all on function public.sous_traitant_contrat_chantier(text) from public, anon");
