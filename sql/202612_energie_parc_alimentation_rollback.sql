@@ -1,4 +1,4 @@
--- Retour arrière de supabase/migrations/20261217200000_energie_parc_alimentation.sql
+-- Retour arrière de supabase/migrations/20261217230000_energie_parc_alimentation.sql
 -- (Pôle Énergie, tâche 1.2). Retire le déclencheur et sa fonction : les
 -- signatures suivantes n'alimentent plus le parc. Les équipements déjà créés
 -- restent (aucune suppression dans le parc).
