@@ -342,6 +342,24 @@ Vérification : `scripts/verif-plan-chevauchements-correction.mjs` complété (c
 superposées avec 4 cm de décalage » : éclat retiré et annoncé, « Retirer » dès 95 %, morceaux
 significatifs refusés avec leurs surfaces, seuils ; références tests/division inchangées).
 
+### Suite : « Passage existant entre pièces » (#870)
+
+Ce qui change à l'écran (onglet Plan › Contraintes) : « Porte intérieure » devient
+« Passage existant entre pièces » (bouton de « Que voulez-vous placer ? », liste « Autre… »,
+fiches, liste des contraintes, message « Contrainte ajoutée », légende sous le plan avec
+l'abréviation PAS, bibliothèque de la visite), avec la ligne d'aide « Une porte ou une ouverture
+qui existe aujourd'hui entre deux pièces. ». Le message de la revue devient « Aucun passage
+existant entre pièces : « Regrouper les pièces » sera limité à une pièce par logement. Pour un
+plateau à réaménager, choisissez « Redécouper avec de nouvelles cloisons » (onglet Découpe). »
+et il est rangé dans « Informations complémentaires » (le compteur « À confirmer » baisse d'un).
+Même texte dans le rapport de préparation de l'onglet Découpe.
+
+Non changé : code et libellé du référentiel, sorties des moteurs, classement du module de revue,
+critère du bilan (« possible avec limitations » sans passage connu). Aucune migration, aucun droit.
+
+Vérification : `scripts/verif-plan-passage-existant.mjs` (lot rapides-2) ;
+`verif-plan-design-plan` et `verif-plan-design-vocabulaire` mis à jour.
+
 ## Synthèse finale
 
 Ce qui a changé pour l'équipe (conducteurs, direction) dans Profero Plan :
@@ -390,4 +408,5 @@ de chaque pièce ». Suite du 17/12/2026 : « Profero Plan : l'IA appelle les pi
 nom (Pièce 1, Pièce à définir 2…), comme sur le plan ». Tâche 3 : « Profero Plan :
 choisir le bien ou l'opération par une recherche avec filtres ». Tâche 4 :
 « Profero Plan : deux pièces qui se recouvrent se corrigent dans l'application,
-sans retoucher iMapper ni le DXF ».
+sans retoucher iMapper ni le DXF ». Suite : « Profero Plan : « Porte intérieure » devient
+« Passage existant entre pièces » ».
