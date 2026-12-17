@@ -113,6 +113,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Portail : les conducteurs de travaux peuvent ouvrir l'espace Profero Énergie",
+    pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
+    quoi: "Jusqu'ici, seul l'administrateur entrait dans Profero Énergie. Les conducteurs de travaux y ont maintenant accès eux aussi : ils retrouvent les chantiers clim (qui ne s'affichent plus dans Profero Rénovation) et le parc d'équipements. Les commerciaux, la comptabilité, les chargés d'affaires et les ouvriers n'ont toujours pas accès à cet espace.",
+    comment: "À la connexion, le conducteur arrive sur le portail : la carte « Profero Énergie » est maintenant cliquable (« Accéder → »). Dans l'espace, il voit les mêmes pages que dans Rénovation (selon les réglages d'accès de son rôle), appliquées aux chantiers clim, plus la page « Parc ». Le bouton « Portail » permet de repasser d'un espace à l'autre. Les prochaines pages d'Énergie (habilitations, coffre administratif, interventions) préciseront chacune qui peut les voir.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "CRM Clients : décaler un dossier quand le client doit retravailler son projet, et le reprendre plus tard",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Quand un financement ne passe pas et que le client doit retravailler son dossier pendant des semaines ou des mois, le conseiller peut maintenant « décaler » le dossier à une date de reprise. Le dossier ne pollue plus la liste des choses à traiter, mais il n'est pas oublié : à la date prévue, un rappel rouge le fait remonter.",

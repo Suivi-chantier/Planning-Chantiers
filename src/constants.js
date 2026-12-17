@@ -138,7 +138,7 @@ export const IDENTIFIANT_REGEX = /^[a-z0-9][a-z0-9._-]{1,29}$/;
 // (branchesEffectives, aAccesProferoPlan, ROLES_PROFERO_PLAN) : module pur
 // src/espacesPortail.mjs, réexporté tel quel ici.
 export { normalizeBranches, BRANCHE_PLAN, ROLES_PROFERO_PLAN, aAccesProferoPlan, branchesEffectives } from "./espacesPortail.mjs";
-// Espace « Profero Énergie » (admin seul, décision de François du 16/12/2026) : même module pur.
+// Espace « Profero Énergie » (admin et conducteur, décisions de François du 16 et du 17/12/2026) : même module pur.
 export { BRANCHE_ENERGIE, ROLES_PROFERO_ENERGIE, aAccesProferoEnergie } from "./espacesPortail.mjs";
 
 export const DEFAULT_OUVRIERS=["JP","Stev","Kev","Reza","Hamed","Mady","Yann","Julien","Steven"];

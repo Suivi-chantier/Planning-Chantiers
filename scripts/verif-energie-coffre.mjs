@@ -216,7 +216,7 @@ await test("2. pagesEnergie.mjs : page « Coffre administratif » déclarée, vi
   }
   const enBase = { admin: ["dashboard"], conducteur: ["dashboard", "energie-coffre"] }; // configuration fictive
   assert.ok(rolePagesPourEspace(enBase, "energie").admin.includes(PAGE_COFFRE));
-  assert.deepEqual(rolePagesPourEspace(enBase, "energie").conducteur, ["dashboard"]);
+  assert.ok(!rolePagesPourEspace(enBase, "energie").conducteur.includes(PAGE_COFFRE), "conducteur : jamais le coffre (page sans liste de rôles = admin seul), même enregistré en base");
   assert.deepEqual(rolePagesPourEspace(enBase, "renovation").admin, ["dashboard"]);
 });
 
