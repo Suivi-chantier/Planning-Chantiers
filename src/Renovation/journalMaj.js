@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Planning semaine : l'argent prévu dans la fenêtre d'une case",
+    pages: [{ id: "planning", label: "Planning semaine" }],
+    quoi: "En ouvrant une case du planning (un chantier, un jour), on voit ce que rapporteront les tâches posées si elles sont faites : le montant de chaque tâche et le total de la case, en bas de la fenêtre. C'est le même calcul que l'« Argent prévu » affiché sous chaque jour du planning.",
+    comment: "Sous chaque tâche liée au phasage : « prévu X € » = part du prix au devis de la tâche correspondant aux heures posées (durée × nombre d'ouvriers ÷ heures prévues de la tâche), sans dépasser ce qu'il reste à faire sur la tâche. Le montant se met à jour pendant qu'on change la durée ou les ouvriers. Une tâche pas liée au phasage ou sans durée est notée « non chiffrée » (jamais 0 €), et le total porte alors un « + » : c'est un minimum. Une tâche hors devis ou une reprise est notée « 0 € ». Survolez le montant pour l'explication.",
+  },
+  {
+    date: "2026-12-17",
     type: "correctif",
     titre: "Cycle de vie : l'étape « Facture de solde » voit aussi les factures ProGBat",
     pages: [{ id: "chantiers", label: "Chantiers" }],
@@ -73,10 +81,26 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : étiquette fluide à imprimer depuis la fiche de mise en service signée",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Depuis une fiche de mise en service clim signée, un clic produit l'étiquette fluide à coller sur l'équipement : fluide (par exemple R-32), mention « Contient des gaz à effet de serre fluorés », charge usine, charge complémentaire et charge totale en kg, équivalent CO₂ en tonnes (même calcul que le parc d'équipements), date de mise en service, entreprise et n° d'attestation de capacité, technicien et n° d'attestation d'aptitude. Tout vient de la fiche telle qu'elle a été signée : l'étiquette ne peut pas dire autre chose que la fiche.",
+    comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim puis sa fiche de mise en service signée : bouton « Imprimer l'étiquette fluide ». Le PDF compte une étiquette par unité extérieure (c'est là qu'elle se colle, près des vannes de charge), au format 105 × 74 mm : une étiquette par page, pour une imprimante d'étiquettes ou une planche A4 de 8 étiquettes. Une information absente de la fiche s'imprime « non renseigné », jamais vide ni 0. Si la fiche compte plusieurs unités extérieures, elle ne donne qu'une charge pour l'ensemble : la charge de chaque unité s'imprime alors « non renseigné », avec le total de la fiche entre parenthèses. Pour un fluide naturel (R290), la mention devient « ne contient pas de gaz à effet de serre fluorés ».",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Relance Phasage : prévenu avant le début d'un chantier dont le phasage n'est pas prêt",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
     quoi: "Le responsable Phasage (réglé dans Réglages → Relances, François proposé par défaut) reçoit un e-mail quand un chantier planifié, en cours ou en pause approche de sa date de début sans que l'étape « Phasage créé » soit validée, c'est-à-dire sans phasage contenant les matériaux prévus. La relance se répète chaque semaine jusqu'à ce que l'étape soit validée, même si le chantier a déjà commencé. Comme les autres relances : rien ne part tant que l'interrupteur des relances est éteint, aucune relance pour un chantier perdu, archivé, à l'étude ou terminé, et jamais deux relances du même chantier la même semaine.",
     comment: "La date de début du chantier est la première date prévue dans son phasage (la même que « Démarrage prévu » des alertes de la fiche sécurité) ; elle se remplit quand les tâches sont posées au planning. La première relance part le délai réglé dans Réglages → Relances (7 jours par défaut) avant cette date. Sur la fiche chantier, l'étape « Phasage créé » affiche à la suite la relance et son destinataire (« → François Huet (responsable Phasage) »). Si aucune tâche du phasage n'est datée, ou s'il n'y a pas de phasage, la fiche affiche « relance impossible : date de début du chantier inconnue » au lieu d'inventer une date. L'e-mail contient un bouton qui ouvre la fiche chantier dans l'application. Si la date de début change, la relance suit la nouvelle date, sans jamais repartir moins de 7 jours après la précédente.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : les unités d'une fiche de mise en service signée entrent dans le parc",
+    pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
+    quoi: "Plus de double saisie : dès que le client signe une fiche de mise en service clim, chacune de ses unités (intérieures et extérieures) apparaît dans le parc d'équipements, une seule fois, avec le client, l'adresse, la marque, le modèle, le n° de série, le fluide, la charge et la date de mise en service. Une mise en service refaite remplace l'ancienne dans le parc, sans compter les unités en double.",
+    comment: "Rien à faire : la signature de la fiche (espace Énergie, page Chantiers, bloc « Mise en service clim ») ajoute les unités au parc en même temps, à partir du contenu signé. La charge du circuit est portée par l'unité extérieure ; les unités intérieures affichent « non calculable — charge portée par l'unité extérieure ». Si la fiche compte plusieurs unités extérieures, la charge n'est pas répartie au hasard : la page Parc affiche « Charge du circuit à répartir », à saisir sur chaque unité extérieure avec « Modifier ». Avec « Refaire une mise en service », les unités de l'ancienne fiche passent en « Retiré du parc — Remplacé par la mise en service du … » quand la nouvelle fiche est signée. La puissance et la fin de garantie ne figurent pas sur la fiche : elles restent « non renseignées », à compléter avec « Modifier ». Un brouillon n'ajoute rien au parc.",
   },
   {
     date: "2026-12-17",
