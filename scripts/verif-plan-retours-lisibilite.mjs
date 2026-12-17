@@ -198,6 +198,16 @@ for (const f of ["plan/ResumePlan.jsx", "plan/VuePlan.jsx", "plan/PlanKonva.jsx"
   const n = SRC(f).split("\n").length;
   ok(n <= 250, `${f} : ${n} lignes (composant court)`);
 }
+{
+  const RG = SRC("contraintes/RevueGuidee.jsx");
+  ok(/data-refs-localiser style=\{\{ display: "inline-flex", alignItems: "baseline"/.test(RG),
+    "revue guidée : « +41 » aligné sur la ligne des liens Localiser");
+  ok(/onClick=\{\(\) => setTout\(\(v\) => !v\)\}>\{tout \? "Réduire" : `\+\$\{ok\.length - 8\}`\}<\/button>/.test(RG)
+    && /\(tout \? ok : ok\.slice\(0, 8\)\)/.test(RG),
+    "revue guidée : « +41 » cliquable, affiche tous les liens Localiser");
+  const jl = (await charger("src/Renovation/journalMaj.js")).JOURNAL_MAJ.find((x) => /« \+41 »/.test(x.titre));
+  ok(jl && jl.pages?.some((p) => p.id === "plan_v2"), "journal des mises à jour : « +41 » cliquable");
+}
 const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
 const j = JOURNAL_MAJ.find((x) => x.date === "2026-12-17" && /pièces nommées/i.test(x.titre));
 ok(j && j.pages?.some((p) => p.id === "plan_v2") && /Pièce à définir/.test(j.quoi) && /Placer l'entrée/.test(j.comment) && /Ce n'est pas une pièce/.test(j.comment),
