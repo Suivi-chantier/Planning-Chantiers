@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Phasage sur téléphone : tout le chantier sur un écran, et une recherche par tâche, pièce ou ouvrier",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, le conducteur voit d'un coup d'œil tout son chantier : tous les lots, chacun suivi de ses ouvrages en lignes fines, au lieu d'ouvrir les lots un par un. Pour chaque ouvrage : combien de tâches sont finies sur combien (« 36/40 tâches »), une petite barre d'avancement (verte quand c'est fini) et une alerte rouge « 5 dépassées » quand des tâches ont plus d'heures faites que prévues. Les lots terminés sont rangés en bas. Aucun chiffre ne change : ce sont les mêmes avancements et la même règle de dépassement qu'avant. Rien ne change sur ordinateur.",
+    comment: "Ouvrez le Phasage sur téléphone : la liste de tout le chantier s'affiche (« Électricité — 2 ouvrages · 65 % », puis ses ouvrages). Touchez un ouvrage pour voir ses tâches ; la flèche « ‹ » ou « Chantier » en haut vous ramène à la liste, sur l'ouvrage que vous venez de quitter. « ✓ 2 lots terminés — afficher » déplie les lots finis. Le bouton « ⋯ » d'un ouvrage donne ses heures, le détail de son avancement, « Modifier l'ouvrage » et « Matériaux & commandes » ; celui d'un lot donne « Ajouter un ouvrage » et les matériaux du lot. Le champ de recherche trouve une tâche par son nom, une pièce (« salle de bain » → ses tâches) ou un ouvrier par son nom ou ses initiales (« ST » → ses tâches) ; « Aucun résultat » s'affiche quand rien ne correspond. Trois pastilles filtrent la liste : « Reste à faire » cache les ouvrages finis, « Cette semaine » garde les ouvrages qui ont une tâche prévue cette semaine (et dit clairement quand aucune tâche du chantier n'a de date), « Par pièce » range les ouvrages par pièce, avec « Sans pièce » à la fin ; toucher un ouvrage depuis une pièce ouvre ses tâches filtrées sur cette pièce. Les chantiers sous-traités gardent l'écran d'avant.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Planning semaine : le total prévu de la semaine dans la fenêtre d'une case",
     pages: [{ id: "planning", label: "Planning semaine" }],
     quoi: "En bas de la fenêtre d'une case, après l'argent prévu du chantier et celui de la journée, s'affiche le total prévu de toute la semaine, tous chantiers.",

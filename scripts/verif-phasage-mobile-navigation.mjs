@@ -21,6 +21,13 @@
 //    - bouton des % : « Répartition : 100 % » / « Répartition : X % ≠ 100 % »,
 //      même action ;
 //    - message sans chantier corrigé sur téléphone seulement ;
+//    Adapté par le projet « Phasage sur téléphone, interface repensée (v2) »,
+//    tâche 2 : sur téléphone (hors sous-traité), le niveau « Ouvrages d'un lot »
+//    disparaît au profit de la liste de tout le chantier (contrôlée par
+//    verif-phasage-mobile-chantier-ecran) ; la recherche devient unique
+//    (tâche, pièce, ouvrier) et dit « Aucun résultat ». Les garanties de la
+//    tâche 4 encore vraies sont gardées telles quelles ; chaque adaptation est
+//    signalée « (v2) » ci-dessous.
 //    - cibles ≥ 44 px, textes ≥ 15 px dans ces nouveaux éléments ;
 //    - ordinateur : en-têtes, boutons et message d'origine intacts.
 // Node pur, aucune dépendance, aucun accès réseau, aucune base.
@@ -97,13 +104,19 @@ const tranche = (debut, fin) => {
 };
 exiger(/const isMobile = useIsMobile\(\);/.test(P), "PhasageV2.jsx : const isMobile = useIsMobile();");
 exiger(lire("src/hooks.js").includes('const requete = "(max-width: 767px)";'), "src/hooks.js : useIsMobile doit rester à 767 px");
-exiger(/import \{ rechercherTachesPhasage \} from "\.\/rechercheTachesPhasage";/.test(P), "PhasageV2.jsx : recherche importée de la façade");
+// (v2) la recherche unique (rechercherPhasage) remplace rechercherTachesPhasage
+// dans l'écran ; elle l'appelle elle-même pour les tâches (même correspondance).
+exiger(/import \{ rechercherPhasage, initialesOuvrier \} from "\.\/rechercheTachesPhasage";/.test(P), "PhasageV2.jsx : recherche importée de la façade");
 
 // Niveau du téléphone = classes show-* d'App.jsx.
-exiger(/const niveauMobile = selectedOuvrageId && !sousTraite \? "taches" : selectedLotId \? "ouvrages" : "lots";/.test(P),
+// (v2) niveau « ouvrages » seulement hors liste du chantier (ordinateur et
+// chantier sous-traité) ; les classes show-* suivent niveauMobile, donc la
+// même règle qu'avant quand chantierSurUnEcran est faux (ordinateur).
+exiger(/const chantierSurUnEcran = isMobile && !sousTraite;/.test(P), "(v2) liste du chantier : téléphone seulement, hors sous-traité");
+exiger(/const niveauMobile = selectedOuvrageId && !sousTraite \? "taches" : selectedLotId && !chantierSurUnEcran \? "ouvrages" : "lots";/.test(P),
   "niveauMobile : même règle que les classes show-taches / show-ouvrages / show-lots");
-exiger(/className=\{`p2-cols \$\{selectedOuvrageId && !sousTraite \? "show-taches" : selectedLotId \? "show-ouvrages" : "show-lots"\}`\}/.test(P),
-  "p2-cols : classes show-* inchangées");
+exiger(/className=\{`p2-cols show-\$\{niveauMobile\}`\}/.test(P),
+  "p2-cols : classes show-* = niveauMobile (ordinateur : mêmes classes qu'avant)");
 const app = lire("src/App.jsx");
 exiger(/\.p2-cols\.show-lots \.p2-pane-lots\{display:flex!important\}/.test(app), "App.jsx : un panneau à la fois sur téléphone (inchangé)");
 
@@ -116,10 +129,12 @@ exiger(/data-chemin-mobile="retour" onClick=\{remonterUnNiveau\}/.test(chemin) &
   "bouton retour : 44 × 44 px, remonte d'un niveau");
 exiger(/\{niveauMobile !== "lots" && \(/.test(chemin), "bouton retour : absent au niveau Lots (rien au-dessus)");
 exiger(/aria-current="page"/.test(chemin), "chemin : niveau courant marqué (aria-current)");
-exiger(/\{ cle: "lots", label: "Lots", aller: allerAuxLots \}/.test(chemin)
+exiger(/\{ cle: "lots", label: chantierSurUnEcran \? "Chantier" : "Lots", aller: allerAuxLots \}/.test(chemin)
   && /\{ cle: "lot", label: nomLot, aller: allerAuxOuvrages \}/.test(chemin)
   && /\{ cle: "ouvrage", label: nomOuvrage, aller: null \}/.test(chemin),
-  "chemin : Lots › lot › ouvrage, chaque élément remonte à son niveau");
+  "chemin : Lots (v2 : « Chantier ») › lot › ouvrage, chaque élément remonte à son niveau");
+exiger(/if \(chantierSurUnEcran && niveauMobile === "lots"\) return null;/.test(chemin),
+  "(v2) liste du chantier : pas de barre de chemin (rien au-dessus)");
 exiger(/selectedLotId === "_orphans" \? "Sans lot"/.test(chemin), "chemin : « Sans lot » pour les ouvrages sans lot");
 exiger(/const allerAuxLots = \(\) => \{ setSelectedLotId\(null\); setSelectedOuvrageId\(null\); \};/.test(P),
   "« Lots » : même action que l'ancien « ‹ Lots » (setSelectedLotId(null) + setSelectedOuvrageId(null))");
@@ -149,13 +164,13 @@ const recherche = tranche("const blocRechercheMobile = () => (", "const enteteTa
 exiger(recherche.length > 0, "bloc de recherche introuvable");
 exiger(/<input type="search" value=\{rechercheMobile\}/.test(recherche) && /minHeight: 44, fontSize: 16/.test(recherche),
   "champ de recherche : 44 px de haut, texte 16 px (pas de zoom iOS)");
-exiger(/aria-label="Rechercher une tâche par son nom"/.test(recherche), "champ de recherche : libellé accessible");
-exiger(/const res = rechercherTachesPhasage\(ouvrages, lots, rechercheMobile\);/.test(recherche),
-  "recherche : sur les ouvrages et lots déjà chargés");
+exiger(/aria-label="Chercher une tâche, une pièce ou un ouvrier"/.test(recherche), "champ de recherche : libellé accessible (v2 : tâche, pièce, ouvrier)");
+exiger(/const res = rechercherPhasage\(ouvrages, lots, pieces, rechercheMobile\);/.test(recherche),
+  "recherche : sur les ouvrages, lots et pièces déjà chargés");
 exiger(!/supabase|\.rpc\(|fetch\(|updateOuvrages|updateTache|enregistrer\(/.test(recherche),
   "recherche : aucune requête ni écriture");
-exiger(/Aucune tâche trouvée/.test(recherche) && /role="status" data-recherche-mobile="aucune"/.test(recherche),
-  "« Aucune tâche trouvée » affiché clairement quand rien ne correspond");
+exiger(/Aucun résultat/.test(recherche) && /role="status" data-recherche-mobile="aucune"/.test(recherche),
+  "« Aucun résultat » (v2, recherche unique) affiché clairement quand rien ne correspond");
 exiger(/\{r\.nom\}/.test(recherche) && /\{r\.lot\} › \{r\.ouvrage\}/.test(recherche), "résultat : nom de la tâche + lot › ouvrage");
 const ouvrir = tranche("const ouvrirResultatRecherche = (r) => {", "const resultatsRechercheMobile");
 exiger(/setSelectedLotId\(r\.lotId\);/.test(ouvrir) && /setSelectedOuvrageId\(r\.ouvrageId\);/.test(ouvrir),
@@ -214,4 +229,4 @@ if (erreurs.length) {
   for (const e of erreurs) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log("OK — navigation du Phasage sur téléphone : chemin collant, retour 44 px, recherche sans accents ni requête, « Aucune tâche trouvée », filtre pièce au doigt, « Répartition », message sans chantier corrigé, ordinateur inchangé.");
+console.log("OK — navigation du Phasage sur téléphone : chemin collant, retour 44 px, recherche sans accents ni requête, « Aucun résultat », filtre pièce au doigt, « Répartition », message sans chantier corrigé, ordinateur inchangé.");
