@@ -6,7 +6,7 @@ import {
   ChevronLeft, ChevronRight, Sun, Moon, LogOut, LayoutGrid, Menu, X, ShoppingCart,
   Calculator, CheckCircle2, Camera, Receipt, Wallet, Hourglass, Landmark,
   Pencil, Check, RotateCcw, GripVertical, Clock, ChartBar, Newspaper, Wrench, Building2, Lightbulb, Bell, NotebookPen,
-  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus, Snowflake,
+  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus, Snowflake, FolderLock,
 } from "lucide-react";
 import { LOGO_RENO_H, LOGO_RENO_V, LOGO_ENERGIE_H, LOGO_ENERGIE_V, getBranchAccent, RADIUS, FONT } from "../constants";
 
@@ -204,6 +204,9 @@ const ALL_NAV_ITEMS = [
   // si App.jsx la met dans rolePages (src/Energie/pagesEnergie.mjs), donc
   // jamais dans Rénovation.
   { id:"energie-parc",     icon:Snowflake,       label:"Parc",       longLabel:"Parc d'équipements"  },
+  { id:"energie-interventions", icon:Wrench,     label:"Interv.",    longLabel:"Interventions"       },
+  { id:"energie-habilitations", icon:ShieldCheck, label:"Habilit.", longLabel:"Habilitations"   },
+  { id:"energie-coffre",   icon:FolderLock,      label:"Coffre",     longLabel:"Coffre administratif" },
   { id:"admin",            icon:Settings,        label:"Réglages",   longLabel:"Réglages"            },
 ];
 
@@ -443,6 +446,9 @@ const allNav = [
   { id:"guide-ouvrages",   icon:BookMarked,      label:"Guide ouvrages"   },
   { id:"journal-maj",      icon:Newspaper,       label:"Journal des MAJ"  },
   { id:"energie-parc",     icon:Snowflake,       label:"Parc d'équipements" },   // espace Énergie seulement (pagesEnergie.mjs)
+  { id:"energie-interventions", icon:Wrench,     label:"Interventions" },        // espace Énergie seulement (pagesEnergie.mjs)
+  { id:"energie-habilitations", icon:ShieldCheck, label:"Habilitations" },        // espace Énergie seulement (pagesEnergie.mjs)
+  { id:"energie-coffre",   icon:FolderLock,      label:"Coffre administratif" }, // espace Énergie seulement (pagesEnergie.mjs)
   { id:"admin",            icon:Settings,        label:"Réglages"         },
 ];
 const LABELS_PAGES = Object.fromEntries(allNav.map(n => [n.id, n.label]));

@@ -103,8 +103,8 @@ d'accès (honoraires réservés à la direction).
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
 | 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en ligne | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en ligne | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | #857 |
-| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
-| 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en ligne (portail : en attente de François) | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
+| 4 | Archive séparée + clôture manuelle avec motif | en cours | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | #860 (non fusionnée) |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
 | 6 | Honoraires attendus par phase, réservés à la direction | à faire | **arrêt : droits d'accès** | verif : « non renseigné » si montant absent ; invisible hors direction | — |
 | 7 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
@@ -182,6 +182,18 @@ d'accès (honoraires réservés à la direction).
      les deux (fait dès qu'un bien est noté « visité », sinon à cocher). Date
      retenue corrigée : la première visite (c'était la plus récente).
   4. « Sans objet » pour une étape non applicable : « ok ».
+
+- 17/12/2026 — Réponse de Matthieu à la question portail de la tâche 3b :
+  « Oui, ajoute la date de reprise au portail ». Accord pour ajouter la seule
+  `date_reprise_prevue` (sans le motif) à la vue `portail_dossier` et à
+  `portail_apercu_client` ; ce sera fait par une tâche séparée (3c) après la
+  tâche 4.
+- 17/12/2026 — Tâche 4 : archive = vue « Archives » dans la page CRM Clients
+  (nouvelle entrée de `VUES_CRM`, en dernier), pas de page séparée : aucun
+  droit modifié. Statuts existants seulement (« Projet terminé » → clos, autres
+  motifs → abandonné). Réouverture : statut d'avant lu dans le journal du
+  dossier (sinon « actif ») ; son motif est noté dans l'activité du client
+  (`invest_notes`), faute de colonne dédiée (aucune migration).
 
 ## Comptes rendus
 
@@ -548,3 +560,78 @@ Dossiers de test (à part) :
   PGlite tournent sur GitHub).
 - Entrée en tête de `src/Renovation/journalMaj.js` (nouveauté, CRM Clients).
 - `src/access.js` inchangé (pas de nouvelle page).
+
+### Tâche 3b — mise en ligne (session principale, 17/12/2026)
+
+- #858 fusionnée (18 contrôles verts), déploiement terminé, application
+  ouverte. Migration additive `20261217150458_invest_dossiers_decalage`
+  appliquée et vérifiée par la tâche.
+- Partie portail NON faite (arrêt obligatoire, droits) : afficher la date
+  de reprise au client demande d'ajouter `date_reprise_prevue` à la vue
+  `portail_dossier` et à `portail_apercu_client` (SECURITY DEFINER).
+  Question posée à Matthieu : « J'ajoute la seule date de reprise (sans le
+  motif) à ce que le portail client peut lire ? »
+- Un seul dossier déjà suspendu : INV-2026-0007 RABINEAU, sans date
+  (affiché « date de reprise non renseignée », hors « à traiter »).
+
+
+### Tâche 4 — 17/12/2026 (sous-agent)
+
+- Demande de fusion #860, branche `claude/crm-4-phases-t5-1797521108`. Aucune
+  migration, aucune policy, aucun droit, aucune fonction ; `src/access.js`
+  inchangé (vue dans la page CRM existante : même visibilité que le CRM).
+- **Base, avant** (lecture) : contrainte `invest_dossiers_motif_cloture`
+  (clos / abandonné exigent un motif), `invest_dossiers_dates` (clôture ≥
+  ouverture) ; `invest_dossiers_avant_ecriture` pose `date_cloture` si vide au
+  passage clos / abandonné et la **vide** au retour vers un statut en cours
+  (le motif reste) ; `invest_dossiers_journal` trace « Statut du dossier : … →
+  Abandonné (motif) » avec le statut d'avant ; `invest_offre_regles` ne gêne
+  pas (offre / restitution / cadrage non touchés). Réouverture permise par la
+  base : bouton proposé.
+- **Essai en transaction annulée** sur INV-2026-0026 (TEST / FRANÇOIS), rôle
+  `authenticated` avec le jeton d'un admin (collaborateur CRM) : clôture
+  « Client renonce » = 1 ligne (abandonne, 17/12/2026) ; garde « statut lu
+  périmé » = 0 ligne ; statut d'avant lu dans le journal = ouvert ;
+  réouverture = 1 ligne (ouvert, date vidée, motif gardé) ; note d'activité
+  écrite ; motif vide refusé ; étapes 11/11 inchangées. Premier essai
+  (service_role) : sans motif refusé par la contrainte. Après : dossier de
+  test « ouvert », sans date ni motif, aucune note d'essai.
+- **Module pur** `src/Invest/crm/clotureDossier.mjs` (+ façade) :
+  `preparerCloture(dossier, motif, aujourdhui)` → `{ statut, motif_cloture,
+  date_cloture }` ; `preparerReouverture(dossier, motif, statutAvant)` ;
+  `statutAvantCloture(evenements)` ; `lignesArchive` (phase atteinte =
+  `jaugePhase` calculée comme pour un dossier en cours ; acte =
+  `acteSigneVue`, même source que la fiche) ; `filtrerArchive`,
+  `optionsArchive`, `categorieMotif` (ancien motif libre = « Clôture
+  antérieure (motif libre) », gardé tel quel).
+- **Écrans** : `ClotureDossier.jsx` (fiche dossier ×2, panneau « Faire le
+  point », ligne de l'archive) ; `CrmArchive.jsx` (vue « Archives » : client,
+  conseiller, référence, statut, motif, date, phase atteinte, « ⬇ Acte »,
+  « Rouvrir… », « Fiche → » ; recherche, filtres motif / année ; données des
+  jalons par la même lecture groupée que la frise, colonnes `chemin`,
+  `nom_fichier` ajoutées à la lecture des documents « Acte authentique »).
+  Barre du CRM : en « Archives », seules les vues (filtres propres à
+  l'archive). Fiche client : « Missions archivées (closes ou abandonnées) »,
+  repliées, « date de clôture non renseignée » si absente. Le « Autres
+  actions » (•••) de la carte n'existe pas : le geste est dans le panneau
+  « Faire le point », à côté de « Décaler le dossier ».
+- **Frise** : inchangée, elle ne prend que les dossiers en cours (`enCours`
+  de `lignesAvancement`) ; vérifié par `verif-crm-archive` (compteur =
+  dossiers en cours, dossier clôturé sorti de la frise).
+- **Archive réelle** (lecture du 17/12/2026) : 5 dossiers, tous « Clos »,
+  0 « Abandonné » ; motif : 5 « Clôture antérieure (motif libre) » (3
+  « Reprise : statut client « Terminé » » : ERCEAU, FOURMOND, TOM et CAMILLE ;
+  1 « Fin de mission Invest : acte signé… » : CHAILLOU ; 1 recette
+  INV-2026-0001 RECETTE-T1, dossier de test) ; dates : 2 au 30/09/2026, 3
+  « date de clôture non renseignée » ; 0 acte rangé. Soit 4 vrais dossiers
+  + 1 de test.
+- Vérifications : `scripts/verif-crm-archive.mjs` (6 contrôles, lot
+  `rapides-3`) ; adaptées sans affaiblissement : `verif-crm-frise-par-defaut`,
+  `verif-invest-crm-presentation`, `verif-invest-crm-v2` (5 vues),
+  `verif-crm-phases` (l'archive lit la phase par le même module),
+  `verif-crm-carte-faire-le-point` (même rappel pour 3 vues). En local :
+  ces scripts + `verif-crm-frise-cartes`, `verif-crm-decalage`,
+  `verif-regroupement-verifications`, `verif-invest-signature-notaire` et 25
+  autres verif lisant les fichiers touchés : verts ; `verif-crm-jalons-coches`
+  et `verif-invest-dossiers-t1` (PGlite) tournent sur GitHub.
+- Entrée en tête de `src/Renovation/journalMaj.js` (nouveauté, CRM Clients).

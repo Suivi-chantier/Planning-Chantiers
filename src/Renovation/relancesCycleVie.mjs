@@ -37,6 +37,9 @@
 // La période 0 est la première relance (référence + délai), la 1 une semaine
 // plus tard, etc. Une période déjà envoyée n'est jamais renvoyée ; une période
 // manquée (tâche non passée) n'est pas rattrapée : on envoie la période en cours.
+// RÈGLE DES 7 JOURS (tous types, 17/12/2026) : en plus, jamais deux relances
+// du même chantier et du même type à moins de 7 jours d'écart, quelle que
+// soit la période ou la date de référence (« prochaine au plus tôt le … »).
 //
 // DESTINATAIRE : une personne fixe par famille (Devis, Facturation, Phasage),
 // réglée dans Réglages → Relances. Le module ne devine personne : pas de
@@ -330,17 +333,23 @@ export function decisionRelance({
   const prochaineLe = ajouterJours(premiere, (periode + 1) * INTERVALLE_RELANCE_JOURS);
   const destinataire = responsable.email ? String(responsable.email).trim() : null;
   const deja = envoyees(journal, { chantierId, type, reference: ref }).some((r) => Number(r.periode) === periode);
+  // Au plus tôt 7 jours après le dernier envoi (règle des 7 jours ci-dessous) :
+  // la prochaine annoncée n'est jamais plus tôt que ce que la règle laissera partir.
+  const septJoursApres = derniereLe ? ajouterJours(derniereLe, INTERVALLE_RELANCE_JOURS) : null;
   if (deja) {
-    return sortie("deja_envoyee", `Relance de la semaine déjà envoyée ; prochaine le ${jj(prochaineLe)}.`, { periode, prochaineLe, destinataire });
+    const suivante = septJoursApres && septJoursApres > prochaineLe ? septJoursApres : prochaineLe;
+    return sortie("deja_envoyee", `Relance de la semaine déjà envoyée ; prochaine le ${jj(suivante)}.`, { periode, prochaineLe: suivante, destinataire });
   }
-  // Phasage : la date de début bouge avec le planning (nouvelle référence =
-  // nouvelle série). Une relance partie il y a moins d'une semaine, quelle
-  // que soit sa référence, compte comme celle de la semaine : jamais deux
-  // relances phasage du même chantier à moins de 7 jours d'écart.
-  const depuisDerniere = lib.avant && derniereLe ? joursEntre(derniereLe, todayISO) : null;
+  // Règle des 7 jours, TOUS types (décision de François du 17/12/2026,
+  // « applique la règle des 7 jours partout ») : une relance partie il y a
+  // moins d'une semaine, quelles que soient sa référence et sa période,
+  // compte comme celle de la semaine. Jamais deux relances du même chantier
+  // et du même type à moins de 7 jours d'écart — ni quand le premier envoi
+  // réel tombe en milieu de période (envoi jeudi, nouvelle période lundi),
+  // ni quand la date de référence bouge (phasage : début au planning).
+  const depuisDerniere = derniereLe ? joursEntre(derniereLe, todayISO) : null;
   if (depuisDerniere !== null && depuisDerniere < INTERVALLE_RELANCE_JOURS) {
-    const auPlusTot = ajouterJours(derniereLe, INTERVALLE_RELANCE_JOURS);
-    return sortie("deja_envoyee", `Relance déjà envoyée le ${jj(derniereLe)} ; prochaine au plus tôt le ${jj(auPlusTot)}.`, { periode, prochaineLe: auPlusTot, destinataire });
+    return sortie("deja_envoyee", `Relance déjà envoyée le ${jj(derniereLe)} ; prochaine au plus tôt le ${jj(septJoursApres)}.`, { periode, prochaineLe: septJoursApres, destinataire });
   }
   if (!reglages?.actif) {
     return sortie("desactivee", `Relance due (${motif}), mais les relances automatiques sont désactivées dans les Réglages.`, { periode, prochaineLe, destinataire });
@@ -686,7 +695,7 @@ export function contenuEmailRelance({ type, dossier, periode, lien, delaiJours =
   </div>
   <div style="background:#fff;border:1px solid #e0e4ef;border-top:none;border-radius:0 0 10px 10px;padding:22px;font-size:14px;line-height:1.7">
     <p style="margin:0 0 10px">${detail}</p>
-    <p style="margin:0;color:#666">Vous recevez ce rappel en tant que responsable ${esc(libFam)} (réglable dans Réglages → Relances) : première relance ${esc(delaiJours)} jours ${lib.avant ? "avant" : "après"} ${esc(lib.depuis)}, puis une par semaine jusqu'à ${esc(lib.jusqua)}.</p>
+    <p style="margin:0;color:#666">Vous recevez ce rappel en tant que responsable ${esc(libFam)} (réglable dans Réglages → Relances) : première relance ${esc(delaiJours)} jours ${lib.avant ? "avant" : "après"} ${esc(lib.depuis)}, puis au plus une par semaine jusqu'à ${esc(lib.jusqua)}.</p>
     ${bouton}
   </div>
   <div style="text-align:center;margin-top:14px;font-size:11px;color:#999">E-mail automatique · Relances réglables dans Réglages → Relances</div>

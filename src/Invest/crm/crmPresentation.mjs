@@ -12,9 +12,10 @@ import { VUES_CRM } from "./crmV2Vue.mjs";
 
 /**
  * Ordre des vues dans la barre : « Frise & cartes » en premier (projet crm-frise-cartes, tâche 3), puis les autres
- * dans leur ordre d'avant (Avancement, Synthèse, Actions & planning). Le CRM s'ouvre sur la frise par défaut.
+ * dans leur ordre d'avant (Avancement, Synthèse, Actions & planning), puis « Archives » en dernier (projet
+ * crm-frise-4-phases, tâche 4 : dossiers clos et abandonnés). Le CRM s'ouvre sur la frise par défaut.
  */
-export const VUES_ORDRE = Object.freeze(["frise", "avancement", "synthese", "planning"]);
+export const VUES_ORDRE = Object.freeze(["frise", "avancement", "synthese", "planning", "archive"]);
 export const VUE_PAR_DEFAUT = "frise";
 /** Clé du stockage local du navigateur où est retenu le dernier choix de vue du conseiller. */
 export const CLE_VUE_MEMORISEE = "crm.vue";

@@ -6,7 +6,7 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import { acteSigneVue, CATEGORIE_ACTE } from "./signatureNotaire";
 
-const BUCKET = "invest-documents";
+export const BUCKET = "invest-documents";
 
 export default function ActeSigne({ T, dossierId, version = 0, style = null }) {
   const [etat, setEtat] = useState({ vue: null, erreur: "" });

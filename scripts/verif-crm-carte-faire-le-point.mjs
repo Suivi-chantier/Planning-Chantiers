@@ -146,7 +146,7 @@ test("formulaire « Faire le point » ouvert d'emblée, sans statut présélecti
 
 test("après un enregistrement : même rappel que l'Avancement, message gardé dans le panneau ouvert", () => {
   const rappel = /onChange=\{\(texte\) => \{ setMessage\(texte\); charger\(\); \}\}/g;
-  assert.equal((V2.match(rappel) || []).length, 2, "Avancement et Frise & cartes : même rappel (message + relecture)");
+  assert.equal((V2.match(rappel) || []).length, 3, "Avancement, Frise & cartes et Archives (tâche 4 crm-frise-4-phases) : même rappel (message + relecture)");
   assert.match(V2, /vue === "frise" && <CrmFriseCartes [^>]*donnees=\{donnees\} profil=\{profil\} onChange=\{\(texte\) => \{ setMessage\(texte\); charger\(\); \}\}/);
   assert.match(COMP, /const apresEcriture = \(texte\) => \{ setMessage\(texte \|\| ""\); onChange\?\.\(texte\); \};/);
   assert.match(COMP, /onChange=\{apresEcriture\}/);

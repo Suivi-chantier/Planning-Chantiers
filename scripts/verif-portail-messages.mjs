@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Vérifie la tâche 12 du projet portail-client-invest : fil de messages client ↔ conseiller (« Réponse sous 72 h
-// ouvrées »).
+// Vérifie la tâche 12 du projet portail-client-invest : fil de messages client ↔ conseiller (« Réponse sous 24 h
+// ouvrées » depuis le 17/12/2026, 72 h auparavant).
 //   - la migration 20261210220000 : additive (1 table avec profero_collaborateurs_seulement et AUCUN droit d'écriture,
 //     1 vue client security_barrier à 6 colonnes, 5 fonctions dont 4 d'écriture SECURITY DEFINER à search_path vide,
 //     aperçu admin = définition de la tâche 10 plus la seule clé « messages ») ; jamais invest_dossier_etapes ;
@@ -337,8 +337,16 @@ test("15. module pur : quatre états distincts (chargement, erreur, base pas à 
   assert.equal(dateHeureMessage("pas une date"), "");
   assert.equal(aMarquerLus(sectionMessages({ data: L, error: null })), true);
   assert.equal(aMarquerLus(sectionMessages({ data: [L[1], L[2]], error: null })), false);
-  assert.equal(ENGAGEMENT, "Réponse sous 72 h ouvrées");
-  assert.equal(TM.engagement, "Réponse sous 72 h ouvrées");
+  assert.equal(ENGAGEMENT, "Réponse sous 24 h ouvrées");
+  assert.equal(TM.engagement, "Réponse sous 24 h ouvrées");
+  // Tâche 4k (17/12/2026) : l'engagement passe de 72 h à 24 h ouvrées PARTOUT où il est affiché ou écrit au client.
+  assert.equal(TM.envoye, "Message envoyé. Votre conseiller vous répond sous 24 h ouvrées.");
+  assert.equal(TB.engagement, "Engagement affiché au client : réponse sous 24 h ouvrées.");
+  for (const f of ["src/Portail/messagesVue.mjs", "src/Portail/MessagesEcran.jsx", "src/Portail/accueilVue.mjs", "src/Invest/crm/alerteMessages.mjs",
+    "supabase/functions/portail-inviter-client/motAccueil.mjs", "supabase/functions/portail-inviter-client/invitation.mjs",
+    "supabase/functions/_partage/portailRecapHebdo.mjs"]) {
+    assert.ok(!/72 ?h(eures)? ouvr|3 jours ouvrés/.test(lire(f)), `${f} : plus aucun « 72 h ouvrées »`);
+  }
 });
 test("16. module pur : phrases d'erreur d'envoi ; un seul envoi à la fois ; fil du bureau (à lire, lu par le client, nom du collaborateur)", async () => {
   assert.match(messageErreurEnvoi({ code: "42501" }), /reconnectez-vous/);
@@ -392,7 +400,7 @@ test("17. écran client : construit sans le module supabase ; carte « Messages 
   // Lancement 4b : propositions vides regroupées dans « Bientôt » ; les messages suivent la carte du conseiller.
   assert.match(h, /id="pc-conseiller"[\s\S]*?<\/section><section class="pc-carte" id="pc-messages"/, "après le conseiller, avant « Bientôt »");
   assert.ok(h.indexOf('id="pc-propositions"') > h.indexOf('id="pc-bientot"'), "propositions vides dans « Bientôt »");
-  assert.ok(h.includes("Réponse sous 72 h ouvrées") && h.includes("Envoyer mon message"));
+  assert.ok(h.includes("Réponse sous 24 h ouvrées") && h.includes("Envoyer mon message"));
   const ls = rendre(Espace, { espace, infos: { etat: "chargement" }, pieces: { etat: "chargement" }, aujourdhui: "2026-12-10", lectureSeule: true, actions: { envoyerMessage: () => { throw new Error("appelée"); } } });
   const carte = (ls.match(/<section class="pc-carte" id="pc-messages"[\s\S]*?<\/section>/) || [])[0];
   assert.ok(carte && carte.includes("Question fictive") && carte.includes(TM.apercu), "aperçu : le fil, en lecture seule");
@@ -403,7 +411,7 @@ test("18. écran client : engagement affiché dans tous les états ; chargement,
   const r = {};
   for (const [k, section] of Object.entries(cas)) {
     r[k] = rendre(Carte, { section, onEnvoyer: async () => ({ ok: true }) });
-    assert.ok(r[k].includes("Réponse sous 72 h ouvrées"), `${k} : engagement affiché`);
+    assert.ok(r[k].includes("Réponse sous 24 h ouvrées"), `${k} : engagement affiché`);
     assert.deepEqual(motsInterditsTrouves(visible(r[k])), [], `${k} : mot interdit`);
   }
   assert.match(r.erreur, /role="alert"[^>]*>Impossible d'afficher vos messages/);
@@ -448,7 +456,7 @@ test("20. écran du bureau : états distincts ; messages à lire ; « lu par le 
     { id: "b", auteur: "profero", auteur_utilisateur_id: "u1", texte: "Réponse fictive", envoye_le: "2026-12-10T11:00:00Z", lu_client_le: "2026-12-10T12:00:00Z" }], error: null }, [{ id: "u1", nom: "Camille Exemple" }]);
   const p = h(pret);
   assert.ok(p.includes("1 message du client à lire") && p.includes(">Marquer comme lus<") && p.includes("Lu par le client") && p.includes("Camille Exemple"));
-  assert.ok(p.includes("Engagement affiché au client : réponse sous 72 h ouvrées.") && p.includes(">Envoyer la réponse<"));
+  assert.ok(p.includes("Engagement affiché au client : réponse sous 24 h ouvrées.") && p.includes(">Envoyer la réponse<"));
   const err = h(filBureau({ data: null, error: { message: "panne" } }), { onReessayer: () => {} });
   assert.match(err, /data-messages-bureau="erreur"[\s\S]*role="alert"/);
   assert.ok(err.includes(TB.erreur) && err.includes("Réessayer") && !/<textarea/.test(err), "erreur : pas de saisie, jamais « aucun message »");

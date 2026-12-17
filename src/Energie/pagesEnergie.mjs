@@ -1,6 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // src/Energie/pagesEnergie.mjs — pages PROPRES à l'espace Profero Énergie
-// (projet Pôle Énergie, tâche 1.1 : page « Parc d'équipements »).
+// (projet Pôle Énergie, tâche 1.1 : page « Parc d'équipements » ; tâche 1.3a :
+// page « Interventions » ; tâche 3.1 : page « Habilitations » ; tâche 3.3 :
+// page « Coffre administratif »).
 //
 // L'espace Énergie réutilise la coquille et les pages de Rénovation (droits de
 // src/access.js, liste planning_config.access_pages_renovation). Ses pages
@@ -23,6 +25,9 @@
 import { BRANCHE_ENERGIE, aAccesProferoEnergie, normaliserRole } from "../espacesPortail.mjs";
 
 export const PAGE_PARC = "energie-parc";
+export const PAGE_INTERVENTIONS = "energie-interventions";
+export const PAGE_HABILITATIONS = "energie-habilitations";
+export const PAGE_COFFRE = "energie-coffre";
 
 // Rôles d'une page déclarée sans liste `roles` : l'administrateur seul.
 export const ROLES_PAGE_ENERGIE_PAR_DEFAUT = Object.freeze(["admin"]);
@@ -32,6 +37,11 @@ export const PAGES_ENERGIE = Object.freeze([
   // Parc : admin (tâche 1.1) et conducteur (décision de François du
   // 17/12/2026, tâche A.1 : « Les conducteurs aussi »).
   Object.freeze({ id: PAGE_PARC, label: "Parc d'équipements", roles: Object.freeze(["admin", "conducteur"]) }),
+  // Interventions, Habilitations, Coffre : sans liste `roles` → administrateur
+  // seul (règles validées par François le 17/12/2026 pour ces pages).
+  Object.freeze({ id: PAGE_INTERVENTIONS, label: "Interventions" }),
+  Object.freeze({ id: PAGE_HABILITATIONS, label: "Habilitations" }),
+  Object.freeze({ id: PAGE_COFFRE, label: "Coffre administratif" }),
 ]);
 
 /** Vrai si l'identifiant est une page propre à l'espace Énergie. */

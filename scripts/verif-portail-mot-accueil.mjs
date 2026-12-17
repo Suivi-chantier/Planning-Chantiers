@@ -40,7 +40,7 @@ test("1. texte proposé : prénom mis en forme comme l'espace client, conseiller
   assert.equal(lignes[0], `Bonjour ${nomAffiche("FRANÇOIS")},`);
   assert.equal(lignes[0], "Bonjour François,");
   assert.match(DEFAUT, /Je suis Camille Exemple, votre conseiller Profero Invest\. Bienvenue dans votre espace client !/);
-  assert.match(DEFAUT, /Répondez-moi simplement ici : je vous réponds sous 72 h ouvrées\./, "invite à répondre, engagement 72 h ouvrées");
+  assert.match(DEFAUT, /Répondez-moi simplement ici : je vous réponds sous 24 h ouvrées\./, "invite à répondre, engagement 24 h ouvrées");
   assert.equal(lignes[lignes.length - 1], "Camille", "signé du prénom du conseiller");
   const corps = lignes.slice(1, -2);
   assert.ok(corps.length >= 3 && corps.length <= 4, `corps de 3 à 4 phrases (${corps.length})`);

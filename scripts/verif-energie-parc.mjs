@@ -185,7 +185,7 @@ await test("2. pagesEnergie.mjs : module pur (seul import : espacesPortail.mjs) 
   assert.doesNotMatch(code, /\bnew Date\b|Date\.now|supabase|fetch\(|localStorage/);
   assert.match(lire("src/Energie/pagesEnergie.js"), /export \* from "\.\/pagesEnergie\.mjs";/);
   assert.equal(PAGE_PARC, "energie-parc");
-  assert.deepEqual(PAGES_ENERGIE.map((p) => p.id), ["energie-parc"]);
+  assert.ok(PAGES_ENERGIE.map((p) => p.id).includes("energie-parc"), "page du parc déclarée (d'autres pages Énergie peuvent s'ajouter)");
   assert.ok(estPageEnergie("energie-parc") && !estPageEnergie("dashboard"));
 });
 await test("2. droits (rôles fictifs) : admin et conducteur dans Énergie oui ; Rénovation jamais ; autres rôles non", () => {
@@ -204,6 +204,10 @@ await test("2. rôles par page : Parc = [admin, conducteur] ; page sans liste `r
   assert.deepEqual([...rolesPageEnergie(PAGE_PARC)], ["admin", "conducteur"]);
   assert.deepEqual([...ROLES_PAGE_ENERGIE_PAR_DEFAUT], ["admin"]);
   assert.deepEqual(rolesPageEnergie("dashboard"), [], "page inconnue : personne");
+  for (const page of ["energie-interventions", "energie-habilitations", "energie-coffre"]) {
+    assert.deepEqual([...rolesPageEnergie(page)], ["admin"], `${page} : administrateur seul (décision de François du 17/12/2026)`);
+    assert.equal(peutOuvrirPageEnergie("conducteur", page, "energie"), false, `${page} : pas pour le conducteur`);
+  }
   for (const page of PAGES_ENERGIE) {
     const roles = rolesPageEnergie(page.id);
     assert.ok(roles.length > 0, page.id);
@@ -220,8 +224,9 @@ await test("2. menu : ajouté pour admin et conducteur dans Énergie ; retiré p
   const enBase = { admin: ["dashboard", "operations"], conducteur: ["dashboard", "chantiers", "energie-parc"], commercial: ["dashboard", "energie-parc"], comptable: ["dashboard"], charge_affaires: ["operations"], ouvrier: ["ouvrier-dashboard"] }; // configuration fictive
   const gele = JSON.stringify(enBase);
   const energie = rolePagesPourEspace(enBase, "energie");
-  assert.deepEqual(energie.admin, ["dashboard", "operations", "energie-parc"]);
-  assert.deepEqual(energie.conducteur, ["dashboard", "chantiers", "energie-parc"], "conducteur : ses pages de Rénovation + Parc, sans doublon");
+  assert.deepEqual(energie.admin, ["dashboard", "operations", ...PAGES_ENERGIE.map((p) => p.id)], "admin : toutes les pages Énergie ajoutées en fin de liste");
+  assert.ok(energie.admin.includes("energie-parc"));
+  assert.deepEqual(energie.conducteur, ["dashboard", "chantiers", "energie-parc"], "conducteur : ses pages de Rénovation + Parc seulement, sans doublon");
   assert.deepEqual(energie.commercial, ["dashboard"], "rôle hors espace Énergie : retirée, même enregistrée en base");
   assert.deepEqual(energie.comptable, ["dashboard"]);
   assert.deepEqual(energie.charge_affaires, ["operations"]);
@@ -435,7 +440,7 @@ await test("5. access.js non touché ; page et module de données sans suppressi
   const page = lire("src/Energie/PageParcEquipements.jsx");
   assert.match(page, /TITRE_PAGE_PARC = "Parc d'équipements"/);
   assert.doesNotMatch(sansCommentairesJs(page), /supabase/, "la page passe par le module de données");
-  assert.match(page, /filtrerEquipements\(liste \|\| \[\], filtres, aujourdhui\)/);
+  assert.match(page, /filtrerEquipements\(liste \|\| \[\], filtres, aujourdhui(, \{ datesDernierControle \})?\)/);
   assert.match(page, /Retiré du parc/);
   const donnees = sansCommentairesJs(lire("src/Energie/parcEquipementsDonnees.js"));
   assert.match(donnees, /TABLE_PARC = "energie_equipements"/);

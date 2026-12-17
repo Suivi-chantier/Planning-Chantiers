@@ -7,6 +7,8 @@
 //                       un clic sur la ligne la déplie sur place (chemin de la mission + étape ouverte en ligne, tâche 8 simplification-crm)
 //   Synthèse            une ligne par client : budget, besoin, étape, dernier commentaire, prochaine action
 //   Actions & planning  qui fait quoi, quand (en retard, aujourd'hui, 7 j, 30 j, sans échéance)
+//   Archives            (projet crm-frise-4-phases, tâche 4) dossiers clos et abandonnés, à part de la frise : motif, date de
+//                       clôture, phase atteinte, acte, « Rouvrir le dossier » (CrmArchive, clotureDossier.mjs)
 //   Frise & cartes      (projet crm-frise-cartes ; 4 phases depuis crm-frise-4-phases, tâche 3) une colonne par phase
 //                       (Mission & stratégie, Recherche, Achat, Suivi) et une carte par dossier en cours, les plus urgentes
 //                       d'abord ; mêmes lignes et mêmes filtres que l'Avancement (friseCartes.mjs)
@@ -39,6 +41,8 @@ import {
 } from "./crmPresentation.mjs";
 import CrmAvancement from "./CrmAvancement";
 import CrmFriseCartes from "./CrmFriseCartes";
+import CrmArchive from "./CrmArchive";
+import { dossiersArchives } from "./clotureDossier";
 import { chargerSourcesPhases } from "./phasesChargement";
 import { donneesPhasesParDossier } from "./sourcesPhases";
 import { STATUTS_DOSSIER_NON_CLOS } from "../dossiers/parcours.mjs";
@@ -190,7 +194,8 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
   // « Frise & cartes » part des mêmes lignes filtrées que l'Avancement (mêmes filtres de la barre) ; les dossiers clos n'y sont jamais des cartes.
   const nombre = vue === "avancement" ? `${visiblesAvancement.length} dossier${visiblesAvancement.length > 1 ? "s" : ""}`
     : vue === "synthese" ? `${visiblesSynthese.length} client${visiblesSynthese.length > 1 ? "s" : ""}`
-    : vue === "frise" ? (() => { const n = visiblesAvancement.filter((l) => l.enCours).length; return `${n} dossier${n > 1 ? "s" : ""} en cours`; })() : "";
+    : vue === "frise" ? (() => { const n = visiblesAvancement.filter((l) => l.enCours).length; return `${n} dossier${n > 1 ? "s" : ""} en cours`; })()
+    : vue === "archive" && donnees ? (() => { const n = dossiersArchives(donnees.dossiers).length; return `${n} dossier${n > 1 ? "s" : ""} archivé${n > 1 ? "s" : ""}`; })() : "";
 
   const retourCrm = () => { setEcran({ type: "crm" }); charger(); };
   const ouvrirClient = (clientId, onglet) => setEcran({ type: "client", clientId, onglet });
@@ -265,6 +270,8 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
             onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} telephone={telephone} onNoter={noterEchange} />}
           {vue === "frise" && <CrmFriseCartes T={T} lignes={visiblesAvancement} clients={donnees.clients} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
             onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} phases={phases} />}
+          {vue === "archive" && <CrmArchive T={T} donnees={donnees} profil={profil} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.clients}
+            onClient={ouvrirFicheMission} onChange={(texte) => { setMessage(texte); charger(); }} />}
           {vue === "planning" && <Planning T={T} donnees={donnees} erreur={erreurs.actions} aujourdhui={aujourdhui} filtres={filtresPlanning} onMission={ouvrirFicheMission} onClient={ouvrirClient} />}
         </>
       )}
