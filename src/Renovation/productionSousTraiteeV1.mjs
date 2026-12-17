@@ -87,6 +87,28 @@ function ajouter(part, ligne) {
 }
 
 /**
+ * Texte « dont nos équipes X € · dont sous-traitance Y € », LA règle
+ * d'affichage (une seule source) : à l'écran, les montants arrondis à l'euro
+ * doivent se recomposer (le lecteur additionne). Quand les trois montants
+ * sont connus, on arrondit le total et la sous-traitance à l'euro et on
+ * affiche nos équipes = total arrondi − sous-traitance arrondie
+ * (ex. 24 365,52 = 10 590,12 + 13 775,40 → 24 366 = 10 591 + 13 775).
+ * Affichage seulement : les montants au centime rendus par le module ne
+ * changent pas. Une part inconnue garde son texte (« inconnue », « connus »).
+ */
+export function arrondisRecomposesV1({ total, nosEquipes, sousTraitance }) {
+  if (total?.montant == null || nosEquipes?.montant == null || sousTraitance?.montant == null) return null;
+  const t = Math.round(total.montant), st = Math.round(sousTraitance.montant);
+  return { total: t, nosEquipes: t - st, sousTraitance: st };
+}
+function texteDontV1({ total, nosEquipes, sousTraitance, textePart }) {
+  const a = arrondisRecomposesV1({ total, nosEquipes, sousTraitance });
+  const eq = a ? fmtEurJour(a.nosEquipes) : textePart(nosEquipes);
+  const st = a ? fmtEurJour(a.sousTraitance) : textePart(sousTraitance);
+  return `dont nos équipes ${eq} · dont sous-traitance ${st}`;
+}
+
+/**
  * @param {object} args
  * @param {Array}  args.lignes  une ligne par chantier : { chantierId, nom?, montant (number|null), releveFin (relevé avec warnings | null) }
  *                              — montant = production déjà lue dans les relevés par le module de l'écran
@@ -128,7 +150,7 @@ export function separerProductionSousTraiteeV1({ lignes = [], heuresNosEquipes =
   const textePart = part => (part.montant != null ? fmtEurJour(part.montant)
     : part.montantConnu !== 0 || part.nbChantiers > part.nbInconnus
       ? `${fmtEurJour(part.montantConnu)} connus (total incomplet)` : "inconnue");
-  const texteDont = `dont nos équipes ${textePart(nosEquipes)} · dont sous-traitance ${textePart(sousTraitance)}`
+  const texteDont = texteDontV1({ total, nosEquipes, sousTraitance, textePart })
     + (natureInconnue.nbChantiers > 0 && naturePese
       ? ` · ${natureInconnue.nbChantiers} chantier${natureInconnue.nbChantiers > 1 ? "s" : ""} sans relevé (sous-traité ou non : inconnu)` : "");
   const texteSousTraitanceChantiers = sousTraitance.chantiers
@@ -140,4 +162,34 @@ export function separerProductionSousTraiteeV1({ lignes = [], heuresNosEquipes =
     texteDont, texteSousTraitanceChantiers,
     explication: EXPLICATION_PRODUCTION_SOUS_TRAITEE,
   };
+}
+
+/**
+ * Tâche 2a (Validation fin de journée, puis Planning en 4a) : sépare la
+ * production d'une semaine déjà calculée par productionSemaineV1, sans rien
+ * recalculer — mêmes montants par chantier, relevé de fin = dernier relevé
+ * au plus tard à la fin de la semaine. `releves` = les relevés qui ont servi
+ * au calcul de la semaine (avec la colonne `warnings`).
+ * Rend null tant que la semaine n'est pas calculée (chargement ou erreur) :
+ * jamais un « 0 € » par défaut.
+ */
+export function separerProductionSemaineV1({ productionSemaine, releves = [], heuresNosEquipes = null } = {}) {
+  const ps = productionSemaine;
+  if (!ps || ps.erreur || !ps.parChantier || typeof ps.parChantier !== "object") return null;
+  const lignes = joindreRelevesFinV1({ lignes: Object.values(ps.parChantier), releves, dateFin: ps.dateFin });
+  return separerProductionSousTraiteeV1({ lignes, heuresNosEquipes });
+}
+
+/**
+ * Faut-il afficher la ligne « dont nos équipes / dont sous-traitance » ?
+ * Oui dès qu'un chantier sous-traité figure dans la période (même à 0 €), ou
+ * que la part sous-traitée est inconnue (production inconnue d'un chantier
+ * sous-traité, ou chantier qu'on ne sait pas classer) : l'inconnu s'écrit
+ * toujours. Non quand tous les chantiers sont classés « nos équipes » : la
+ * sous-traitance vaut alors 0 € avec certitude et le total est déjà celui de
+ * nos équipes ; la ligne n'apprendrait rien.
+ */
+export function afficherLigneDontV1(separation) {
+  if (!separation) return false;
+  return separation.sousTraitance.nbChantiers > 0 || separation.sousTraitance.montant == null;
 }
