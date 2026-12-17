@@ -918,6 +918,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-carte.mjs
 
+      - name: 'Phasage sur téléphone : feuille « mise à jour rapide » d''une tâche (mêmes écritures, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-saisie.mjs
+
       # --- verify-mobile-fenetres.yml
       - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
         if: ${{ !cancelled() }}

@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Phasage sur téléphone : mettre à jour une tâche au doigt, en quelques secondes",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, le petit panneau de saisie rapide d'une tâche (avancement, heures réelles, ouvriers) ne s'ouvrait qu'au survol de la souris et s'affichait mal au doigt. Toucher une carte de tâche ouvre maintenant une feuille en bas de l'écran, avec de gros boutons faciles à toucher : le conducteur met à jour l'avancement et les ouvriers debout sur le chantier, sans ouvrir la grande fenêtre de la tâche. Les enregistrements sont exactement les mêmes qu'avant (même sauvegarde, même journal d'avancement, mêmes calculs) ; l'écran ordinateur ne change pas.",
+    comment: "Dans le Phasage, ouvrez un lot puis un ouvrage et touchez une carte de tâche. La feuille montre le nom de la tâche et ses heures (« 2,5 h faites / 6,4 h prévues »), puis : les boutons d'avancement 0 %, 25 %, 50 %, 75 %, 100 % et une case « Autre » pour un pourcentage libre ; la date « réalisé le » (celle que retient le journal d'avancement) ; les heures réelles (non modifiables ici quand elles viennent du pointage, c'est alors écrit) ; les ouvriers à cocher ; « Comptes rendus (N) » quand la tâche en a ; « Modifier tout » pour ouvrir la fenêtre complète de la tâche ; « Fermer ». Le crayon de la carte ouvre toujours directement la fenêtre complète, et le mode « Choisir plusieurs » fonctionne comme avant.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Profero Énergie : signature du client et PDF de la fiche de mise en service clim",
     pages: [{ id: "chantiers", label: "Chantiers" }],
