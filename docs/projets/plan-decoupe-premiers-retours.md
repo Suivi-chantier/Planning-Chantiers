@@ -126,6 +126,22 @@ Règle par défaut de `CLAUDE.md` (mode projet).
 - 17/12/2026 — Tâche 4 : assistant : l'opération entre dans le catalogue de `propose_plan_operations`
   (deux pièces + une correction, aucune géométrie) ; instruction système et réponses de référence de
   `tests/division/assistant/` inchangées (l'outil propose_plan_operations n'y figure pas).
+- 17/12/2026 — Correctif tâche 4 (constat de François sur son vrai relevé, étude TEST / DÉPOT, RDC,
+  version 2 : seules « Réunir » et « n'est pas une pièce » possibles). Cause mesurée sur le vrai plan :
+  Pièce 3 (45,13 m²) est à 96,9 % dans Pièce 2 (73,94 m²) ; son contour iMapper déborde de 1,40 m²
+  (tracé dans l'épaisseur du mur de gauche, jusqu'à 37 cm) — donc jamais « entièrement contenue » — et
+  les différences laissent, à côté du morceau principal, des éclats : 0,03 m² (3,7 cm de large) pour
+  Pièce 2 − Pièce 3, 0,10 m² pour Pièce 3 − Pièce 2 → « en plusieurs morceaux ». Seuils retenus :
+  ÉCLAT = morceau de moins de 0,5 m² OU nulle part plus large que 10 cm (il disparaît quand on le
+  rétrécit de 5 cm de chaque côté : tampon négatif du module de géométrie, plus sûr qu'une largeur
+  moyenne qui classerait éclat un morceau mince mais doté d'une vraie partie large) ; retirés SEULEMENT
+  s'il reste exactement un morceau significatif, comptés et annoncés dans l'aperçu (« 1 petit éclat de
+  tracé retiré (0,03 m² au total) »), gardés dans la trace de la pièce (eclats_retires) ; sinon refus,
+  avec les surfaces des morceaux. Les trous restent refusés comme avant (un trou de 0,4 m² peut être
+  une vraie gaine). « Presque entièrement dans » = au moins 95 % de la surface de la pièce
+  (au-delà de 5 % qui dépasse, ce n'est plus un défaut de tracé) ; la part est dite quand elle n'est pas
+  de 100 % (« presque entièrement dans Pièce 2 (97 %) »). Opération resolve_room_overlap inchangée dans
+  son principe (versionnée, annulable, DXF intact) ; aucun calcul de découpe changé.
 
 - 17/12/2026 — François : la liste « Choisir un bien ou une opération »
   est trop longue (123 biens, 41 opérations) → vrai écran de recherche avec
@@ -294,6 +310,21 @@ fictives ; plan = relevé iMapper réel du dépôt + recouvrement fabriqué) :
 `/tmp/claude-0/s/035559896740/scratchpad/retours-t4/` (blocage, aperçu, après confirmation, annulation ;
 1440 et 390 px).
 
+### Correctif tâche 4 — pièces presque superposées (17/12/2026)
+
+Vérifié sur le VRAI plan de François (étude TEST, opération DÉPOT, RDC, version 2 ; lecture seule de la
+base, rejoué en local avec les modules de l'application, rien écrit en base) :
+- avant : « zone commune à Pièce 2 / à Pièce 3 » et « pièce à part » impossibles (en morceaux) ;
+- après : « Retirer Pièce 3 de Pièce 2 » proposé en premier (« presque entièrement dans Pièce 2 (97 %) ») :
+  Pièce 2 73,94 → 30,18 m², Pièce 3 45,13 m² inchangée, 1 éclat de 0,03 m² retiré et annoncé ;
+  « La zone commune appartient à Pièce 2 » : Pièce 3 45,13 → 1,30 m² (la partie dans le mur ; 1 éclat de
+  0,10 m² retiré) ; « En faire une pièce à part » : 30,18 m² + 1,30 m² + nouvelle pièce 43,74 m² (2 éclats,
+  0,13 m²) ; « Réunir » : 75,34 m² ; « n'est pas une pièce » inchangés.
+
+Vérification : `scripts/verif-plan-chevauchements-correction.mjs` complété (cas fictif « presque
+superposées avec 4 cm de décalage » : éclat retiré et annoncé, « Retirer » dès 95 %, morceaux
+significatifs refusés avec leurs surfaces, seuils ; références tests/division inchangées).
+
 ## Synthèse finale
 
 Ce qui a changé pour l'équipe (conducteurs, direction) dans Profero Plan :
@@ -327,7 +358,8 @@ Points en suspens :
 - ~~l'assistant IA nomme encore les pièces « Pièce à définir N »~~ : réglé le
   17/12/2026, il emploie les noms du plan (PDF du niveau compris) ;
 - le relevé de François (pièces 2 et 3 qui se recouvrent) : se corrige maintenant
-  dans l'onglet Plan (tâche 4) ; non vérifié sur son DXF (pas disponible ici) ;
+  dans l'onglet Plan ; vérifié le 17/12/2026 sur son plan enregistré (correctif tâche 4 :
+  « Retirer Pièce 3 de Pièce 2 » → Pièce 2 = 30,18 m²) ;
 - une pièce au milieu d'une autre sans toucher ses murs ne peut pas en être
   « retirée » (le plan ne gère pas les pièces trouées) : « Réunir » ou « n'est pas
   une pièce » ;
