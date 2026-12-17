@@ -100,8 +100,8 @@ d'accès (honoraires réservés à la direction).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en cours | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
-| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | à faire | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | — |
+| 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
+| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en cours | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | — |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | à faire | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | — |
 | 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
@@ -169,14 +169,14 @@ venir = à faire, en cours = non renseigné)
 
 | Phase | Jalon | Source |
 |---|---|---|
-| 1 | Mission signée | lettre de mission « signée » ; sinon étape Signature terminée |
-| 1 | Documents reçus | étape Documents (terminée = fait, sinon à faire) |
-| 1 | Analyse faite | étape Analyse (idem) |
-| 1 | Stratégie validée | étape Stratégie (idem) |
-| 2 | Visites | bien de la recherche « visité » ; étape Recherche |
-| 2 | Projet présenté | bien montré au client (espace client) ; tâche « Envoyer le dossier de présentation » faite et datée ; étape Opportunités |
-| 2 | Offre acceptée | onglet Acquisition (offre acceptée le) ; bien retenu du client dont l'offre d'achat est « Acceptée » ; étape Acquisition |
-| 2 | Compromis signé | onglet Acquisition (compromis signé le) ; tâche « Archiver le compromis dans le Drive » ou « Suivre la signature du compromis » faite et datée ; ancienne étape client 9 à 13 (reprise du 30/09/2026) ; étape Acquisition |
+| 1 | Mission signée | en ligne |
+| 1 | Documents reçus | en ligne |
+| 1 | Analyse faite | en ligne |
+| 1 | Stratégie validée | en ligne |
+| 2 | Visites | en cours |
+| 2 | Projet présenté | en cours |
+| 2 | Offre acceptée | en cours |
+| 2 | Compromis signé | en cours |
 | 3 | Dossier bancaire | onglet Financement (dossier prêt / transmis) ; tâche « Constituer le dossier bancaire » faite et datée ; étape Financement |
 | 3 | Offre de prêt | onglet Financement (banque « offre reçue » / « offre acceptée ») ; étape Financement |
 | 3 | Conditions levées | onglet Acquisition (toutes conditions levées, ou acte signé) ; étape Acquisition |
@@ -255,3 +255,17 @@ Dossiers de test (à part) :
   (compromis prouvé) ; PELLETREAU, sans étape en cours aujourd'hui, en
   Suivi (acquisition terminée).
 - Questions pour Matthieu : journal des décisions, 17/12/2026 (1 à 3).
+
+### Tâche 1 — mise en ligne (session principale, 17/12/2026)
+
+- #834 fusionnée (18 contrôles verts), déploiement terminé, application
+  ouverte. Rien de visible.
+- Questions posées à Matthieu (en attente, ne bloquent pas la tâche 2) :
+  1. Ancienne étape client 9 à 13 (reprise du 30/09) = preuve du compromis
+     signé ? (retenu : oui)
+  2. « Mise en location » = dossier transmis à la gestion ; « Bien loué » =
+     date de mise en location de l'onglet Acquisition ?
+  3. « Visites » : coché à la main, ou fait dès qu'un bien est noté
+     « visité » dans la recherche ? (les deux pris en compte)
+  4. État « sans objet » (étape non applicable) ajouté : validé ?
+
