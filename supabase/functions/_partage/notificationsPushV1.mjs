@@ -62,6 +62,14 @@ export const CATALOGUE = Object.freeze([
   // rolesFixes : destinataires imposés, non modifiables dans Réglages (règle
   // du projet : aptitudes médicales visibles des seuls admins).
   { code: "S2", libelle: "Aptitude médicale expirée (confidentiel)", roles: ["admin"], rolesFixes: ["admin"], push: true },
+  // Facture déposée par un sous-traitant dans son espace (projet
+  // espace-sous-traitant-suite, tâche 3 ; demande de François du 17/12/2026).
+  // Elle arrive dans Rapprochement factures › « À attribuer », onglet réservé
+  // aux administrateurs (RapprochementFactures : estAdmin = rôle « admin ») :
+  // destinataires imposés, pour ne jamais prévenir quelqu'un qui ne peut pas
+  // la traiter. Envoyée par la fonction serveur sous-traitant-depot.
+  { code: "F3", libelle: "Facture déposée par un sous-traitant", roles: ["admin"], rolesFixes: ["admin"],
+    motifRolesFixes: "seuls les administrateurs voient l'onglet « À attribuer »", push: true },
 ].map((t) => Object.freeze({ ...t, roles: Object.freeze([...t.roles]), ...(t.rolesFixes ? { rolesFixes: Object.freeze([...t.rolesFixes]) } : {}) })));
 
 export const CODES_TYPES = Object.freeze(CATALOGUE.map((t) => t.code));

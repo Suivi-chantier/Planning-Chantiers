@@ -810,11 +810,18 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
     const ancre = String(lien || "").split("#")[1] || "";
     return ancre ? lienVersNavigation(`/${ancre.replace(/^\/+/, "")}`) : n;
   };
+  // Onglet de Rapprochement factures demandé par un lien (« &onglet=a_attribuer » :
+  // notification F3, facture déposée par un sous-traitant). `n` change à chaque
+  // demande, pour rouvrir l'onglet même si la page est déjà affichée.
+  const [ongletRapprochementDemande, setOngletRapprochementDemande] = useState(null);
   const naviguerVersLien = (lien) => {
     const { page: cible, chantier, onglet } = cibleDuLien(lien);
     if (!cible || !canAccess(role, cible)) return;
     if (cible === "chantiers" && chantier) ouvrirFicheChantier(chantier, onglet);
-    else setPage(cible);
+    else {
+      if (cible === "rapprochement" && onglet) setOngletRapprochementDemande((d) => ({ onglet, n: (d?.n || 0) + 1 }));
+      setPage(cible);
+    }
   };
   const naviguerRef = React.useRef(naviguerVersLien);
   naviguerRef.current = naviguerVersLien;
@@ -1291,7 +1298,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
           {p==="notes-todo"         && (canAccess(role,"notes-todo")         ? <PageNotesEtTodo T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page="notes-todo"/>)}
           {p==="commandes"          && (canAccess(role,"commandes")          ? <PageCommandes chantiers={chantiersExploitation} T={T}/> : <AccesRefuse T={T} page="commandes"/>)}
           {p==="capture-cmd"        && (canAccess(role,"capture-cmd")        ? <PageCaptureCommandeMobile chantiers={chantiersExploitation} T={T} branch={branch} profil={profil} onOuvrirPage={(cible)=>{ if (canAccess(role,cible)) setPage(cible); }}/> : <AccesRefuse T={T} page="capture-cmd"/>)}
-          {p==="rapprochement"      && (canAccess(role,"rapprochement")      ? <PageRapprochementFactures T={T} branch={branch} profil={profil} chantiers={chantiersExploitation} pageAutorisee={(id)=>canAccess(role,id)} onOuvrirPage={(cible)=>{ if (canAccess(role,cible)) setPage(cible); }}/> : <AccesRefuse T={T} page="rapprochement"/>)}
+          {p==="rapprochement"      && (canAccess(role,"rapprochement")      ? <PageRapprochementFactures T={T} branch={branch} profil={profil} ongletDemande={ongletRapprochementDemande} chantiers={chantiersExploitation} pageAutorisee={(id)=>canAccess(role,id)} onOuvrirPage={(cible)=>{ if (canAccess(role,cible)) setPage(cible); }}/> : <AccesRefuse T={T} page="rapprochement"/>)}
           {p==="encours-fournisseurs" && (canAccess(role,"encours-fournisseurs") ? <PageEncoursFournisseurs T={T} branch={branch}/> : <AccesRefuse T={T} page="encours-fournisseurs"/>)}
           {p==="bl-en-attente"     && (canAccess(role,"bl-en-attente")      ? <PageBlEnAttente T={T} branch={branch}/> : <AccesRefuse T={T} page="bl-en-attente"/>)}
           {p==="banque"            && (canAccess(role,"banque")             ? <PageBanque T={T} branch={branch}/> : <AccesRefuse T={T} page="banque"/>)}

@@ -446,7 +446,9 @@ test("23. réglages : absents → défauts, interrupteur général COUPÉ, catal
   const r = V.normaliserReglages(null);
   assert.equal(r.actif, false, "livré coupé");
   assert.equal(r.source, "defaut");
-  assert.deepEqual(Object.keys(r.types), ["C1", "C2", "C3", "C4", "C5", "F1", "F2", "D1", "D2", "D3", "D4", "S1", "S2"]);
+  assert.deepEqual(Object.keys(r.types), ["C1", "C2", "C3", "C4", "C5", "F1", "F2", "D1", "D2", "D3", "D4", "S1", "S2", "F3"]);
+  // F3 : facture déposée par un sous-traitant (espace-sous-traitant-suite, tâche 3), admin imposé.
+  assert.deepEqual(r.types.F3.roles, ["admin"]);
   // S1 / S2 : fiche sécurité (projet fiche-securite-chantier, tâche 7b).
   assert.deepEqual(r.types.S1.roles, ["admin", "conducteur"]);
   assert.deepEqual(r.types.S2.roles, ["admin"], "aptitudes médicales : administrateurs seulement");
@@ -689,8 +691,9 @@ test("37. migration boîte : deux tables, seule la policy restrictive, aucune fo
   assert.ok(!/planning_config/.test(sql), "les réglages ne sont pas écrits par la migration (absents = interrupteur coupé)");
   for (const s of V.PUSH_STATUTS) assert.match(sql, new RegExp(`'${s}'`), `statut ${s} accepté par la base`);
   // S1 / S2 sont ajoutés au contrôle de type par une migration ultérieure
-  // (*_securite_alertes_notifications.sql), vérifiée par verif-securite-alertes.mjs.
-  for (const c of [...V.CODES_TYPES.filter((x) => !/^S\d$/.test(x)), "test"]) assert.match(sql, new RegExp(`'${c.toLowerCase()}'`), `type ${c} accepté par la base (SQL comparé en minuscules)`);
+  // (*_securite_alertes_notifications.sql), vérifiée par verif-securite-alertes.mjs ;
+  // F3 par *_notification_facture_sous_traitant.sql (verif-notification-facture-sous-traitant.mjs).
+  for (const c of [...V.CODES_TYPES.filter((x) => !/^S\d$/.test(x) && x !== "F3"), "test"]) assert.match(sql, new RegExp(`'${c.toLowerCase()}'`), `type ${c} accepté par la base (SQL comparé en minuscules)`);
 });
 
 test("38. boîte de réception : appelant identifié, toujours limitée à ses propres lignes", () => {
@@ -792,7 +795,7 @@ test("41. valeurs par défaut C1 à C5 : conducteur + admin (décision de Loris 
   assert.deepEqual(p.resume.destinataires_par_role, { admin: 2, conducteur: 1 });
   // Préférences proposées par rôle, avec les défauts.
   const allume = ALLUME();
-  assert.deepEqual(V.typesRecevables({ reglages: allume, role: "admin" }), ["C1", "C2", "C3", "C4", "C5", "D1", "D2", "D3", "D4", "S1", "S2"]);
+  assert.deepEqual(V.typesRecevables({ reglages: allume, role: "admin" }), ["C1", "C2", "C3", "C4", "C5", "D1", "D2", "D3", "D4", "S1", "S2", "F3"]);
   assert.deepEqual(V.typesRecevables({ reglages: allume, role: "conducteur" }), ["C1", "C2", "C3", "C4", "C5", "D2", "S1"]);
   assert.deepEqual(V.typesRecevables({ reglages: allume, role: "comptable" }), ["F1", "F2"]);
   assert.deepEqual(V.typesRecevables({ reglages: allume, role: "commercial" }), []);

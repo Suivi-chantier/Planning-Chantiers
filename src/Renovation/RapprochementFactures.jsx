@@ -511,7 +511,7 @@ const ONGLET_TICKETS = "tickets";
 // Import groupé de factures (projet import-factures-groupe) : liste « À attribuer », administrateurs seulement.
 const ONGLET_A_ATTRIBUER = "a_attribuer";
 
-export default function RapprochementFactures({ T, branch = "renovation", profil = null, chantiers = [], onOuvrirPage = null, pageAutorisee = null }) {
+export default function RapprochementFactures({ T, branch = "renovation", profil = null, chantiers = [], onOuvrirPage = null, pageAutorisee = null, ongletDemande = null }) {
   const acc = getBranchAccent(branch);
   const isMobile = useIsMobile();
   const [step, setStep] = useState("home"); // home | capture | analyzing | review
@@ -594,6 +594,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // vivent dans une table à part : elles n'entrent dans aucun chiffre ci-dessous.
   const estAdmin = profil?.role === "admin";
   const aAttribuer = useFacturesAAttribuer({ fournisseurs, profil, actif: estAdmin });
+  // Ouverture par une notification (F3 : facture déposée par un sous-traitant,
+  // lien « &onglet=a_attribuer ») : onglet « À attribuer », administrateurs seulement.
+  useEffect(() => {
+    if (ongletDemande?.onglet === ONGLET_A_ATTRIBUER && estAdmin) setOngletAccueil(ONGLET_A_ATTRIBUER);
+  }, [ongletDemande, estAdmin]);
   const importGroupeRef = useRef(null);
   // Attribution d'une facture de la liste « À attribuer » (tâche 2) :
   // { ligne, nature, marquee } pendant la vérification, sinon null. Même écran,

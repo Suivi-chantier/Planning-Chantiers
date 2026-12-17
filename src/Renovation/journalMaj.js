@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Une notification quand un sous-traitant dépose une facture",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Quand un sous-traitant dépose une facture depuis son espace, les administrateurs sont prévenus tout de suite, sans avoir à surveiller la liste « À attribuer ». La notification dit qui a envoyé la facture et pour quel chantier : « Nouvelle facture de <sous-traitant> — <chantier> ». Elle ne donne pas de montant : la facture n'est pas encore lue à son arrivée. Seuls les administrateurs la reçoivent, car eux seuls voient l'onglet « À attribuer ».",
+    comment: "La notification arrive dans la cloche de l'application et, pour ceux qui ont activé les notifications dans « Mon profil », sur le téléphone (avec la plage de silence habituelle : la nuit et le week-end, elle part au prochain créneau). En la touchant, on arrive directement sur Rapprochement factures, onglet « À attribuer », où l'on lit et attribue la facture comme d'habitude. Chacun peut la couper dans « Mon profil » › Notifications (« Facture déposée par un sous-traitant ») ; dans Réglages › Notifications, le type peut être coupé pour tout le monde. Une photo ou un document déposé par le sous-traitant ne déclenche pas de notification, une facture refusée (fichier abîmé, déjà reçue) non plus.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Profero Plan : un niveau se crée avec son étage, l'altitude devient facultative",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],

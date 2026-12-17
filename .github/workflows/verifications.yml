@@ -635,6 +635,9 @@ jobs:
       - name: 'Notifications sur téléphone — état affiché, décisions serveur, moteur des envois (données fictives), migrations, espace ouvrier'
         if: ${{ !cancelled() }}
         run: node scripts/verif-notifications-push.mjs
+      - name: 'Espace sous-traitant — notification aux administrateurs à l''arrivée d''une facture (type F3 du catalogue, aucun montant, lien « À attribuer », jamais bloquante, lecture seule, migration élargie seulement ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-notification-facture-sous-traitant.mjs
 
       # --- verify-operation-financier.yml
       - name: 'Opération — 4 cartes principales, les 10 cartes d''avant dans le détail avec les mêmes expressions, avertissements du diagramme lisibles (données fictives)'
