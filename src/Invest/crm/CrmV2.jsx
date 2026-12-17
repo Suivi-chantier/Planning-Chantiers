@@ -7,8 +7,9 @@
 //                       un clic sur la ligne la déplie sur place (chemin de la mission + étape ouverte en ligne, tâche 8 simplification-crm)
 //   Synthèse            une ligne par client : budget, besoin, étape, dernier commentaire, prochaine action
 //   Actions & planning  qui fait quoi, quand (en retard, aujourd'hui, 7 j, 30 j, sans échéance)
-//   Frise & cartes      (projet crm-frise-cartes) frise des grandes étapes cliquable + une carte par dossier en cours, les plus
-//                       urgentes d'abord ; mêmes lignes et mêmes filtres que l'Avancement (friseCartes.mjs)
+//   Frise & cartes      (projet crm-frise-cartes ; 4 phases depuis crm-frise-4-phases, tâche 3) une colonne par phase
+//                       (Mission & stratégie, Recherche, Achat, Suivi) et une carte par dossier en cours, les plus urgentes
+//                       d'abord ; mêmes lignes et mêmes filtres que l'Avancement (friseCartes.mjs)
 // Style Rénovation (tâche 8 du projet refonte-invest-audit) : bandeau, six tuiles, UNE barre d'outils pour les
 // trois vues (CrmBarreOutils). Les filtres vivent ici et sont partagés par l'Avancement et la Synthèse.
 // Fiche client d'abord (tâche 9 simplification-crm) : tout clic sur un dossier ou une action ouvre la page Client
@@ -38,6 +39,9 @@ import {
 } from "./crmPresentation.mjs";
 import CrmAvancement from "./CrmAvancement";
 import CrmFriseCartes from "./CrmFriseCartes";
+import { chargerSourcesPhases } from "./phasesChargement";
+import { donneesPhasesParDossier } from "./sourcesPhases";
+import { STATUTS_DOSSIER_NON_CLOS } from "../dossiers/parcours.mjs";
 import CrmProspectsProspection from "./CrmProspectsProspection";
 import PreparationLancement from "./PreparationLancement";
 import { estUtilisateurCourant } from "../annuaire.mjs";
@@ -107,7 +111,7 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
     setChargement(true);
     const [rc, rd, re, rt, ru, rn] = await Promise.all([
       supabase.from("invest_clients").select("id,nom,prenom,email,telephone,statut,conseiller,created_at,sujet_structuration,budget,strategie_data").order("nom"),
-      supabase.from("invest_dossiers").select("id,client_id,reference,libelle,statut,type_mission,conseiller_id,date_ouverture,date_cloture,motif_cloture,created_at"),
+      supabase.from("invest_dossiers").select("id,client_id,reference,libelle,statut,type_mission,conseiller_id,date_ouverture,date_cloture,motif_cloture,created_at,date_reprise_prevue,motif_decalage,decale_le,statut_avant_decalage,repris_le"),
       supabase.from("invest_dossier_etapes").select("id,dossier_id,operation_id,etape,statut,balle,balle_utilisateur_id,balle_tiers_libelle,prochaine_action,echeance,date_debut,date_fin,commentaire,modifie_par_id,blocage_motif,bloquee_depuis,reprise_a_confirmer,updated_at").is("operation_id", null).limit(10000),
       supabase.from("invest_mission_actions").select("id,client_id,dossier_id,etape,action_title,status,due_date,responsable").limit(10000),
       supabase.from("utilisateurs").select("id,nom,email,actif"),
@@ -119,6 +123,20 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
     setChargement(false);
   }, []);
   useEffect(() => { charger(); }, [charger]);
+
+  // Phases de la frise (projet crm-frise-4-phases, tâche 3) : données des jalons de tous les dossiers en cours, lues en
+  // 8 requêtes groupées (phasesChargement.js), seulement quand la vue « Frise & cartes » est affichée, et relues après
+  // chaque rechargement. Les phases précédentes restent affichées pendant la relecture.
+  const [phases, setPhases] = useState(null);
+  useEffect(() => {
+    if (vue !== "frise" || !donnees) return undefined;
+    let actif = true;
+    const ouverts = donnees.dossiers.filter((d) => STATUTS_DOSSIER_NON_CLOS.includes(d.statut));
+    chargerSourcesPhases(ouverts).then(({ erreurs, sources }) => {
+      if (actif) setPhases({ erreurs, parDossier: donneesPhasesParDossier({ dossiers: ouverts, etapes: donnees.etapes, sources }) });
+    });
+    return () => { actif = false; };
+  }, [vue, donnees]);
 
   // Cibles de navigation (Dashboard, notifications ; PageInvest traduit aussi le lien direct ?crm_client=).
   useEffect(() => {
@@ -246,7 +264,7 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
           {vue === "avancement" && <CrmAvancement T={T} lignes={visiblesAvancement} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
             onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} telephone={telephone} onNoter={noterEchange} />}
           {vue === "frise" && <CrmFriseCartes T={T} lignes={visiblesAvancement} clients={donnees.clients} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
-            onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} />}
+            onClient={ouvrirFicheMission} donnees={donnees} profil={profil} onChange={(texte) => { setMessage(texte); charger(); }} phases={phases} />}
           {vue === "planning" && <Planning T={T} donnees={donnees} erreur={erreurs.actions} aujourdhui={aujourdhui} filtres={filtresPlanning} onMission={ouvrirFicheMission} onClient={ouvrirClient} />}
         </>
       )}

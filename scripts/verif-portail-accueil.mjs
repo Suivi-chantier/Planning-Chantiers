@@ -8,7 +8,7 @@
 //     stockage indisponible : seulement juste après la création du mot de passe, jamais en boucle) ;
 //   - la clé de mémoire (versionnée, propre au compte, jamais un identifiant de dossier) ;
 //   - le contenu des écrans selon les données (conseiller : mêmes règles que la carte, jamais un
-//     bouton mort ; 3 points avec « Réponse sous 72 h ouvrées » ; écran d'accueil du téléphone
+//     bouton mort ; 3 points avec « Réponse sous 24 h ouvrées » ; écran d'accueil du téléphone
 //     selon iPhone / Android / ordinateur, retiré en plein écran) ;
 //   - aucun mot interdit, vouvoiement ;
 //   - rien en base, aucun e-mail : seul le stockage du téléphone est lu / écrit, et seulement par
@@ -137,11 +137,11 @@ test("10. conseiller non attribué, en chargement ou illisible : texte de la car
   const ACC = ACCUEIL.match(/function EcranConseiller\([\s\S]*?\n\}/)[0];
   assert.ok(/c\.etat === "erreur" && <div role="alert"/.test(ACC), "erreur annoncée comme une erreur");
 });
-test("11. les 3 choses à savoir : avancement, ce qu'on attend du client, messages avec « Réponse sous 72 h ouvrées »", () => {
+test("11. les 3 choses à savoir : avancement, ce qu'on attend du client, messages avec « Réponse sous 24 h ouvrées »", () => {
   const p = troisPoints({ etat: "ok", lignes: [] });
   assert.deepEqual(p.map((x) => x.cle), ["projet", "attendu", "messages"]);
   assert.equal(p[2].engagement, ENGAGEMENT);
-  assert.equal(ENGAGEMENT, "Réponse sous 72 h ouvrées");
+  assert.equal(ENGAGEMENT, "Réponse sous 24 h ouvrées");
   assert.equal(troisPoints(undefined)[2].engagement, ENGAGEMENT, "messagerie en chargement : l'engagement reste affiché");
   assert.equal(troisPoints({ etat: "erreur" })[2].engagement, ENGAGEMENT, "erreur passagère de lecture : la messagerie existe, l'engagement reste");
   const absente = troisPoints({ etat: "indisponible", lignes: [] })[2];

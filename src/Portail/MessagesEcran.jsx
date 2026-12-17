@@ -1,5 +1,5 @@
 // src/Portail/MessagesEcran.jsx — AFFICHAGE de la carte « Messages » de l'espace client (tâche 12 du projet
-// portail-client-invest) : le fil avec le conseiller, l'engagement « Réponse sous 72 h ouvrées », la zone de saisie.
+// portail-client-invest) : le fil avec le conseiller, l'engagement « Réponse sous 24 h ouvrées », la zone de saisie.
 //
 // Composant d'affichage pur : aucun accès à la base. Le fil vient de la vue portail_messages (chargée par
 // PortailClient.jsx, ou par portail_apercu_client pour l'aperçu du bureau), mis en forme par messagesVue.mjs.
