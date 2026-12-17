@@ -83,8 +83,8 @@ François lui-même après la simulation.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Responsables par famille : réglage `relances_cycle_vie.responsables` (Devis / Facturation / Phasage → identifiant d'utilisateur), écran Réglages → Relances avec trois listes, `relancesCycleVie.mjs` adresse les relances devis / acompte au responsable de la famille, message « relance impossible » si personne n'est réglé ou compte inactif ; tâche planifiée et fiche chantier suivent ; `verif-*` branché ; entrée `journalMaj.js` | en cours | Auto (pas de migration : réglage dans `planning_config`) | Contrôles verts ; la fiche chantier affiche « Relance devis → Loris Bessonneau » | — |
-| 2 | Relances facturation : types `acompte_non_facture` (référence « Devis signé »), `solde_non_emis` (référence « Réception + PV »), `solde_non_regle` (référence émission de la facture de solde), mêmes règles de délai / semaine / anti-doublon, e-mails dédiés ; étapes visibles sur la fiche chantier | à faire | Auto | Simulation sur les vrais chantiers (aucun envoi) recopiée dans le compte rendu | — |
+| 1 | Responsables par famille : réglage `relances_cycle_vie.responsables` (Devis / Facturation / Phasage → identifiant d'utilisateur), écran Réglages → Relances avec trois listes, `relancesCycleVie.mjs` adresse les relances devis / acompte au responsable de la famille, message « relance impossible » si personne n'est réglé ou compte inactif ; tâche planifiée et fiche chantier suivent ; `verif-*` branché ; entrée `journalMaj.js` | en ligne | Auto (pas de migration : réglage dans `planning_config`) | Contrôles verts ; la fiche chantier affiche « Relance devis → Loris Bessonneau » | [n°820](https://github.com/Suivi-chantier/Planning-Chantiers/pull/820) (fusionnée le 17/12) |
+| 2 | Relances facturation : types `acompte_non_facture` (référence « Devis signé »), `solde_non_emis` (référence « Réception + PV »), `solde_non_regle` (référence émission de la facture de solde), mêmes règles de délai / semaine / anti-doublon, e-mails dédiés ; étapes visibles sur la fiche chantier | en cours | Auto | Simulation sur les vrais chantiers (aucun envoi) recopiée dans le compte rendu | — |
 | 3 | Relance phasage : type `phasage`, référence = date de début du chantier moins le délai réglé, terminée quand « Phasage créé » est validé ; « relance impossible : date de début inconnue » visible | à faire | Auto | Simulation sur les vrais chantiers recopiée dans le compte rendu | — |
 | 4 | Notification téléphone : nouveau type de notification « Relance cycle de vie », ciblage par personne dans le moteur `send-push`, envoi groupé (une notification par personne et par jour, qui liste les chantiers), même anti-doublon que l'e-mail | à faire | Auto (migration additive éventuelle vérifiée) | La notification apparaît dans la cloche du destinataire ; aucun doublon avec l'e-mail | — |
 | 5 | Simulation 7 jours par personne (aucun envoi), puis allumage par François | à faire | **Arrêt** : François allume l'interrupteur | Tableau par personne dans le compte rendu | — |
@@ -102,4 +102,38 @@ relance n'a jamais été envoyée.
 **17/12/2026 — Feu vert de François.** « Oui, lance le projet » : le cahier
 et le découpage en 5 tâches sont validés tels quels. Démarrage par la tâche 1.
 
+**17/12/2026 — Tâche 1, décisions prises pendant la réalisation.**
+- Les noms des responsables sont aussi enregistrés dans le réglage
+  (`responsables_noms`) : un compte non admin ne lit que sa propre fiche
+  utilisateur, il ne verrait pas sinon « → Loris Bessonneau » sur la fiche
+  chantier. La tâche planifiée revérifie le compte avant tout envoi.
+- Plus aucun repli sur le chargé d'affaires : sans responsable réglé, la
+  relance est « impossible » (affiché). Un responsable de rôle ouvrier est
+  aussi « impossible » (règle 6).
+- Tant que rien n'est enregistré, l'écran PROPOSE Loris / Camille / François
+  (mention orange « Proposé, pas encore enregistré ») ; cocher l'interrupteur
+  enregistre les responsables affichés.
+- Deux conflits avec d'autres fusions du jour (journal des mises à jour, liste
+  des vérifications) résolus en gardant les deux côtés ; contrôles verts à
+  chaque fois.
+
 ## Comptes rendus
+
+### Tâche 1 — Responsables par famille (en ligne le 17/12/2026)
+
+Demande de fusion n°820, fusionnée après 18 contrôles verts ; déploiement
+terminé, l'application s'ouvre (page de connexion, aucune erreur).
+Aucune migration, aucun droit d'accès modifié, rien écrit en base.
+
+- Réglages → Relances : trois listes Devis / Facturation / Phasage (comptes
+  actifs hors ouvriers), pré-remplies Loris Bessonneau / Camille Landais /
+  François Huet avec la mention « proposé, pas encore enregistré ».
+- Fiche chantier, étapes « Relance devis » / « Relance acompte » : le
+  destinataire est affiché (« → Loris Bessonneau (responsable Devis) ») ou
+  « relance impossible : … » avec la raison.
+- Relance acompte → responsable Facturation ; relance devis → responsable
+  Devis. Relance phasage : arrive avec la tâche 3.
+- Vérification `verif-relances-responsables.mjs` (données fictives) branchée
+  dans le lot `rapides-3`. Entrée ajoutée dans `journalMaj.js`.
+- État réel : le réglage n'est toujours pas enregistré en base, donc rien ne
+  part.

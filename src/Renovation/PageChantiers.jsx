@@ -46,13 +46,13 @@ import {
 import {
   CYCLE_VIE_PHASES, getPhase, etapesTravauxDepuisGroupes,
   computeCycleVie, evaluerEtape, etatsCycleVie, phaseDeclareeCycleVie,
-  etatAcompteChantier, etatPhasageMateriaux, autorisationPartagee,
+  etatAcompteChantier, etatSoldeChantier, etatPhasageMateriaux, autorisationPartagee,
 } from "./cycleVie";
 import {
   chargerCycleVie, chargerEtapeSurChantiers, ecrireEtapeCycleVie, ecrirePhaseDeclaree,
   chargerRelances, chargerReglagesRelances, chargerComptesRelances,
 } from "./cycleVieDonnees";
-import { decisionRelance, referencesRelances, responsableRelance } from "./relancesCycleVie";
+import { decisionRelance, referencesRelances, responsableRelance, TYPES_RELANCE } from "./relancesCycleVie";
 // Lot 6 : le chargé d'affaires ne valide que les étapes Étude et Contrat.
 import { peutValiderPhase, peutDeclarerPhase, messageLectureSeule } from "./roleChargeAffaires";
 import { lienProgbat } from "./progbatLiens";
@@ -2882,10 +2882,18 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   const isMobileFiche = useIsMobile();
   const todayCV = new Date().toISOString().slice(0, 10);
   const acompteCV = cvD.charge ? etatAcompteChantier({ factures: cvD.factures, reglements: cvD.reglements }) : null;
-  const refsRelances = referencesRelances({ etats: cvEtats, acompte: acompteCV });
-  const relancesCV = cvD.charge ? Object.fromEntries(["devis", "acompte"].map(type => [type, decisionRelance({
+  // Facture de solde (relances « solde pas émis / pas réglé ») : la MÊME
+  // échéance que l'étape « Facture de solde » (etatFact du bloc Facturation),
+  // une fois les factures du chantier lues (sinon « non lue », jamais « pas émise »).
+  const soldeCV = cvD.charge ? etatSoldeChantier({
+    facturation: facturesLuesPour === cvChantierId && !erreurFactures ? facturationParLigne(etatFact) : null,
+    reglements: cvD.reglements,
+  }) : null;
+  const refsRelances = referencesRelances({ etats: cvEtats, acompte: acompteCV, solde: soldeCV });
+  const relancesCV = cvD.charge ? Object.fromEntries(TYPES_RELANCE.map(type => [type, decisionRelance({
     type, chantierId: cvCleChantier,
     reference: refsRelances[type].reference, termine: refsRelances[type].termine,
+    impossible: refsRelances[type].impossible || null,
     perdu: estChantierPerdu(selectedChantier),
     // Destinataire = responsable de la famille (Réglages → Relances), plus le
     // chargé d'affaires. Hors administrateur, la liste des comptes n'est pas
@@ -3039,7 +3047,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
       const fSolde = (cvD.factures || []).find(f => f.ligne_id === "solde" && f.progbat_bill_id);
       out.lienProgbat = lienProgbat("facture", fSolde?.progbat_bill_id || null, { nom: fSolde?.numero || ligne?.facture?.numero || "" });
     }
-    if (e.relance && relancesCV?.[e.relance]?.statut === "impossible") out.alerte = true;
+    // e.relance = décision de relance montrée sur l'étape (evaluerEtape).
+    if (e.relance && typeof e.relance === "object" && e.relance.statut === "impossible") out.alerte = true;
     // Lot 4 : statut du devis lu dans ProGBat (tâche planifiée) et facture
     // d'acompte créée en brouillon dans ProGBat, sur bouton, à la signature.
     if ((e.id === "devis_envoye" || e.id === "devis_signe") && cvD.projet?.progbat_devis_id) {

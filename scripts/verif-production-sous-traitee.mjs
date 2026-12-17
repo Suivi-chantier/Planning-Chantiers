@@ -38,6 +38,11 @@
 //     mêmes textes que l'écran (tuilesBandeauBilanV1, texteDont), € / h de nos
 //     équipes ; PDF et notification identiques au caractère près sans chantier
 //     sous-traité ; le cron lit `warnings` ; relevé sans `warnings` → inconnue.
+//   - tâche 4a — Planning semaine : la case « Argent produit · semaine » et
+//     celle de la Validation donnent le même chiffre, la même ligne « dont »
+//     et la même explication pour les mêmes données (complementSemaineSousTraitanceV1) ;
+//     pastille « Sous-traitance » du jour = textes de la case de la Validation ;
+//     « Réel » du jour et « Argent prévu » inchangés ; `warnings` lu par le hook.
 //
 //   node scripts/verif-production-sous-traitee.mjs
 import assert from "node:assert/strict";
@@ -256,7 +261,7 @@ egal(natureProductionReleveV1(null), null, "pas de relevé → nature inconnue")
   ok(/\.\.\.semaine/.test(blocMemo), "2a : la semaine (total) est transmise telle quelle");
   ok(/title=\{t\.info \|\| INFOS\[t\.cle\]\}/.test(sansCom("src/Renovation/ValidationJournee.jsx")), "2a : info-bulle de la tuile = explication rendue par le module");
   const acc = sansCom("src/Renovation/accueilValidation.mjs");
-  ok(/afficherLigneDontV1/.test(acc) && /sep\.texteDont/.test(acc) && /sep\.explication/.test(acc), "2a : textes de la tuile pris dans le module");
+  ok(/complementSemaineSousTraitanceV1/.test(acc) && /sep\.texteDont/.test(acc) && /sep\.info/.test(acc), "2a : textes de la tuile pris dans le module");
   ok(!/production_cumulee|productionEntreRelevesV3|montantConnu \+|nosEquipes\.montant \+/.test(acc), "2a : aucun recalcul dans la présentation");
 }
 
@@ -522,6 +527,85 @@ egal(natureProductionReleveV1(null), null, "pas de relevé → nature inconnue")
   ok(/tuilesBandeauBilanV1\(b, st\)/.test(pdf) && !/separerProduction|bandeauV3\(/.test(pdf), "3b : PDF — textes des tuiles, aucun recalcul");
   ok(/separerProductionBilanV1\(\{ synthese, releves, dateFin: bornes\.dateFin \}\)/.test(sansCom("src/Renovation/notificationsDirectionV1.mjs")), "3b : D3 — même module");
   ok(/\+ "warnings";/.test(sansCom("api/_cron/cron-notifications-direction.js")), "3b : cron D3 — colonne warnings lue");
+}
+
+// ── 14. Tâche 4a : Planning semaine, même case que la Validation ─────────────
+{
+  // Exemple issu des tests, données fictives : mêmes montants que le § 10
+  // (10 590,12 + 13 775,40), chantiers et relevés inventés.
+  const { reelSemainePlanningV1, sousTraitanceJourPlanningV1 } = await import("../src/Renovation/argentPlanningSemaineV1.mjs");
+  const { complementSemaineSousTraitanceV1 } = await import("../src/Renovation/productionSousTraiteeV1.mjs");
+  const sp = t => String(t).replace(/\u202f|\u00a0/g, " ");
+  const chantiers = [{ id: "A", nom: "Chantier fictif A", statut: "en_cours" }, { id: "S", nom: "Sous-traité fictif S", statut: "en_cours" }];
+  const releves = [
+    rel("A", "2026-01-02", 0), rel("A", "2026-01-09", 10590.12),
+    rel("S", "2026-01-02", 0), rel("S", "2026-01-09", 13775.4, MARQUE),
+  ];
+  const RESUME = { aValider: 0, dontEcarts: 0, valides: 0, heuresValidees: 0, heuresDeclarees: 0, heuresAttendues: 0, nonEnvoyes: [] };
+  const tuileValidation = ps => tuilesValidationJournee({ resume: RESUME, productionSemaine: ps, nbValides: 0 }).find(t => t.cle === "production_semaine");
+  // Même calcul des deux côtés : productionSemaineV1 puis separerProductionSemaineV1 (Validation.jsx / useArgentPlanningSemaine.js).
+  const semaineDe = rs => {
+    const total = productionSemaineV1({ date: "2026-01-09", releves: rs, chantiers });
+    return { ...total, separation: separerProductionSemaineV1({ productionSemaine: total, releves: rs }) };
+  };
+  const planning = sem => reelSemainePlanningV1({ joursPasses: ["Lundi", "Vendredi"], reel: { charge: true, erreur: false, semaine: sem } });
+
+  const sem = semaineDe(releves);
+  const v = tuileValidation(sem), p = planning(sem);
+  const c = complementSemaineSousTraitanceV1(sem.separation);
+  egal(p.texte, v.valeur, "4a : même chiffre principal que la Validation");
+  egal(sp(p.texte), "24 366 €", "4a : chiffre principal = total");
+  egal(p.dont, v.sous[1], "4a : même ligne « dont » que la Validation");
+  egal(sp(p.dont), "dont nos équipes 10 591 € · dont sous-traitance 13 775 €", `4a : ligne « dont » recomposée : ${sp(p.dont)}`);
+  egal(v.info, [EXPLICATION_PRODUCTION_SEMAINE, c.info].join("\n\n"), "4a : explication de la Validation = complément commun");
+  ok(p.titre.endsWith(c.info) && p.titre.includes(EXPLICATION_PRODUCTION_SEMAINE) && p.titre.includes(EXPLICATION_PRODUCTION_SOUS_TRAITEE),
+    "4a : info-bulle du Planning = même explication unique et mêmes chantiers sous-traités");
+  ok(p.titre.includes("Sous-traité fictif S"), "4a : info-bulle nomme les chantiers sous-traités");
+
+  // Sans chantier sous-traité : pas de ligne, info-bulle identique à avant la tâche.
+  const semInterne = semaineDe(releves.filter(r => r.chantier_id === "A"));
+  const pI = planning(semInterne);
+  egal(pI.dont, null, "4a : sans sous-traité, pas de ligne « dont » (comme la Validation)");
+  egal(tuileValidation(semInterne).sous, semInterne.texteBornes, "4a : Validation sans ligne non plus");
+  egal(pI.titre, [semInterne.texteBornes, semInterne.texteInconnus, EXPLICATION_PRODUCTION_SEMAINE].filter(Boolean).join("\n\n"), "4a : info-bulle d'avant inchangée");
+  egal(pI.texte, tuileValidation(semInterne).valeur, "4a : même chiffre sans sous-traité");
+
+  // Part inconnue : écrite « inconnue » des deux côtés, jamais 0 €.
+  const semInc = { ...sem, parChantier: { ...sem.parChantier, S: { ...sem.parChantier.S, montant: null } }, total: null, totalConnu: 10590.12, nbInconnus: 1 };
+  const semIncSep = { ...semInc, separation: separerProductionSemaineV1({ productionSemaine: semInc, releves }) };
+  egal(planning(semIncSep).dont, tuileValidation(semIncSep).sous[1], "4a : part inconnue, même ligne des deux côtés");
+  ok(planning(semIncSep).dont.includes("dont sous-traitance inconnue"), "4a : inconnue écrite, jamais 0 €");
+
+  // Chargement, erreur, aucun jour passé : pas de ligne « dont », jamais 0 €.
+  egal(reelSemainePlanningV1({ joursPasses: [], reel: { charge: true, semaine: sem } }), null, "4a : semaine à venir → pas de case");
+  egal(reelSemainePlanningV1({ joursPasses: ["Lundi"], reel: { charge: false } }).dont, null, "4a : chargement → pas de ligne");
+  egal(reelSemainePlanningV1({ joursPasses: ["Lundi"], reel: { charge: true, erreur: true } }).texte, "inconnu", "4a : erreur → « inconnu »");
+
+  // Pastille « Sous-traitance » du jour = case « Sous-traitance du jour » de la Validation.
+  const relJ = [rel("A", "2026-01-07", 1000), rel("A", "2026-01-08", 1250.4),
+    rel("S", "2026-01-07", 4000, MARQUE), rel("S", "2026-01-08", 6716.2, MARQUE)];
+  const stj = sousTraitanceJourneeV1({ date: "2026-01-08", releves: relJ, chantiers });
+  const caseV = tuilesValidationJournee({ resume: RESUME, sousTraitanceJour: stj, nbValides: 0 }).find(t => t.cle === "sous_traitance_jour");
+  const pastille = sousTraitanceJourPlanningV1(stj);
+  egal(pastille.texte, caseV.valeur, "4a : pastille du jour = valeur de la case de la Validation");
+  ok(caseV.sous.filter(Boolean).every(l => pastille.titre.includes(l)) && pastille.titre.endsWith(caseV.info), "4a : pastille du jour, mêmes chantiers et même explication");
+  egal(sousTraitanceJourPlanningV1(sousTraitanceJourneeV1({ date: "2026-01-08", releves: relJ.filter(r => r.chantier_id === "A"), chantiers })), null,
+    "4a : aucun sous-traité n'a avancé → pas de pastille");
+  egal(sousTraitanceJourPlanningV1(null), null, "4a : chargement → pas de pastille");
+
+  // Branchements (lecture des sources).
+  const sansCom = f => lire(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n");
+  const hook = sansCom("src/Renovation/useArgentPlanningSemaine.js");
+  ok(/const col = "[^"]*\bproduction_cumulee\b[^"]*\bwarnings\b[^"]*"/.test(hook), "4a : relevés du Planning lus avec la colonne warnings");
+  ok(/productionSemaineV1\(\{ date: dateSemaine, releves, chantiers: chantiersTous, joursTravailles \}\)/.test(hook), "4a : total toujours calculé par productionSemaineV1, mêmes paramètres");
+  ok(/separerProductionSemaineV1\(\{ productionSemaine: totalSemaine, releves \}\)/.test(hook), "4a : séparation par le même module que la Validation");
+  ok(/productionJourneeV1\(\{ date: d, releves, rapportsValides: rapports\.filter\(r => r\.date === d\) \}\)/.test(hook), "4a : « Réel » du jour inchangé (nos équipes)");
+  ok(/sousTraitanceJourneeV1\(\{ date: d, releves, chantiers: chantiersTous \}\)/.test(hook), "4a : sous-traitance du jour par la fonction de la tâche 2b");
+  const pl = sansCom("src/Renovation/Planning.jsx");
+  ok(/reelSemainePlanningV1\(\{ joursPasses: argent\.joursPasses, reel: argent\.reel \}\)/.test(pl) && /reelSemaine\.dont/.test(pl), "4a : case du Planning branchée sur le module");
+  ok(/sousTraitanceJourPlanningV1\(argent\.reel\.sousTraitanceParJour/.test(pl), "4a : pastille du jour branchée");
+  ok(/textePrevu\(argent\.prevu\?\.semaine\)/.test(pl), "4a : « Argent prévu » inchangé");
+  ok(!/supabase|new Date|Date\.now/.test(sansCom("src/Renovation/argentPlanningSemaineV1.mjs")), "4a : module pur");
 }
 
 console.log(`OK — production sous-traitée à part : ${nb} contrôles (exemple issu des tests, données fictives).`);
