@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : outillage fluides et étalonnage dans le Matériel",
+    pages: [{ id: "inventaire-equipes", label: "Inventaire des équipes" }],
+    quoi: "L'outillage fluides (détecteur de fuites, station de récupération, pompe à vide, vacuomètre, balance de charge, manifold) se suit dans le Matériel existant, avec son n° de série, la date du dernier étalonnage, sa périodicité et la référence du certificat. Chaque outil affiche son état : à jour, à refaire bientôt (11 mois après le dernier étalonnage pour un détecteur), expiré, ou « date d'étalonnage non renseignée » — jamais « à jour » sans date. En tête de page, une ligne dit si une mise en service est possible côté outillage : sans détecteur de fuites étalonné à jour, elle indique « Mise en service bloquée » et pourquoi.",
+    comment: "Dans l'espace Profero Énergie, menu « Matériel » : le cadre « Outillage fluides — étalonnage » liste ces outils, les plus urgents d'abord ; un clic ouvre l'outil. Dans la fiche d'un outil, la section « Outillage fluides » permet de choisir son type puis de saisir le n° de série, la date du dernier étalonnage, la périodicité (12 mois par défaut pour le détecteur) et la référence du certificat. Le blocage de la signature de la fiche de mise en service viendra avec les contrôles bloquants.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Profero Plan : l'IA appelle les pièces par leur nom (Pièce 1, Pièce à définir 2…), comme sur le plan",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
