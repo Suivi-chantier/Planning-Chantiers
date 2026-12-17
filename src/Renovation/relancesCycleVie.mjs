@@ -42,8 +42,8 @@
 // → « relance impossible : … », affiché sur la fiche chantier.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { etatsCycleVie, etatAcompteChantier, etatSoldeChantier } from "./cycleVie.mjs";
-import { etatFacturation, lireEcheancierChantier, facturationParLigne } from "./facturationClient.mjs";
+import { etatsCycleVie, etatAcompteChantier, etatSoldeChantier, facturationEtapesCycleVie } from "./cycleVie.mjs";
+import { etatFacturation, lireEcheancierChantier } from "./facturationClient.mjs";
 import { chargeAffairesEffectif, estChantierPerdu } from "./statutsChantier.mjs";
 import { estChantierArchive, STATUT_A_L_ETUDE, STATUT_TERMINE } from "./chantierActif.mjs";
 import { getEtape, evaluerEtape, etatPhasageMateriaux } from "./cycleVie.mjs";
@@ -468,7 +468,8 @@ export function emailCompte(utilisateur) {
  *                               « echeancier_facturation » (null = défaut Profero)
  * Facture de solde : MÊME calcul que la fiche — échéancier du chantier
  * (surcharge du phasage, sinon réglage, sinon défaut), factures du bloc
- * Facturation (source « manuel », comme la fiche), etatFacturation, puis
+ * Facturation (source « manuel », comme la fiche), etatFacturation, factures
+ * ProGBat rattachées à l'échéance « solde » (facturationEtapesCycleVie), puis
  * l'étape « Facture de solde » (etatSoldeChantier).
  * `chargeAffaires` reste fourni pour information : depuis le projet
  * « relances-cycle-vie-responsables », il n'est PLUS le destinataire (c'est
@@ -506,9 +507,14 @@ export function construireDossiersRelances({
     const acompte = etatAcompteChantier({ factures: fc, reglements: reglementsCh });
     const echeancier = Array.isArray(echeancierDefaut) && echeancierDefaut.length
       ? lireEcheancierChantier(meta || {}, echeancierDefaut) : lireEcheancierChantier(meta || {});
-    const facturation = facturationParLigne(etatFacturation({
-      echeancier: echeancier.lignes, factures: fc.filter((f) => f.source === "manuel"), etatsEtapes: etats,
-    }));
+    // Même carte que la fiche (facturationEtapesCycleVie) : factures manuelles
+    // pour l'échéancier, plus les factures ProGBat rattachées à l'échéance « solde ».
+    const facturation = facturationEtapesCycleVie({
+      etat: etatFacturation({
+        echeancier: echeancier.lignes, factures: fc.filter((f) => f.source === "manuel"), etatsEtapes: etats,
+      }),
+      factures: fc,
+    });
     const solde = etatSoldeChantier({ facturation, reglements: reglementsCh });
     const refs = referencesRelances({ etats, acompte, solde });
     const quoteId = quoteParChantier?.[c.id] ?? acompte.quoteId ?? null;

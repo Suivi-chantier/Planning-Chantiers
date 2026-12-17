@@ -46,7 +46,7 @@ import {
 import {
   CYCLE_VIE_PHASES, getPhase, etapesTravauxDepuisGroupes,
   computeCycleVie, evaluerEtape, etatsCycleVie, phaseDeclareeCycleVie,
-  etatAcompteChantier, etatSoldeChantier, etatPhasageMateriaux, autorisationPartagee,
+  etatAcompteChantier, etatSoldeChantier, facturationEtapesCycleVie, etatPhasageMateriaux, autorisationPartagee,
 } from "./cycleVie";
 import {
   chargerCycleVie, chargerEtapeSurChantiers, ecrireEtapeCycleVie, ecrirePhaseDeclaree,
@@ -78,7 +78,7 @@ import { MarquerPerduModal, AnnulerPerteModal, ResumePerte } from "./ComposantsC
 // frise du cycle de vie. Remplace les anciennes « factures de situation »
 // indexées sur le seul avancement.
 import {
-  ECHEANCIER_DEFAUT, normaliserEcheancier, etapesFacturationTravaux, facturationParLigne,
+  ECHEANCIER_DEFAUT, normaliserEcheancier, etapesFacturationTravaux,
 } from "./facturationClient";
 // Tâche 11 : la lecture de la facturation (factures ProGBat, croisement,
 // bandeau) est faite une fois par la fiche, pour le bandeau et l'onglet.
@@ -2882,11 +2882,18 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   const isMobileFiche = useIsMobile();
   const todayCV = new Date().toISOString().slice(0, 10);
   const acompteCV = cvD.charge ? etatAcompteChantier({ factures: cvD.factures, reglements: cvD.reglements }) : null;
+  // Échéances vues par les étapes du cycle de vie (signal facture_client) :
+  // etatFact du bloc Facturation (factures manuelles) + factures ProGBat
+  // rattachées à l'échéance « solde » (cvD.factures, toutes sources). Une seule
+  // fonction, la même que la relance et la tâche planifiée. Factures pas encore
+  // lues (ou lecture en échec) → « non lue », jamais « pas émise ».
+  const facturationCV = facturesLuesPour === cvChantierId && !erreurFactures
+    ? facturationEtapesCycleVie({ etat: etatFact, factures: cvD.charge && !cvD.erreurFacturation ? cvD.factures : null })
+    : null;
   // Facture de solde (relances « solde pas émis / pas réglé ») : la MÊME
-  // échéance que l'étape « Facture de solde » (etatFact du bloc Facturation),
-  // une fois les factures du chantier lues (sinon « non lue », jamais « pas émise »).
+  // échéance que l'étape « Facture de solde ».
   const soldeCV = cvD.charge ? etatSoldeChantier({
-    facturation: facturesLuesPour === cvChantierId && !erreurFactures ? facturationParLigne(etatFact) : null,
+    facturation: facturationCV,
     reglements: cvD.reglements,
   }) : null;
   // Relance phasage : même phasage que l'étape « Phasage créé » (selectedPhasage),
@@ -2923,7 +2930,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     phasageExiste: !!selectedPhasage,
     groupes: chronoGroupesSelected,
     controles: controlesGroupesSel, // témoins « contrôlé » (Point 2 b)
-    facturation: facturationParLigne(etatFact), // signal "facture_client"
+    facturation: facturationCV, // signal "facture_client" (null = non lue)
     relances: relancesCV,
     autorisation: autorisationCV,
     todayISO: todayCV,

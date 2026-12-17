@@ -54,6 +54,7 @@ import {
 } from "./cycleVieReprise.mjs";
 import {
   etatFactureProgbat, referenceAnnulationProgbat, grouperReglements, ETAT as ETAT_FACTURE,
+  natureFactureProgbat,
 } from "./facturesProgbatAffichage.mjs";
 import { evaluerEtapeFicheSecurite } from "./securiteCycleVie.mjs";
 
@@ -137,7 +138,7 @@ export const CYCLE_VIE_PHASES = [
         hint: "Case à cocher une fois toutes les réserves de réception levées. Les réserves de réception ne sont pas saisies dans l'application (seules les réserves des contrôles de groupe le sont) : la case reste manuelle." },
       { id: "facture_solde", nom: "Facture de solde", nature: "auto", signal: "facture_client", ligneId: "solde", progbat: "facture_solde",
         relances: ["solde_non_emis", "solde_non_regle"],
-        hint: "Automatique : validée quand la facture de solde est émise (échéance « solde » du bloc Facturation). Relances au responsable Facturation : solde pas émis après « Réception + PV », puis solde pas réglé après son émission." },
+        hint: "Automatique : validée quand la facture de solde est émise — saisie dans le bloc Facturation, ou facture ProGBat rattachée à l'échéance « solde ». Relances au responsable Facturation : solde pas émis après « Réception + PV », puis solde pas réglé après son émission." },
     ],
   },
 ];
@@ -348,14 +349,75 @@ export function etatAcompteChantier({ factures = [], reglements = [] } = {}) {
 }
 
 /**
+ * Échéances vues par les étapes de facturation du cycle de vie qui tiennent
+ * compte de ProGBat (aujourd'hui : « Facture de solde »).
+ */
+export const LIGNES_ETAPE_AVEC_PROGBAT = Object.freeze(["solde"]);
+
+/**
+ * Carte { [ligneId]: étatLigne } donnée aux étapes du cycle de vie
+ * (ctx.facturation, signal facture_client) — SEULE fonction qui la fabrique,
+ * pour la fiche chantier, la relance et la tâche planifiée.
+ *
+ * Part de etatFacturation() (factures saisies dans l'application, source
+ * « manuel », en HT : ce calcul et ses montants ne sont PAS touchés). Pour les
+ * échéances de LIGNES_ETAPE_AVEC_PROGBAT seulement, une échéance sans facture
+ * manuelle émise est aussi « émise » si une facture ProGBat active y est
+ * RATTACHÉE (ligne_id, posé par la synchronisation ou à la main dans le bloc
+ * Facturation — le même rattachement que croiserEcheancierProgbat). Aucune
+ * devinette : une facture ProGBat non rattachée ne compte pas.
+ * Active = ni annulée, ni document d'annulation ProGBat, ni avoir.
+ *   etat     : etatFacturation(…) (null = non calculé → null)
+ *   factures : lignes chantier_factures_client du chantier, TOUTES sources ;
+ *              null = non lues → échéance concernée « inconnue » (jamais
+ *              « pas émise »), sauf si une facture manuelle la couvre déjà.
+ * Seuls `statut`, `factures`, `facture`, `raison` (et `inconnu`, `progbat`)
+ * changent ; montants, totaux et échéancier restent ceux du calcul manuel.
+ */
+export function facturationEtapesCycleVie({ etat = null, factures = [] } = {}) {
+  if (!etat) return null;
+  const out = {};
+  const nonLues = !Array.isArray(factures);
+  (etat.lignes || []).forEach((l) => {
+    out[l.id] = l;
+    if (!LIGNES_ETAPE_AVEC_PROGBAT.includes(l.id)) return;
+    if (l.statut === "emise" || l.statut === "encaissee") return; // facture manuelle : inchangé
+    if (nonLues) {
+      out[l.id] = { ...l, inconnu: true,
+        raison: "Factures ProGBat du chantier non lues : impossible de dire si la facture est émise." };
+      return;
+    }
+    const progbat = factures.filter(f => f
+      && f.source !== "manuel"
+      && String(f.ligne_id ?? "").trim() === String(l.id)
+      && f.statut !== "annulee"
+      && !referenceAnnulationProgbat(f).est_document_annulation
+      && natureFactureProgbat(f) !== "avoir")
+      .sort((a, b) => String(a.date_facture || a.progbat_document_date || a.created_at || "")
+        .localeCompare(String(b.date_facture || b.progbat_document_date || b.created_at || "")));
+    if (!progbat.length) return;
+    const f = progbat[0];
+    const numero = f.numero || f.progbat_bill_code || null;
+    const le = jour(f.date_facture) || jour(f.progbat_document_date) || jour(f.created_at);
+    const autres = progbat.length > 1 ? ` (+ ${progbat.length - 1} autre${progbat.length > 2 ? "s" : ""})` : "";
+    out[l.id] = {
+      ...l, statut: "emise", factures: progbat, facture: f, progbat: true,
+      raison: `Facture ProGBat${numero ? ` ${numero}` : ""}${autres} émise${le ? ` le ${jj(le)}` : ""}, rattachée à l'échéance « ${l.nom || l.id} ».`,
+    };
+  });
+  return out;
+}
+
+/**
  * Facture de solde du chantier et son règlement (relances « solde pas émis »
  * et « solde pas réglé »). AUCUNE détection propre : « émise » est le
  * résultat de l'étape « Facture de solde » (evaluerEtape, signal
  * facture_client, échéance « solde » du bloc Facturation) ; « réglée » suit
  * la règle de l'acompte (etatReglementFacture) pour CHAQUE facture de
  * l'échéance.
- *   facturation : facturationParLigne(etatFacturation(…)) — le MÊME objet que
- *                 la fiche donne à l'étape (ctx.facturation) ; null = non chargée
+ *   facturation : facturationEtapesCycleVie(…) — le MÊME objet que la fiche
+ *                 donne à l'étape (ctx.facturation), factures ProGBat
+ *                 rattachées à l'échéance « solde » comprises ; null = non chargée
  *   reglements  : lignes de chantier_factures_reglements
  * → { charge, echeance, emise, emiseLe, regle, facture, numero, billId, raison }
  *   charge = false : facturation non chargée ; echeance = false : pas
@@ -366,6 +428,7 @@ export function etatSoldeChantier({ facturation = null, reglements = [] } = {}) 
   const vide = { emise: false, emiseLe: null, regle: false, facture: null, numero: null, billId: null };
   if (!facturation) return { ...vide, charge: false, echeance: false, raison: "Facturation du chantier non chargée." };
   const ligne = facturation[etape.ligneId] || null;
+  if (ligne?.inconnu) return { ...vide, charge: false, echeance: true, raison: ligne.raison };
   const ev = evaluerEtape(etape, { facturation });
   if (!ligne) return { ...vide, charge: true, echeance: false, raison: ev.raison };
   if (!ev.fait) return { ...vide, charge: true, echeance: true, raison: ev.raison };
@@ -445,7 +508,7 @@ export function autorisationPartagee({ chantierId, etatPropre = null, autres = [
 //  - acompte      : etatAcompteChantier(…)
 //  - phasage      : etatPhasageMateriaux(…)
 //  - groupes      : meta.chrono_groupes ; controles : lignes controles_groupe
-//  - facturation  : facturationParLigne(etatFacturation(…)) (signal facture_client)
+//  - facturation  : facturationEtapesCycleVie(…) (signal facture_client)
 //  - relances     : { devis: decisionRelance(…), acompte: decisionRelance(…) }
 //  - autorisation : autorisationPartagee(…)
 //  - ficheSecurite: { fiche, lecture } — fiche sécurité lue par l'écran
