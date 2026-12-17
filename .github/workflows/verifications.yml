@@ -1093,6 +1093,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-espaces.mjs
 
+      # --- Dossier Invest : retour d'une étape à « À venir » (projet issue-projet-client, tâche 1)
+      - name: 'Dossier Invest — retour d''une étape à « À venir » seulement avec un motif (matrice de la base = matrice de l''écran, seuls les passages vers « à venir » ajoutés, motif exigé et dates remises à vide, aucune fonction aux droits élevés, aucun bouton proposé pour l''instant ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-retour-a-venir.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
@@ -1106,7 +1111,7 @@ jobs:
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
 
       # --- verify-invest-dossiers-t1.yml
-      - name: 'Dossier Invest — Tranches 1, 2a, 2c et 2d (dossiers, parcours, journal, reprise, pilotage, situation patrimoniale, questionnaire)'
+      - name: 'Dossier Invest — Tranches 1, 2a, 2c et 2d (dossiers, parcours, journal, reprise, pilotage, situation patrimoniale, questionnaire, retour d''une étape à « À venir » avec motif)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-dossiers-t1.mjs
       - name: 'Dossier Invest — Tranche 2b (pilotage CRM, tableau de bord, Morning Routine)'
