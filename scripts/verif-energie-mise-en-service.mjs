@@ -56,6 +56,13 @@ function ficheFictiveComplete() {
   return f;
 }
 
+// Les 4 photos obligatoires (pôle Énergie, tâche 2.1) : références FICTIVES,
+// aucun fichier réel. La base de la tâche 4 n'a pas la colonne photos : on ne
+// les ajoute que pour les contrôles de champs manquants.
+const ID_FICHE_FICTIVE = "11111111-1111-4111-8111-111111111111";
+const avecPhotos = (f) => ({ ...f, photos: ["unite_exterieure", "unites_interieures", "tirage_vide", "plaque_etiquette"]
+  .map((emplacement) => ({ emplacement, path: `mises-en-service-clim/${ID_FICHE_FICTIVE}/${emplacement}-1.jpg`, nom: "photo-fictive.jpg" })) });
+
 // ─── 1. Module pur ──────────────────────────────────────────────────────────
 const MODULE = lire("src/Renovation/miseEnServiceClim.mjs");
 await test("1. module pur : aucun import, aucune horloge, aucun accès Supabase ; façade .js", () => {
@@ -107,12 +114,12 @@ await test("1. champs manquants : fiche vide → tout est listé ; fiche fictive
   assert.ok(vide.some((m) => m.startsWith("complément de charge")));
   assert.ok(vide.some((m) => m.startsWith("mesures de fonctionnement")));
   assert.match(texteAComplete(ficheVide()), /^À compléter avant signature : date d'intervention ; /);
-  const complete = ficheFictiveComplete();
+  const complete = avecPhotos(ficheFictiveComplete());
   assert.deepEqual(champsManquants(complete), []);
   assert.match(texteAComplete(complete), /^Fiche complète/);
 });
 await test("1. champs manquants : cas particuliers (fluide « autre », unités, mesures entamées, pièce extérieure)", () => {
-  const f = ficheFictiveComplete();
+  const f = avecPhotos(ficheFictiveComplete());
   f.fluide.type = "autre";
   assert.ok(champsManquants(f).includes("précision du fluide (« autre »)"));
   f.fluide.precision = "R454B fictif";
@@ -122,7 +129,7 @@ await test("1. champs manquants : cas particuliers (fluide « autre », unités,
   const g = ficheFictiveComplete();
   g.mesures.chaud.soufflage_c = "35";
   assert.ok(champsManquants(g).includes("mesure en chaud : température de reprise"), "mesure en chaud entamée");
-  const h = ficheFictiveComplete();
+  const h = avecPhotos(ficheFictiveComplete());
   h.mesures.froid = { soufflage_c: "", reprise_c: "" };
   assert.ok(champsManquants(h).some((m) => m.startsWith("mesures de fonctionnement")), "aucune mesure");
   h.mesures.chaud = { soufflage_c: "35", reprise_c: "20" };
