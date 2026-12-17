@@ -337,8 +337,10 @@ await test("9. branchements : send-push, écrans, migration, journal des MAJ, v�
   assert.match(rb, /delete from public\.notifications where type = 'r1'/);
   assert.match(lire("supabase/migrations/README.md"), /_notification_relances_cycle_vie\.sql`/);
   const journal = lire("src/Renovation/journalMaj.js");
-  const tete = journal.slice(journal.indexOf("export const JOURNAL_MAJ = ["), journal.indexOf("export const JOURNAL_MAJ = [") + 600);
-  assert.match(tete, /Relances du cycle de vie : une notification sur le téléphone/, "entrée en tête du journal des MAJ");
+  // L'entrée n'est plus forcément en tête : d'autres mises à jour s'ajoutent
+  // au-dessus (elle y était déjà passée sous l'entrée Profero Plan du même jour).
+  const entrees = journal.slice(journal.indexOf("export const JOURNAL_MAJ = ["));
+  assert.match(entrees, /titre: "Relances du cycle de vie : une notification sur le téléphone/, "entrée dans le journal des MAJ");
   const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-relances-notification\.mjs/);
 });
