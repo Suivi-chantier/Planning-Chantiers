@@ -8,7 +8,7 @@
 //     MessagesClient.jsx (fiche client).
 //
 // Règles (projet, section « Échanges et notifications ») :
-//   - un fil par client avec son conseiller, engagement affiché : « Réponse sous 72 h ouvrées » ;
+//   - un fil par client avec son conseiller, engagement affiché : « Réponse sous 24 h ouvrées » ;
 //   - le texte est contrôlé PAR LA BASE (invest_message_texte_probleme) ; ce module applique la même règle avant
 //     l'envoi pour prévenir le client tout de suite, sans jamais remplacer le contrôle de la base ;
 //   - chargement, erreur, vide et « base pas encore à jour » restent quatre états distincts : une erreur n'est
@@ -30,7 +30,7 @@ export const FONCTIONS_MESSAGES = Object.freeze({
 /** Nombre de messages lus au plus (les plus récents), côté client comme côté bureau. */
 export const MESSAGES_LUS_MAX = 200;
 
-export const ENGAGEMENT = "Réponse sous 72 h ouvrées";
+export const ENGAGEMENT = "Réponse sous 24 h ouvrées";
 
 export const TEXTES_MESSAGES = Object.freeze({
   titre: "Messages",
@@ -44,7 +44,7 @@ export const TEXTES_MESSAGES = Object.freeze({
   aide: "2 000 caractères au plus. Sans adresse e-mail ni lien : votre conseiller vous répond ici.",
   envoyer: "Envoyer mon message",
   envoi: "Envoi en cours…",
-  envoye: "Message envoyé. Votre conseiller vous répond sous 72 h ouvrées.",
+  envoye: "Message envoyé. Votre conseiller vous répond sous 24 h ouvrées.",
   vous: "Vous",
   profero: "Votre conseiller Profero",
   inconnu: "Message",
@@ -54,7 +54,7 @@ export const TEXTES_MESSAGES = Object.freeze({
 
 export const TEXTES_MESSAGES_BUREAU = Object.freeze({
   titre: "Messages du client (espace client)",
-  engagement: "Engagement affiché au client : réponse sous 72 h ouvrées.",
+  engagement: "Engagement affiché au client : réponse sous 24 h ouvrées.",
   chargement: "Chargement des messages…",
   erreur: "Messages illisibles pour le moment : rechargez la fiche. Ne concluez pas qu'il n'y a aucun message.",
   indisponible: "Fil de messages pas encore disponible : la base n'est pas encore à jour.",

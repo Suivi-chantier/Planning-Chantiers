@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Espace client Invest : réponse aux messages des clients sous 24 h ouvrées (au lieu de 72 h)",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Décision de Matthieu : Profero s'engage à répondre aux messages de ses clients Invest sous 24 h ouvrées, au lieu de 72 h. Le client lit « Réponse sous 24 h ouvrées » sur la carte Messages de son espace, dans la présentation de première connexion, après l'envoi d'un message, et dans les e-mails qui citent la messagerie (invitation, mot d'accueil du conseiller, récapitulatif de la semaine). Le bureau suit le même délai.",
+    comment: "24 h ouvrées = un jour ouvré entier ; les samedis, dimanches et jours fériés ne comptent pas. Exemples : un message reçu le lundi à 10 h attend une réponse avant le mardi 10 h ; un message du vendredi à 10 h, avant le lundi 10 h ; un message du samedi, avant le mardi 0 h. Sur la fiche client, le bandeau des messages non lus affiche cette échéance : bleu dans les temps, orange quand il reste moins de 4 h ouvrées (au lieu de moins d'un jour avec l'ancien délai), rouge quand l'engagement est dépassé. La notification « Message du client » de la cloche Invest indique elle aussi « réponse sous 24 h ouvrées » pour les nouveaux messages ; les notifications déjà reçues gardent leur texte. Le délai de réponse du client à une proposition d'investissement (72 heures) ne change pas.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "CRM Clients : la frise montre les 4 phases du parcours client, avec la mini-jauge des jalons sur chaque carte",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "La vue « Frise & cartes » range désormais les dossiers en 4 colonnes, une par phase : Mission & stratégie, Recherche, Achat, Suivi. On voit d'un coup d'œil combien de clients sont dans chaque phase et combien demandent une action. La phase est celle du bloc « Jalons » de la fiche dossier : un dossier change de colonne quand le dernier jalon de sa phase est atteint, jamais au jugé.",
