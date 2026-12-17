@@ -1,15 +1,11 @@
 # Projet : Phasage utilisable sur téléphone
 
-> **Brouillon proposé par Claude le 17/12/2026 — à valider par François.**
-> Les sections « de François » ci-dessous sont une proposition rédigée à partir
-> de sa demande (« le phasage n'est pas encore assez utilisable sur mobile, il
-> faut repenser l'interface pour mobile ») et de la capture d'écran du chantier
-> FOURMOND 001. Tant que François ne les a pas validées, le projet ne démarre
-> pas. Une fois validées, Claude ne les modifie plus.
+> Sections « de François » rédigées par Claude d'après sa demande et sa
+> capture (FOURMOND 001), validées par François le 17/12/2026.
 
 ---
 
-<!-- Sections de François : Claude ne les modifie jamais (une fois validées). -->
+<!-- Sections de François : Claude ne les modifie jamais . -->
 
 ## Objectif métier
 
@@ -85,11 +81,11 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | En-tête compact téléphone + menu « ⋯ » | en attente de François | automatique | Capture 390 px : 1re tâche visible sans défiler ; chaque bouton de l'ancien en-tête atteignable dans le menu ; capture ordinateur identique | — |
-| 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | en attente de François | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | — |
-| 3 | Feuille du bas « mise à jour rapide » d'une tâche | en attente de François | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | — |
-| 4 | Chemin collant, retour, recherche de tâche, filtre pièce | en attente de François | automatique | Captures de navigation lot › ouvrage › tâche et recherche | — |
-| 5 | Fenêtres du Phasage en plein écran + bouton flottant | en attente de François | automatique | Capture clavier ouvert : « Enregistrer » visible | — |
+| 1 | En-tête compact téléphone + menu « ⋯ » | en cours | automatique | Capture 390 px : 1re tâche visible sans défiler ; chaque bouton de l'ancien en-tête atteignable dans le menu ; capture ordinateur identique | — |
+| 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | à faire | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | — |
+| 3 | Feuille du bas « mise à jour rapide » d'une tâche | à faire | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | — |
+| 4 | Chemin collant, retour, recherche de tâche, filtre pièce | à faire | automatique | Captures de navigation lot › ouvrage › tâche et recherche | — |
+| 5 | Fenêtres du Phasage en plein écran + bouton flottant | à faire | automatique | Capture clavier ouvert : « Enregistrer » visible | — |
 
 ## Journal des décisions
 
@@ -97,6 +93,8 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
   grosse pour une session (fichier `PhasageV2.jsx` de ~7 800 lignes) :
   transformée en fichier projet selon `CLAUDE.md`. Brouillon soumis à
   validation.
+- 17/12/2026 — François : « oui lance le projet ». Sections validées telles
+  quelles ; démarrage par la tâche 1.
 
 ## Comptes rendus
 
