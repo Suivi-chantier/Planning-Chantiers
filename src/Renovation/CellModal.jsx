@@ -12,6 +12,7 @@ import { explicationLigne } from "./motifsCompteRendu";
 import { creerAllocationUid } from "./planningBaselineModelV1.js";
 import { PropositionLiaison } from "./LiaisonLignePlanning";
 import { ouvriersPourTacheAjoutee } from "./ouvriersTacheAjoutee";
+import { argentPrevuFenetreV1, EXPLICATION_ARGENT_PREVU } from "./argentPlanningSemaineV1";
 import { etatLiaisonLigne, natureLibre, tachesPourLiaisonDepuisPhasage, propositionsPourLigne, lierLignePlanning, marquerHorsPhasage } from "./liaisonPlanningV1";
 import { chargerVerrousAllocationsV1, indexerVerrousAllocationsV1, verrouillerAllocationV1, deverrouillerAllocationV1 } from "./planningAllocationLockDataV1.js";
 
@@ -181,6 +182,12 @@ function CellModal({chantier,jour,draft,setDraft,commande,note,ouvriers,vehicule
     const hV = parseFloat(t.heures_vendues) || 0;
     return hV > 0 ? hV : (parseFloat(t.heures_estimees) || 0);
   };
+  // Argent prévu de la case (17/12/2026) : même calcul que la grille du
+  // Planning semaine, sur le brouillon (suit les heures et les ouvriers).
+  const argentFenetre = argentPrevuFenetreV1({
+    chantierId: chantier?.id, draft,
+    phasage: phasageErreur ? null : (phasageData || undefined),
+  });
   // Retrouve la tâche du phasage liée à un tache_id.
   const tacheDuPhasage = (tacheId) => {
     if (!phasageData) return null;
@@ -625,8 +632,13 @@ function CellModal({chantier,jour,draft,setDraft,commande,note,ouvriers,vehicule
                     const ref={allocation_uid:tache.allocation_uid,id:tache.id};
                     if(etat==="liee"){
                       const tp=tacheDuPhasage(tache.tache_id);
-                      return tp?(
-                        <div style={{paddingLeft:18,fontSize:11,color:T.textMuted}}>↳ Phasage : {tp.nom_perso||tp.nom||"(sans nom)"}</div>
+                      const ar=argentFenetre.parLigne(tache);
+                      return(tp||ar)?(
+                        <div style={{paddingLeft:18,fontSize:11,color:T.textMuted,display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
+                          {tp&&<span>↳ Phasage : {tp.nom_perso||tp.nom||"(sans nom)"}</span>}
+                          {ar&&<span title={EXPLICATION_ARGENT_PREVU} style={{cursor:"help",fontWeight:700,
+                            color:ar.chiffre?"#8b5cf6":T.textMuted,fontStyle:ar.chiffre?"normal":"italic"}}>💶 {ar.texte}</span>}
+                        </div>
                       ):null;
                     }
                     if(etat==="libre"){
@@ -647,6 +659,9 @@ function CellModal({chantier,jour,draft,setDraft,commande,note,ouvriers,vehicule
                           onLier={(p)=>lierLigne(ref,p.id)}
                           onChoisir={()=>{setLierUid(tache.allocation_uid||null);setPhasageOpen(true);}}
                           onPasUneTache={()=>marquerLigne(ref,true)}/>
+                        {(()=>{const ar=argentFenetre.parLigne(tache);return ar&&(
+                          <div title={EXPLICATION_ARGENT_PREVU} style={{fontSize:11,color:T.textMuted,fontStyle:"italic",marginTop:4,cursor:"help"}}>💶 {ar.texte}</div>
+                        );})()}
                       </div>
                     );
                   })()}
@@ -1030,6 +1045,13 @@ function CellModal({chantier,jour,draft,setDraft,commande,note,ouvriers,vehicule
           <div className="cm-footer-text" style={{fontSize:12,color:T.textMuted}}>
             {(draft.ouvriers||[]).length>0?`👷 ${(draft.ouvriers||[]).join(", ")}`:"Aucun ouvrier sélectionné"}
             {(draft.vehicules||[]).length>0 && <span> · 🚐 {(draft.vehicules||[]).map(v=>v.nom).join(", ")}</span>}
+            {(argentFenetre.chargement||(argentFenetre.case&&argentFenetre.case.texte!=="—"))&&(
+              <span title={[EXPLICATION_ARGENT_PREVU,argentFenetre.case?.detail].filter(Boolean).join("\n\n")}
+                style={{marginLeft:10,padding:"3px 10px",borderRadius:999,background:"rgba(139,92,246,.12)",
+                  border:"1px solid rgba(139,92,246,.35)",color:"#8b5cf6",fontWeight:800,fontSize:12.5,cursor:"help",whiteSpace:"nowrap"}}>
+                💶 Argent prévu : {argentFenetre.chargement?"…":argentFenetre.case.texte}
+              </span>
+            )}
           </div>
           <div className="cm-footer-btns" style={{display:"flex",gap:10}}>
             <button onClick={onClose} style={{background:"transparent",border:`1px solid ${T.border}`,

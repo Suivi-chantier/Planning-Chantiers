@@ -1,7 +1,7 @@
 // Vérifie l'argent PRÉVU du Planning semaine (argentPlanningSemaineV1.mjs).
 // Exemples issus des tests, données fictives.
 import { readFileSync } from "node:fs";
-import { argentPrevuLigne, argentPrevuCases, indexerTachesPhasage } from "../src/Renovation/argentPlanningSemaineV1.mjs";
+import { argentPrevuLigne, argentPrevuCases, indexerTachesPhasage, argentPrevuFenetreV1, texteArgentLigneV1 } from "../src/Renovation/argentPlanningSemaineV1.mjs";
 import { valeurDevisTache } from "../src/chantierFinance.mjs";
 
 let ko = 0;
@@ -50,6 +50,30 @@ eq("ligne non chiffrée : signalée par « + »", inc.texte.endsWith("+"), true)
 const ill = argentPrevuCases({ cases: [{ chantierId: "c1", taches: [L()] }], phasages: null });
 eq("phasage illisible : jamais 0 €", [ill.total, ill.texte], [null, "prévu : phasage illisible"]);
 eq("aucune ligne : « — »", argentPrevuCases({ cases: [], phasages }).texte, "—");
+
+// ── Fenêtre d'une case (17/12/2026) : mêmes fonctions, sur le brouillon ────
+// Exemple issu des tests, données fictives.
+{
+  const draft = { ouvriers: ["Ouvrier 1", "Ouvrier 2"], taches: [L({ ouvriers: [] }), { text: "Pose carrelage", duree: 4 }, { text: "Dépôt", hors_phasage: true }, L({ tache_id: "C" })] };
+  const f = argentPrevuFenetreV1({ chantierId: "c1", draft, phasage: { ouvrages: [o] } });
+  eq("fenêtre : même total que la grille", [f.case.totalConnu, f.case.nbNonChiffrees],
+    [argentPrevuCases({ cases: [{ chantierId: "c1", ...draft }], phasages }).totalConnu, 1]);
+  eq("fenêtre : ligne chiffrée (ouvriers de la case)", f.parLigne(draft.taches[0]).texte.replace(/\s/g, " "), "prévu 600 €");
+  eq("fenêtre : ligne pas liée", f.parLigne(draft.taches[1]).texte, "prévu : non chiffrée (pas liée au phasage)");
+  eq("fenêtre : ligne libre, rien d'affiché", f.parLigne(draft.taches[2]), null);
+  eq("fenêtre : hors devis, 0 € dit", f.parLigne(draft.taches[3]).texte, "prévu 0 € (hors devis ou reprise)");
+  const plus = argentPrevuFenetreV1({ chantierId: "c1", draft: { ...draft, taches: [L({ ouvriers: [], duree: 1.5 })] }, phasage: { ouvrages: [o] } });
+  eq("fenêtre : le montant suit la durée modifiée", plus.case.total, 300);
+  const charge = argentPrevuFenetreV1({ chantierId: "c1", draft, phasage: undefined });
+  eq("fenêtre : phasage pas encore lu → chargement, pas 0 €", [charge.chargement, charge.case], [true, null]);
+  const ill = argentPrevuFenetreV1({ chantierId: "c1", draft, phasage: null });
+  eq("fenêtre : phasage illisible", [ill.case.total, ill.parLigne(draft.taches[0]).texte], [null, "prévu : non chiffrée (phasage illisible)"]);
+  const sans = argentPrevuFenetreV1({ chantierId: "c1", draft: { ouvriers: [], taches: [{ text: "Dépôt", hors_phasage: true }] }, phasage: undefined });
+  eq("fenêtre : aucune ligne liée, pas d'attente du phasage", sans.chargement, false);
+  eq("texte : statut inconnu → rien", texteArgentLigneV1({ statut: "autre" }, L()), null);
+  const cm = readFileSync(new URL("../src/Renovation/CellModal.jsx", import.meta.url), "utf8");
+  eq("CellModal branche argentPrevuFenetreV1", /argentPrevuFenetreV1\(/.test(cm) && /EXPLICATION_ARGENT_PREVU/.test(cm), true);
+}
 
 const planning = readFileSync(new URL("../src/Renovation/Planning.jsx", import.meta.url), "utf8");
 eq("Planning.jsx branche useArgentPlanningSemaine", /useArgentPlanningSemaine\(/.test(planning), true);
