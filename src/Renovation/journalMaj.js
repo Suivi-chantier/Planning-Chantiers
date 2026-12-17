@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "CRM Clients : décaler un dossier quand le client doit retravailler son projet, et le reprendre plus tard",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Quand un financement ne passe pas et que le client doit retravailler son dossier pendant des semaines ou des mois, le conseiller peut maintenant « décaler » le dossier à une date de reprise. Le dossier ne pollue plus la liste des choses à traiter, mais il n'est pas oublié : à la date prévue, un rappel rouge le fait remonter.",
+    comment: "Sur la fiche dossier, ou dans « Faire le point » depuis une carte de la frise, le bouton « Décaler le dossier » demande un motif (Financement à retravailler, Client indisponible, ou Autre avec une précision) et une date de reprise dans le futur ; un récapitulatif s'affiche avant de confirmer. La carte reste dans sa phase, grisée, en bas de la colonne, avec « Décalé · reprise le JJ/MM/AAAA », et ne compte plus dans « à traiter ». À partir de la date de reprise, la carte affiche en rouge « Reprise prévue dépassée depuis X j » et compte de nouveau dans « à traiter » ; le dossier reste décalé tant que le conseiller n'a pas cliqué « Reprendre le dossier ». « Changer la date » permet de repousser la reprise. Le geste « Le projet ne se fait pas → retour à la recherche » propose aussi la case « Reprendre la recherche plus tard, le … » : la recherche est rouverte avec cette date pour échéance et le dossier est décalé, en une seule confirmation. Un dossier déjà « suspendu » avant cette mise à jour s'affiche « Décalé · date de reprise non renseignée ». Le client continue de voir « accompagnement en pause » sur son portail (jamais le motif) ; la date de reprise n'y apparaît pas encore.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "CRM Clients : la frise montre les 4 phases du parcours client, avec la mini-jauge des jalons sur chaque carte",
     pages: [{ id: "crm", label: "CRM Clients" }],
