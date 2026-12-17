@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : parc d'équipements clim",
+    pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
+    quoi: "L'espace Profero Énergie a une nouvelle page « Parc d'équipements » : la liste de chaque unité de climatisation posée (client, adresse, marque, modèle, n° de série, puissance, fluide, charge), avec son équivalent CO₂ calculé automatiquement (par exemple 1 kg de R32 = 0,675 t), la fréquence du contrôle d'étanchéité qui en découle (aucun sous 5 t, annuel dès 5 t, semestriel dès 50 t, trimestriel dès 500 t), la date du prochain contrôle et l'état de la garantie fabricant. C'est la base des futures relances d'entretien et de contrôle.",
+    comment: "Dans l'espace Profero Énergie, menu « Parc ». « Nouvel équipement » ouvre le formulaire : choisissez un client existant ou saisissez son nom, l'adresse, éventuellement le chantier, puis le type d'unité (intérieure, extérieure ou monobloc), le matériel, le fluide, la charge et les dates. Pour un split, la charge du circuit se saisit sur l'unité extérieure. Si le fluide est inconnu ou la charge non renseignée, la page affiche « t éq. CO₂ non calculable » (jamais 0). Filtres en haut : client ou adresse, fluide, « Contrôle dû ». Rien ne se supprime : un équipement déposé ou remplacé se coche « Retiré du parc », avec la date et le motif. Les unités des fiches de mise en service signées entreront automatiquement dans le parc dans une prochaine version.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : signature du client et PDF de la fiche de mise en service clim",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "La fiche de mise en service d'une climatisation se fait maintenant signer par le client directement à l'écran (au doigt, au stylet ou à la souris), avec son nom, la date et l'heure ; le technicien peut signer aussi. Une fois signée, la fiche est figée : plus personne ne peut la modifier, et une empreinte numérique prouve que son contenu n'a pas changé. Le PDF à la charte Profero (chantier, client et adresse, matériel, fluide et charge totale, étanchéité, tirage au vide, mesures, technicien, attestation de capacité de l'entreprise, signatures, empreinte) se télécharge depuis la fiche signée. Si une mise en service doit être refaite, une nouvelle fiche est créée et l'ancienne reste consultable.",
