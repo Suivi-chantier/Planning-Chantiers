@@ -65,6 +65,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : étiquette fluide à imprimer depuis la fiche de mise en service signée",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Depuis une fiche de mise en service clim signée, un clic produit l'étiquette fluide à coller sur l'équipement : fluide (par exemple R-32), mention « Contient des gaz à effet de serre fluorés », charge usine, charge complémentaire et charge totale en kg, équivalent CO₂ en tonnes (même calcul que le parc d'équipements), date de mise en service, entreprise et n° d'attestation de capacité, technicien et n° d'attestation d'aptitude. Tout vient de la fiche telle qu'elle a été signée : l'étiquette ne peut pas dire autre chose que la fiche.",
+    comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim puis sa fiche de mise en service signée : bouton « Imprimer l'étiquette fluide ». Le PDF compte une étiquette par unité extérieure (c'est là qu'elle se colle, près des vannes de charge), au format 105 × 74 mm : une étiquette par page, pour une imprimante d'étiquettes ou une planche A4 de 8 étiquettes. Une information absente de la fiche s'imprime « non renseigné », jamais vide ni 0. Si la fiche compte plusieurs unités extérieures, elle ne donne qu'une charge pour l'ensemble : la charge de chaque unité s'imprime alors « non renseigné », avec le total de la fiche entre parenthèses. Pour un fluide naturel (R290), la mention devient « ne contient pas de gaz à effet de serre fluorés ».",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Relance Phasage : prévenu avant le début d'un chantier dont le phasage n'est pas prêt",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
     quoi: "Le responsable Phasage (réglé dans Réglages → Relances, François proposé par défaut) reçoit un e-mail quand un chantier planifié, en cours ou en pause approche de sa date de début sans que l'étape « Phasage créé » soit validée, c'est-à-dire sans phasage contenant les matériaux prévus. La relance se répète chaque semaine jusqu'à ce que l'étape soit validée, même si le chantier a déjà commencé. Comme les autres relances : rien ne part tant que l'interrupteur des relances est éteint, aucune relance pour un chantier perdu, archivé, à l'étude ou terminé, et jamais deux relances du même chantier la même semaine.",

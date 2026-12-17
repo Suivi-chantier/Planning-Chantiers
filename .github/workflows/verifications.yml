@@ -1156,6 +1156,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-phases.mjs
 
+      # --- Pôle Énergie : étiquette fluide à imprimer (projet pole-energie, tâche 2.2)
+      - name: 'Pôle Énergie — étiquette fluide : seulement depuis une fiche de mise en service signée, contenu figé et jamais le brouillon, une étiquette par unité extérieure au format 105 × 74 mm, fluide R-32, mention gaz fluorés, charges usine, complémentaire et totale, t éq. CO₂ par le PRP du parc (non recopié), champ manquant « non renseigné » (jamais vide ni 0) ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-etiquette-fluide.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
