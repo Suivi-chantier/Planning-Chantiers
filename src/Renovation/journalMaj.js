@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Validation fin de journée : l'argent produit par les sous-traitants apparaît à part dans le total de la semaine",
+    pages: [{ id: "validation", label: "Validation fin de journée" }],
+    quoi: "La case « Argent produit · semaine » comptait déjà l'avancement des chantiers sous-traités (PROD'HOMME, par exemple), mélangé au travail de nos équipes. Le chiffre principal ne change pas, au centime près : c'est toujours le total de la semaine. En dessous, une ligne précise maintenant « dont nos équipes … € · dont sous-traitance … € », pour voir d'un coup d'œil ce que nos équipes ont réellement produit.",
+    comment: "Ouvrez la Validation fin de journée : la ligne apparaît sous le total de la semaine dès qu'un chantier sous-traité a un relevé dans la semaine (même à 0 €). Une semaine sans aucun chantier sous-traité ne l'affiche pas : tout le total vient alors de nos équipes. Si l'argent d'un chantier ne peut pas être calculé, la ligne l'écrit « inconnue » au lieu d'afficher 0 €. En laissant la souris sur la case, l'explication s'affiche, avec la liste des chantiers sous-traités de la semaine et leur montant. Un chantier compte comme sous-traité d'après son relevé de fin de semaine : s'il change de mode plus tard, les semaines passées ne bougent pas.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Espace sous-traitant : même présentation que la Rénovation, avec le logo du groupe Profero",
     pages: [],
     quoi: "L'espace des sous-traitants (sur téléphone) avait un fond bleu nuit uni qui ne ressemblait pas au reste de l'application. Il prend maintenant la présentation des pages Rénovation : un bandeau sombre en haut avec le logo du groupe Profero, le nom de l'entreprise sous-traitante et le « Bonjour » de la personne connectée, puis des cartes blanches sur fond clair, des pastilles de statut en couleur (Planifié en bleu, En cours en jaune, Terminé en vert, Archivé en gris) et les boutons jaunes Profero. Rien ne change dans ce que le sous-traitant voit ou peut faire : mêmes chantiers, mêmes informations, même saisie de l'avancement, mêmes envois de comptes rendus, photos, factures et documents.",

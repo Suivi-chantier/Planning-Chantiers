@@ -141,3 +141,33 @@ export function separerProductionSousTraiteeV1({ lignes = [], heuresNosEquipes =
     explication: EXPLICATION_PRODUCTION_SOUS_TRAITEE,
   };
 }
+
+/**
+ * Tâche 2a (Validation fin de journée, puis Planning en 4a) : sépare la
+ * production d'une semaine déjà calculée par productionSemaineV1, sans rien
+ * recalculer — mêmes montants par chantier, relevé de fin = dernier relevé
+ * au plus tard à la fin de la semaine. `releves` = les relevés qui ont servi
+ * au calcul de la semaine (avec la colonne `warnings`).
+ * Rend null tant que la semaine n'est pas calculée (chargement ou erreur) :
+ * jamais un « 0 € » par défaut.
+ */
+export function separerProductionSemaineV1({ productionSemaine, releves = [], heuresNosEquipes = null } = {}) {
+  const ps = productionSemaine;
+  if (!ps || ps.erreur || !ps.parChantier || typeof ps.parChantier !== "object") return null;
+  const lignes = joindreRelevesFinV1({ lignes: Object.values(ps.parChantier), releves, dateFin: ps.dateFin });
+  return separerProductionSousTraiteeV1({ lignes, heuresNosEquipes });
+}
+
+/**
+ * Faut-il afficher la ligne « dont nos équipes / dont sous-traitance » ?
+ * Oui dès qu'un chantier sous-traité figure dans la période (même à 0 €), ou
+ * que la part sous-traitée est inconnue (production inconnue d'un chantier
+ * sous-traité, ou chantier qu'on ne sait pas classer) : l'inconnu s'écrit
+ * toujours. Non quand tous les chantiers sont classés « nos équipes » : la
+ * sous-traitance vaut alors 0 € avec certitude et le total est déjà celui de
+ * nos équipes ; la ligne n'apprendrait rien.
+ */
+export function afficherLigneDontV1(separation) {
+  if (!separation) return false;
+  return separation.sousTraitance.nbChantiers > 0 || separation.sousTraitance.montant == null;
+}

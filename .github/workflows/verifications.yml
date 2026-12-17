@@ -606,7 +606,7 @@ jobs:
         run: node scripts/verif-marge-sous-traitance.mjs
 
       # --- verif-production-sous-traitee
-      - name: 'Production sous-traitée à part : nos équipes + sous-traitance = total au centime, marque du relevé de fin, production inconnue jamais 0 €, € par heure sur nos équipes (données fictives)'
+      - name: 'Production sous-traitée à part : nos équipes + sous-traitance = total au centime, marque du relevé de fin, production inconnue jamais 0 €, € par heure sur nos équipes ; Validation fin de journée : total de la semaine inchangé et ligne « dont nos équipes / dont sous-traitance » (données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-production-sous-traitee.mjs
 
