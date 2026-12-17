@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Validation fin de journée : tout le contenu des comptes rendus, photos comprises, sans avoir à les ouvrir",
+    pages: [{ id: "validation", label: "Validation fin de journée" }],
+    quoi: "Chaque compte rendu de la Validation fin de journée montre maintenant tout ce que l'ouvrier a envoyé, directement dans la liste : toutes ses photos (avant, seules les 4 premières apparaissaient), sa remarque générale, ce qu'il a écrit sur chaque tâche (remarque, motif, quantité posée, dépassement, photo « après » manquante) et le matériel qu'il a demandé ce jour-là sur ce chantier. Plus besoin d'ouvrir chaque compte rendu pour tout lire.",
+    comment: "Cliquez sur une photo pour l'agrandir : elle s'ouvre en grand avec sa légende (photo de fin de journée, photo générale ou photo de telle tâche) ; les flèches, à l'écran ou au clavier, passent à la photo suivante ou précédente, Échap ou un clic à côté ferme. Les photos du soir portent la mention « soir », les photos « après » la mention « après ». Le matériel demandé apparaît aussi quand on ouvre un compte rendu. Si les demandes de matériel ne peuvent pas être lues, la page l'écrit (« demandes de matériel illisibles pour le moment ») au lieu de laisser croire qu'il n'y en a pas.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Validation fin de journée : une case « Sous-traitance du jour » à côté de l'argent produit par nos équipes",
     pages: [{ id: "validation", label: "Validation fin de journée" }],
     quoi: "Les jours où un chantier sous-traité avance, la Validation fin de journée l'affiche à part, dans une case « Sous-traitance du jour » : le montant produit ce jour-là par les sous-traitants et, dessous, chaque chantier concerné avec son montant. La case « Argent produit » du jour ne change pas : elle ne compte toujours que les comptes rendus validés de nos équipes.",
