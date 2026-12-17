@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : les unités d'une fiche de mise en service signée entrent dans le parc",
+    pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
+    quoi: "Plus de double saisie : dès que le client signe une fiche de mise en service clim, chacune de ses unités (intérieures et extérieures) apparaît dans le parc d'équipements, une seule fois, avec le client, l'adresse, la marque, le modèle, le n° de série, le fluide, la charge et la date de mise en service. Une mise en service refaite remplace l'ancienne dans le parc, sans compter les unités en double.",
+    comment: "Rien à faire : la signature de la fiche (espace Énergie, page Chantiers, bloc « Mise en service clim ») ajoute les unités au parc en même temps, à partir du contenu signé. La charge du circuit est portée par l'unité extérieure ; les unités intérieures affichent « non calculable — charge portée par l'unité extérieure ». Si la fiche compte plusieurs unités extérieures, la charge n'est pas répartie au hasard : la page Parc affiche « Charge du circuit à répartir », à saisir sur chaque unité extérieure avec « Modifier ». Avec « Refaire une mise en service », les unités de l'ancienne fiche passent en « Retiré du parc — Remplacé par la mise en service du … » quand la nouvelle fiche est signée. La puissance et la fin de garantie ne figurent pas sur la fiche : elles restent « non renseignées », à compléter avec « Modifier ». Un brouillon n'ajoute rien au parc.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : parc d'équipements clim",
     pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
     quoi: "L'espace Profero Énergie a une nouvelle page « Parc d'équipements » : la liste de chaque unité de climatisation posée (client, adresse, marque, modèle, n° de série, puissance, fluide, charge), avec son équivalent CO₂ calculé automatiquement (par exemple 1 kg de R32 = 0,675 t), la fréquence du contrôle d'étanchéité qui en découle (aucun sous 5 t, annuel dès 5 t, semestriel dès 50 t, trimestriel dès 500 t), la date du prochain contrôle et l'état de la garantie fabricant. C'est la base des futures relances d'entretien et de contrôle.",
