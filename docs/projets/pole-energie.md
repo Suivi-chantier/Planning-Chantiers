@@ -99,7 +99,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en attente de François | Arrêt (règle d'accès de la nouvelle table + page) | Équipements listés avec t éq. CO₂ et prochain contrôle | n° 823 (contrôles : voir compte rendu) |
+| 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en attente de François | Arrêt (règle d'accès de la nouvelle table + page) | Équipements listés avec t éq. CO₂ et prochain contrôle | n° 823 (18 contrôles verts, non fusionnée) |
 | 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | à faire | Contrôles verts | Fiche signée → équipements créés, sans doublon | |
 | 1.3 | Table des interventions rattachées au parc ; la mise en service devient une intervention ; saisie entretien / contrôle / dépannage / récupération | à faire | Arrêt (règle d'accès) | Historique des interventions par équipement | |
 | 2.1 | Photos obligatoires (4) et champs obligatoires avant signature de la fiche | à faire | Arrêt (stockage des photos) | Signature impossible sans les 4 photos | |
@@ -208,7 +208,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 - **Non touché** : `src/access.js`, configuration en base, rôles, fonctions
   SECURITY DEFINER, règles existantes.
 - **Contrôles** : `verif-energie-parc` (base embarquée, données fictives) ;
-  demande de fusion n° 823.
+  18 contrôles GitHub verts sur la demande de fusion n° 823 (prête à
+  fusionner, non fusionnée).
 - **Journal des mises à jour** : « Profero Énergie : parc d'équipements
   clim ».
 - **Pour la tâche 1.2** : remplir `mise_en_service_id` + `mise_en_service_unite`
