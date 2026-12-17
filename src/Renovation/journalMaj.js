@@ -57,6 +57,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : outillage fluides et étalonnage dans le Matériel",
+    pages: [{ id: "inventaire-equipes", label: "Inventaire des équipes" }],
+    quoi: "L'outillage fluides (détecteur de fuites, station de récupération, pompe à vide, vacuomètre, balance de charge, manifold) se suit dans le Matériel existant, avec son n° de série, la date du dernier étalonnage, sa périodicité et la référence du certificat. Chaque outil affiche son état : à jour, à refaire bientôt (11 mois après le dernier étalonnage pour un détecteur), expiré, ou « date d'étalonnage non renseignée » — jamais « à jour » sans date. En tête de page, une ligne dit si une mise en service est possible côté outillage : sans détecteur de fuites étalonné à jour, elle indique « Mise en service bloquée » et pourquoi.",
+    comment: "Dans l'espace Profero Énergie, menu « Matériel » : le cadre « Outillage fluides — étalonnage » liste ces outils, les plus urgents d'abord ; un clic ouvre l'outil. Dans la fiche d'un outil, la section « Outillage fluides » permet de choisir son type puis de saisir le n° de série, la date du dernier étalonnage, la périodicité (12 mois par défaut pour le détecteur) et la référence du certificat. Le blocage de la signature de la fiche de mise en service viendra avec les contrôles bloquants.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Relance Phasage : prévenu avant le début d'un chantier dont le phasage n'est pas prêt",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
     quoi: "Le responsable Phasage (réglé dans Réglages → Relances, François proposé par défaut) reçoit un e-mail quand un chantier planifié, en cours ou en pause approche de sa date de début sans que l'étape « Phasage créé » soit validée, c'est-à-dire sans phasage contenant les matériaux prévus. La relance se répète chaque semaine jusqu'à ce que l'étape soit validée, même si le chantier a déjà commencé. Comme les autres relances : rien ne part tant que l'interrupteur des relances est éteint, aucune relance pour un chantier perdu, archivé, à l'étude ou terminé, et jamais deux relances du même chantier la même semaine.",
