@@ -11,7 +11,7 @@ import { executer } from "./commun.js";
 const COLS_ETUDE = "id, invest_bien_id, operation_id, chantier_id, nom, juridiction, adresse, notes, version_regles, archivee_le, cree_par, created_at, updated_at";
 const COLS_BATIMENT = "id, etude_id, libelle, usage, notes, created_at";
 const COLS_NIVEAU_SANS_ETAGE = "id, etude_id, batiment_id, libelle, altitude_m, epaisseur_plancher_m, hsp_m, ordre, created_at, updated_at";
-// Colonne `etage` (migration 20261217100000_division_niveaux_etage) : tant
+// Colonne `etage` (migration 20261217091757_division_niveaux_etage) : tant
 // qu'elle n'existe pas en base, les niveaux sont relus sans elle (étage
 // inconnu) et le champ « Étage » du formulaire est désactivé.
 const COLS_NIVEAU = `${COLS_NIVEAU_SANS_ETAGE}, etage`;
