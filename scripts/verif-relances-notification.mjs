@@ -196,6 +196,7 @@ function base(value, { responsables = RESP } = {}) {
       select: () => api, eq: (c, v) => { q.filtres.push([c, v]); return api; }, in: () => api,
       match: (o) => { Object.entries(o).forEach(([c, v]) => q.filtres.push([c, v])); return api; },
       range: (a, b) => { q.plage = [a, b]; return api; },
+      order: () => api,
       insert: (v) => { q.action = "insert"; q.valeurs = v; return api; },
       update: (v) => { q.action = "update"; q.valeurs = v; return api; },
       maybeSingle: async () => { const r = exec(); return { ...r, data: Array.isArray(r.data) ? (r.data[0] || null) : r.data }; },
@@ -337,10 +338,8 @@ await test("9. branchements : send-push, écrans, migration, journal des MAJ, v�
   assert.match(rb, /delete from public\.notifications where type = 'r1'/);
   assert.match(lire("supabase/migrations/README.md"), /_notification_relances_cycle_vie\.sql`/);
   const journal = lire("src/Renovation/journalMaj.js");
-  // L'entrée est présente dans le journal (pas forcément en tête : d'autres
-  // fonctionnalités livrées le même jour peuvent être ajoutées devant elle).
-  const entrees = journal.slice(journal.indexOf("export const JOURNAL_MAJ = ["));
-  assert.match(entrees, /titre: "Relances du cycle de vie : une notification sur le téléphone/, "entrée dans le journal des MAJ");
+  const tete = journal.slice(journal.indexOf("export const JOURNAL_MAJ = ["), journal.indexOf("export const JOURNAL_MAJ = [") + 4000); // parmi les premières entrées (d'autres mises à jour du jour peuvent passer devant)
+  assert.match(tete, /Relances du cycle de vie : une notification sur le téléphone/, "entrée en tête du journal des MAJ");
   const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-relances-notification\.mjs/);
 });

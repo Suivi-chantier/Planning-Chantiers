@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Relance Phasage : le planning donne la date de début quand le phasage n'a pas de date",
+    pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
+    quoi: "Un chantier dont aucune tâche du phasage n'est datée n'était jamais relancé (« date de début inconnue »). Désormais, la relance Phasage prend comme date de début le premier jour où le chantier est posé au planning de la semaine. La date prévue au phasage reste prioritaire quand elle existe. Le responsable Phasage est donc aussi prévenu pour les chantiers déjà placés au planning mais dont le phasage n'est ni daté ni prêt.",
+    comment: "Sur la fiche chantier, l'étape « Phasage créé » indique d'où vient la date : « début prévu au phasage le … » ou « premier jour au planning le … » ; l'e-mail le dit aussi. Une case du planning compte dès qu'elle est remplie (ouvriers, véhicule ou texte), comme sur la grille du planning. Si le premier jour au planning est déjà passé, le chantier a commencé : la relance part chaque semaine jusqu'à la validation de l'étape. Sans date au phasage ni jour au planning, la fiche affiche toujours « relance impossible : date de début du chantier inconnue », en précisant les deux raisons.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Profero Plan : l'IA appelle les pièces par leur nom (Pièce 1, Pièce à définir 2…), comme sur le plan",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Le panneau « Assistant IA » d'une étude parle maintenant des pièces avec les mêmes noms que le plan, la liste de droite et les fiches : « Pièce 1, Pièce 2… » quand le PDF iMapper du niveau est joint, sinon « Pièce à définir 1, 2… », ou le nom donné à la pièce. Plus de codes techniques (obj-0028…) dans ses réponses ni dans ses propositions : on sait tout de suite de quelle pièce il parle. Ce qu'il propose ne change pas : même pièce visée, même modification, et rien n'est appliqué sans votre clic sur « Confirmer ».",
