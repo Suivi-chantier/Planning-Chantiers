@@ -51,6 +51,35 @@ export function useIsMobile() {
   return mobile;
 }
 
+// Partie de l'écran réellement visible (téléphone), clavier ouvert compris.
+// Sur iPhone comme sur Android récent, le clavier recouvre le bas de la page
+// sans réduire la hauteur « 100dvh » : une fenêtre plein écran garde alors son
+// bouton « Enregistrer » sous le clavier. window.visualViewport donne la zone
+// visible ; on l'écrit dans deux variables CSS lues par les fenêtres :
+//   --ecran-visible-hauteur (px) et --ecran-visible-haut (px, décalage).
+// Sans visualViewport (ancien navigateur), rien n'est écrit : les feuilles de
+// style retombent sur 100dvh. Aucun effet quand `actif` est faux (ordinateur).
+export function useEcranVisible(actif) {
+  useEffect(() => {
+    if (!actif || typeof window === 'undefined' || !window.visualViewport) return
+    const vv = window.visualViewport
+    const racine = document.documentElement
+    const maj = () => {
+      racine.style.setProperty('--ecran-visible-hauteur', `${Math.round(vv.height)}px`)
+      racine.style.setProperty('--ecran-visible-haut', `${Math.round(vv.offsetTop)}px`)
+    }
+    maj()
+    vv.addEventListener('resize', maj)
+    vv.addEventListener('scroll', maj)
+    return () => {
+      vv.removeEventListener('resize', maj)
+      vv.removeEventListener('scroll', maj)
+      racine.style.removeProperty('--ecran-visible-hauteur')
+      racine.style.removeProperty('--ecran-visible-haut')
+    }
+  }, [actif])
+}
+
 export function useDraft(key, initial) {
   const storageKey = PREFIX + key
 

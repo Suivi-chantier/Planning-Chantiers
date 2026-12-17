@@ -63,7 +63,8 @@ const FENETRES = {
 };
 for (const [fichier, n] of Object.entries(FENETRES)) {
   const src = sources[fichier] ??= lire(fichier);
-  const fonds = compter(src, 'className="fenetre-mobile-fond"');
+  // Le fond peut porter d'autres classes (ex. p2-fenetre-fond, Phasage tâche 5).
+  const fonds = (src.match(/className="fenetre-mobile-fond[ "]/g) || []).length;
   const boites = (src.match(/className="fenetre-mobile[ "]/g) || []).length;
   exiger(fonds >= n, `${fichier} : ${n} fenêtre(s) attendue(s) avec le fond « fenetre-mobile-fond », ${fonds} trouvée(s)`);
   exiger(boites >= n, `${fichier} : ${n} fenêtre(s) attendue(s) avec la boîte « fenetre-mobile », ${boites} trouvée(s)`);

@@ -10,11 +10,11 @@ const fmtH = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
 
 function Fenetre({ titre, onClose, T, children, largeur = 460 }) {
   return (
-    <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: largeur, maxHeight: "85vh", overflowY: "auto", background: T.surface || T.card, color: T.text, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, padding: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
+    <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div className="fenetre-mobile p2-fenetre p2-fenetre-padde" onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: largeur, maxHeight: "85vh", overflowY: "auto", background: T.surface || T.card, color: T.text, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, padding: 16 }}>
+        <div className="p2-fenetre-entete" style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
           <div style={{ flex: 1, fontWeight: 800, fontSize: FONT.md?.size || 15 }}>{titre}</div>
-          <button onClick={onClose} aria-label="Fermer" style={{ border: "none", background: "transparent", color: T.textMuted, fontSize: 18, cursor: "pointer" }}>×</button>
+          <button className="p2-fenetre-fermer" onClick={onClose} aria-label="Fermer" style={{ border: "none", background: "transparent", color: T.textMuted, fontSize: 18, cursor: "pointer" }}>×</button>
         </div>
         {children}
       </div>
@@ -59,7 +59,7 @@ export function PiecesPanel({ pieces, onChange, onSupprimer, onClose, T, accent 
             aria-label="Supprimer" style={btn(T, accent)}>✕</button>
         </div>
       ))}
-      <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+      <div className="p2-fenetre-actions" style={{ display: "flex", gap: 6, marginTop: 10 }}>
         <input value={nouveau} onChange={e => setNouveau(e.target.value)} onKeyDown={e => { if (e.key === "Enter") ajouter(); }}
           placeholder="Salle de bain, Chambre 1, Séjour…" style={{ ...champ(T), flex: 1 }}/>
         <button onClick={ajouter} style={btn(T, accent, true)}>Ajouter</button>
@@ -130,7 +130,7 @@ export function DuplicationPieces({ tache, nomAffiche, pieces, onValider, onClos
           </div>
         );
       })}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
+      <div className="p2-fenetre-actions" style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
         <span style={{ flex: 1, fontSize: FONT.sm.size, fontWeight: 700, color: juste ? T.text : "#e67e22" }}>
           Total : {fmtH(somme)} h / {fmtH(total)} h{choisies.length < 2 ? " — coche au moins deux pièces" : juste ? "" : " — la répartition doit tomber juste"}
         </span>

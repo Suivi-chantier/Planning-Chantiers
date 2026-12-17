@@ -260,7 +260,7 @@ export default function ControleGroupe({
   );
 
   const shell = (children) => (
-    <div style={{
+    <div className="p2-ecran-visible" style={{
       position: "fixed", inset: 0, zIndex: 1100, background: TT.bg,
       display: "flex", flexDirection: "column",
       fontFamily: "'Barlow Condensed','Arial Narrow',sans-serif", color: TT.text,
