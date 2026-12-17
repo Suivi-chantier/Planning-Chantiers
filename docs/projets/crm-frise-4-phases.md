@@ -103,8 +103,9 @@ d'accès (honoraires réservés à la direction).
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
 | 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en ligne | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en ligne | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | #857 |
-| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en ligne (portail : en attente de François) | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
-| 4 | Archive séparée + clôture manuelle avec motif | en cours | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | #860 (non fusionnée) |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en ligne | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
+| 3c | Portail client : « en pause » + date de reprise prévue (sans le motif) — ajout de `date_reprise_prevue` à la vue `portail_dossier` et à `portail_apercu_client` | en cours | accord de Matthieu (droits) du 17/12/2026 + contrôles verts + test d'étanchéité à deux clients | verif : date visible, motif jamais exposé, un client ne voit pas la date d'un autre | — |
+| 4 | Archive séparée + clôture manuelle avec motif | en ligne | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | #860 (non fusionnée) |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
 | 6 | Honoraires attendus par phase, réservés à la direction | à faire | **arrêt : droits d'accès** | verif : « non renseigné » si montant absent ; invisible hors direction | — |
 | 7 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
@@ -635,3 +636,15 @@ Dossiers de test (à part) :
   autres verif lisant les fichiers touchés : verts ; `verif-crm-jalons-coches`
   et `verif-invest-dossiers-t1` (PGlite) tournent sur GitHub.
 - Entrée en tête de `src/Renovation/journalMaj.js` (nouveauté, CRM Clients).
+
+### Tâche 4 — mise en ligne (session principale, 17/12/2026)
+
+- #860 fusionnée après fusion de main (conflit du journal des mises à jour :
+  les deux entrées gardées), 18 contrôles verts, déploiement terminé,
+  application ouverte. Archive réelle : 5 dossiers clos (4 vrais + 1 test).
+- Tâche 3c ouverte : accord de Matthieu pour la modification de droits
+  (« Oui, ajoute la date de reprise au portail »).
+- Ordre (décision du 17/12/2026, voir `docs/projets/fiche-client-salesforce.md`) :
+  après 3c, le projet « Fiche client » passe avant les tâches 5 et 6 de ce
+  projet.
+
