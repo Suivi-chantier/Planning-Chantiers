@@ -11,7 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { supabase } from "../supabase";
 import { etatPourEcriture, ETAPE_PHASE_DECLAREE, etatsAnciens, CORRESPONDANCE_ANCIENNES_ETAPES } from "./cycleVieReprise.js";
-import { CLE_REGLAGES_RELANCES, lireReglagesRelances } from "./relancesCycleVie.js";
+import { CLE_REGLAGES_RELANCES, FAMILLES_RELANCE, lireReglagesRelances } from "./relancesCycleVie.js";
 
 const COLS = "chantier_id, etape_id, etat, maj_par, updated_at";
 
@@ -83,17 +83,41 @@ export async function chargerRelances(chantierIds) {
   return { lignes: data || [], erreur: null };
 }
 
-/** Réglage des relances → { reglages, brut, erreur } (absent = éteint, 7 jours). */
+/** Réglage des relances → { reglages, brut, erreur } (absent = éteint, 7 jours, aucun responsable). */
 export async function chargerReglagesRelances() {
   const { data, error } = await supabase.from("planning_config").select("value").eq("key", CLE_REGLAGES_RELANCES).maybeSingle();
   if (error) return { reglages: lireReglagesRelances(null), brut: null, erreur: error.message };
   return { reglages: lireReglagesRelances(data?.value), brut: data?.value || null, erreur: null };
 }
 
-export async function enregistrerReglagesRelances({ actif, delaiJours, auteur }) {
-  const r = lireReglagesRelances({ actif: actif === true, delai_jours: delaiJours });
-  const value = { actif: r.actif, delai_jours: r.delaiJours, modifie_par: auteur || null, modifie_le: new Date().toISOString() };
+/**
+ * Enregistre le réglage complet : interrupteur, délai et responsables par
+ * famille (`responsables` : { devis, facturation, phasage } → identifiant
+ * d'utilisateur ou null). Le nom de chaque responsable est recopié
+ * (`responsables_noms`) pour que la fiche chantier puisse l'afficher aux
+ * personnes qui ne lisent pas la liste des comptes.
+ */
+export async function enregistrerReglagesRelances({ actif, delaiJours, responsables = {}, utilisateurs = [], auteur }) {
+  const ids = Object.fromEntries(FAMILLES_RELANCE.map((f) => [f, responsables?.[f] ? String(responsables[f]) : null]));
+  const noms = Object.fromEntries(FAMILLES_RELANCE.map((f) => [f, ids[f] ? ((utilisateurs || []).find((u) => String(u.id) === ids[f])?.nom || null) : null]));
+  const r = lireReglagesRelances({ actif: actif === true, delai_jours: delaiJours, responsables: ids, responsables_noms: noms });
+  const value = {
+    actif: r.actif, delai_jours: r.delaiJours,
+    responsables: r.responsables, responsables_noms: r.nomsResponsables,
+    modifie_par: auteur || null, modifie_le: new Date().toISOString(),
+  };
   const { error } = await supabase.from("planning_config")
     .upsert({ key: CLE_REGLAGES_RELANCES, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
-  return error ? { ok: false, erreur: error.message } : { ok: true, reglages: r };
+  return error ? { ok: false, erreur: error.message } : { ok: true, reglages: r, brut: value };
+}
+
+/**
+ * Comptes lus pour choisir / vérifier les responsables des relances
+ * → { utilisateurs, erreur }. Pour un non-administrateur, la base ne renvoie
+ * que son propre compte : l'appelant ne s'en sert alors pas comme liste complète.
+ */
+export async function chargerComptesRelances() {
+  const { data, error } = await supabase.from("utilisateurs").select("id, nom, email, actif, role").order("nom");
+  if (error) return { utilisateurs: null, erreur: error.message };
+  return { utilisateurs: data || [], erreur: null };
 }

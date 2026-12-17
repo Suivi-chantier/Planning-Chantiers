@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Relances du cycle de vie : un responsable par famille (Devis, Facturation, Phasage), réglable dans Réglages → Relances",
+    pages: [{ id: "admin", label: "Réglages" }, { id: "chantiers", label: "Chantiers" }],
+    quoi: "Les relances automatiques du cycle de vie ne partent plus au chargé d'affaires du chantier mais à la personne responsable du type d'étape : la relance « devis envoyé et pas signé » au responsable Devis, la relance « facture d'acompte émise et pas réglée » au responsable Facturation. Un responsable Phasage se règle déjà ; sa relance arrive dans une prochaine mise à jour. Les relances restent éteintes tant que l'interrupteur n'est pas allumé.",
+    comment: "Dans Réglages → Relances, trois listes (Devis, Facturation, Phasage) proposent les comptes actifs (hors ouvriers). Tant que rien n'est enregistré, l'écran propose Loris Bessonneau, Camille Landais et François Huet et l'écrit (« Proposé, pas encore enregistré ») : il faut cliquer « Enregistrer les responsables et le délai » pour que ce soit pris en compte. Sur la fiche chantier, les étapes « Relance devis » et « Relance acompte » indiquent à qui part la relance (par exemple « → Loris Bessonneau (responsable Devis) »). Si personne n'est réglé, ou si le compte est inactif ou sans adresse e-mail, l'étape affiche « relance impossible : … » et rien ne part.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Validation fin de journée : tout le contenu des comptes rendus, photos comprises, sans avoir à les ouvrir",
     pages: [{ id: "validation", label: "Validation fin de journée" }],
     quoi: "Chaque compte rendu de la Validation fin de journée montre maintenant tout ce que l'ouvrier a envoyé, directement dans la liste : toutes ses photos (avant, seules les 4 premières apparaissaient), sa remarque générale, ce qu'il a écrit sur chaque tâche (remarque, motif, quantité posée, dépassement, photo « après » manquante) et le matériel qu'il a demandé ce jour-là sur ce chantier. Plus besoin d'ouvrir chaque compte rendu pour tout lire.",

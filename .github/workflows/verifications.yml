@@ -1085,6 +1085,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-espaces.mjs
 
+      - name: 'Relances du cycle de vie : un responsable par famille (Devis, Facturation, Phasage), relance impossible sans responsable'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-relances-responsables.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
