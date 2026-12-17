@@ -43,13 +43,18 @@ export const CAS_EXPLICITES = Object.freeze([
 export const ETAT_JALON_CARTE = Object.freeze({ fait: "fait", a_faire: "à faire", non_renseigne: "non renseigné", sans_objet: "sans objet" });
 
 // ── Urgence ─────────────────────────────────────────────────────────────────
-// Rang 0 = la plus urgente. « À traiter » = tout sauf « dans les temps ».
+// Rang 0 = la plus urgente. « À traiter » = tout sauf « dans les temps » et « décalé » (avant sa date de reprise).
 export const URGENCES = Object.freeze({
   bloque:          { cle: "bloque",          rang: 0, ton: "rouge",  libelle: "Bloqué" },
   retard:          { cle: "retard",          rang: 1, ton: "rouge",  libelle: "En retard" },
   sans_date:       { cle: "sans_date",       rang: 2, ton: "orange", libelle: "Sans date ou sans action" },
   a_clore:         { cle: "a_clore",         rang: 3, ton: "gris",   libelle: "Sans étape en cours" },
   dans_les_temps:  { cle: "dans_les_temps",  rang: 4, ton: "neutre", libelle: "Dans les temps" },
+  // Tâche 3b : dossier décalé (statut « suspendu »). Avant la date de reprise : grisé, en FIN de colonne, hors
+  // « à traiter ». À partir de la date : rappel rouge, compté dans « à traiter » et remonté avec les retards (sinon
+  // personne ne le voit), mais toujours décalé (grisé) tant que le conseiller n'a pas cliqué « Reprendre ».
+  decale_rappel:   { cle: "decale_rappel",   rang: 1, ton: "rouge",  libelle: "Reprise prévue atteinte" },
+  decale:          { cle: "decale",          rang: 5, ton: "gris",   libelle: "Décalé" },
 });
 
 const joursEntre = (de, a) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86400000);
@@ -72,6 +77,12 @@ const toutTermine = (l) => l.applicables > 0 && l.terminees === l.applicables;
 /** Urgence d'un dossier en cours, à partir des seuls signaux de la ligne d'Avancement. */
 export function urgenceCarte(ligne, aujourdhui) {
   const s = ligne?.signaux || {};
+  // Décalé : l'état vient de etatDecalage (decalageDossier.mjs, via lignesAvancement), seule source.
+  const dec = ligne?.decalage;
+  if (dec?.decale) {
+    if (dec.rappel) return { ...URGENCES.decale_rappel, jours: dec.depasseDeJours, badge: { libelle: dec.rappelLibelle, style: "plein", ton: "rouge" } };
+    return { ...URGENCES.decale, badge: { libelle: "décalé", style: "pale", ton: "gris" } };
+  }
   if (s.bloquee) return { ...URGENCES.bloque, badge: { libelle: "bloqué", style: "plein", ton: "rouge" } };
   if (s.enRetard) {
     const j = joursDeRetard(ligne, aujourdhui);
@@ -89,6 +100,8 @@ export function urgenceCarte(ligne, aujourdhui) {
 export function comparerCartes(a, b) {
   return a.urgence.rang - b.urgence.rang
     || (b.urgence.jours ?? 0) - (a.urgence.jours ?? 0)
+    // Décalés avant la date : la reprise la plus proche d'abord ; sans date en dernier.
+    || String(a.decalage?.dateReprise ?? "9999").localeCompare(String(b.decalage?.dateReprise ?? "9999"))
     || String(a.client).localeCompare(String(b.client), "fr")
     || String(a.reference ?? "").localeCompare(String(b.reference ?? ""));
 }
@@ -156,7 +169,10 @@ export function friseCartes({ lignes = [], clients = [], aujourdhui, phases = nu
       actionLibelle: oe.action ? `→ ${oe.action}` : "Aucune prochaine action — à écrire",
       echeance: oe.echeance,
       urgence,
-      aTraiter: urgence.cle !== "dans_les_temps",
+      aTraiter: urgence.cle !== "dans_les_temps" && urgence.cle !== "decale",
+      // Tâche 3b : carte grisée + « Décalé · reprise le JJ/MM/AAAA » (ou « date de reprise non renseignée »).
+      decale: !!l.decalage?.decale,
+      decalage: l.decalage?.decale ? { libelle: l.decalage.libelle, dateReprise: l.decalage.dateReprise, rappel: l.decalage.rappel, rappelLibelle: l.decalage.rappelLibelle, ton: l.decalage.ton } : null,
       blocages: l.blocages || [],
       appel, telephoneBrut, telephoneLibelle: appel ? null : TEXTE_SANS_NUMERO,
     };

@@ -1150,6 +1150,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-retour-recherche.mjs
 
+      # --- CRM : décaler un dossier (projet crm-frise-4-phases, tâche 3b)
+      - name: 'CRM Clients — « Décaler le dossier » / « Reprendre le dossier » : date de reprise obligatoire et future, motif obligatoire (« Autre » avec précision) ; carte grisée dans sa phase, en fin de colonne, hors « à traiter » avant la date, rappel rouge compté à traiter à partir de la date, reste décalée jusqu''à la reprise manuelle ; dossier suspendu sans date = « non renseignée » ; option « Reprendre la recherche plus tard » du retour à la recherche (échéance = date de reprise, décalage écrit en dernier) ; migration purement additive ; motif jamais exposé au portail ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-decalage.mjs
+
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
         if: ${{ !cancelled() }}

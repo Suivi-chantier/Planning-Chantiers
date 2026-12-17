@@ -39,6 +39,7 @@ import AcquisitionMission from "./AcquisitionMission";
 import MissionOffre2 from "./MissionOffre2";
 import ActeSigne from "./ActeSigne";
 import JalonsDossier from "./JalonsDossier";
+import DecalageDossier from "../crm/DecalageDossier";
 
 const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engagements", "invest_actifs_patrimoniaux", "invest_structures"];
 const COULEUR_ETAPE = { a_venir: "#94a3b8", en_cours: "#2563eb", en_attente: "#d97706", bloquee: "#dc2626", terminee: "#16a34a", non_applicable: "#cbd5e1" };
@@ -185,6 +186,8 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
         <ActeSigne T={T} dossierId={fiche.dossier.id} version={rev} />
         {/* Projet crm-frise-4-phases, tâche 2 : phase, mini-jauge et jalons (cochés à la main s'ils ne sont pas prouvés). */}
         <JalonsDossier T={T} dossier={fiche.dossier} etapes={donnees.etapes} monId={monId} version={rev} />
+        {/* Tâche 3b : décaler le dossier (date de reprise + motif) ou le reprendre. */}
+        <DecalageDossier T={T} dossier={fiche.dossier} monId={monId} aujourdhui={aujourdhui} onEnregistre={(txt) => { setMessage(txt); rafraichir(); }} />
         {geste && <GesteMission T={T} geste={geste} fiche={fiche} aujourdhui={aujourdhui} onFermer={() => setGeste(null)} onEnregistre={(txt) => { setGeste(null); setMessage(txt); rafraichir(); }} />}
         <MissionOffre2 T={T} client={client} profil={profil} fiche={fiche} donnees={donnees} onRafraichir={rafraichir} onMessage={setMessage}
           etapeEnLigne={etapeEnLigne} onGeste={setGeste} onClientOnglet={onClientOnglet} onOpenBien={onOpenBien}
@@ -241,6 +244,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
         {e.clos && <div style={{ marginTop: 10, fontSize: 12.5, color: T.textMuted }}>Dossier clos{e.motifCloture ? ` : ${e.motifCloture}` : ""}. Consultation seule.</div>}
         <ActeSigne T={T} dossierId={fiche.dossier.id} version={rev} style={{ marginTop: 10 }} />
         <JalonsDossier T={T} dossier={fiche.dossier} etapes={donnees.etapes} monId={monId} version={rev} style={{ marginTop: 10 }} />
+        <DecalageDossier T={T} dossier={fiche.dossier} monId={monId} aujourdhui={aujourdhui} onEnregistre={(txt) => { setMessage(txt); rafraichir(); }} style={{ marginTop: 10 }} />
         {p && (
           <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${T.border}` }}>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr)", gap: 14, alignItems: "start" }} className="fiche-dossier-bandeau">

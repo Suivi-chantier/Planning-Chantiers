@@ -111,7 +111,7 @@ export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = nul
     setChargement(true);
     const [rc, rd, re, rt, ru, rn] = await Promise.all([
       supabase.from("invest_clients").select("id,nom,prenom,email,telephone,statut,conseiller,created_at,sujet_structuration,budget,strategie_data").order("nom"),
-      supabase.from("invest_dossiers").select("id,client_id,reference,libelle,statut,type_mission,conseiller_id,date_ouverture,date_cloture,motif_cloture,created_at"),
+      supabase.from("invest_dossiers").select("id,client_id,reference,libelle,statut,type_mission,conseiller_id,date_ouverture,date_cloture,motif_cloture,created_at,date_reprise_prevue,motif_decalage,decale_le,statut_avant_decalage,repris_le"),
       supabase.from("invest_dossier_etapes").select("id,dossier_id,operation_id,etape,statut,balle,balle_utilisateur_id,balle_tiers_libelle,prochaine_action,echeance,date_debut,date_fin,commentaire,modifie_par_id,blocage_motif,bloquee_depuis,reprise_a_confirmer,updated_at").is("operation_id", null).limit(10000),
       supabase.from("invest_mission_actions").select("id,client_id,dossier_id,etape,action_title,status,due_date,responsable").limit(10000),
       supabase.from("utilisateurs").select("id,nom,email,actif"),

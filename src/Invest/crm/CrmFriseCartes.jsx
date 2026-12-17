@@ -17,6 +17,8 @@
 // Sans étape en cours : le chemin seul et « choisissez une étape », jamais une étape inventée. Les écritures sont
 // celles de PanneauEtape (via CrmEtapePanneau), rien d'autre ; après un enregistrement, `onChange` (le même que
 // l'Avancement : message + relecture par CrmV2) recharge la vue, le panneau reste ouvert avec le message du panneau.
+// Tâche 3b : dossier décalé = carte grisée, « Décalé · reprise le … », en fin de colonne et hors « à traiter » avant la
+// date ; rappel rouge (badge) à partir de la date. « Décaler / Reprendre le dossier » dans le panneau « Faire le point ».
 // « Appeler » : lienTelephone (ficheOffres.mjs), le même service que le bandeau de la fiche client.
 // Téléphone (767 px, même seuil que useIsMobile et la feuille d'Invest) : les colonnes passent en liste, l'une sous
 // l'autre, cartes en une colonne ; les boutons gardent 40 px de haut et passent à la ligne ; le panneau
@@ -25,6 +27,7 @@ import React, { useMemo, useState } from "react";
 import { basculerDepliee } from "../dossiers/ficheDossierVue";
 import { friseCartes, ouvrirFaireLePoint, infobulleSansNumero } from "./friseCartes";
 import MissionSurPlace from "./MissionSurPlace";
+import DecalageDossier from "./DecalageDossier";
 import { Vide, Discret, PanneauLateral, eur, ROUGE, ORANGE, GRIS, VERT, BLEU } from "./ui";
 
 const COULEUR_TON = { rouge: ROUGE, orange: ORANGE, gris: GRIS, neutre: BLEU };
@@ -103,9 +106,11 @@ function Jauge({ T, c }) {
 function Carte({ T, c, onClient, onFaireLePoint }) {
   const bord = c.urgence.ton === "neutre" ? T.border : COULEUR_TON[c.urgence.ton];
   const ech = c.echeance;
+  // Tâche 3b : carte d'un dossier décalé grisée (opacité + fond gris), libellé « Décalé · reprise le … ».
+  const d = c.decalage;
   return (
-    <article className="crm-carte" data-carte-dossier={c.dossierId} data-urgence={c.urgence.cle}
-      style={{ border: `1px solid ${T.border}`, borderTop: `4px solid ${bord}`, background: T.card || "transparent" }}>
+    <article className="crm-carte" data-carte-dossier={c.dossierId} data-urgence={c.urgence.cle} data-decale={c.decale ? "oui" : "non"}
+      style={{ border: `1px solid ${T.border}`, borderTop: `4px solid ${bord}`, background: c.decale ? "#f1f5f9" : (T.card || "transparent"), opacity: c.decale && !d?.rappel ? 0.72 : 1 }}>
       <div style={{ padding: "10px 12px", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 7, flex: 1 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
           <div style={{ minWidth: 0 }}>
@@ -116,6 +121,9 @@ function Carte({ T, c, onClient, onFaireLePoint }) {
           </div>
           <Badge badge={c.urgence.badge} />
         </div>
+        {d && <div data-decalage-carte={d.dateReprise || "non_renseignee"} style={{ fontSize: 12, fontWeight: 800, color: d.ton === "orange" ? ORANGE : GRIS, overflowWrap: "anywhere" }}>
+          {d.libelle}{d.rappel ? " · reste décalé jusqu'au clic « Reprendre le dossier »" : ""}
+        </div>}
         <Jauge T={T} c={c} />
         <div data-action-carte="oui" style={{ fontSize: 12.5, fontWeight: c.action ? 600 : 800, color: c.action ? T.text : ORANGE, overflowWrap: "anywhere" }}>{c.actionLibelle}</div>
         {ech && <div data-echeance-carte={ech.ton} style={{ fontSize: 12, fontWeight: ech.ton === "rouge" ? 800 : 600, color: ech.ton === "rouge" ? ROUGE : ech.ton === "orange" ? ORANGE : T.textMuted }}>{ech.texte}</div>}
@@ -157,12 +165,17 @@ function Colonne({ T, col, onClient, onFaireLePoint }) {
  * Panneau latéral « Faire le point » d'un dossier : en tête client, référence, « Fiche client → » et « Fermer » ; dessous
  * le chemin de la mission et l'étape ouverte (MissionSurPlace). Le message renvoyé par le panneau d'étape s'affiche ici.
  */
-function PanneauPoint({ T, point, enCours, donnees, profil, etape, message, onEtape, onChange, onFiche, onFermer }) {
+function PanneauPoint({ T, point, enCours, donnees, profil, aujourdhui, etape, message, onEtape, onChange, onFiche, onFermer }) {
+  // Tâche 3b : le dossier lu par CrmV2 (colonnes de décalage comprises) et le collaborateur connecté (auteur du geste).
+  const dossier = (donnees?.dossiers || []).find((d) => d.id === point.dossierId) || null;
+  const email = String(profil?.email || "").trim().toLowerCase();
+  const monId = email ? (donnees?.utilisateurs || []).find((u) => String(u.email || "").trim().toLowerCase() === email)?.id || "" : "";
   return (
     <PanneauLateral T={T} largeur={860} titre={point.client || "Client sans nom"} sousTitre={point.reference ? `Dossier ${point.reference}` : "Dossier sans référence"} onFermer={onFermer}
       actions={<button type="button" className="inv-btn inv-btn-sm" data-fiche-panneau="oui" onClick={onFiche} title="Ouvre la fiche du client, cette mission ouverte d'office">Fiche client →</button>}>
       <div data-panneau-faire-le-point={point.dossierId} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 10, minWidth: 0 }}>
         {message && <div role="status" data-message-point="oui" style={{ fontSize: 12.5, padding: "8px 12px", borderRadius: 10, background: T.accentBg || `${BLEU}14`, color: T.text }}>{message}</div>}
+        {dossier && <DecalageDossier T={T} dossier={dossier} monId={monId} aujourdhui={aujourdhui} onEnregistre={onChange} />}
         <MissionSurPlace T={T} dossier={{ id: point.dossierId, reference: point.reference, enCours }} etapes={donnees?.etapes || []}
           utilisateurs={donnees?.utilisateurs || []} taches={donnees?.taches || []} profil={profil} etape={etape} onEtape={onEtape} onChange={onChange}
           gesteInitial={point.gesteInitial} />
@@ -192,7 +205,7 @@ export default function CrmFriseCartes({ T, lignes, clients = [], aujourdhui, er
   if (erreur) return <Vide T={T} titre="Frise & cartes indisponible" texte={`Les dossiers ou leurs étapes n'ont pas pu être lus (${erreur}). Réessayez avec « Actualiser ».`} />;
   if (!phases) return <Discret T={T}>Lecture des jalons des dossiers…</Discret>;
 
-  const legende = [[ROUGE, "bloqué / en retard"], [ORANGE, "sans date ou sans action"], [GRIS, "sans étape en cours (à clore ?)"]];
+  const legende = [[ROUGE, "bloqué / en retard / reprise prévue atteinte"], [ORANGE, "sans date ou sans action"], [GRIS, "sans étape en cours (à clore ?) ou décalé"]];
 
   return (
     <div data-vue-frise-cartes="oui" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 14 }}>
@@ -216,7 +229,7 @@ export default function CrmFriseCartes({ T, lignes, clients = [], aujourdhui, er
         </div>
       )}
       {point && (
-        <PanneauPoint T={T} point={point} enCours={lignePoint ? !!lignePoint.enCours : point.enCours} donnees={donnees} profil={profil}
+        <PanneauPoint T={T} point={point} enCours={lignePoint ? !!lignePoint.enCours : point.enCours} donnees={donnees} profil={profil} aujourdhui={aujourdhui}
           etape={etapeOuverte} message={message} onEtape={(cle) => setEtapeOuverte((x) => basculerDepliee(x, cle))} onChange={apresEcriture}
           onFiche={() => onClient(point.clientId, point.dossierId)} onFermer={fermer} />
       )}

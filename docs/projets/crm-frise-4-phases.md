@@ -218,13 +218,9 @@ venir = à faire, en cours = non renseigné)
 | 2 | Offre acceptée | en ligne |
 | 2 | Compromis signé | en ligne |
 | 3 | Dossier bancaire | en ligne |
-| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
 | 3 | Offre de prêt | en ligne |
-| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
 | 3 | Conditions levées | en ligne |
-| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
 | 3 | Acte signé | en ligne |
-| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
 | 4 | Travaux | onglet Acquisition (fin des travaux) ; « Pas de travaux » = sans objet ; sinon à cocher |
 | 4 | Mise en location | dossier transmis pour mise en location / gestion (date) ; sinon à cocher |
 | 4 | Bien loué | onglet Acquisition (mise en location le) ; sinon à cocher |
@@ -466,3 +462,90 @@ Dossiers de test (à part) :
 - Ajoutée en tâche 3b, avant l'archive (même moment du parcours que la tâche
   « retour à la recherche » déjà en ligne).
 
+
+### Tâche 3b — 17/12/2026 (sous-agent)
+
+- Branche `claude/crm-4-phases-t4-1797519622`, demande de fusion : voir le
+  tableau des tâches. Nettoyage : quatre copies de la ligne 3b s'étaient
+  glissées dans le tableau « Source retenue pour chaque jalon » (tâche 1) ;
+  retirées, le tableau des tâches garde la seule ligne 3b.
+- **Base, avant** (lecture) : aucune colonne de date de reprise ni de motif sur
+  `invest_dossiers` ; statut « suspendu » déjà permis par la contrainte
+  `invest_dossiers_statut_check`. Déclencheurs relus
+  (`invest_dossiers_avant_ecriture`, `invest_offre_regles`,
+  `invest_dossiers_journal`…) : aucun ne bloque actif / ouvert → suspendu →
+  actif / ouvert ; le changement de statut est tracé dans le journal du
+  dossier (« Statut du dossier : … → Suspendu »). Dossiers par statut : actif
+  16, ouvert 4, clos 5, **suspendu 1** (INV-2026-0007 RABINEAU, repris le
+  30/09/2026, sans date). Il s'affiche « Décalé · date de reprise non
+  renseignée », grisé, hors « à traiter » (aucune date inventée, aucune donnée
+  modifiée).
+- **Migration** `supabase/migrations/20261217150458_invest_dossiers_decalage.sql`
+  (version enregistrée en base : 20261217150458, nom
+  `invest_dossiers_decalage`), purement additive : 7 colonnes facultatives sur
+  `invest_dossiers` — `date_reprise_prevue date`, `motif_decalage text`
+  (≤ 500 caractères), `decale_le timestamptz`, `decale_par_id uuid`
+  (→ utilisateurs, on delete set null), `statut_avant_decalage text`
+  (ouvert / actif), `repris_le timestamptz`, `repris_par_id uuid` — et deux
+  contraintes portant sur ces seules colonnes. Aucune policy, aucun droit,
+  aucune vue, aucune fonction, aucune contrainte « date obligatoire si
+  suspendu » (RABINEAU la violerait). Retour arrière :
+  `sql/202612_invest_dossiers_decalage_rollback.sql`.
+  - Avant : SQL relu (création seule) ; colonnes absentes en base.
+  - Essai dans une transaction annulée (rôle service_role) sur INV-2026-0026
+    (TEST FRANÇOIS) : décalage ouvert → suspendu accepté ; reprise →
+    « ouvert » acceptée, date et motif gardés ; motif de 501 caractères
+    refusé ; statut d'avant « clos » refusé ; 2 événements de journal écrits.
+    Second essai annulé : Financement → à venir, Recherche rouverte avec
+    échéance 01/03/2027, dossier décalé, écriture gardée par le statut lu
+    (0 ligne si le statut a changé), reprise. Après : colonnes absentes,
+    dossier de test inchangé (ouvert, étapes « à venir »).
+  - Après application : migration enregistrée (20261217150458) ; 26 dossiers,
+    0 colonne de décalage remplie.
+- **Module pur** `src/Invest/crm/decalageDossier.mjs` (+ façade) :
+  `preparerDecalage(dossier, motif, dateReprise, aujourdhui, { monId,
+  maintenantIso })` (date obligatoire et future, motif obligatoire, « Autre »
+  avec précision ; déjà décalé = changement de date) ; `preparerReprise`
+  (statut d'avant, « actif » par défaut ; date et motif **gardés** sur la
+  ligne, `repris_le` posé : historique du dernier décalage + journal du
+  dossier) ; `etatDecalage` (seule source : `lignesAvancement` la recopie dans
+  chaque ligne, la frise et la fiche la lisent). Une date n'est lue que si elle
+  appartient au décalage en cours (`decale_le` postérieur à `repris_le`).
+- **Choix « à traiter »** : avant la date, hors « à traiter », carte grisée en
+  fin de colonne (la plus proche reprise d'abord). Le jour de la date et
+  après, badge rouge « Reprise prévue aujourd'hui » / « Reprise prévue
+  dépassée depuis X j », la carte **compte dans « à traiter »** et remonte avec
+  les retards (sinon personne ne la voit), mais reste grisée et décalée
+  jusqu'au clic « Reprendre le dossier ».
+- **Écrans** : bloc « Décaler le dossier » / bandeau « Décalé · reprise le … »
+  + « Reprendre le dossier » / « Changer la date », sur les deux fiches
+  dossier et en tête du panneau « Faire le point » de la carte. Récapitulatif
+  puis « Confirmer » ; une seule écriture, gardée par le statut lu ; échec =
+  « Décaler le dossier : impossible (…). Rien n'a été modifié. ». Retour à la
+  recherche : case « Reprendre la recherche plus tard, le … » + date ; si
+  cochée, la Recherche rouverte a cette date pour échéance et le décalage est
+  écrit **en dernier** (motif : « Financement à retravailler » si financement
+  refusé, sinon « Autre : Projet tombé : … ») ; message d'échec partiel
+  complété (« … « Décaler le dossier » sur la fiche »).
+- **Portail client : non fait (arrêt obligatoire, droits).** Le portail lit
+  les dossiers par la vue `portail_dossier` (security_barrier, colonnes
+  listées une à une : id, reference, libelle, type_mission, statut,
+  date_ouverture, lettre_mission_statut, lettre_mission_signee_le), reprise
+  par les fonctions `portail_apercu_client` et `portail_recap_donnees`. Le
+  client voit déjà « Votre accompagnement est en pause pour le moment… » pour
+  un dossier suspendu (`src/Portail/ouEnEst.mjs`). Pour la date, il faudrait :
+  ajouter `date_reprise_prevue` (jamais `motif_decalage`) à la vue
+  `portail_dossier` (create or replace view, même filtre), l'ajouter dans
+  `portail_apercu_client` (fonction SECURITY DEFINER, aperçu « Voir comme le
+  client »), puis l'afficher dans `ouEnEst.mjs` (« reprise prévue le
+  JJ/MM/AAAA », seulement si renseignée) avec test d'étanchéité deux clients.
+  Question pour Matthieu : « J'ajoute la seule date de reprise (sans le motif)
+  à la vue du portail client ? »
+- Vérifications : `scripts/verif-crm-decalage.mjs` (8 contrôles, lot
+  `rapides-3`). En local : verif-crm-decalage 8/8, verif-crm-frise-cartes,
+  verif-crm-phases 10/10, verif-invest-retour-recherche 10/10 (inchangée),
+  verif-crm-carte-faire-le-point, verif-regroupement-verifications, et les
+  autres verif lisant les fichiers touchés : vertes (celles qui exigent
+  PGlite tournent sur GitHub).
+- Entrée en tête de `src/Renovation/journalMaj.js` (nouveauté, CRM Clients).
+- `src/access.js` inchangé (pas de nouvelle page).
