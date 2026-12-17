@@ -7,6 +7,7 @@ import { chargerChantiers, sauverChantiers, sauverOperations, abonnerChantiersOp
 import { filtrerChantiersActifs } from "./Renovation/chantierActif";
 import { THEMES, DEFAULT_OUVRIERS, getWeekId, getCurrentWeek, LOGO_GROUPE_H, LOGO_RENO_H, LOGO_INVEST_H, LOGO_PLAN_H, LOGO_ENERGIE_H, getBranchAccent, loginEmailFromIdentifiant, normalizeBranches, branchesEffectives, aAccesProferoPlan, BRANCHE_PLAN, aAccesProferoEnergie, BRANCHE_ENERGIE } from "./constants";
 import { EVT_OUVRIR_PLAN_BIEN } from "./espacesPortail.mjs";
+import { chantiersDeLEspace, idsChantiersHorsEspace, reintegrerChantiersMasques, bandeauEspaceChantiers, explicationChantierHorsEspace } from "./energieChantiers.js";
 import { LayoutGrid, Sun, Moon, LogOut, Lock, Smartphone } from "lucide-react";
 import { Icon } from "./ui";
 // Comptes externes (clients du portail, sous-traitants) : jamais d'écran collaborateur
@@ -630,10 +631,12 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
 }
 
 // ─── MAIN APP (Rénovation, et coquille de Profero Énergie) ────────────────────
-// `espace` ne change que l'habillage (logo, couleur, bandeau) : « energie »
-// pour l'espace Profero Énergie (projet profero-energie, tâche 2), qui reprend
-// pour l'instant les mêmes pages et les mêmes chantiers que Rénovation. Les
-// pages reçoivent toujours branch="renovation" (droits des pages, données).
+// `espace` : « energie » pour l'espace Profero Énergie (projet
+// profero-energie). Il change l'habillage (logo, couleur, tâche 2) et la LISTE
+// DES CHANTIERS transmise aux pages (tâche 3) : chantiers clim seulement dans
+// Énergie, chantiers non clim dans Rénovation (src/energieChantiers.mjs). Les
+// pages reçoivent toujours branch="renovation" (droits des pages, agenda de
+// l'équipe, bulle « Mes tâches »).
 const LOGOS_ESPACE = { renovation: { h: LOGO_RENO_H, alt: "Profero Rénovation", texte: "Profero · Rénovation" }, energie: { h: LOGO_ENERGIE_H, alt: "Profero Énergie", texte: "Profero · Énergie" } };
 function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation" }) {
   const{year:iY,week:iW}=getCurrentWeek();
@@ -677,6 +680,9 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
   // Vide tant que la table n'a pas répondu (plus de chantiers « par défaut »
   // fictifs : une écriture faite trop tôt ne doit jamais les créer en base).
   const[chantiers,setChantiers]=useState([]);
+  // La liste des chantiers a été lue au moins une fois (bandeau de l'espace :
+  // « aucun chantier clim » ne s'affiche jamais avant la lecture).
+  const[chantiersLus,setChantiersLus]=useState(false);
   const[cells,setCells]=useState({});
   const[commandes,setCommandes]=useState({});
   const[notesData,setNotesData]=useState({});
@@ -693,7 +699,23 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
   // Les pages qui masquaient déjà les terminés appellent estChantierActif()
   // elles-mêmes. Gestion (Chantiers, Opérations, Administration) et Chiffrage
   // (on chiffre un chantier avant qu'il soit actif — lot 2) : liste complète.
-  const chantiersExploitation=useMemo(()=>filtrerChantiersActifs(chantiers,{inclureTermines:true}),[chantiers]);
+  // Espace ouvert (projet profero-energie, tâche 3) : `chantiers` garde la
+  // liste COMPLÈTE lue en base ; les pages ne reçoivent que `chantiersEspace`
+  // (chantiers clim dans Énergie, les autres dans Rénovation). Aucun montant
+  // n'est recalculé : mêmes objets, mêmes pages, mêmes modules.
+  const chantiersEspace=useMemo(()=>chantiersDeLEspace(chantiers,espace),[chantiers,espace]);
+  // Chantiers de l'autre espace, à retirer des listes que certaines pages
+  // lisent elles-mêmes (relevés des alertes, comptes rendus du bilan).
+  const chantiersHorsEspace=useMemo(()=>idsChantiersHorsEspace(chantiers,espace),[chantiers,espace]);
+  const chantiersExploitation=useMemo(()=>filtrerChantiersActifs(chantiersEspace,{inclureTermines:true}),[chantiersEspace]);
+  // Une page modifie la liste de son espace : les chantiers de l'autre espace
+  // sont remis à leur place (ni perdus en mémoire, ni réordonnés en base).
+  const chantiersRef=React.useRef(chantiers);
+  chantiersRef.current=chantiers;
+  const setChantiersEspace=useCallback((suivant)=>setChantiers(prev=>{
+    const liste=typeof suivant==="function"?suivant(chantiersDeLEspace(prev,espace)):suivant;
+    return reintegrerChantiersMasques(prev,liste,espace);
+  }),[espace]);
   const weekId=getWeekId(year,week);
   const role=profil?.role||"commercial";
   // Plusieurs espaces (branches de la base + Profero Plan d'après le rôle) → bouton « Portail ».
@@ -924,6 +946,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
       // Chantiers : table public.chantiers (Refonte Opérations, lot 1), plus le
       // bloc planning_config "chantiers" (devenu une copie tenue par la base).
       setChantiers(await chargerChantiers());
+      setChantiersLus(true);
       const{data:cd}=await supabase.from("planning_cells").select("*").eq("week_id",weekId);
       if(cd){const m={};cd.forEach(r=>{m[`${r.chantier_id}_${r.jour}`]={planifie:r.planifie||"",reel:r.reel||"",ouvriers:r.ouvriers||[],vehicules:r.vehicules||[],taches:r.taches||[]};});setCells(m);}
       const{data:vh}=await supabase.from("vehicules").select("*").order("nom");
@@ -999,6 +1022,28 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
       },1000);
     }
   };
+
+  // Même enregistrement, vu depuis une page de l'espace : la liste des
+  // chantiers reçoit les chantiers de l'autre espace à leur place, pour que
+  // l'ordre enregistré ne change pas (un chantier absent n'est jamais
+  // supprimé : chantiersDonnees.js).
+  const saveConfigEspace=(key,value)=>saveConfig(key,key==="chantiers"?reintegrerChantiersMasques(chantiersRef.current,value,espace):value);
+  // Fiche d'un chantier qui n'est pas dans la liste de l'espace (case clim
+  // cochée / décochée à l'instant, ou lien venu d'ailleurs) : la fiche dit où
+  // il est suivi, et propose de le remettre ici (erreur de case).
+  const chantierHorsEspace=(id)=>{
+    const ex=explicationChantierHorsEspace({chantiers:chantiersRef.current,id,espace,peutOuvrirEnergie:aAccesProferoEnergie(profil)});
+    if(!ex)return null;
+    const remettre=ex.remettre?async()=>{
+      const u=chantiersRef.current.map(c=>String(c.id)===String(id)?{...c,est_clim:espaceEnergie}:c);
+      setChantiers(u);
+      const r=await saveConfig("chantiers",u);
+      const erreurs=Array.isArray(r?.erreurs)?r.erreurs:[];
+      return erreurs.length?{ok:false,erreur:erreurs.join(" ; ")}:{ok:true,erreur:null};
+    }:null;
+    return{texte:ex.texte,libelleRemettre:ex.remettre,remettre};
+  };
+  const bandeauEspace=bandeauEspaceChantiers({espace,chantiers,lus:chantiersLus});
 
   const ROLE_LABELS={admin:"Administrateur",conducteur:"Conducteur de travaux",commercial:"Commercial",comptable:"Comptable",charge_affaires:"Chargé d'affaires"};
 
@@ -1265,13 +1310,13 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
             </button>
           </div>
         </div>
-        {/* Espace Énergie en construction (tâche 2) : les chantiers clim ne sont pas
-            encore séparés (tâche 3). Bandeau toujours visible, pour que personne ne
-            prenne cet écran pour un espace déjà filtré. */}
-        {espaceEnergie && (
-          <div data-energie-bandeau role="status" style={{flexShrink:0,padding:"8px 20px",background:accEspace.bg20,borderBottom:`1px solid ${accEspace.border}`,color:T.text,fontSize:13,fontWeight:600,display:"flex",alignItems:"center",gap:8}}>
-            <span style={{width:8,height:8,borderRadius:"50%",background:accEspace.accent,display:"inline-block",flexShrink:0}}/>
-            Espace Énergie en construction : les chantiers affichés sont encore ceux de Rénovation.
+        {/* Bandeau de l'espace (projet profero-energie, tâche 3) : copie de
+            secours sans l'information clim, ou espace Énergie sans chantier
+            clim. Une impossibilité reste visible, jamais une page vide ambiguë. */}
+        {bandeauEspace && (
+          <div data-energie-bandeau role="status" style={{flexShrink:0,padding:"8px 20px",background:bandeauEspace.ton==="alerte"?"rgba(224,92,92,0.12)":accEspace.bg20,borderBottom:`1px solid ${bandeauEspace.ton==="alerte"?"rgba(224,92,92,0.35)":accEspace.border}`,color:T.text,fontSize:13,fontWeight:600,display:"flex",alignItems:"center",gap:8}}>
+            <span style={{width:8,height:8,borderRadius:"50%",background:bandeauEspace.ton==="alerte"?"#e05c5c":accEspace.accent,display:"inline-block",flexShrink:0}}/>
+            {bandeauEspace.texte}
           </div>
         )}
         {/* Barre d'onglets masquée tant qu'il n'y a qu'un onglet : le « + » du pied de menu la fait apparaître. */}
@@ -1282,8 +1327,8 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
             const p=o.page, actif=o.id===ongletActif;
             return (
               <div key={o.id} className="onglet-contenu" style={{flex:1,display:actif?"flex":"none",minWidth:0,minHeight:0,overflow:"hidden"}}>
-          {p==="chantiers"          && (canAccess(role,"chantiers")          ? <PageChantiers chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} tauxHoraires={tauxHoraires} tauxMOPrev={tauxMOPrev} tauxFG={tauxFG} T={T} profil={profil} initialSelectedId={actif?chantierToOpen:null} ongletDemande={actif?ongletFicheToOpen:null} onSelectionConsumed={() => { setChantierToOpen(null); setOngletFicheToOpen(null); }} onOuvrirOperation={canAccess(role,"operations") ? ouvrirOperation : null} onOuvrirPhasage={canAccess(role,"phasage-v2") ? ouvrirPhasageChantier : null} peutVoirTodos={canAccess(role,"notes-todo")}/> : <AccesRefuse T={T} page="chantiers"/>)}
-          {p==="dashboard"          && (canAccess(role,"dashboard")          ? <PageDashboard chantiers={chantiersExploitation} referentielChantiers={chantiers} cells={cells} commandes={commandes} notesData={notesData} weekId={weekId} T={T} profil={profil} pageAutorisee={(id)=>canAccess(role,id)} onOuvrirPage={setPage} onOuvrirChantier={canAccess(role,"operations")&&canAccess(role,"chantiers") ? ouvrirFicheChantier : null}/> : <AccesRefuse T={T} page="dashboard"/>)}
+          {p==="chantiers"          && (canAccess(role,"chantiers")          ? <PageChantiers chantiers={chantiersEspace} setChantiers={setChantiersEspace} saveConfig={saveConfigEspace} chantierHorsEspace={chantierHorsEspace} tauxHoraires={tauxHoraires} tauxMOPrev={tauxMOPrev} tauxFG={tauxFG} T={T} profil={profil} initialSelectedId={actif?chantierToOpen:null} ongletDemande={actif?ongletFicheToOpen:null} onSelectionConsumed={() => { setChantierToOpen(null); setOngletFicheToOpen(null); }} onOuvrirOperation={canAccess(role,"operations") ? ouvrirOperation : null} onOuvrirPhasage={canAccess(role,"phasage-v2") ? ouvrirPhasageChantier : null} peutVoirTodos={canAccess(role,"notes-todo")}/> : <AccesRefuse T={T} page="chantiers"/>)}
+          {p==="dashboard"          && (canAccess(role,"dashboard")          ? <PageDashboard chantiers={chantiersExploitation} referentielChantiers={chantiersEspace} chantiersHorsEspace={chantiersHorsEspace} cells={cells} commandes={commandes} notesData={notesData} weekId={weekId} T={T} profil={profil} pageAutorisee={(id)=>canAccess(role,id)} onOuvrirPage={setPage} onOuvrirChantier={canAccess(role,"operations")&&canAccess(role,"chantiers") ? ouvrirFicheChantier : null}/> : <AccesRefuse T={T} page="dashboard"/>)}
           {(p==="planning"||p==="planning-mensuel") && (
             // 12/12/2026 : le Planning mensuel n'est plus dans le menu ; onglets « Semaine · Mois » en tête du Planning.
             <div style={{flex:1,display:"flex",flexDirection:"column",minWidth:0,minHeight:0}}>
@@ -1307,22 +1352,22 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
           {p==="equipe"             && (canAccess(role,"equipe")             ? <PageEquipe chantiers={chantiersExploitation} ouvriers={ouvriers} weekId={weekId} cells={cells} T={T} onOuvrirBilan={()=>setPage("bilan-semaine")} onOuvrirQualite={canAccess(role,"qualite-cr") ? ()=>setPage("qualite-cr") : null}/> : <AccesRefuse T={T} page="equipe"/>)}
           {p==="qualite-cr"         && (canAccess(role,"qualite-cr")         ? <PageQualiteComptesRendus T={T} branch={branch}/> : <AccesRefuse T={T} page="qualite-cr"/>)}
           {p==="inventaire-equipes" && (canAccess(role,"inventaire-equipes") ? <PageInventaireEquipes T={T} branch={branch} ouvriers={ouvriers} profil={profil}/> : <AccesRefuse T={T} page="inventaire-equipes"/>)}
-          {p==="bilan-semaine"      && (canAccess(role,"bilan-semaine")      ? <PageBilanPeriode chantiers={chantiersExploitation} T={T}/> : <AccesRefuse T={T} page="bilan-semaine"/>)}
-          {p==="alertes"            && (canAccess(role,"alertes")            ? <PageAlertes T={T} referentielChantiers={chantiers} onOuvrirChantier={(a)=>ouvrirFicheChantier(a.chantierId,"financier")}/> : <AccesRefuse T={T} page="alertes"/>)}
+          {p==="bilan-semaine"      && (canAccess(role,"bilan-semaine")      ? <PageBilanPeriode chantiers={chantiersExploitation} chantiersHorsEspace={chantiersHorsEspace} T={T}/> : <AccesRefuse T={T} page="bilan-semaine"/>)}
+          {p==="alertes"            && (canAccess(role,"alertes")            ? <PageAlertes T={T} referentielChantiers={chantiersEspace} chantiersHorsEspace={chantiersHorsEspace} onOuvrirChantier={(a)=>ouvrirFicheChantier(a.chantierId,"financier")}/> : <AccesRefuse T={T} page="alertes"/>)}
           {p==="retours-terrain"    && (canAccess(role,"retours-terrain")    ? <PageRetoursTerrain T={T} branch={branch}/> : <AccesRefuse T={T} page="retours-terrain"/>)}
           {p==="validation"         && (canAccess(role,"validation")         ? <PageValidation chantiers={chantiersExploitation} ouvriers={ouvriers} tauxHoraires={tauxHoraires} T={T} branch={branch} profil={profil} initialDate={actif?validationDate:null} onInitialDateConsumed={() => setValidationDate(null)}/> : <AccesRefuse T={T} page="validation"/>)}
           {p==="heures-salaries"    && (canAccess(role,"heures-salaries")    ? <PageHeuresSalaries chantiers={chantiersExploitation} ouvriers={ouvriers} tauxHoraires={tauxHoraires} T={T} onGoToValidation={ouvrirValidation}/> : <AccesRefuse T={T} page="heures-salaries"/>)}
           {p==="plans"              && (canAccess(role,"plans")              ? <PagePlans T={T} chantiers={chantiersExploitation} branch={branch}/> : <AccesRefuse T={T} page="plans"/>)}
           {p==="phasage-v2"         && (canAccess(role,"phasage-v2")         ? <PagePhasageV2 chantiers={chantiersExploitation} ouvriers={ouvriers} tauxHoraires={tauxHoraires} tauxMOPrev={tauxMOPrev} tauxFG={tauxFG} T={T} branch={branch} profil={profil} onOuvrirOperation={canAccess(role,"operations") ? ouvrirOperation : null} onOuvrirChantier={canAccess(role,"chantiers") ? ouvrirFicheChantier : null}/> : <AccesRefuse T={T} page="phasage-v2"/>)}
-          {p==="operations"         && (canAccess(role,"operations")         ? <PageOperations chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} profil={profil} T={T} branch={branch} onOpenChantier={canAccess(role,"chantiers") ? ouvrirFicheChantier : null} onOuvrirPhasage={canAccess(role,"phasage-v2") ? ouvrirPhasageChantier : null} onOuvrirAdmin={canAccess(role,"admin") ? ()=>setPage("admin") : null} peutCreer={canAccess(role,"admin")||role==="conducteur"||role==="charge_affaires"} peutPlanifier={canAccess(role,"planning")} peutVoirTodos={canAccess(role,"notes-todo")} operationDemandee={actif?operationToOpen:null} onOperationConsumed={()=>setOperationToOpen(null)}/> : <AccesRefuse T={T} page="operations"/>)}
+          {p==="operations"         && (canAccess(role,"operations")         ? <PageOperations chantiers={chantiersEspace} setChantiers={setChantiersEspace} saveConfig={saveConfigEspace} profil={profil} T={T} branch={branch} onOpenChantier={canAccess(role,"chantiers") ? ouvrirFicheChantier : null} onOuvrirPhasage={canAccess(role,"phasage-v2") ? ouvrirPhasageChantier : null} onOuvrirAdmin={canAccess(role,"admin") ? ()=>setPage("admin") : null} peutCreer={canAccess(role,"admin")||role==="conducteur"||role==="charge_affaires"} peutPlanifier={canAccess(role,"planning")} peutVoirTodos={canAccess(role,"notes-todo")} operationDemandee={actif?operationToOpen:null} onOperationConsumed={()=>setOperationToOpen(null)}/> : <AccesRefuse T={T} page="operations"/>)}
           {p==="bibliotheque"       && (canAccess(role,"bibliotheque")       ? <PageBibliotheque T={T} branch={branch} initialOuvrageId={actif?biblioOuvrageToOpen:null} onOuvrageConsumed={()=>setBiblioOuvrageToOpen(null)} onRetourChiffrage={allerBiblio ? revenirAuChiffrage : null}/> : <AccesRefuse T={T} page="bibliotheque"/>)}
           {p==="biblio-materiaux"   && (canAccess(role,"biblio-materiaux")   ? <PageBibliothequeMateriaux T={T} branch={branch}/> : <AccesRefuse T={T} page="biblio-materiaux"/>)}
-          {p==="info-client"        && (canAccess(role,"info-client")        ? <PageInfoClient T={T} branch={branch} chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} profil={profil} tauxFG={tauxFG} onModifierMateriaux={canAccess(role,"bibliotheque") ? ouvrirOuvrageBiblio : null} retourBiblio={actif?retourChiffrage:null} onRetourBiblioConsomme={()=>setRetourChiffrage(null)}/> : <AccesRefuse T={T} page="info-client"/>)}
+          {p==="info-client"        && (canAccess(role,"info-client")        ? <PageInfoClient T={T} branch={branch} chantiers={chantiersEspace} setChantiers={setChantiersEspace} saveConfig={saveConfigEspace} profil={profil} tauxFG={tauxFG} onModifierMateriaux={canAccess(role,"bibliotheque") ? ouvrirOuvrageBiblio : null} retourBiblio={actif?retourChiffrage:null} onRetourBiblioConsomme={()=>setRetourChiffrage(null)}/> : <AccesRefuse T={T} page="info-client"/>)}
           {p==="etats-financiers"   && (canAccess(role,"etats-financiers")   ? <PageEtatsFinanciers T={T} branch={branch}/> : <AccesRefuse T={T} page="etats-financiers"/>)}
           {p==="suggestions-mat"    && (canAccess(role,"suggestions-mat")    ? <div className="suggestions-mat-defil" style={{flex:1,display:"flex",minWidth:0,minHeight:0}}><PageSuggestionsMateriaux T={T} branch={branch}/></div> : <AccesRefuse T={T} page="suggestions-mat"/>)}
           {p==="guide-ouvrages"     && (canAccess(role,"guide-ouvrages")     ? <PageGuideOuvrages T={T}/> : <AccesRefuse T={T} page="guide-ouvrages"/>)}
           {p==="journal-maj"        && (canAccess(role,"journal-maj")        ? <PageJournalMaj T={T} branch={branch} onOuvrirPage={(id)=>setPage(pageDestination(id,(p)=>canAccess(role,p)))} peutOuvrir={(id)=>canAccess(role,id)}/> : <AccesRefuse T={T} page="journal-maj"/>)}
-          {p==="admin"              && (canAccess(role,"admin")              ? <PageAdmin ouvriers={ouvriers} setOuvriers={setOuvriers} ouvrierEmails={ouvrierEmails} setOuvrierEmails={setOuvrierEmails} tauxHoraires={tauxHoraires} setTauxHoraires={setTauxHoraires} tauxMOPrev={tauxMOPrev} setTauxMOPrev={setTauxMOPrev} tauxFG={tauxFG} setTauxFG={setTauxFG} chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} theme={theme} setTheme={setTheme} T={T} profil={profil} branch={branch}/> : <AccesRefuse T={T} page="admin"/>)}
+          {p==="admin"              && (canAccess(role,"admin")              ? <PageAdmin ouvriers={ouvriers} setOuvriers={setOuvriers} ouvrierEmails={ouvrierEmails} setOuvrierEmails={setOuvrierEmails} tauxHoraires={tauxHoraires} setTauxHoraires={setTauxHoraires} tauxMOPrev={tauxMOPrev} setTauxMOPrev={setTauxMOPrev} tauxFG={tauxFG} setTauxFG={setTauxFG} chantiers={chantiersEspace} setChantiers={setChantiersEspace} saveConfig={saveConfigEspace} theme={theme} setTheme={setTheme} T={T} profil={profil} branch={branch}/> : <AccesRefuse T={T} page="admin"/>)}
               </div>
             );
           })}

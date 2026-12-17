@@ -1077,9 +1077,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-chantier-clim.mjs
 
-      - name: 'Profero Énergie — espace ouvert au seul administrateur : carte du portail cliquable pour l''admin, « Bientôt disponible » non cliquable pour les autres rôles, accès vérifié au routage, bandeau « en construction », aucun droit de page ni de base modifié ; profils fictifs'
+      - name: 'Profero Énergie — espace ouvert au seul administrateur : carte du portail cliquable pour l''admin, « Bientôt disponible » non cliquable pour les autres rôles, accès vérifié au routage, aucun droit de page ni de base modifié ; profils fictifs'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-acces.mjs
+
+      - name: 'Profero Énergie — chantiers clim dans l''espace Énergie seulement, les autres dans Rénovation : chaque chantier dans un seul espace, jamais perdu, aucun chiffre recalculé, copie de secours signalée par un bandeau, fiche d''un chantier changé d''espace expliquée ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-espaces.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'

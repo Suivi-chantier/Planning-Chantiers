@@ -87,7 +87,7 @@ test("3. case « Chantier clim — Profero Énergie » avec son aide", () => {
 });
 test("3. case branchée dans la fiche chantier, par le circuit des chantiers", () => {
   const page = lire("src/Renovation/PageChantiers.jsx");
-  assert.match(page, /import BlocClimChantier from "\.\/BlocClimChantier\.jsx";/);
+  assert.match(page, /import BlocClimChantier(, \{ FicheHorsEspace \})? from "\.\/BlocClimChantier\.jsx";/);
   assert.match(page, /<BlocClimChantier [^>]*chantier=\{selectedChantier\}[\s\S]{0,300}?enregistrerExecutionChantier\(selectedChantier\.id, champs\)/);
 });
 

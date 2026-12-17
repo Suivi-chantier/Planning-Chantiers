@@ -247,8 +247,10 @@ test("13. migration du lot 2 : purement additive, policy restrictive, aucun droi
 
 test("14. App : Opérations et Chiffrage peuvent écrire les chantiers (ligne par ligne)", () => {
   const app = lire("src/App.jsx");
-  assert.match(app, /<PageOperations chantiers=\{chantiers\} setChantiers=\{setChantiers\} saveConfig=\{saveConfig\}/);
-  assert.match(app, /<PageInfoClient [^>]*setChantiers=\{setChantiers\} saveConfig=\{saveConfig\}/);
+  // Profero Énergie, tâche 3 : liste de l'espace ouvert, même circuit d'écriture.
+  assert.match(app, /<PageOperations chantiers=\{chantiersEspace\} setChantiers=\{setChantiersEspace\} saveConfig=\{saveConfigEspace\}/);
+  assert.match(app, /<PageInfoClient [^>]*setChantiers=\{setChantiersEspace\} saveConfig=\{saveConfigEspace\}/);
+  assert.match(app, /const saveConfigEspace=\(key,value\)=>saveConfig\(key,/);
   const ops = lire("src/Renovation/PageOperations.jsx");
   assert.match(ops, /estChantierActif\(c, \{ inclureTermines: true \}\)/, "chiffres d'opération : chantiers en exploitation seulement");
   assert.match(lire("src/Renovation/PageChantiers.jsx"), /decisionBasculeSignature\(selectedChantier, cvEtats\)/, "bascule branchée sur la fiche chantier");
