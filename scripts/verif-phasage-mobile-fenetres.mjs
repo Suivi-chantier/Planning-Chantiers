@@ -165,7 +165,10 @@ const nonTraites = fonds.filter(c => !/\bp2-fenetre-fond\b/.test(c) && !/\bp2-me
 exiger(nonTraites.length === 0, `PhasageV2.jsx : fenêtre non recensée (${nonTraites.join(" | ")})`);
 exiger(fonds.filter(c => /\bp2-fenetre-fond\b/.test(c)).length === 12, `PhasageV2.jsx : 12 fenêtres plein écran attendues (trouvé ${fonds.filter(c => /\bp2-fenetre-fond\b/.test(c)).length})`);
 const overlays = (P.match(/position: "fixed", inset: 0/g) || []).length;
-exiger(overlays === 15, `PhasageV2.jsx : 15 fonds de fenêtre attendus (12 + menu « ⋯ » + mise à jour rapide + feuille « ⋯ » de la liste du chantier), trouvé ${overlays} — nouvelle fenêtre à recenser ?`);
+// Projet v2, tâche 3 : feuille des actions groupées (ouvrier, date, pièce),
+// même présentation que la mise à jour rapide (p2-saisie-mobile-fond).
+exiger(overlays === 16, `PhasageV2.jsx : 16 fonds de fenêtre attendus (12 + menu « ⋯ » + mise à jour rapide + feuille « ⋯ » de la liste du chantier + feuille des actions groupées), trouvé ${overlays} — nouvelle fenêtre à recenser ?`);
+exiger(/<div className="fenetre-mobile p2-saisie-mobile" data-selection-mobile="feuille"/.test(P), "feuille des actions groupées : présentation commune des feuilles du bas, suit la zone visible");
 exiger(/className="fenetre-mobile-fond p2-actions-chantier-mobile-fond"/.test(P) && /className="fenetre-mobile p2-actions-chantier-mobile"/.test(P),
   "feuille « ⋯ » de la liste du chantier : présentation commune des feuilles du bas (fenetre-mobile)");
 

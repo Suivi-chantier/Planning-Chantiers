@@ -554,7 +554,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   // Téléphone (v2, tâche 2) : « tout le chantier sur un écran ». Pastilles de
   // filtre, lots terminés dépliés ou non, feuille d'actions d'un lot ou d'un
   // ouvrage, et dernier ouvrage ouvert (la liste y revient au retour).
-  const [filtresChantierMobile, setFiltresChantierMobile] = useState({ resteAFaire: false, cetteSemaine: false, parPiece: false });
+  // « Reste à faire » activé à chaque ouverture d'un chantier (décision de
+  // François du 17/12/2026) ; un appui le désactive.
+  const [filtresChantierMobile, setFiltresChantierMobile] = useState({ resteAFaire: true, cetteSemaine: false, parPiece: false });
   const [lotsTerminesOuverts, setLotsTerminesOuverts] = useState(false);
   const [actionsChantierMobile, setActionsChantierMobile] = useState(null); // { type: "lot"|"ouvrage", id }
   const [dernierOuvrageMobileId, setDernierOuvrageMobileId] = useState(null);
@@ -599,6 +601,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     return () => clearTimeout(fin);
   }, [messageSelection]);
   useEffect(() => () => clearTimeout(appuiLongRef.current.minuteur), []);
+  // (Le clic qui suit un appui long est ignoré par avalerClicAppuiLong.)
   useEffect(() => { if (!isMobile) { setRechercheMobile(""); setTacheTrouveeId(null); } }, [isMobile]);
   useEffect(() => {
     if (tacheTrouveeId == null) return undefined;
@@ -854,6 +857,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
 
   // Reset des sélections quand on change de chantier
   useEffect(() => { setSelectedLotId(null); setSelectedOuvrageId(null); setRechercheMobile(""); setTacheTrouveeId(null); }, [chantierId]);
+  useEffect(() => { setFiltresChantierMobile({ resteAFaire: true, cetteSemaine: false, parPiece: false }); }, [chantierId]);
 
   // Charge le registre de pointage du chantier (heures réelles + coût MO).
   useEffect(() => {
@@ -2131,22 +2135,34 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     a.minuteur = setTimeout(() => {
       a.minuteur = null;
       a.declenche = true;
+      // Le doigt relevé produira un « clic » ; le bandeau qui apparaît a pu
+      // décaler ce qui est sous le doigt (pastille, autre ligne) : ce clic-là
+      // est ignoré, où qu'il tombe.
+      document.addEventListener("click", avalerClicAppuiLong, true);
       setSaisieMobileTacheId(null);
       setSelectionTaches(prev => ajouterChoix(prev, t.id));
     }, DELAI_APPUI_LONG_MS);
+  };
+  const avalerClicAppuiLong = (ev) => {
+    ev.stopPropagation();
+    ev.preventDefault();
+    oublierClicAppuiLong();
+  };
+  const oublierClicAppuiLong = () => {
+    appuiLongRef.current.declenche = false;
+    document.removeEventListener("click", avalerClicAppuiLong, true);
   };
   const suiviAppuiLigne = (e) => {
     const a = appuiLongRef.current;
     if (a.minuteur && appuiDeplace(a.depart, { x: e.clientX, y: e.clientY })) { clearTimeout(a.minuteur); a.minuteur = null; }
   };
-  const finAppuiLigne = () => { const a = appuiLongRef.current; clearTimeout(a.minuteur); a.minuteur = null; };
-  // Le doigt relevé après un appui long produit un « clic » : il ne doit ni
-  // ouvrir la feuille ni décocher la tâche qu'on vient de choisir.
-  const clicApresAppuiLong = () => {
+  const finAppuiLigne = () => {
     const a = appuiLongRef.current;
-    if (!a.declenche) return false;
-    a.declenche = false;
-    return true;
+    clearTimeout(a.minuteur);
+    a.minuteur = null;
+    // Après un appui long, le clic arrive juste après le doigt relevé ; s'il
+    // ne vient pas (navigateur qui le supprime), on cesse de l'attendre.
+    if (a.declenche) setTimeout(oublierClicAppuiLong, 400);
   };
   const fermerSelection = () => setSelectionTaches(null);
   // Tâches choisies + « suivie en quantités ? » : même condition que la
@@ -2305,6 +2321,20 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             );
           })}
         </ol>
+        {/* Projet v2, tâche 3 (décision du 17/12/2026) : au niveau Tâches, le
+            bandeau d'avancement du chantier n'est plus affiché sur téléphone ;
+            l'avancement de l'ouvrage ouvert est rappelé ici, même calcul que
+            sa ligne dans la liste du chantier (avancementOuvrage). */}
+        {niveauMobile === "taches" && selectedOuvrage && (() => {
+          const avO = (selectedOuvrage.taches || []).length > 0 ? avancementOuvrage(selectedOuvrage) : 0;
+          return (
+            <span data-chemin-mobile="avancement" title="Avancement de l'ouvrage" aria-label={`Avancement de l'ouvrage : ${avO} %`}
+              style={{ flexShrink: 0, paddingLeft: 6, fontSize: 15, fontWeight: 800, whiteSpace: "nowrap",
+                color: avO >= 100 ? "#22c55e" : T.textSub }}>
+              {avO} %
+            </span>
+          );
+        })()}
       </nav>
     );
   };
@@ -2549,7 +2579,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   // au-dessus de la barre du bas de l'application, feuilles « ouvrier »,
   // « date » et « pièce », message bref après une action. Cibles ≥ 44 px,
   // textes ≥ 15 px. Rien de tout cela n'existe sur ordinateur.
-  const BAS_BARRE_APPLI = 70; // hauteur de la barre du bas de l'application (App.jsx)
+  const BAS_BARRE_APPLI = 56; // hauteur mesurée de la barre du bas de l'application (App.jsx, 390 px)
   const hauteurBarreSelection = () => (pieces.length > 0 ? 212 : 156);
   const bandeauSelectionMobile = () => {
     const n = selectionTaches ? selectionTaches.size : 0;
@@ -4343,7 +4373,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       )}
 
       {/* ── Sous-header chantier (KPI + barre d'avancement, persistant) ── */}
-      {chantierId && !loadingPhasage && ouvrages.length > 0 && (() => {
+      {/* Téléphone, niveau Tâches (décision du 17/12/2026) : pas de bandeau
+          d'avancement, la liste commence plus haut ; l'avancement de
+          l'ouvrage est rappelé dans le chemin. Ordinateur : inchangé. */}
+      {chantierId && !loadingPhasage && ouvrages.length > 0 && !(isMobile && niveauMobile === "taches") && (() => {
         const margeColor = couleurMarge(fin.brut.margeAvancement, fin.brut.productionCumulee > 0 ? fin.brut.margeAvancement / fin.brut.productionCumulee * 100 : 0);
         // Cartes de chiffres (tâche 9, 05/12/2026) : 4 cartes principales +
         // dépliant « Voir le détail des chiffres » rangé en familles
@@ -5447,8 +5480,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                         </svg>
                       );
                     };
-                    const toucherLigne = (t) => (clicApresAppuiLong() ? null
-                      : selectionTaches ? basculerSelection(t.id) : setSaisieMobileTacheId(t.id));
+                    const toucherLigne = (t) => (selectionTaches ? basculerSelection(t.id) : setSaisieMobileTacheId(t.id));
                     const proprietesLigne = (l) => {
                       const t = l.tache;
                       const heures = libelleHeuresComplet(l);
