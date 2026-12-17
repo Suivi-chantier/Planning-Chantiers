@@ -266,7 +266,8 @@ await test("9. branchements : tâche planifiée, fiche chantier, Réglages, migr
   const nom = readdirSync(join(racine, "supabase/migrations")).find((f) => /_relances_cycle_vie_types_facturation\.sql$/.test(f));
   assert.ok(nom, "migration versionnée");
   const sql = sansCommentaires(lire(`supabase/migrations/${nom}`)).toLowerCase();
-  for (const t of TYPES_RELANCE) assert.ok(sql.includes(`'${t}'`), `${t} accepté par la base`);
+  // Types de la tâche 2 (le type « phasage » arrive par la migration de la tâche 3).
+  for (const t of ["devis", "acompte", ...NOUVEAUX]) assert.ok(sql.includes(`'${t}'`), `${t} accepté par la base`);
   assert.ok(!/create table|create policy|grant|security definer|delete from|update public|truncate|drop table|drop policy/.test(sql), "contrainte élargie, rien d'autre");
   assert.equal((sql.match(/drop constraint/g) || []).length, 1);
   assert.match(sql, /drop constraint if exists relances_cycle_vie_type_valide/);

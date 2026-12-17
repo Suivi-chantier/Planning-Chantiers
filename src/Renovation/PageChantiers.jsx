@@ -52,7 +52,7 @@ import {
   chargerCycleVie, chargerEtapeSurChantiers, ecrireEtapeCycleVie, ecrirePhaseDeclaree,
   chargerRelances, chargerReglagesRelances, chargerComptesRelances,
 } from "./cycleVieDonnees";
-import { decisionRelance, referencesRelances, responsableRelance, TYPES_RELANCE } from "./relancesCycleVie";
+import { decisionRelance, referencesRelances, referencePhasage, responsableRelance, TYPES_RELANCE } from "./relancesCycleVie";
 // Lot 6 : le chargé d'affaires ne valide que les étapes Étude et Contrat.
 import { peutValiderPhase, peutDeclarerPhase, messageLectureSeule } from "./roleChargeAffaires";
 import { lienProgbat } from "./progbatLiens";
@@ -2889,11 +2889,17 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     facturation: facturesLuesPour === cvChantierId && !erreurFactures ? facturationParLigne(etatFact) : null,
     reglements: cvD.reglements,
   }) : null;
-  const refsRelances = referencesRelances({ etats: cvEtats, acompte: acompteCV, solde: soldeCV });
+  // Relance phasage : même phasage que l'étape « Phasage créé » (selectedPhasage),
+  // date de début = première date prévue de ce phasage.
+  const refsRelances = {
+    ...referencesRelances({ etats: cvEtats, acompte: acompteCV, solde: soldeCV }),
+    phasage: referencePhasage({ chantier: selectedChantier, phasage: selectedPhasage || null }),
+  };
   const relancesCV = cvD.charge ? Object.fromEntries(TYPES_RELANCE.map(type => [type, decisionRelance({
     type, chantierId: cvCleChantier,
     reference: refsRelances[type].reference, termine: refsRelances[type].termine,
     impossible: refsRelances[type].impossible || null,
+    sansObjet: refsRelances[type].sansObjet || null,
     perdu: estChantierPerdu(selectedChantier),
     // Destinataire = responsable de la famille (Réglages → Relances), plus le
     // chargé d'affaires. Hors administrateur, la liste des comptes n'est pas

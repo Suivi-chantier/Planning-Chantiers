@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Relance Phasage : prévenu avant le début d'un chantier dont le phasage n'est pas prêt",
+    pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
+    quoi: "Le responsable Phasage (réglé dans Réglages → Relances, François proposé par défaut) reçoit un e-mail quand un chantier planifié, en cours ou en pause approche de sa date de début sans que l'étape « Phasage créé » soit validée, c'est-à-dire sans phasage contenant les matériaux prévus. La relance se répète chaque semaine jusqu'à ce que l'étape soit validée, même si le chantier a déjà commencé. Comme les autres relances : rien ne part tant que l'interrupteur des relances est éteint, aucune relance pour un chantier perdu, archivé, à l'étude ou terminé, et jamais deux relances du même chantier la même semaine.",
+    comment: "La date de début du chantier est la première date prévue dans son phasage (la même que « Démarrage prévu » des alertes de la fiche sécurité) ; elle se remplit quand les tâches sont posées au planning. La première relance part le délai réglé dans Réglages → Relances (7 jours par défaut) avant cette date. Sur la fiche chantier, l'étape « Phasage créé » affiche à la suite la relance et son destinataire (« → François Huet (responsable Phasage) »). Si aucune tâche du phasage n'est datée, ou s'il n'y a pas de phasage, la fiche affiche « relance impossible : date de début du chantier inconnue » au lieu d'inventer une date. L'e-mail contient un bouton qui ouvre la fiche chantier dans l'application. Si la date de début change, la relance suit la nouvelle date, sans jamais repartir moins de 7 jours après la précédente.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "CRM Clients : enregistrer la signature chez le notaire, avec l'acte rangé dans les documents",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Quand l'acte authentique est signé, le conseiller l'enregistre en un seul geste : l'acte (PDF) est rangé dans les documents de la mission sous « Acte authentique », les étapes d'achat (Financement, Structuration, Acquisition) sont terminées et le dossier passe en Suivi (travaux, mise en location). Le dossier n'est pas clôturé : il reste dans le CRM jusqu'à la fin du suivi.",
