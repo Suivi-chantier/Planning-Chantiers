@@ -101,7 +101,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en ligne | Arrêt (règle d'accès de la nouvelle table + page) | Équipements listés avec t éq. CO₂ et prochain contrôle | n° 823 (fusionnée le 17/12/2026, migration appliquée) |
 | 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | en ligne | Contrôles verts | Fiche signée → équipements créés, sans doublon | n° 838 (fusionnée le 17/12/2026, migration appliquée) |
-| 1.3a | Table des interventions rattachées au parc (mise en service, entretien, contrôle d'étanchéité, dépannage, récupération) ; la mise en service signée devient la première intervention ; saisie et validation au bureau | en cours (branche `claude/energie-interventions`) | Arrêt (règle d'accès de la nouvelle table) | Historique des interventions par équipement ; intervention « à valider » / « validée par le bureau » | |
+| 1.3a | Table des interventions rattachées au parc (mise en service, entretien, contrôle d'étanchéité, dépannage, récupération) ; la mise en service signée devient la première intervention ; saisie et validation au bureau | en attente de François | Arrêt (règle d'accès de la nouvelle table) | Historique des interventions par équipement ; intervention « à valider » / « validée par le bureau » | n° 861 (contrôles verts, non fusionnée, migration non appliquée) |
 | 1.3b | Saisie des interventions par les techniciens sur téléphone (espace ouvrier), limitée aux équipements de leurs chantiers ; création seule, validation par le bureau | à faire (après 1.3a) | Arrêt (accès des ouvriers) | Un technicien ne voit que les équipements de ses chantiers et ne peut que créer | |
 | A.1 | Ouvrir l'espace Énergie (et ses pages : Parc, interventions…) aux conducteurs | en attente de François | Arrêt (droits d'accès) | Un conducteur ouvre Énergie et voit les chantiers clim et le parc ; commercial, comptable, chargé d'affaires : inchangé | n° 855 (contrôles verts, non fusionnée) |
 | 2.1 | Photos obligatoires (4) et champs obligatoires avant signature de la fiche | en ligne | Arrêt (stockage des photos) | Signature impossible sans les 4 photos | n° 846 (fusionnée le 17/12/2026, migration additive appliquée) |
@@ -263,6 +263,16 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   dossiers ; la seconde appliquée devra inclure le dossier de la première. Les
   deux fichiers de migration portent le même horodatage (20261217233000) : à
   renuméroter avant fusion.
+
+- **17/12/2026** — Tâche 1.3a prête (n° 861), en attente de François (table
+  `energie_interventions`, règle bureau, verrou ordinaire, nouveau déclencheur
+  « mise en service = première intervention », page Interventions admin).
+  Vérifié par la session principale : la table n'existe pas en base (l'essai
+  en transaction annulée de l'agent n'a pas abouti : à refaire avant
+  d'application). Questions groupées posées à François pour 1.3a, 3.1, 3.3 et
+  A.1, plus : rôle des conducteurs (aucun compte « conducteur »), kg chargés à
+  la mise en service = complément de charge (à confirmer avec l'organisme
+  agréé), 1.3b planning passé seul ou futur aussi.
 
 ## Comptes rendus
 
