@@ -19,6 +19,12 @@
 //   3. signaler les écarts : pièce du PDF proche d'une seule pièce du plan
 //      sans être égale (« Pièce 2 : 73,94 m² dans le PDF, 73,90 m² dans le
 //      plan »), pièce du PDF non retrouvée, pièce du plan absente du PDF.
+// Tâche 4 : une pièce dont le contour a été corrigé dans l'application (deux
+// pièces qui se recouvraient) n'a plus la surface du PDF. Elle est retrouvée par
+// sa surface À L'IMPORT (properties.correction_contour.surface_origine_m2) et
+// garde son nom et ses photos ; le bloc dit « modifiée dans l'application »,
+// pas « écart » ni « non retrouvée ». Une pièce réunie à une autre est dite
+// réunie ; une pièce créée par une correction n'est pas une alerte d'import.
 // Positions des pastilles photo sur le dessin : NON reportées sur le plan. Le
 // PDF donne leurs coordonnées sur la page, mais aucun repère commun entre la
 // page et le plan (ni origine, ni rotation) : il faudrait les deviner.
@@ -114,13 +120,18 @@ export function photosPiecePdf(piecePdf) {
 
 // ── Rapprochement pièce du PDF ↔ pièce du plan, par la surface ───────────────
 const piecesPlan = (etat) => Object.entries(etat?.objects || {})
-  .filter(([, o]) => o?.element_type === "ROOM" && o?.kind === "POLYGON")
-  .map(([id, o]) => ({ id, surface: Number.isFinite(o.area_m2) ? o.area_m2 : null }));
+  .filter(([, o]) => o?.kind === "POLYGON" && (o?.element_type === "ROOM" || o?.properties?.correction_contour?.reunie_dans))
+  .map(([id, o]) => {
+    const c = o.properties?.correction_contour || null;
+    const origine = c && !c.creee && Number.isFinite(c.surface_origine_m2) ? c.surface_origine_m2 : null;
+    return { id, surface: origine ?? (Number.isFinite(o.area_m2) ? o.area_m2 : null), surfaceActuelle: Number.isFinite(o.area_m2) ? o.area_m2 : null,
+      modifiee: origine !== null, creee: !!c?.creee, reunieDans: c?.reunie_dans ?? null };
+  });
 
 /**
  * etat : état du plan ; fiche : lireFichePdf (null = pas de PDF : rien ne change).
  * → { avecPdf, noms: { [id]: "Pièce N" }, parPiece: { [id]: piecePdf },
- *     lignes: [{ num, nom, airePdf, statut: "retrouvee" | "ecart" | "ambigue" | "non_retrouvee", pieceId, surfacePlan, texte, photos }],
+ *     lignes: [{ num, nom, airePdf, statut: "retrouvee" | "modifiee" | "ecart" | "ambigue" | "non_retrouvee", pieceId, surfacePlan, texte, photos }],
  *     sansPdf: [{ id, nom, surface, texte }], alertes: [texte] }
  * Un nom déjà donné à une pièce (nom ou usage enregistré) n'est jamais remplacé.
  */
@@ -142,7 +153,17 @@ export function rapprocherPdfPlan(etat, fiche, { tolerance = TOLERANCE_SURFACE_M
     if (c.length === 1 && nbPdfPourPiece(c[0]) === 1) {
       const q = plan.find((x) => x.id === c[0]);
       pris.add(q.id);
+      if (q.reunieDans) {
+        lignes.push({ ...base, statut: "modifiee", pieceId: q.id, surfacePlan: null, reunieDans: q.reunieDans, texte: null }); // texte : après les noms
+        return;
+      }
       parPiece[q.id] = p;
+      if (q.modifiee) {
+        if (avant[q.id]?.aDefinir) noms[q.id] = nom;
+        lignes.push({ ...base, statut: "modifiee", pieceId: q.id, surfacePlan: q.surfaceActuelle,
+          texte: `${nom} : ${texteM2(p.aire_m2)} dans le PDF, retrouvée dans le plan — contour modifié dans l'application (maintenant ${texteM2(q.surfaceActuelle)}), nom et photos conservés.` });
+        return;
+      }
       if (avant[q.id]?.aDefinir) noms[q.id] = nom;
       lignes.push({ ...base, statut: "retrouvee", pieceId: q.id, surfacePlan: q.surface,
         texte: `${nom} : ${texteM2(p.aire_m2)} dans le PDF, retrouvée dans le plan${avant[q.id]?.aDefinir ? "" : ` (« ${avant[q.id]?.nom} », nom conservé)`}.` });
@@ -157,7 +178,7 @@ export function rapprocherPdfPlan(etat, fiche, { tolerance = TOLERANCE_SURFACE_M
   });
 
   // Écarts : une pièce du PDF non retrouvée, proche d'UNE seule pièce du plan restée libre (et réciproquement).
-  const libres = plan.filter((q) => !pris.has(q.id) && q.surface !== null);
+  const libres = plan.filter((q) => !pris.has(q.id) && q.surface !== null && !q.reunieDans && !q.creee);
   const seuil = (a) => Math.max(ECART_SIGNALE_M2, a * ECART_SIGNALE_PART);
   const proches = (l) => libres.filter((q) => Math.abs(q.surface - l.airePdf) <= seuil(l.airePdf));
   const ouvertes = lignes.filter((l) => l.statut === "non_retrouvee");
@@ -170,12 +191,16 @@ export function rapprocherPdfPlan(etat, fiche, { tolerance = TOLERANCE_SURFACE_M
   }
 
   const nomFinal = (id) => noms[id] || avant[id]?.nom;
+  for (const l of lignes.filter((x) => x.reunieDans)) {
+    l.texte = `${l.nom} : ${texteM2(l.airePdf)} dans le PDF — réunie à « ${nomFinal(l.reunieDans) ?? "une autre pièce"} » dans l'application (photos ci-dessous).`;
+  }
   const ecartees = new Set(lignes.filter((l) => l.statut === "ecart").map((l) => l.pieceId));
-  const sansPdf = plan.filter((q) => !pris.has(q.id) && !ecartees.has(q.id))
+  const sansPdf = plan.filter((q) => !pris.has(q.id) && !ecartees.has(q.id) && !q.reunieDans)
     .sort((a, b) => (avant[a.id]?.numero ?? 0) - (avant[b.id]?.numero ?? 0))
-    .map((q) => ({ id: q.id, nom: nomFinal(q.id), surface: q.surface,
-      texte: `${nomFinal(q.id)} (${texteM2(q.surface) ?? "surface inconnue"}) : absente du PDF, pas de photos.` }));
-  const alertes = [...lignes.filter((l) => l.statut !== "retrouvee").map((l) => l.texte), ...sansPdf.map((s) => s.texte)];
+    .map((q) => ({ id: q.id, nom: nomFinal(q.id), surface: q.surfaceActuelle, creee: q.creee,
+      texte: q.creee ? `${nomFinal(q.id)} (${texteM2(q.surfaceActuelle) ?? "surface inconnue"}) : créée dans l'application (zone commune de deux pièces), pas dans le PDF, pas de photos.`
+        : `${nomFinal(q.id)} (${texteM2(q.surface) ?? "surface inconnue"}) : absente du PDF, pas de photos.` }));
+  const alertes = [...lignes.filter((l) => l.statut !== "retrouvee" && l.statut !== "modifiee").map((l) => l.texte), ...sansPdf.filter((x) => !x.creee).map((x) => x.texte)];
   return { avecPdf: true, noms, parPiece, lignes, sansPdf, alertes };
 }
 
@@ -184,9 +209,12 @@ export function resumeRapprochement(r) {
   if (!r?.avecPdf) return "Aucun PDF iMapper pour ce niveau : pièces sans photos.";
   const n = (s) => r.lignes.filter((l) => l.statut === s).length;
   const parts = [`${r.lignes.length} pièce${r.lignes.length > 1 ? "s" : ""} dans le PDF`, `${n("retrouvee")} retrouvée${n("retrouvee") > 1 ? "s" : ""} dans le plan`];
+  if (n("modifiee")) parts.push(`${n("modifiee")} modifiée${n("modifiee") > 1 ? "s" : ""} dans l'application`);
   if (n("ecart")) parts.push(`${n("ecart")} écart${n("ecart") > 1 ? "s" : ""} de surface`);
   if (n("ambigue") + n("non_retrouvee")) parts.push(`${n("ambigue") + n("non_retrouvee")} non retrouvée${n("ambigue") + n("non_retrouvee") > 1 ? "s" : ""}`);
-  if (r.sansPdf.length) parts.push(`${r.sansPdf.length} pièce${r.sansPdf.length > 1 ? "s" : ""} du plan absente${r.sansPdf.length > 1 ? "s" : ""} du PDF`);
+  const absentes = r.sansPdf.filter((x) => !x.creee).length, creees = r.sansPdf.length - absentes;
+  if (absentes) parts.push(`${absentes} pièce${absentes > 1 ? "s" : ""} du plan absente${absentes > 1 ? "s" : ""} du PDF`);
+  if (creees) parts.push(`${creees} pièce${creees > 1 ? "s" : ""} créée${creees > 1 ? "s" : ""} dans l'application`);
   return parts.join(" · ");
 }
 

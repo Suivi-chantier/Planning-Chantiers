@@ -57,6 +57,7 @@ Règle par défaut de `CLAUDE.md` (mode projet).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Lisibilité après import : pièces nommées « Pièce à définir N » (numéro stable partout ; nom/usage s'il existe ; code dans « Détails techniques ») ; doublons iMapper (A-AREA, etc.) masqués avec mention ; « Pièces sans hauteur » remplacé par « N pièces à la hauteur du niveau (x m) » / « non mesurée » ; sélection synchronisée plan ↔ colonne de droite, fiche de l'élément en haut à droite ; blocages : un bouton d'action par blocage, pièces en cause nommées et mises en évidence (« Pièce 2 et Pièce 3 se recouvrent sur ~45 m² »), possibilité de retirer une pièce en trop vérifiée | en ligne | défaut | captures sur la fixture iMapper réelle ; vérification : nom stable, sélection, libellés de blocage | #818 |
 | 2 | Import du PDF iMapper avec le DXF (facultatif) : réutilise releveImapperImport.js / releveImapper.mjs ; pièces nommées « Pièce N » d'après le PDF (par surface) ; photos de la pièce affichées en la cliquant ; écart de surface PDF/DXF signalé ; reprise du PDF déposé à la visite terrain | en ligne | défaut ; arrêt si droits du stockage à modifier | vérification sur un PDF iMapper ; photos en stockage privé | #824 |
+| 4 | Pièces qui se recouvrent corrigées dans l'application (décision de François : ni iMapper ni DXF à retoucher) : opération d'édition `resolve_room_overlap` (contours calculés par le module de géométrie, surfaces du moteur, versionnée, annulable) ; corrections proposées sur le blocage et dans la fiche des deux pièces (zone commune à A / à B, pièce à part, réunir, « Ce n'est pas une pièce »), aperçu puis « Confirmer » ; signalement dès l'onglet Plan ; PDF « modifiée dans l'application » ; assistant peut recommander | en cours | défaut | `verif-plan-chevauchements-correction` ; captures au banc (blocage, aperçu, confirmation, annulation, 390 px) | — |
 
 ## Journal des décisions
 
@@ -105,6 +106,27 @@ Règle par défaut de `CLAUDE.md` (mode projet).
   PDF du niveau courant relu avant chaque question. À l'affichage, identifiants
   restés dans une réponse ou une carte d'action remplacés par le nom ; une action
   proposée avant que le PDF soit joint suit le nom actuel.
+- 17/12/2026 — François : « les conseillers ne retravaillent ni iMapper ni le DXF » ; « Oui, lance la
+  correction des pièces qui se recouvrent » → tâche 4.
+- 17/12/2026 — Tâche 4 : la correction est une ÉDITION DU PLAN par l'utilisateur (nouvelle version
+  USER_EDIT, annulable), pas un scénario : l'invariant « un scénario ne modifie jamais le plan source »
+  de division-batiments vise les scénarios de découpe ; ici, comme « Ce n'est pas une pièce »
+  (classify), c'est l'utilisateur qui corrige son plan, et la version d'import (lue du DXF) reste
+  intacte dans l'historique. Le fichier DXF n'est jamais réécrit.
+- 17/12/2026 — Tâche 4 : une pièce du plan reste d'un seul tenant et sans trou : le moteur de découpe ne
+  lit que le contour extérieur d'une pièce (preparation.mjs, polygonesPieces) — le changer modifierait
+  la découpe. Une correction qui donnerait une pièce vide, en morceaux ou trouée est donc refusée, avec
+  la raison ; seuls les morceaux et trous sous la tolérance des recouvrements (1 cm², celle de la
+  préparation) sont écartés. Conséquence : une pièce au milieu d'une autre SANS toucher ses murs ne peut
+  pas être « retirée » (trou) : « Réunir » ou « n'est pas une pièce » restent proposés.
+- 17/12/2026 — Tâche 4 : la pièce créée (« pièce à part ») prend l'identifiant suivant le plus grand du
+  plan : les numéros « Pièce à définir N » existants ne bougent pas. « Réunir » : la pièce A prend
+  l'union, B sort des pièces comme avec « Ce n'est pas une pièce » (son contour reste dans le plan).
+- 17/12/2026 — Tâche 4 : PDF iMapper : une pièce corrigée est retrouvée par sa surface À L'IMPORT
+  (gardée dans la pièce) et garde nom et photos, avec « modifiée dans l'application ».
+- 17/12/2026 — Tâche 4 : assistant : l'opération entre dans le catalogue de `propose_plan_operations`
+  (deux pièces + une correction, aucune géométrie) ; instruction système et réponses de référence de
+  `tests/division/assistant/` inchangées (l'outil propose_plan_operations n'y figure pas).
 
 ## Comptes rendus
 
@@ -190,6 +212,35 @@ pièces au plus. Aucune migration, aucun droit modifié.
 Vérification : `scripts/verif-plan-assistant-noms.mjs` (lot rapides-2) ;
 `verif-plan-retours-lisibilite` adapté. Captures (exemple issu des tests, données
 fictives ; réponse du modèle simulée) : `/tmp/claude-0/s/035559896740/scratchpad/assistant-noms/`.
+
+### Tâche 4 — pièces qui se recouvrent corrigées dans l'application
+
+Ce qui change à l'écran (onglet Plan) :
+- dès l'ouverture du plan (donc juste après l'import), un encadré au-dessus du plan dit quelles pièces se
+  recouvrent, avec le bouton « Voir les pièces qui se recouvrent » (le même que la barre d'avancement) ;
+  la fiche de chacune des deux pièces dit « Recouvre Pièce X sur environ N m² » et « Corriger le recouvrement » ;
+- les corrections s'affichent en haut de la colonne de droite (sous le plan sur téléphone) : « La zone
+  commune appartient à Pièce A / Pièce B », « En faire une pièce à part », « Réunir les deux pièces »,
+  « Pièce A / B n'est pas une pièce » ; pièce entièrement dans l'autre : « Retirer Pièce X de Pièce Y » en
+  premier. Chaque choix dessine le résultat sur le plan (contours et surfaces du moteur) ; une correction
+  impossible dit pourquoi et ne peut pas être confirmée ; « Confirmer » puis « Annuler la correction » ;
+- plus de deux pièces : paire par paire (l'aperçu dit qu'un autre recouvrement reste à corriger) ;
+- bloc « PDF iMapper » : pièce corrigée « modifiée dans l'application » (nom et photos gardés), pièce
+  créée « créée dans l'application », pièce réunie « réunie à … » — aucune n'est une alerte d'import ;
+- assistant IA : peut proposer une de ces corrections (carte à confirmer) ; les contours sont calculés
+  par l'application.
+
+Principes : opération `resolve_room_overlap` du moteur d'édition (même mécanique que les autres :
+nouvelle version, verrou de version, annuler / rétablir) ; contours par le module de géométrie
+(intersection, différence, union), surfaces par le moteur (construirePolygone), aucune IA ; DXF et
+version d'import jamais modifiés. Après une correction, la géométrie est « à revalider » comme après
+toute modification du plan. Aucun calcul de découpe changé ; aucune migration, aucun droit modifié.
+
+Vérification : `scripts/verif-plan-chevauchements-correction.mjs` (lot rapides-2) ;
+`verif-plan-retours-lisibilite` adapté (aide du blocage). Captures (exemple issu des tests, données
+fictives ; plan = relevé iMapper réel du dépôt + recouvrement fabriqué) :
+`/tmp/claude-0/s/035559896740/scratchpad/retours-t4/` (blocage, aperçu, après confirmation, annulation ;
+1440 et 390 px).
 
 ## Synthèse finale
 
