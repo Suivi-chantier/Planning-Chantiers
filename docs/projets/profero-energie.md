@@ -81,7 +81,7 @@ Règle par défaut de `CLAUDE.md`.
 | 2 | Branche « énergie » ouverte au seul admin (règle dans `src/espacesPortail.mjs`, comme Profero Plan) ; carte du portail cliquable pour l'admin | en ligne | **Arrêt obligatoire** (droits d'accès) : présenter le changement à François avant mise en ligne | L'admin ouvre Énergie ; un conducteur voit toujours « Bientôt disponible » | n° 797 (fusionnée le 17/12/2026) |
 | 3 | Espace Énergie = les outils de Rénovation, filtrés sur les chantiers clim ; Rénovation exclut les chantiers clim ; logo et couleur orange | en ligne | Tableau avant / après sur les vrais chantiers (chiffres par chantier identiques) ; totaux de Rénovation comparés | Chaque chantier présent dans un seul espace ; écart nul par chantier | n° 807 (fusionnée le 17/12/2026) |
 | 4 | Table des fiches de mise en service (avec `profero_collaborateurs_seulement`) + écran de saisie depuis un chantier clim | en ligne | **Arrêt obligatoire** (règle d'accès de la nouvelle table, voir journal) ; ensuite migration + mise en ligne | Une fiche se crée, s'enregistre et se relit sur un chantier clim | n° 812 (fusionnée le 17/12/2026, migration appliquée) |
-| 5 | Signature client, verrouillage, PDF à la charte Profero | à faire | Contrôles verts | Fiche signée non modifiable ; PDF conforme au modèle | |
+| 5 | Signature client, verrouillage, PDF à la charte Profero | en ligne | Contrôles verts ; migration (contrainte remplacée + colonnes + déclencheurs ordinaires, 0 ligne) appliquée sans demander après vérification | Fiche signée non modifiable ; PDF conforme au modèle | n° 819 (fusionnée le 17/12/2026, migration appliquée) |
 
 ## Journal des décisions
 
@@ -167,6 +167,29 @@ Règle par défaut de `CLAUDE.md`.
   signatures : numéro d'attestation de capacité de l'entreprise (fluides).
   Point de la tâche 5 : signature client stockée (bucket ou table) = nouvelles
   règles d'accès → arrêt obligatoire prévu.
+
+- **17/12/2026** — Tâche 5 : **pas d'arrêt obligatoire**, contrairement à ce
+  que le journal prévoyait. L'image de signature est stockée dans la ligne de
+  la fiche elle-même (image PNG en texte, quelques dizaines de Ko, bornée à
+  400 Ko par signature) : ni bucket, ni table, ni règle d'accès nouvelle. La
+  fiche sécurité, elle, range ses signatures dans un bucket ; le réutiliser
+  aurait demandé de nouvelles règles. Le PDF n'est pas stocké : il est refait
+  à la demande à partir du contenu figé, qui ne peut plus changer. Choix
+  techniques : fenêtre de signature de la fiche sécurité réutilisée
+  (`SignatureFicheSecurite.jsx`, quatre réglages facultatifs ajoutés, rien
+  changé pour la fiche sécurité) ; empreinte calculée par le même service que
+  la fiche sécurité (`sha256Hex`, `serialisationCanonique`) ; déclencheur
+  ordinaire `mise_en_service_clim_verrou` (pas SECURITY DEFINER) qui vérifie
+  aussi que le contenu figé est bien celui de la ligne et pose lui-même
+  l'heure de signature ; « Refaire une mise en service » reprend matériel,
+  fluide et technicien et remet à blanc date, essais et mesures. Le n°
+  d'attestation de capacité restant obligatoire pour signer (règle de la
+  tâche 4), aucune fiche ne pourra être signée tant qu'il n'est pas saisi.
+  Champ Admin pour ce numéro : non fait (aucun écran Admin de la
+  configuration « société » n'existe).
+- **17/12/2026** — Tâche 5 en ligne (demande de fusion n° 819, 18 contrôles
+  verts, migration appliquée avant la fusion, déploiement Vercel terminé,
+  application en ligne (200), nouvelle version servie). Projet terminé.
 
 ## Comptes rendus
 
@@ -328,3 +351,113 @@ Règle par défaut de `CLAUDE.md`.
   d'accès de la fiche de mise en service (identique à celle de la fiche
   sécurité : bureau oui, ouvriers non, aucune suppression) et je mets en
   ligne ? »**
+
+### Tâche 5 — signature du client, verrouillage, PDF (17/12/2026) — en ligne
+
+- **Ce qui change** : dans le bloc « Mise en service clim » d'un chantier
+  clim (espace Énergie, page Chantiers) :
+  - « Faire signer le client » ne s'active que lorsque la fiche **enregistrée**
+    est complète ; sinon, la liste de ce qui manque reste affichée sous le
+    bouton (et « À compléter avant signature » en bas de la fiche) ;
+  - le client signe à l'écran (au doigt, au stylet ou à la souris), avec son
+    nom ; la date et l'heure sont posées par la base au moment de la
+    signature ; si la case « Le technicien signe aussi » est cochée, le
+    technicien signe ensuite ;
+  - essai d'étanchéité « non OK » : la signature reste possible, l'alerte est
+    affichée à l'écran et imprimée en rouge sur le PDF ;
+  - une fiche signée passe en lecture seule, avec un bandeau « Fiche signée le
+    … par … » et les images des signatures ; « Télécharger le PDF » et
+    « Refaire une mise en service » (nouvelle fiche ; l'ancienne reste dans la
+    liste, consultable).
+- **PDF** à la charte Profero : chantier, client et adresse, unités, fluide et
+  charge totale, étanchéité, tirage au vide, mesures, technicien, attestation
+  de capacité de l'entreprise, signatures, empreinte. Tout champ vide
+  s'affiche « non renseigné » (jamais vide ni 0) ; attestation de capacité
+  absente : encadré rouge.
+- **Où est la signature** : dans la ligne de la fiche (colonnes
+  `signature_client`, `signature_technicien`). Aucun bucket, aucune table,
+  aucune règle d'accès nouvelle → pas d'arrêt obligatoire.
+- **Migration** `20261217160000_energie_mise_en_service_signature`
+  (enregistrée en base sous `20261217103857`) : 7 colonnes (contenu figé,
+  empreinte, deux signatures, heure, auteur, fiche refaite) ; contrôle de
+  statut remplacé (« brouillon » seul → « brouillon » ou « signée ») ;
+  contrôles de complétude d'une fiche signée ; déclencheurs ordinaires. Ce
+  qui a été vérifié : SQL relu ; **0 ligne** dans la table avant (aucune
+  donnée réécrite, donc pas de sauvegarde datée) ; essai complet dans une
+  transaction annulée ; après application : migration enregistrée, contrôle
+  « brouillon / signée » en place, 3 déclencheurs (date de mise à jour,
+  verrou, anti-effacement en bloc), fonction non SECURITY DEFINER, règles
+  d'accès et droits inchangés (2 règles, authenticated = lecture, ajout,
+  modification), toujours 0 ligne ; essai réel du verrou dans une transaction
+  annulée (fiche créée, signée, modification refusée, rien d'écrit).
+- **Qui voit quoi** : rien de changé. Le bloc est dans l'espace Énergie,
+  ouvert à l'administrateur seul ; la table reste lisible et modifiable par
+  le bureau (tous sauf les ouvriers), comme décidé à la tâche 4.
+  `src/access.js`, rôles et règles d'accès non touchés.
+- **Contrôles** : 18 contrôles GitHub verts, dont la nouvelle vérification
+  `verif-energie-signature-mes` (base embarquée, données fictives : signature
+  impossible avec des champs manquants, fiche signée non modifiable ni
+  supprimable même par l'administrateur de la base, « Refaire » crée une
+  nouvelle fiche, PDF avec « non renseigné », alerte d'étanchéité et
+  empreinte).
+- **Journal des mises à jour** : « Profero Énergie : signature du client et
+  PDF de la fiche de mise en service clim ».
+
+## Synthèse finale du projet (17/12/2026)
+
+Projet terminé : les cinq tâches sont en ligne (demandes de fusion n° 796,
+797, 807, 812, 819).
+
+**Ce qui a changé**
+
+- **Pour la direction (administrateur)** : la carte « Profero Énergie » du
+  portail s'ouvre ; on y retrouve tous les outils de Rénovation (planning,
+  chantiers, commandes, équipe, bilans, alertes…), avec le logo et la couleur
+  orange, mais seulement pour les chantiers cochés « Chantier clim ». Les
+  totaux de Rénovation ne comptent plus ces chantiers (pas de total commun,
+  décision du 16/12/2026). Chaque pose se termine par une fiche de mise en
+  service signée par le client et téléchargeable en PDF à la charte Profero ;
+  une fiche signée ne peut plus être modifiée.
+- **Pour les conducteurs** : une case « Chantier clim — Profero Énergie » sur
+  la fiche chantier. Un chantier coché part dans l'espace Énergie, qu'ils ne
+  voient pas encore ; la fiche le leur dit et propose de le remettre.
+- **Pour les ouvriers** : rien ne change (même liste, même espace sur
+  téléphone) ; le technicien qui pose la clim est choisi dans cette liste et
+  peut signer la fiche de mise en service.
+
+**Chiffres avant / après** (tableau de la tâche 3, requête sur la base du
+17/12/2026, vrais chantiers) : 90 chantiers en base (87 non archivés) avant
+et après ; 0 chantier coché clim ; 87 affichés dans Rénovation avant et après ;
+écart par chantier (montant, marge) : 0 € / 0 point sur chacun. Fiches de mise
+en service en base : 0.
+
+**Points en suspens**
+
+- **Attestation de capacité de l'entreprise (fluides)** : numéro à fournir par
+  François. Tant qu'il n'est saisi ni en configuration ni sur la fiche, aucune
+  fiche ne peut être signée (la case est obligatoire) et il apparaîtrait
+  « non renseigné » en rouge sur le PDF. Il n'existe pas d'écran Admin pour
+  l'enregistrer en configuration : à saisir sur chaque fiche, ou à ajouter
+  dans la configuration « société ».
+- **Encadrés du tableau de bord** qui lisent eux-mêmes la base (commandes à
+  saisir, matériaux à commander…) : pas encore triés Rénovation / Énergie ;
+  sans effet tant qu'aucun chantier n'est clim.
+- **Cochage de la case « Chantier clim »** possible par tous les rôles qui ont
+  la fiche chantier, alors que seul l'administrateur voit l'espace Énergie.
+- Un chantier créé depuis Énergie naît « non clim » et part dans Rénovation
+  tant qu'on ne l'a pas coché.
+- La copie de secours des chantiers ne connaît pas l'information clim (bandeau
+  affiché si elle est utilisée).
+- Accès à Énergie réservé à l'administrateur : à élargir plus tard si
+  d'autres rôles doivent y entrer (décision de François).
+
+**Entrées ajoutées dans le journal des mises à jour**
+
+- « Portail : nouvelle carte « Profero Énergie » » (16/12/2026) ;
+- « Fiche chantier : nouvelle case « Chantier clim — Profero Énergie » » ;
+- « Portail : l'administrateur peut ouvrir l'espace Profero Énergie (espace en
+  construction) » ;
+- « Profero Énergie : les chantiers clim ont leur propre espace » ;
+- « Profero Énergie : fiche de mise en service clim (saisie) » ;
+- « Profero Énergie : signature du client et PDF de la fiche de mise en
+  service clim ».
