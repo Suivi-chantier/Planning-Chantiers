@@ -84,8 +84,8 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 | 1 | En-tête compact téléphone + menu « ⋯ » | en ligne | automatique | Capture 390 px : 1re tâche visible sans défiler ; chaque bouton de l'ancien en-tête atteignable dans le menu ; capture ordinateur identique | #815 |
 | 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | en ligne | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | #821 |
 | 3 | Feuille du bas « mise à jour rapide » d'une tâche | en ligne | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | #827 |
-| 4 | Chemin collant, retour, recherche de tâche, filtre pièce | en cours | automatique | Captures de navigation lot › ouvrage › tâche et recherche | — |
-| 5 | Fenêtres du Phasage en plein écran + bouton flottant | à faire | automatique | Capture clavier ouvert : « Enregistrer » visible | — |
+| 4 | Chemin collant, retour, recherche de tâche, filtre pièce | en ligne | automatique | Captures de navigation lot › ouvrage › tâche et recherche | #829 |
+| 5 | Fenêtres du Phasage en plein écran + bouton flottant | en cours | automatique | Capture clavier ouvert : « Enregistrer » visible | — |
 
 ## Journal des décisions
 
@@ -113,6 +113,11 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
   suspens pour la synthèse finale. Le suivi par quantités est éteint dans
   l'application (`SUIVI_QUANTITE_ACTIF = false`) : la feuille le gère déjà
   pour le jour où il sera rallumé.
+- 17/12/2026 — Tâche 4 en ligne (#829). Bouton « retour » du téléphone non
+  branché : l'application n'utilise l'historique du navigateur nulle part ;
+  l'ajouter au seul Phasage créerait des retours sans effet après avoir
+  quitté la page. Le comportement reste celui d'avant. La bulle « Mes
+  tâches » qui cache le bas des cartes est traitée à la tâche 5.
 
 ## Comptes rendus
 
@@ -171,3 +176,24 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 - Aucun chiffre financier touché.
 - Déploiement Production terminé ; l'application s'ouvre ; la feuille est
   présente dans la version en ligne.
+
+### Tâche 4 — Se repérer et retrouver une tâche (en ligne, #829, 17/12/2026)
+
+- Barre de chemin collante sur téléphone (« Lots › Plomberie › Alimentation
+  PER »), chaque niveau touchable, flèche retour de 44 px ; elle remplace
+  les petits boutons « ‹ Lots » / « ‹ Ouvrages ».
+- Recherche d'une tâche par son nom (accents et majuscules ignorés), avec
+  « lot › ouvrage » pour chaque résultat et « Aucune tâche trouvée » quand
+  rien ne correspond ; toucher un résultat ouvre l'ouvrage et la mise à jour
+  rapide de la tâche. Recherche sur les données déjà affichées, sans calcul.
+- « % : 100 » devient « Répartition : 100 % » (ou « 95 % ≠ 100 % » en
+  rouge) ; bouton « Pièces : toutes » qui regroupe le filtre par pièce,
+  « Grouper », « Pièces · N » et « Choisir plusieurs ».
+- Sans chantier choisi : « Touchez « Choisir un chantier » en haut pour
+  commencer. »
+- Ordinateur inchangé. Contrôles : 18/18 verts ; nouveau filet
+  `verif-phasage-mobile-navigation`.
+- Captures : `docs/projets/captures/phasage-mobile-t4/` — exemple issu des
+  tests, données fictives.
+- Aucun chiffre financier touché. Déploiement Production terminé ;
+  l'application s'ouvre ; la recherche est présente dans la version en ligne.
