@@ -12,7 +12,7 @@
 //   5. dossier clos / abandonné hors frise ; mission non signée hors frise ; données contradictoires = phase indéterminée ;
 //   6. jalon coché à la main = fait ; mini-jauge : jalon en cours nommé ;
 //   7. retour à la recherche : les preuves de l'ancien projet ne comptent plus ;
-//   8. module pur (ni Supabase, ni horloge), façade .js, seul le bloc Jalons de la fiche branché (tâche 2), workflow.
+//   8. module pur (ni Supabase, ni horloge), façade .js, branché sur le bloc Jalons de la fiche et sur la frise (tâche 3), workflow.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -154,7 +154,7 @@ test("retour à la recherche : les preuves de l'ancien projet ne comptent plus ;
   assert.equal(p8.compromis_signe.etat, "non_renseigne");
 });
 
-test("module pur, façade .js, seul le bloc Jalons de la fiche branché (frise : tâche 3), une étape rapides-* du workflow", () => {
+test("module pur, façade .js, branché sur le bloc Jalons de la fiche et sur la frise du CRM (tâche 3), une étape rapides-* du workflow", () => {
   const src = sansCommentaires(lire("src/Invest/crm/phasesCrm.mjs"));
   assert.ok(!/supabase/i.test(src), "aucun accès Supabase");
   assert.ok(!/new Date\(|Date\.now\(/.test(src), "aucune horloge");
@@ -162,9 +162,13 @@ test("module pur, façade .js, seul le bloc Jalons de la fiche branché (frise :
   const fichiers = [];
   const parcourir = (dir) => { for (const n of readdirSync(join(racine, dir))) { const rel = `${dir}/${n}`; if (statSync(join(racine, rel)).isDirectory()) parcourir(rel); else if (/\.jsx$/.test(n)) fichiers.push(rel); } };
   parcourir("src");
-  // Tâche 2 : seul le bloc « Jalons » de la fiche dossier lit les phases ; la frise n'y passe qu'à la tâche 3.
-  const branches = fichiers.filter((f) => /phasesCrm|jalonsCoches/.test(lire(f)));
-  assert.deepEqual(branches, ["src/Invest/dossiers/JalonsDossier.jsx"], "seul le bloc Jalons utilise les phases (frise : tâche 3)");
+  // Écrans qui lisent les phases : le bloc « Jalons » de la fiche (jalonsCoches) et, depuis la tâche 3, la frise du CRM
+  // (CrmFriseCartes → friseCartes.mjs → jaugePhase), avec le même chargement (phasesChargement.js) et le même
+  // regroupement (sourcesPhases.mjs). Aucun autre écran ne calcule une phase.
+  const branches = fichiers.filter((f) => /phasesCrm|jalonsCoches|sourcesPhases|phasesChargement/.test(lire(f)));
+  assert.deepEqual(branches, ["src/Invest/crm/CrmFriseCartes.jsx", "src/Invest/crm/CrmV2.jsx", "src/Invest/dossiers/JalonsDossier.jsx"], "seuls la frise (chargement dans CrmV2) et le bloc Jalons");
+  assert.match(sansCommentaires(lire("src/Invest/crm/friseCartes.mjs")), /import \{ PHASES_CRM, jaugePhase, phaseDeLEtape \} from "\.\/phasesCrm\.mjs";/, "la frise passe par jaugePhase");
+  assert.match(lire("src/Invest/crm/CrmFriseCartes.jsx"), /from "\.\/friseCartes";/);
   const WF = lire(".github/workflows/verifications.yml");
   const i = WF.indexOf("run: node scripts/verif-crm-phases.mjs");
   assert.ok(i > 0, "branché dans verifications.yml");

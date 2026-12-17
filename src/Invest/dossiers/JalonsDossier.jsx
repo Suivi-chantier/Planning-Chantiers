@@ -6,30 +6,19 @@
 // Lecture impossible = dite, et aucune case n'est proposée (on ne coche pas un jalon dont on ignore l'état réel).
 import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
+import { chargerSourcesPhases } from "../crm/phasesChargement";
+import { donneesPhasesParDossier } from "../crm/sourcesPhases";
 import { vueJalons, preparerJalon, ETATS_COCHE } from "../crm/jalonsCoches";
 import { Bloc, Pastille, COULEURS, dateFr, aujourdhuiIso } from "./MissionUi";
 
 const COULEUR_ETAT = { fait: COULEURS.termine, a_faire: COULEURS.a_faire, non_renseigne: "#b45309", sans_objet: "#64748b" };
 
+// Tâche 3 : même lecture groupée et même regroupement que la frise du CRM (phasesChargement.js → sourcesPhases.mjs).
 async function chargerSources(dossier) {
-  const id = dossier.id;
-  const r = await Promise.all([
-    supabase.from("invest_mission_actions").select("action_title,status,completed_at,dossier_id").eq("dossier_id", id),
-    supabase.from("invest_dossier_pieces").select("categorie,statut,recu_le").eq("dossier_id", id),
-    supabase.from("invest_propositions").select("statut,date_proposition,montrer_client,bien:invest_biens(visite_data)").eq("client_id", dossier.client_id),
-    supabase.from("invest_dossier_acquisitions").select("*").eq("dossier_id", id),
-    supabase.from("invest_dossier_financements").select("dossier_statut,transmis_le").eq("dossier_id", id).maybeSingle(),
-    supabase.from("invest_dossier_banques").select("statut,reponse_le").eq("dossier_id", id),
-    supabase.from("invest_dossier_jalons").select("*").eq("dossier_id", id),
-  ]);
-  const noms = ["tâches", "documents", "biens proposés", "acquisition", "financement", "banques", "jalons cochés"];
-  const erreurs = r.map((x, i) => (x.error ? `${noms[i]} : ${x.error.message}` : null)).filter(Boolean);
-  const [rt, rp, rpr, ra, rf, rb, rj] = r;
-  return {
-    erreurs,
-    sources: { taches: rt.data || [], pieces: rp.data || [], propositions: rpr.data || [], acquisitions: ra.data || [], financement: rf.data || null, banques: rb.data || [] },
-    lignes: rj.data || [],
-  };
+  const { erreurs, sources } = await chargerSourcesPhases([dossier]);
+  const lu = donneesPhasesParDossier({ dossiers: [dossier], sources }).get(dossier.id);
+  const d = lu.donnees;
+  return { erreurs, sources: { taches: d.taches, pieces: d.pieces, propositions: d.propositions, acquisitions: d.acquisitions, financement: d.financement, banques: d.banques }, lignes: lu.lignes };
 }
 
 export default function JalonsDossier({ T, dossier, etapes = [], monId = "", version = 0, style = null }) {

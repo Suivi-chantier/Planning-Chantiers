@@ -1093,8 +1093,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-avancement-source-unique.mjs
 
-      # --- CRM : vue « Frise & cartes » (projet crm-frise-cartes, tâche 1)
-      - name: 'CRM Clients — vue « Frise & cartes » (frise des 7 grandes étapes du parcours, chaque étape dans exactement une, somme des étapes = nombre de cartes, étape introuvable dans « Étape non renseignée » ; cartes les plus urgentes d''abord : bloqué, en retard du plus ancien, sans date ou sans action, sans étape en cours, dans les temps ; mêmes signaux que l''Avancement, construites sur ses lignes ; budget et numéro absents dits ; dossiers clos exclus ; composant sans accès base ; données fictives)'
+      # --- CRM : vue « Frise & cartes » (projet crm-frise-cartes, tâche 1 ; 4 phases : projet crm-frise-4-phases, tâche 3)
+      - name: 'CRM Clients — vue « Frise & cartes » en 4 phases (Mission & stratégie, Recherche, Achat, Suivi, dans l''ordre ; phase calculée par les jalons, comme la fiche) : tout dossier en cours dans exactement une colonne ou un cas explicite (Phase indéterminée, Hors frise, Phase non lisible), lecture des jalons impossible = aucune phase inventée ; carte = mêmes prochaine action, échéance, retard et qui agit que l''Avancement, mini-jauge avec jalon en cours, « non renseigné » jamais lu fait ; cartes les plus urgentes d''abord ; lectures groupées (une par table, jamais par dossier) ; dossiers clos exclus ; composant sans accès base ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-frise-cartes.mjs
 
@@ -1104,7 +1104,7 @@ jobs:
         run: node scripts/verif-crm-carte-faire-le-point.mjs
 
       # --- CRM : « Frise & cartes » vue d'arrivée + téléphone (projet crm-frise-cartes, tâche 3)
-      - name: 'CRM Clients — « Frise & cartes » s''ouvre par défaut et en premier dans la barre (dernier choix de vue du conseiller retenu dans le navigateur, valeur inconnue → la frise, une vue demandée par un lien l''emporte, liens existants intacts) ; téléphone : frise qui défile, cartes en une colonne, boutons de 40 px, panneau « Faire le point » pleine largeur ; données fictives)'
+      - name: 'CRM Clients — « Frise & cartes » s''ouvre par défaut et en premier dans la barre (dernier choix de vue du conseiller retenu dans le navigateur, valeur inconnue → la frise, une vue demandée par un lien l''emporte, liens existants intacts) ; téléphone : colonnes des phases en liste, cartes en une colonne, boutons de 40 px, panneau « Faire le point » pleine largeur ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-frise-par-defaut.mjs
 
@@ -1156,7 +1156,7 @@ jobs:
         run: node scripts/verif-invest-signature-notaire.mjs
 
       # --- CRM Clients : les 4 phases et les 15 jalons (projet crm-frise-4-phases, tâche 1)
-      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, seul le bloc Jalons de la fiche branché (frise : tâche 3) ; données fictives'
+      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, branché sur le bloc Jalons de la fiche et sur la frise du CRM ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-phases.mjs
 
