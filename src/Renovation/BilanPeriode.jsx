@@ -35,6 +35,8 @@ import {
   fmtEurBilan as fmtEur, fmtEurSigneBilan as fmtEurSigne, fmtHBilan as fmtH, fmtPctSurBilan as fmtPctSur, fmtEurHBilan as fmtEurH, flecheBilan as fleche,
 } from "./bilanSemaineChiffresV1.js";
 import { chargerDonneesBilanPeriode, semainesCouvrant } from "./bilanSemaineDonnees.js";
+// Production sous-traitée à part (projet production-sous-traitee-a-part, tâche 3a) : le module unique.
+import { separerProductionBilanV1, MENTION_SOUS_TRAITE } from "./productionSousTraiteeV1.js";
 import { documentBilanV3 } from "./bilanPdfV3.js";
 import { ficheChantierV3, matiereComptesRendusV3, methodeBilanV3, tachesParLotV3 } from "./bilanFicheV3.js";
 import PageBilanSemaine from "./BilanSemaine";
@@ -414,7 +416,10 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
     const rectifications = rectificationsV3({ archives: donnees.archives, releves: idx, periode, ...donnees.tardifs })
       .filter(r => retenus.some(c => c.id === r.chantierId));
     const prevuRealise = prevuRealiseV3({ archives: donnees.archives, periode, synthese });
-    return { activite, preselection, synthese, alertes, avertissements, bandeau, ligneSansActivite: ligneSansActiviteV3(preselection),
+    // « dont nos équipes / dont sous-traitance » et € / h de nos équipes :
+    // mêmes montants que la synthèse, relevé de fin lu avec `warnings`.
+    const separation = separerProductionBilanV1({ synthese, releves: donnees.releves, dateFin: bornes.dateFin });
+    return { activite, preselection, synthese, alertes, avertissements, bandeau, separation, ligneSansActivite: ligneSansActiviteV3(preselection),
       resumeSansActivite: resumeSansActiviteV3(preselection),
       rappel, suggestions, tendances, rectifications, prevuRealise };
   }, [donnees, periode, enCours, choixPeriode, reglages.seuilsMarges, reglages.derivesDetail, reglages.baremeFG, chantiers]);
@@ -617,8 +622,8 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
     : t.ton === "signe" ? (t.signe == null ? HERO.libelle : t.signe < -0.5 ? "#f87171" : t.signe > 0.5 ? "#4ade80" : "#fff") : "#fff");
   const tuilesHero = calcul ? (
     <div data-bilan-chiffres style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
-      {tuilesBandeauBilanV1(calcul.bandeau).map(t => (
-        <HeroTuile key={t.cle} data-bilan-tuile={t.cle} title={t.libelle} libelle={t.libelle} valeur={t.valeur}
+      {tuilesBandeauBilanV1(calcul.bandeau, calcul.separation).map(t => (
+        <HeroTuile key={t.cle} data-bilan-tuile={t.cle} title={t.explication || t.libelle} libelle={t.libelle} valeur={t.valeur}
           couleurValeur={couleurTuile(t)} valeurStyle={isMobile ? { whiteSpace: "normal", overflowWrap: "anywhere" } : { whiteSpace: "nowrap" }} sous={t.sous} style={{ gap: 4, cursor: "default" }}/>
       ))}
     </div>
@@ -751,11 +756,20 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
 
   // ── Synthèse par chantier (dépliée par défaut : c'est le contenu du PDF) ──
   const pastille = (s) => <span title={s.pastille.raison} style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, marginRight: 6, flexShrink: 0, background: COULEURS_PASTILLES_V3[s.pastille.couleur] }}/>;
-  const mentions = (s) => s.mentions.map(m => (
-    <span key={m.code} style={{ marginLeft: 6, fontSize: isMobile ? 12 : 10.5, fontWeight: 700, padding: "2px 7px", borderRadius: 999, background: acc.bg10, color: acc.accentDark, whiteSpace: "nowrap" }}>
-      {m.texte}{m.heuresApresReception > 0 ? ` · ${fmtH(m.heuresApresReception)} après réception` : ""}
-    </span>
-  ));
+  const styleMention = { marginLeft: 6, fontSize: isMobile ? 12 : 10.5, fontWeight: 700, padding: "2px 7px", borderRadius: 999, background: acc.bg10, color: acc.accentDark, whiteSpace: "nowrap" };
+  // Mention « sous-traité » (tâche 3a) : écran seulement, d'après le module
+  // unique (relevé de fin marqué) ; les chiffres de la ligne ne changent pas.
+  const sousTraites = new Set(calcul?.separation?.idsSousTraites || []);
+  const mentions = (s) => (<>
+    {s.mentions.map(m => (
+      <span key={m.code} style={styleMention}>
+        {m.texte}{m.heuresApresReception > 0 ? ` · ${fmtH(m.heuresApresReception)} après réception` : ""}
+      </span>
+    ))}
+    {sousTraites.has(String(s.chantierId)) && (
+      <span data-mention-sous-traite title={calcul.separation.explication} style={styleMention}>{MENTION_SOUS_TRAITE}</span>
+    )}
+  </>);
   const legende = (
     <div style={{ fontSize: isMobile ? 12 : 11, color: T.textMuted, marginTop: 10, display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
       {LEGENDE_PASTILLES_V3.map(l => (

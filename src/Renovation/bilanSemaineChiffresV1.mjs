@@ -117,10 +117,22 @@ export function calculBilanPeriodeBaseV1({ periode, donnees, enCours, choix = {}
  * `ton` : "neutre" (couleur du texte), "signe" (rouge / vert selon `signe`),
  * "alerte" (rouge). La tuile « Comptes rendus non validés » n'existe que s'il
  * y en a.
+ *
+ * `separation` (projet production-sous-traitee-a-part, tâche 3a) :
+ * separerProductionBilanV1(...) de productionSousTraiteeV1.mjs, calculé par
+ * l'appelant (page et bloc). Décision « Total + détail » : la valeur de la
+ * tuile production reste le total du bandeau ; dessous « dont nos équipes X € ·
+ * dont sous-traitance Y € » dès qu'un chantier sous-traité figure dans la
+ * période (ou que sa part est inconnue) ; le € produits / h de la tuile heures
+ * est alors celui de nos équipes, avec l'explication. Sans chantier
+ * sous-traité (ou sans `separation`) : tuiles strictement identiques à avant.
  */
-export function tuilesBandeauBilanV1(b) {
+export function tuilesBandeauBilanV1(b, separation = null) {
+  const st = separation && separation.afficher ? separation : null;
   return [
-    { cle: "production", libelle: "Production de la période", valeur: fmtEurBilan(b.production), ton: "neutre", sous: [] },
+    { cle: "production", libelle: "Production de la période", valeur: fmtEurBilan(b.production), ton: "neutre",
+      sous: st ? [st.texteDont] : [],
+      ...(st ? { explication: [st.explication, st.texteSousTraitanceChantiers ? `Chantiers sous-traités de la période : ${st.texteSousTraitanceChantiers}.` : ""].filter(Boolean).join("\n\n") } : {}) },
     { cle: "marge_periode", libelle: "Marge de la période", valeur: fmtEurSigneBilan(b.margePeriode), ton: "signe", signe: b.margePeriode,
       sous: [`${fmtPctSurBilan(b.margePeriodePct)} de la production`] },
     { cle: "marge_probable",
@@ -130,7 +142,10 @@ export function tuilesBandeauBilanV1(b) {
         b.evolutionMargeProbable == null ? "évolution sur la période : —" : `${flecheBilan(b.evolutionMargeProbable)} ${fmtEurSigneBilan(b.evolutionMargeProbable)} sur la période, tous chantiers`,
         ...(b.nbChantiersHorsComparaison > 0 ? [`${b.nbChantiersHorsComparaison} chantier(s) hors total : marge devis inconnue ou sans matériaux prévus`] : [])] },
     { cle: "heures", libelle: "Heures validées", valeur: fmtHBilan(b.heuresValidees), ton: "neutre",
-      sous: [`${fmtEurHBilan(b.eurParHeure)} produits · devis ${fmtEurHBilan(b.eurParHeureDevis)}`] },
+      sous: [st
+        ? `${fmtEurHBilan(st.eurParHeureNosEquipes)} produits par nos équipes · devis ${fmtEurHBilan(b.eurParHeureDevis)}`
+        : `${fmtEurHBilan(b.eurParHeure)} produits · devis ${fmtEurHBilan(b.eurParHeureDevis)}`],
+      ...(st ? { explication: [st.explicationEurParHeure, st.explication].join("\n\n") } : {}) },
     ...(b.nbComptesRendusNonValides ? [{ cle: "comptes_rendus", libelle: "Comptes rendus non validés", valeur: String(b.nbComptesRendusNonValides), ton: "alerte", sous: [] }] : []),
   ];
 }
@@ -151,10 +166,11 @@ const numeroSemaine = weekId => Number(/W(\d+)/.exec(String(weekId || ""))?.[1])
  * @param {boolean} [p.chargement]   données encore en chargement
  * @param {string|null} [p.erreur]   message d'erreur de chargement
  * @param {object|null} [p.base]     calculBilanPeriodeBaseV1(...)
+ * @param {object|null} [p.separation] separerProductionBilanV1(...) (tâche 3a, ligne « dont »)
  * @returns {{ etat: "chargement"|"erreur"|"aucune_donnee"|"releve_absent"|"ok",
  *   metrique: string, message: string|null, tuiles: Array, note: string|null, libelleSemaine: string|null }}
  */
-export function etatBlocBilanSemaineV1({ weekId, chargement = false, erreur = null, base = null }) {
+export function etatBlocBilanSemaineV1({ weekId, chargement = false, erreur = null, base = null, separation = null }) {
   const n = numeroSemaine(weekId);
   const periode = periodeSemaineV3(weekId);
   const libelleSemaine = periode ? periode.libelle : null;
@@ -168,7 +184,7 @@ export function etatBlocBilanSemaineV1({ weekId, chargement = false, erreur = nu
     return { ...vide, etat: "aucune_donnee", metrique: "aucune donnée",
       message: `Aucune donnée de bilan pour la semaine ${n} : aucun chantier en cours n'a eu d'activité (heures, comptes rendus, avancement ou commandes).` };
   }
-  const tuiles = tuilesBandeauBilanV1(base.bandeau);
+  const tuiles = tuilesBandeauBilanV1(base.bandeau, separation);
   const nbIndispo = synthese.filter(s => !s.disponible).length;
   if (nbIndispo === synthese.length) {
     return { ...vide, tuiles, etat: "releve_absent", metrique: "relevé à venir",

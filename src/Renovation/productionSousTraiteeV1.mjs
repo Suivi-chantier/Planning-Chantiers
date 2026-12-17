@@ -30,7 +30,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { sousTraitanceDuReleve } from "../chantierFinance.mjs";
-import { indexerRelevesV3, releveAuPlusTardV3 } from "./bilanPeriodeV3.mjs";
+import { indexerRelevesV3, releveAuPlusTardV3, bandeauV3 } from "./bilanPeriodeV3.mjs";
 import { fmtEurJour, productionJourneeV1 } from "./productionJourneeV1.mjs";
 
 const str = v => (v == null ? "" : String(v).trim());
@@ -260,5 +260,62 @@ export function sousTraitanceJourneeV1({ date, releves, chantiers = [] } = {}) {
     texteChantiers: liste.map(c => `${c.nom} ${c.texte}`).join(" · "),
     texteIncomplet,
     explication,
+  };
+}
+
+// ── Tâche 3a : le Bilan de période (écran) et le bloc « Bilan de la semaine
+// passée » de l'accueil ─────────────────────────────────────────────────────
+// Décision « Total + détail » : la tuile « Production de la période » garde le
+// total du bandeau (bandeauV3) ; dessous, « dont nos équipes / dont
+// sous-traitance » ; le € produits / h se calcule sur nos équipes seulement.
+// Aucun recalcul : les montants sont ceux de la synthèse par chantier
+// (syntheseChantiersV3), le relevé de fin est le même que celui de la
+// synthèse (dernier relevé au plus tard au dernier jour retenu), et le € / h
+// est le € / h du bandeau (bandeauV3) appliqué aux chantiers qui ne sont pas
+// sous-traités. Le bandeau lui-même n'est pas modifié : les PDF et la
+// notification de la direction (tâche 3b) le lisent tel quel.
+
+/** Mention posée sur la ligne d'un chantier sous-traité (tableau du Bilan). */
+export const MENTION_SOUS_TRAITE = "sous-traité";
+
+/** Complément de l'explication unique, pour le € produits / h du Bilan. */
+export const EXPLICATION_EUR_PAR_HEURE_NOS_EQUIPES =
+  "€ produits / h : production des chantiers de nos équipes ÷ heures validées de ces mêmes chantiers, "
+  + "même calcul que le bandeau, sans les chantiers sous-traités (leur production n'a pas d'heures en face).";
+
+/**
+ * Sépare la production d'un Bilan de période déjà calculé.
+ * @param {object} args
+ * @param {Array}  args.synthese  syntheseChantiersV3(...) (montant = `production` de chaque ligne)
+ * @param {Array}  args.releves   relevés utilisés par le Bilan (ceux du dernier jour retenu en version
+ *                                complète, avec la colonne `warnings`)
+ * @param {string} args.dateFin   bornes.dateFin (dernier jour retenu)
+ * @returns {null | (ReturnType<typeof separerProductionSousTraiteeV1> & { afficher: boolean,
+ *   idsSousTraites: string[], eurParHeureNosEquipes: number|null, explicationEurParHeure: string })}
+ *   null si la synthèse n'est pas calculée : jamais un « 0 € » par défaut.
+ */
+export function separerProductionBilanV1({ synthese, releves = [], dateFin } = {}) {
+  if (!Array.isArray(synthese)) return null;
+  const lignes = joindreRelevesFinV1({
+    lignes: synthese.map(s => ({ chantierId: s.chantierId, nom: s.nom, montant: s.production })),
+    releves, dateFin,
+  }).map(l => ({
+    ...l,
+    // Relevé de fin lu sans la colonne `warnings` (relecture complète en
+    // échec) : on ne sait pas s'il est sous-traité → nature inconnue, jamais
+    // « nos équipes » par défaut.
+    releveFin: l.releveFin && Object.prototype.hasOwnProperty.call(l.releveFin, "warnings") ? l.releveFin : null,
+  }));
+  const sep = separerProductionSousTraiteeV1({ lignes });
+  const idsSousTraites = sep.sousTraitance.chantiers.map(c => c.chantierId);
+  const exclus = new Set(idsSousTraites);
+  const bNosEquipes = bandeauV3({ synthese: synthese.filter(s => !exclus.has(String(s.chantierId))) });
+  return {
+    ...sep,
+    heuresNosEquipes: bNosEquipes.heuresValidees,
+    eurParHeureNosEquipes: bNosEquipes.eurParHeure,
+    idsSousTraites,
+    afficher: afficherLigneDontV1(sep),
+    explicationEurParHeure: EXPLICATION_EUR_PAR_HEURE_NOS_EQUIPES,
   };
 }

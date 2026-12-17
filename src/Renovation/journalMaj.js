@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Bilan de semaine : la production des sous-traitants à part, et le € par heure de nos équipes seulement",
+    pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }, { id: "dashboard", label: "Tableau de bord" }],
+    quoi: "Quand un chantier sous-traité a avancé sur la période, le Bilan de semaine (en semaine, au mois ou sur des dates libres) et le bloc « Bilan de la semaine passée » du tableau de bord gardent la production totale en gros chiffre, et ajoutent dessous « dont nos équipes … € · dont sous-traitance … € ». Le € produits par heure ne compte plus que nos équipes : la production d'un sous-traitant n'a pas d'heures en face et gonflait ce chiffre (semaine 51 : 56 €/h pour nos équipes au lieu de 129 €/h). Dans le tableau des chantiers, la ligne d'un chantier sous-traité porte la mention « sous-traité ».",
+    comment: "Rien à faire : la ligne « dont » apparaît d'elle-même dès qu'un chantier sous-traité est coché dans le Bilan ; sans chantier sous-traité, les cases restent comme avant. Survolez la case pour lire l'explication et la liste des chantiers sous-traités. Un chantier est compté comme sous-traité d'après son relevé de fin de période ; si on ne peut pas le savoir, la part s'affiche « inconnue », jamais 0 €. Les PDF du Bilan et la notification de synthèse de la semaine seront mis à jour ensuite.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Validation fin de journée : tout le contenu des comptes rendus, photos comprises, sans avoir à les ouvrir",
     pages: [{ id: "validation", label: "Validation fin de journée" }],
     quoi: "Chaque compte rendu de la Validation fin de journée montre maintenant tout ce que l'ouvrier a envoyé, directement dans la liste : toutes ses photos (avant, seules les 4 premières apparaissaient), sa remarque générale, ce qu'il a écrit sur chaque tâche (remarque, motif, quantité posée, dépassement, photo « après » manquante) et le matériel qu'il a demandé ce jour-là sur ce chantier. Plus besoin d'ouvrir chaque compte rendu pour tout lire.",
