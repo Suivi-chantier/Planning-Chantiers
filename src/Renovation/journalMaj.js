@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Profero Plan : choisir le bien ou l'opération par une recherche avec filtres",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "La longue liste « Choisir un bien ou une opération » (plus de 160 lignes) est remplacée par un vrai écran de recherche, sur ordinateur comme sur téléphone. On tape quelques lettres d'une référence, d'une adresse, d'une ville ou du nom d'une opération (accents et majuscules sans importance) et la liste se réduit à chaque frappe. Des filtres se combinent : biens Invest ou opérations Réno, conseiller ou chargé d'affaires (avec « Non renseigné »), ville, avis du bien (À qualifier, Intéressant, À négocier, Pas intéressant) et « Avec une étude ». Chaque valeur de filtre affiche son nombre de résultats.",
+    comment: "Ouvrez Profero Plan : en haut, « Études récentes » permet de rouvrir en un clic les dernières études modifiées. Dessous, la barre de recherche, les filtres et le nombre de résultats ; chaque carte montre la référence ou le nom, l'adresse, le type, l'avis, le conseiller ou chargé d'affaires et le nombre d'études déjà faites (l'étude d'un bien compte aussi sur l'opération qui en est issue). Un clic sur la carte ouvre ses études, comme avant ; « Changer » ramène à la recherche avec les mêmes filtres. Aucun résultat : le message le dit et « Effacer » remet tout à zéro. Un champ vide s'affiche « non renseigné ». Les biens et opérations archivés restent masqués, et « Étudier la découpe dans Profero Plan » depuis la fiche d'un bien ouvre toujours directement ce bien.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Profero Plan : l'IA appelle les pièces par leur nom (Pièce 1, Pièce à définir 2…), comme sur le plan",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Le panneau « Assistant IA » d'une étude parle maintenant des pièces avec les mêmes noms que le plan, la liste de droite et les fiches : « Pièce 1, Pièce 2… » quand le PDF iMapper du niveau est joint, sinon « Pièce à définir 1, 2… », ou le nom donné à la pièce. Plus de codes techniques (obj-0028…) dans ses réponses ni dans ses propositions : on sait tout de suite de quelle pièce il parle. Ce qu'il propose ne change pas : même pièce visée, même modification, et rien n'est appliqué sans votre clic sur « Confirmer ».",

@@ -16,7 +16,8 @@
 import { executer, message } from "../donnees/commun.js";
 import { cheminReleveDuBien } from "../../Invest/releveLaserVisite.mjs";
 
-const COLS_BIEN_LISTE = "id, reference_interne, adresse, code_postal, ville, archive_le";
+// statut = avis du conseiller (projet statuts-biens-avis) et conseiller_profero : filtres de l'écran de recherche (tâche 3 des premiers retours).
+const COLS_BIEN_LISTE = "id, reference_interne, adresse, code_postal, ville, archive_le, statut, conseiller_profero";
 const COLS_BIEN_VISITE = "id, reference_interne, adresse, code_postal, ville, archive_le, visite_data";
 
 /** Biens non archivés lisibles par l'utilisateur → { biens, erreur }. */

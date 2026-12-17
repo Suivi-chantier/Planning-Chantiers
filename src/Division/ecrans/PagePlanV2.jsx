@@ -10,21 +10,20 @@
 // étude, puis (EcranEtude) bâtiments, niveaux, plan, relevé technique,
 // contraintes, découpes, usages, assistant IA et exports.
 //
-// Depuis le 16/12/2026 (décision de François, projet visite-terrain-plan-decoupe,
-// tâche 5a) : une étude est rattachée à un BIEN du Stock de biens de Profero
+// Depuis le 16/12/2026 (François, visite-terrain-plan-decoupe, tâche 5a) : une étude est rattachée à un BIEN du Stock de biens de Profero
 // Invest (avant l'achat) OU à une OPÉRATION de Rénovation (l'immeuble), plus
-// jamais à un chantier (un chantier = un logement). Une seule liste « Bien ou
-// opération », en deux groupes. Quand un bien est devenu une opération
-// (operations.invest_bien_id), l'étude du bien s'affiche aussi depuis
-// l'opération, et inversement : rien n'est recopié.
-//
+// jamais à un chantier (un chantier = un logement). Quand un bien est devenu une
+// opération (operations.invest_bien_id), l'étude du bien s'affiche aussi depuis
+// l'opération, et inversement : rien n'est recopié. Choix du bien ou de
+// l'opération (17/12/2026, premiers retours, tâche 3) : écran de recherche
+// recherche/EcranRecherche.jsx ; « Changer » y ramène, filtres gardés.
 // Écritures : uniquement dans les tables division_* via src/Division/donnees/
 // (contrôlé par scripts/verif-division-page.mjs). Les opérations sont lues par
 // la coquille (liste reçue en paramètre), les biens et les liens bien ↔
 // opération par ../visite/lectureVisiteBien.js (lecture seule).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, FolderOpen, Archive } from "lucide-react";
+import { Plus, FolderOpen, Archive, ArrowLeft } from "lucide-react";
 import { getBranchAccent } from "../../constants";
 import { Icon } from "../../ui";
 import { MobileHero, HERO } from "../../mobileUI";
@@ -34,10 +33,13 @@ import { listerBiensPourPlan, bienDeOperation, operationsDuBien } from "../visit
 import { fusionnerEtudes, nomEtudeBien, adresseBien } from "../visite/repriseVisite.js";
 import { lireDemandePlanBien, effacerDemandePlanBien } from "../../espacesPortail.mjs";
 import {
-  groupesRattachement, lireRattachement, valeurRattachement, rattachementDeLEtude, libelleRattachement, memeRattachement, ciblesEtudes,
+  GROUPE_BIENS, GROUPE_OPERATIONS, lireRattachement, valeurRattachement, rattachementDeLEtude, libelleRattachement, memeRattachement, ciblesEtudes,
 } from "./rattachementEtude.js";
+import { FILTRES_VIDES } from "./rechercheRattachement.js";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
 import EcranEtude from "./EcranEtude.jsx";
+import EcranRecherche from "./recherche/EcranRecherche.jsx";
+import { useDonneesRecherche } from "./recherche/useDonneesRecherche.js";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 const FORM_VIDE = { nom: "", adresse: "", notes: "" };
@@ -59,6 +61,8 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
   const [form, setForm] = useState(null);
   const [envoi, setEnvoi] = useState({ enCours: false, erreur: null });
   const [etudeOuverte, setEtudeOuverte] = useState(null);
+  const [filtres, setFiltres] = useState(FILTRES_VIDES);
+  const donneesRecherche = useDonneesRecherche();
 
   // Biens Invest non archivés, avec les droits de l'utilisateur (un compte sans accès au Stock de biens n'en voit aucun).
   const [biens, setBiens] = useState({ charge: false, liste: [], erreur: null });
@@ -73,7 +77,6 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const listes = useMemo(() => ({ biens: biens.liste, operations: operations || [] }), [biens.liste, operations]);
-  const groupes = useMemo(() => groupesRattachement(listes), [listes]);
   const cible = lireRattachement(valeur);
   const bien = cible?.type === "bien" ? biens.liste.find((b) => String(b.id) === cible.id) || null : null;
   const operation = cible?.type === "operation" ? (operations || []).find((o) => String(o.id) === cible.id) || null : null;
@@ -128,18 +131,27 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
     await charger();
     setEtudeOuverte(r.etude);
   };
+  // « Études récentes » : ouvre l'étude directement, sur son bien ou son opération.
+  const ouvrirEtude = (e) => { const r = rattachementDeLEtude(e); choisir(r ? valeurRattachement(r.type, r.id) : ""); setEtudeOuverte(e); };
 
   if (etudeOuverte) {
     return (
       <div style={s.page}>
         <EcranEtude T={T} acc={acc} role={role} etudeInitiale={etudeOuverte}
           rattachement={libelleRattachement(rattachementDeLEtude(etudeOuverte), listes)} retour={libelleCible}
-          onRetour={() => { setEtudeOuverte(null); charger(); }}/>
+          onRetour={() => { setEtudeOuverte(null); charger(); donneesRecherche.recharger(); }}/>
       </div>
     );
   }
 
-  const [gBiens, gOperations] = groupes;
+  const avertissements = biens.charge && (
+    <div style={{ fontSize: 13, color: T.textSub, marginTop: 8, display: "flex", flexDirection: "column", gap: 2 }}>
+      {biens.erreur ? <span style={s.erreur}>{GROUPE_BIENS} illisibles ({biens.erreur}) : ils ne sont pas proposés.</span>
+        : !listes.biens.length ? <span data-plan-v2-aucun-bien="">{GROUPE_BIENS} : aucun bien visible (il faut l'accès au Stock de biens de Profero Invest, ou aucun bien n'est en cours).</span> : null}
+      {!listes.operations.length && <span>{GROUPE_OPERATIONS} : aucune opération reçue (liste vide ou illisible).</span>}
+      {demandeIntrouvable && <span style={s.erreur}>Le bien demandé n'est pas dans la liste (archivé ou non visible pour vous).</span>}
+    </div>
+  );
   return (
     <div style={s.page}>
       <div style={{ marginBottom: 16 }}>
@@ -154,27 +166,15 @@ export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, 
         </MobileHero>
       </div>
 
-      <div style={s.card} data-plan-v2-rattachement="">
-        <label style={s.label}>Bien ou opération</label>
-        {!biens.charge ? <div style={s.vide}>Chargement des biens et des opérations…</div> : (
-          <select value={valeur} onChange={(e) => choisir(e.target.value)} style={{ ...s.input, maxWidth: 520 }} data-plan-v2-choix-rattachement="">
-            <option value="">— Choisir un bien ou une opération —</option>
-            {groupes.filter((g) => g.options.length).map((g) => (
-              <optgroup key={g.type} label={g.groupe}>
-                {g.options.map((o) => <option key={o.valeur} value={o.valeur}>{o.libelle}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        )}
-        {biens.charge && (
-          <div style={{ fontSize: 12, color: T.textSub, marginTop: 8, display: "flex", flexDirection: "column", gap: 2 }}>
-            {biens.erreur ? <span style={s.erreur}>{gBiens.groupe} illisibles ({biens.erreur}) : ils ne sont pas proposés.</span>
-              : !gBiens.options.length ? <span data-plan-v2-aucun-bien="">{gBiens.groupe} : aucun bien visible (il faut l'accès au Stock de biens de Profero Invest, ou aucun bien n'est en cours).</span> : null}
-            {!gOperations.options.length && <span>{gOperations.groupe} : aucune opération reçue (liste vide ou illisible).</span>}
-            {demandeIntrouvable && <span style={s.erreur}>Le bien demandé n'est pas dans la liste (archivé ou non visible pour vous).</span>}
-          </div>
-        )}
-      </div>
+      {!biens.charge ? <div style={{ ...s.card, ...s.vide }}>Chargement des biens et des opérations…</div> : !cible ? (
+        <EcranRecherche T={T} s={s} listes={listes} donnees={donneesRecherche} filtres={filtres} setFiltres={setFiltres}
+          onChoisir={choisir} onOuvrirEtude={ouvrirEtude} avertissements={avertissements}/>
+      ) : (
+        <div style={{ ...s.card, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }} data-plan-v2-rattachement-choisi="">
+          <button type="button" onClick={() => choisir("")} style={s.bouton()} data-plan-v2-changer-rattachement=""><Icon as={ArrowLeft} size={14}/> Changer</button>
+          <span style={{ fontSize: 14 }}><span style={{ ...s.label, display: "inline", marginRight: 8 }}>Bien ou opération</span><b>{libelleCible}</b></span>
+        </div>
+      )}
 
       {cible && (
         <div style={s.card}>
