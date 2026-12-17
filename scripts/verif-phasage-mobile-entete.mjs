@@ -89,6 +89,9 @@ exiger(menu.length > 0, "menu « ⋯ » introuvable (isMobile && menuMobileOuver
 exiger(menu.includes('className="fenetre-mobile-fond p2-menu-mobile-fond"') && menu.includes('className="fenetre-mobile p2-menu-mobile"'),
   "menu « ⋯ » : doit suivre la règle commune des fenêtres téléphone (fenetre-mobile-fond / fenetre-mobile)");
 exiger(/alignItems: "flex-end"/.test(menu), "menu « ⋯ » : feuille posée en bas de l'écran");
+exiger(/return createPortal\(\s*<div className="fenetre-mobile-fond p2-menu-mobile-fond"[\s\S]*?document\.body\s*\);/.test(menu),
+  "menu « ⋯ » : rendu dans document.body (sinon la barre du bas et la bulle « Mes tâches » le recouvrent)");
+exiger(/zIndex: 1000,/.test(menu), "menu « ⋯ » : au-dessus de la barre du bas (z-index 200) et de la bulle (190)");
 exiger(menu.includes('role="dialog"') && menu.includes('aria-modal="true"'), "menu « ⋯ » : rôle dialog / aria-modal");
 exiger(/const agir = \(fn\) => \(\) => \{ setMenuMobileOuvert\(false\); fn\(\); \};/.test(menu),
   "menu « ⋯ » : chaque action referme la feuille puis appelle le gestionnaire");

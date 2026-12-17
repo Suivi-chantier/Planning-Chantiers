@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "../supabase";
 import { chargerTousLesMateriaux } from "./chargerMateriaux";
 // Explication d'une ligne de compte rendu : la remarque, ou le motif du formulaire bêta + précision.
@@ -3118,15 +3119,18 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             textTransform: "uppercase", padding: "12px 14px 4px" }}>{txt}</div>
         );
         const horsDevisAArbitrer = resumeHorsDevis.aArbitrer.nb > 0;
-        return (
+        // Rendue dans document.body : la page est un contexte d'empilement
+        // propre, la barre du bas et la bulle « Mes tâches » passeraient sinon
+        // par-dessus la feuille.
+        return createPortal(
           <div className="fenetre-mobile-fond p2-menu-mobile-fond"
             onClick={() => setMenuMobileOuvert(false)}
-            style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(0,0,0,0.55)",
+            style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.55)",
               display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
             <div className="fenetre-mobile p2-menu-mobile"
               role="dialog" aria-modal="true" aria-label="Plus d'actions"
               onClick={e => e.stopPropagation()}
-              style={{ width: "100%", maxHeight: "85dvh", overflowY: "auto", background: T.card,
+              style={{ width: "100%", maxHeight: "85dvh", overflowY: "auto", background: T.modal || T.surface,
                 borderRadius: "16px 16px 0 0", border: `1px solid ${T.border}`, borderBottom: "none",
                 padding: "6px 8px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 6px 0 14px" }}>
@@ -3209,7 +3213,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                 </button>
               )}
             </div>
-          </div>
+          </div>,
+          document.body
         );
       })()}
 
