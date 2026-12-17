@@ -32,6 +32,22 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Phasage sur téléphone : mettre à jour une tâche au doigt, en quelques secondes",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, le petit panneau de saisie rapide d'une tâche (avancement, heures réelles, ouvriers) ne s'ouvrait qu'au survol de la souris et s'affichait mal au doigt. Toucher une carte de tâche ouvre maintenant une feuille en bas de l'écran, avec de gros boutons faciles à toucher : le conducteur met à jour l'avancement et les ouvriers debout sur le chantier, sans ouvrir la grande fenêtre de la tâche. Les enregistrements sont exactement les mêmes qu'avant (même sauvegarde, même journal d'avancement, mêmes calculs) ; l'écran ordinateur ne change pas.",
+    comment: "Dans le Phasage, ouvrez un lot puis un ouvrage et touchez une carte de tâche. La feuille montre le nom de la tâche et ses heures (« 2,5 h faites / 6,4 h prévues »), puis : les boutons d'avancement 0 %, 25 %, 50 %, 75 %, 100 % et une case « Autre » pour un pourcentage libre ; la date « réalisé le » (celle que retient le journal d'avancement) ; les heures réelles (non modifiables ici quand elles viennent du pointage, c'est alors écrit) ; les ouvriers à cocher ; « Comptes rendus (N) » quand la tâche en a ; « Modifier tout » pour ouvrir la fenêtre complète de la tâche ; « Fermer ». Le crayon de la carte ouvre toujours directement la fenêtre complète, et le mode « Choisir plusieurs » fonctionne comme avant.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Plan : le PDF iMapper se joint au DXF, avec les photos de chaque pièce",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Le PDF « pour les devis » exporté d'iMapper peut maintenant être joint au DXF du relevé. Profero Plan y lit chaque pièce (« Pièce #1 », son aire, ses 10 photos) et la retrouve sur le plan par sa surface : la pièce s'appelle alors « Pièce 1, Pièce 2… » comme dans iMapper, partout (plan, liste, fiches, contraintes, hauteurs, barre d'avancement), et ses photos s'affichent quand on la clique. Pour placer fenêtres, chutes et rampants depuis le bureau, on a les photos sous les yeux. Une pièce du PDF qu'on ne retrouve pas avec certitude n'est jamais devinée : elle reste « Pièce à définir », et l'écran dit pourquoi (deux pièces de même surface, surface différente — « Pièce 2 : 73,94 m² dans le PDF, 73,90 m² dans le plan » — ou pièce présente d'un seul côté). Les photos restent privées, comme celles de la page Plans.",
+    comment: "Onglet « Plan » › « Plan et import » : après avoir choisi le DXF, cliquez « Joindre le PDF iMapper (photos, facultatif) », puis « Lancer l'import ». Sur un niveau qui a déjà un plan, le même bouton ajoute le PDF après coup. Le bloc « PDF iMapper (photos des pièces) » sous l'import dit, pièce par pièce, si elle a été retrouvée, et permet de voir les photos de chacune. Cliquez ensuite une pièce sur le plan ou dans la liste : ses photos apparaissent en haut de la colonne de droite ; touchez une vignette pour l'agrandir, puis « Précédente » / « Suivante ». Depuis la visite terrain d'un bien, « Importer le plan de la visite » joint aussi le PDF déposé à la visite. Les numéros des photos dessinés sur le plan du PDF ne sont pas reportés sur le plan de Profero Plan : les photos sont rangées par pièce, dans l'ordre 1 à 10. Sans PDF, rien ne change.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Profero Énergie : signature du client et PDF de la fiche de mise en service clim",
     pages: [{ id: "chantiers", label: "Chantiers" }],

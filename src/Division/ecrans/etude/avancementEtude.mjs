@@ -106,7 +106,7 @@ export function etapesNiveau({ plan = null, statut = null, lecture = null } = {}
     r.releve = e("inconnu", `bilan de préparation non calculable${lecture.erreurPreparation ? ` (${lecture.erreurPreparation})` : ""}`);
   } else {
     const blocages = actionsBlocages({ blocages: (lecture.bilan.aptitude["3A"].blockers || []).filter((b) => !PREREQUIS_BILAN.has(b)),
-      preparation: lecture.preparation ?? null, plan: lecture.plan ?? null });
+      preparation: lecture.preparation ?? null, plan: lecture.plan ?? null, noms: lecture.noms ?? null });
     const t = statut.technical?.status;
     r.releve = blocages.length ? { ...e("bloque", blocages.map((b) => b.texte).join(" ; ")), blocages }
       : t === "VALIDATED" || t === "VALIDATED_WITH_RESERVES" ? e("fait", t === "VALIDATED" ? "niveau validé techniquement" : "niveau validé techniquement avec réserves")
