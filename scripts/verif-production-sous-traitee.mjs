@@ -499,7 +499,7 @@ egal(natureProductionReleveV1(null), null, "pas de relevé → nature inconnue")
     const v = detaillee ? "détaillé" : "direction";
     const html = documentBilanV3({ ...d, separation: s.separation }, { detaillee });
     const heros = html.slice(html.indexOf('<div class="hero-kpi">'), html.indexOf('<div class="bandeau">'));
-    ok(heros.includes(`<div class="dont">${esc(s.separation.texteDont)}</div>`), `3b : PDF ${v} — « Généré cette semaine » + ligne « dont »`);
+    ok(/<div class="dont"[^>]*>/.test(heros) && heros.includes(`>${esc(s.separation.texteDont)}</div>`), `3b : PDF ${v} — « Généré cette semaine » + ligne « dont »`);
     const band = html.slice(html.indexOf('<div class="bandeau">'), html.indexOf("<table"));
     ok(band.includes(`<div class="s">${esc(tuiles.production.sous[0])}</div>`), `3b : PDF ${v} — bandeau, ligne « dont » de l'écran`);
     ok(band.includes(`<div class="s">${esc(tuiles.heures.sous[0])}</div>`) && tuiles.heures.sous[0].startsWith("100 €/h produits par nos équipes"),
