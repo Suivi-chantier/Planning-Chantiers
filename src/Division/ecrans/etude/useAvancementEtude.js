@@ -27,7 +27,9 @@ async function lireNiveau(etudeId, niveau, niveaux, fiches) {
   } catch (x) {
     calcul = { bilan: null, erreurPreparation: String(x?.message ?? x) };
   }
+  // preparation et plan : pièces en cause d'un blocage nommées dans la barre (blocagesActions.mjs).
   return { charge: true, erreur: null, bilan: calcul.bilan, erreurPreparation: calcul.erreurPreparation || null,
+    preparation: calcul.preparation || null, plan: b.version?.etat ?? null,
     selection: sel.selection, generations: gen.generations, variantes: va.variantes,
     usages: { variante: b.modeB?.variante ?? null, revision: b.modeB?.revision ?? null } };
 }

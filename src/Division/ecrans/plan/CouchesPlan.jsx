@@ -23,8 +23,8 @@ function Nuage({ points, couleur, rayon }) {
   );
 }
 
-/** Objets du plan (mémoïsé : un déplacement de la vue ne le recalcule pas). */
-export const CoucheObjets = memo(function CoucheObjets({ objets, selection, echelle }) {
+/** Objets du plan (mémoïsé : un déplacement de la vue ne le recalcule pas). `surlignes` : dessinés comme la sélection. */
+export const CoucheObjets = memo(function CoucheObjets({ objets, selection, surlignes = null, echelle }) {
   const px = (n) => n / echelle;
   const releve = [], stations = [];
   const dessins = [];
@@ -38,7 +38,7 @@ export const CoucheObjets = memo(function CoucheObjets({ objets, selection, eche
     }
     if (g.type === "MultiPoint") { stations.push(...g.coordinates); continue; }
     if (o.kind === "TEXT") continue; // textes dessinés à l'écran (sinon inversés par l'axe Y)
-    const sel = o.id === selection;
+    const sel = o.id === selection || (surlignes ? surlignes.includes(o.id) : false);
     const st = styleObjet(o, sel);
     const commun = { stroke: st.trait, strokeWidth: st.epaisseur, dash: st.tirets, opacity: st.opacite, strokeScaleEnabled: false, perfectDrawEnabled: false };
     const empreinte = o.properties?.footprint_m;

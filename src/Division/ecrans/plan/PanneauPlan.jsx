@@ -15,11 +15,18 @@
 // (`vue`, `onVue`) et seuls les sous-onglets `onglets` s'affichent ici (« Plan
 // et import » et « Contraintes » dans l'onglet Plan). Sans plan, une vue qui en a
 // besoin affiche `messageSansPlan` (quoi faire d'abord) au lieu de l'import.
+// Projet plan-decoupe-premiers-retours, tâche 1 : `demande` (barre d'avancement :
+// placer l'entrée, voir les pièces qui se recouvrent) est transmise à la vue
+// concernée ; « Ce n'est pas une pièce » (fiche d'une pièce, onglet Plan) écrit
+// la même opération que « Reclasser… › Aucun de ces types » des Contraintes.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../supabase";
 import { lireVersionCourante } from "../../donnees/planDonnees.js";
 import { lireImportEtFichier } from "../../donnees/importDonnees.js";
+import { executerActionPlan } from "../../donnees/editionPlanDonnees.js";
+import { opReclasser } from "../../contraintes/outilsSaisie.js";
+import { nomElement } from "../nomsPieces.js";
 import BlocImport from "./BlocImport.jsx";
 import VuePlan from "./VuePlan.jsx";
 import RapportImport from "./RapportImport.jsx";
@@ -36,7 +43,7 @@ const ONGLETS = [["plan", "Plan et import"], ["contraintes", "Contraintes"], ["d
 const TOUS = ONGLETS.map(([k]) => k);
 
 export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion, onNiveauModifie, onStatut, fichierPropose = null,
-  vue: vueImposee = null, onVue = null, onglets = TOUS, messageSansPlan = null }) {
+  vue: vueImposee = null, onVue = null, onglets = TOUS, messageSansPlan = null, demande = null }) {
   const [plan, setPlan] = useState({ charge: false, version: null, erreur: null });
   const [rapport, setRapport] = useState({ import: null, fichier: null, erreur: null });
   const [message, setMessage] = useState(null);
@@ -65,6 +72,17 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
 
   const v = plan.version;
   const versionContraintes = (nv) => { setPlan({ charge: true, version: nv, erreur: null }); onVersion?.(niveau.id, nv); };
+  const [retrait, setRetrait] = useState(false);
+  const retirerPiece = async (id) => {
+    const nom = nomElement(v.etat, id);
+    if (!window.confirm(`« ${nom} » n'est pas une pièce ?\nElle sort de la liste des pièces. Annulable dans Plan › Contraintes, « Annuler ».`)) return;
+    setRetrait(true);
+    const r = await executerActionPlan(supabase, { etudeId: etude.id, niveauId: niveau.id, versionBase: v.version, action: "edition", operations: [opReclasser(id, "NONE")] });
+    setRetrait(false);
+    if (r.erreur) { setMessage(`Retrait impossible : ${r.erreur}`); return; }
+    versionContraintes({ ...r.version, etat: r.etat });
+    setMessage(`« ${nom} » retirée des pièces (annulable dans Plan › Contraintes).`);
+  };
   return (
     <div data-plan-v2-panneau={niveau.id}>
       {v && onglets.length > 1 && (
@@ -83,7 +101,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
       ) : v && vue === "exports" ? (
         <PanneauExports key={`${niveau.id}:${v.version}`} T={T} s={s} client={supabase} niveau={niveau} version={v} importLigne={rapport.import} erreurImport={rapport.erreur}/>
       ) : v && vue === "contraintes" ? (
-        <EcranContraintes T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule} onVersion={versionContraintes}/>
+        <EcranContraintes T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule} onVersion={versionContraintes} demande={demande}/>
       ) : (<>
       {!lectureSeule && !plan.erreur && plan.charge && (
         <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe} fichierPropose={fichierPropose}/>
@@ -100,7 +118,8 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
               Version {v.version} du plan · {ORIGINE[v.origine] || v.origine} · {dateFr(v.created_at)}
               {message ? <span style={{ marginLeft: 8, color: T.text }}>— {message}</span> : null}
             </div>
-            <VuePlan T={T} s={s} etat={v.etat} niveau={niveau} version={v.version} cleCadrage={`${niveau.id}:${v.version}`}
+            <VuePlan T={T} s={s} etat={v.etat} niveau={niveau} version={v.version} cleCadrage={`${niveau.id}:${v.version}`} demande={demande}
+              onRetirerPiece={lectureSeule ? null : retirerPiece} occupe={retrait}
               panneau={({ analyse, mesure, contours, localiser }) => (
                 <BlocNiveauPlan T={T} s={s} client={supabase} etude={etude} niveau={niveau} version={v.version} analyse={analyse} mesure={mesure} contours={contours} localiser={localiser}
                   rapport={rapport.import?.rapport} lectureSeule={lectureSeule} onNiveauModifie={onNiveauModifie} onStatut={onStatut} onRecharger={charger}/>

@@ -80,7 +80,7 @@ Règle par défaut de `CLAUDE.md`.
 | 1 | Colonne « chantier clim » sur les chantiers + case à cocher dans la fiche chantier | en ligne | Migration purement additive (automatique) ; mise en ligne si contrôles verts | La case s'enregistre et se relit ; aucun chantier existant n'est marqué | n° 796 |
 | 2 | Branche « énergie » ouverte au seul admin (règle dans `src/espacesPortail.mjs`, comme Profero Plan) ; carte du portail cliquable pour l'admin | en ligne | **Arrêt obligatoire** (droits d'accès) : présenter le changement à François avant mise en ligne | L'admin ouvre Énergie ; un conducteur voit toujours « Bientôt disponible » | n° 797 (fusionnée le 17/12/2026) |
 | 3 | Espace Énergie = les outils de Rénovation, filtrés sur les chantiers clim ; Rénovation exclut les chantiers clim ; logo et couleur orange | en ligne | Tableau avant / après sur les vrais chantiers (chiffres par chantier identiques) ; totaux de Rénovation comparés | Chaque chantier présent dans un seul espace ; écart nul par chantier | n° 807 (fusionnée le 17/12/2026) |
-| 4 | Table des fiches de mise en service (avec `profero_collaborateurs_seulement`) + écran de saisie depuis un chantier clim | en attente de François | **Arrêt obligatoire** (règle d'accès de la nouvelle table, voir journal) ; ensuite migration + mise en ligne | Une fiche se crée, s'enregistre et se relit sur un chantier clim | n° 812 (non fusionnée, migration non appliquée) |
+| 4 | Table des fiches de mise en service (avec `profero_collaborateurs_seulement`) + écran de saisie depuis un chantier clim | en ligne | **Arrêt obligatoire** (règle d'accès de la nouvelle table, voir journal) ; ensuite migration + mise en ligne | Une fiche se crée, s'enregistre et se relit sur un chantier clim | n° 812 (fusionnée le 17/12/2026, migration appliquée) |
 | 5 | Signature client, verrouillage, PDF à la charte Profero | à faire | Contrôles verts | Fiche signée non modifiable ; PDF conforme au modèle | |
 
 ## Journal des décisions
@@ -154,6 +154,19 @@ Règle par défaut de `CLAUDE.md`.
   de l'entreprise est lu dans `planning_config.societe` (clé
   `attestation_capacite_fluides`) : absente aujourd'hui, champ signalé « à
   renseigner ».
+
+- **17/12/2026** — Réponse de François à la question de la tâche 4 : « Oui,
+  applique la règle et mets en ligne ». Migration `energie_mise_en_service_clim`
+  appliquée telle quelle (table absente avant ; après : enregistrée comme
+  appliquée, RLS active, 2 règles — `profero_collaborateurs_seulement`
+  RESTRICTIVE et « mise en service clim bureau » PERMISSIVE —, droits
+  `authenticated=arw`, aucun droit anon, 0 ligne). Demande de fusion n° 812
+  fusionnée (18 contrôles verts), déploiement Vercel terminé, application en
+  ligne (200).
+- **17/12/2026** — Reste à fournir par François avant les premières
+  signatures : numéro d'attestation de capacité de l'entreprise (fluides).
+  Point de la tâche 5 : signature client stockée (bucket ou table) = nouvelles
+  règles d'accès → arrêt obligatoire prévu.
 
 ## Comptes rendus
 
@@ -281,7 +294,7 @@ Règle par défaut de `CLAUDE.md`.
   filtrés : sans effet tant qu'aucun chantier n'est clim, à reprendre si un
   chantier clim y apparaît.
 
-### Tâche 4 — fiche de mise en service clim (17/12/2026) — en attente de François
+### Tâche 4 — fiche de mise en service clim (17/12/2026) — en ligne
 
 - **Ce qui changera** : dans l'espace Énergie, page Chantiers, sur la fiche
   d'un chantier clim, un bloc « Mise en service clim » sous la case

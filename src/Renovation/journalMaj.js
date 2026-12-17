@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : signature du client et PDF de la fiche de mise en service clim",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "La fiche de mise en service d'une climatisation se fait maintenant signer par le client directement à l'écran (au doigt, au stylet ou à la souris), avec son nom, la date et l'heure ; le technicien peut signer aussi. Une fois signée, la fiche est figée : plus personne ne peut la modifier, et une empreinte numérique prouve que son contenu n'a pas changé. Le PDF à la charte Profero (chantier, client et adresse, matériel, fluide et charge totale, étanchéité, tirage au vide, mesures, technicien, attestation de capacité de l'entreprise, signatures, empreinte) se télécharge depuis la fiche signée. Si une mise en service doit être refaite, une nouvelle fiche est créée et l'ancienne reste consultable.",
+    comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim puis sa fiche de mise en service. Le bouton « Faire signer le client » ne s'active que lorsque la fiche enregistrée est complète : sinon, la liste de ce qui manque reste affichée juste en dessous. Laissez cochée « Le technicien signe aussi » pour enchaîner sur sa signature. Si l'essai d'étanchéité est « non OK », la signature reste possible, mais l'alerte est affichée à l'écran et imprimée en rouge sur le PDF. Sur une fiche signée : « Télécharger le PDF », ou « Refaire une mise en service » (matériel, fluide et technicien sont repris, les essais et mesures sont à refaire). Tant que le numéro d'attestation de capacité de l'entreprise n'est pas saisi, la fiche ne peut pas être signée.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "PDF du Bilan et notification du lundi : la production des sous-traitants à part, le € par heure de nos équipes seulement",
     pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }],
@@ -37,6 +45,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }, { id: "dashboard", label: "Tableau de bord" }],
     quoi: "Quand un chantier sous-traité a avancé sur la période, le Bilan de semaine (en semaine, au mois ou sur des dates libres) et le bloc « Bilan de la semaine passée » du tableau de bord gardent la production totale en gros chiffre, et ajoutent dessous « dont nos équipes … € · dont sous-traitance … € ». Le € produits par heure ne compte plus que nos équipes : la production d'un sous-traitant n'a pas d'heures en face et gonflait ce chiffre (semaine 51 : 56 €/h pour nos équipes au lieu de 129 €/h). Dans le tableau des chantiers, la ligne d'un chantier sous-traité porte la mention « sous-traité ».",
     comment: "Rien à faire : la ligne « dont » apparaît d'elle-même dès qu'un chantier sous-traité est coché dans le Bilan ; sans chantier sous-traité, les cases restent comme avant. Survolez la case pour lire l'explication et la liste des chantiers sous-traités. Un chantier est compté comme sous-traité d'après son relevé de fin de période ; si on ne peut pas le savoir, la part s'affiche « inconnue », jamais 0 €. Les PDF du Bilan et la notification de synthèse de la semaine seront mis à jour ensuite.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "Profero Plan : pièces nommées, sélection suivie dans la liste, blocages avec leur bouton",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Après l'import d'un relevé iMapper, le plan se lit sans connaître les calques du fichier. Les pièces ne portent plus le nom d'un calque (« A-AREA-ONE-POLYLINE · obj-0028 ») : elles s'appellent « Pièce à définir 1, 2, 3… », toujours le même numéro pour la même pièce, partout (liste à droite du plan, fiche, tableau des hauteurs, messages). Les contours qu'iMapper exporte en double ne sont plus listés comme « contours non reconnus » : une seule ligne « 3 doublons iMapper ignorés », dépliable. Le compteur des hauteurs dit ce qu'il veut dire : « 3 pièces à la hauteur du niveau (2,67 m) », ou « hauteur non mesurée » si le niveau n'a pas de hauteur. Quand l'étude est bloquée, chaque blocage a son bouton : « Placer l'entrée », ou, si deux pièces du relevé se recouvrent, « Voir les pièces qui se recouvrent » avec leur nom et la surface recouverte.",
+    comment: "Onglet « Plan » : cliquez un élément sur le plan, sa fiche s'ouvre en haut de la colonne de droite et sa ligne est surlignée (un mur surligne la ligne « Murs ») ; cliquez une pièce ou un contour dans la liste, le plan se centre dessus. La fiche d'une pièce a un bouton « Ce n'est pas une pièce » pour retirer une pièce en trop (annulable dans « Contraintes » avec « Annuler ») ; le code du calque reste dans « Détails techniques ». Dans la barre d'avancement en haut de l'étude, « Étape suivante » mène directement à l'action du premier blocage : « Placer l'entrée » ouvre « Contraintes » avec « Entrée » déjà choisie dans « Que voulez-vous placer ? » ; « Voir les pièces qui se recouvrent » ouvre le plan avec les deux pièces mises en évidence et le conseil : corriger le relevé dans iMapper puis réimporter, ou retirer la pièce en trop. Sur téléphone, la fiche s'affiche juste sous le plan.",
   },
   {
     date: "2026-12-17",

@@ -63,7 +63,8 @@ export default function ContenuOngletEtude(p) {
           vue={onglet === "plan" ? p.vuePlan : o.vue} onVue={p.onVuePlan} onglets={onglet === "plan" ? VUES_ONGLET_PLAN : [o.vue]}
           messageSansPlan={sansPlan && <AFaire T={T} s={s} aide={sansPlan} onAller={onAller}/>}
           onVersion={p.onVersion} onNiveauModifie={p.onNiveauModifie} onStatut={p.onStatut}
-          fichierPropose={p.fichierPropose?.niveauId === niveauOuvert.id ? p.fichierPropose.fichier : null}/>
+          fichierPropose={p.fichierPropose?.niveauId === niveauOuvert.id ? p.fichierPropose.fichier : null}
+          demande={p.demande?.niveauId === niveauOuvert.id ? p.demande : null}/>
       </div>
     );
   }
