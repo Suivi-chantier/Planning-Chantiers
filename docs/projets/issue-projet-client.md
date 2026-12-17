@@ -31,10 +31,13 @@ traiter toutes les deux sans bricolage.
   Recherche, sans date, avec le motif gardé, le bien abandonné gardé dans
   l'historique, et les étapes suivantes remises « à venir ».
 - **Le projet aboutit** à la signature chez le notaire. Objectif : un geste
-  « Clôturer : signature chez le notaire » qui enregistre la date de signature,
-  range l'acte (PDF) dans les documents du client comme acte archivé, termine
-  les étapes restantes concernées et classe le dossier « clos », motif
-  « Signature notaire le JJ/MM/AAAA ».
+  « Signature chez le notaire » qui enregistre la date de signature, range
+  l'acte (PDF) dans les documents du client comme acte archivé, termine les
+  étapes d'achat restantes et fait passer le dossier en **Suivi** (travaux,
+  mise en location). Le dossier n'est PAS clôturé à l'acte : la clôture vers
+  l'archive se fait plus tard, à la main, avec un motif (projet
+  `crm-frise-4-phases`). *(Modifié le 17/12/2026 à la demande de Matthieu :
+  « Oui, modifie l'étape 3 et crée le projet ».)*
 
 ## Règles et invariants
 
@@ -71,11 +74,13 @@ traiter toutes les deux sans bricolage.
    prochaine action « Relancer la recherche », sans date, Profero qui agit ;
    étapes suivantes « à venir », tâches ouvertes « non concerné » ; bien
    abandonné gardé avec le motif.
-3. **Geste « Clôturer : signature chez le notaire »** : date de signature,
-   dépôt de l'acte (PDF) rangé comme « Acte authentique » dans les documents
-   du client, étapes restantes de l'acquisition terminées, dossier « clos »
-   avec motif et date de clôture ; le dossier sort des cartes et apparaît
-   comme terminé sur la fiche client avec un lien vers l'acte.
+3. **Geste « Signature chez le notaire »** : date de signature, dépôt de
+   l'acte (PDF) rangé comme « Acte authentique » dans les documents du
+   client, étapes restantes de l'acquisition terminées, étape Suivi en
+   cours ; le dossier reste dans le CRM (il passe en Suivi) et la fiche client
+   montre « Acte signé le JJ/MM/AAAA » avec un lien vers l'acte. Pas de
+   clôture du dossier à cette étape. *(Modifiée le 17/12/2026 à la demande de
+   Matthieu.)*
 4. **Journal des mises à jour et guide du conseiller.**
 
 ## Validation automatique
@@ -95,7 +100,7 @@ obligatoires de `CLAUDE.md` maintenus.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en cours | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | #814 (migration non appliquée) |
 | 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | à faire | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | — |
-| 3 | Geste « Clôturer : signature chez le notaire » avec acte archivé | à faire | contrôles verts | verif : acte rangé, dossier clos, sort des cartes | — |
+| 3 | Geste « Signature chez le notaire » : acte archivé, dossier passe en Suivi | à faire | contrôles verts | verif : acte rangé, étapes d'achat terminées, Suivi en cours, dossier non clos | — |
 | 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
 
 ## Journal des décisions
@@ -111,6 +116,13 @@ obligatoires de `CLAUDE.md` maintenus.
   INVOKER (pas DEFINER) ; `invest_transition_etape_autorisee` porte la
   matrice. Statut de dossier « clos » et colonnes `date_cloture`,
   `motif_cloture` existent déjà.
+- 17/12/2026 — Matthieu a défini la logique du CRM en 4 phases (Mission &
+  stratégie · Recherche · Achat · Suivi, clôture manuelle vers une archive
+  séparée). L'étape 3 « clôture à l'acte » la contredisait. Proposé :
+  l'acte signé fait passer le dossier en Suivi au lieu de le clôturer.
+  Réponse : « Oui, modifie l'étape 3 et crée le projet ». Objectif et étape 3
+  réécrits en conséquence ; projet `crm-frise-4-phases` créé, il démarre
+  après celui-ci.
 
 ## Comptes rendus
 
