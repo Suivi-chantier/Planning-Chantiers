@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Profero Plan : « Porte intérieure » devient « Passage existant entre pièces »",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Le bouton « Porte intérieure » laissait croire qu'il fallait dessiner les portes du futur projet avant toute découpe. Il s'agit en réalité des portes et ouvertures qui existent aujourd'hui dans le bâtiment : elles servent à « Regrouper les pièces ». « Redécouper avec de nouvelles cloisons » crée lui-même cloisons, portes et circulations, sans rien dessiner à l'avance. Le bouton s'appelle donc maintenant « Passage existant entre pièces » (abréviation PAS sur le plan), avec une ligne d'aide : « Une porte ou une ouverture qui existe aujourd'hui entre deux pièces. »",
+    comment: "Onglet Plan › Contraintes, « Que voulez-vous placer ? » : même bouton, même tracé qu'avant (une ligne en travers du mur, d'une pièce à l'autre). Le nouveau nom apparaît aussi dans la liste « Autre… », les fiches, la légende sous le plan et la bibliothèque de la visite. Dans la revue du plan, le message « aucun passage » ne figure plus parmi les informations à confirmer : il est rangé dans « Informations complémentaires » et dit « Aucun passage existant entre pièces : « Regrouper les pièces » sera limité à une pièce par logement. Pour un plateau à réaménager, choisissez « Redécouper avec de nouvelles cloisons » (onglet Découpe). » Aucun calcul n'est changé.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Profero Énergie : une mise en service non conforme ne peut plus être signée",
     pages: [{ id: "chantiers", label: "Chantiers" }],

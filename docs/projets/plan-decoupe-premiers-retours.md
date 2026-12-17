@@ -169,6 +169,23 @@ Règle par défaut de `CLAUDE.md` (mode projet).
   archivées et des liens opération → bien pour les nombres d'études et
   « Études récentes » (date de mise à jour de l'étude, pas de nouvelle table).
   Études illisibles : « études non lues », jamais « aucune étude ».
+- 17/12/2026 — François : « comment je peux placer des portes intérieures sans avoir fait
+  de découpe ? » puis « Oui, renomme en passage existant entre pièces » (demande isolée,
+  une demande de fusion). Le type INTERIOR_DOOR décrit les passages qui EXISTENT dans le
+  bâtiment relevé (lus par « Regrouper les pièces ») ; « Redécouper avec de nouvelles
+  cloisons » crée lui-même cloisons, portes et circulations. Renommage à l'affichage
+  seulement (vocabulaire.mjs, table `TYPES_RENOMMES`) : code, libellé « Porte intérieure /
+  passage » et symbole « PI » du référentiel inchangés (réponse de référence
+  `catalogue-contraintes.json`) ; abréviation affichée « PAS » (« PE » est déjà la porte
+  extérieure).
+- 17/12/2026 — Message « Aucun passage entre pièces connu » : reclassé en information À
+  L'ÉCRAN seulement (`revueAffichee`). Le module de revue (`revueGuidee.mjs`) le garde parmi
+  « à confirmer » et le message du moteur (`preparation.mjs`, comparé aux références) est
+  inchangé. Vérifié : ce classement ne sert qu'aux compteurs et sections de la revue ; la
+  barre d'avancement lit les blocages, pas ce point. En revanche, le BILAN s'en sert comme
+  vrai critère : sans passage connu, « Regrouper les pièces » et le redécoupage sont
+  « possibles avec limitations » (`bilan.mjs`, références `cas-releve.json`) ; ce critère
+  n'est pas changé.
 
 ## Comptes rendus
 
@@ -325,6 +342,24 @@ Vérification : `scripts/verif-plan-chevauchements-correction.mjs` complété (c
 superposées avec 4 cm de décalage » : éclat retiré et annoncé, « Retirer » dès 95 %, morceaux
 significatifs refusés avec leurs surfaces, seuils ; références tests/division inchangées).
 
+### Suite : « Passage existant entre pièces » (#870)
+
+Ce qui change à l'écran (onglet Plan › Contraintes) : « Porte intérieure » devient
+« Passage existant entre pièces » (bouton de « Que voulez-vous placer ? », liste « Autre… »,
+fiches, liste des contraintes, message « Contrainte ajoutée », légende sous le plan avec
+l'abréviation PAS, bibliothèque de la visite), avec la ligne d'aide « Une porte ou une ouverture
+qui existe aujourd'hui entre deux pièces. ». Le message de la revue devient « Aucun passage
+existant entre pièces : « Regrouper les pièces » sera limité à une pièce par logement. Pour un
+plateau à réaménager, choisissez « Redécouper avec de nouvelles cloisons » (onglet Découpe). »
+et il est rangé dans « Informations complémentaires » (le compteur « À confirmer » baisse d'un).
+Même texte dans le rapport de préparation de l'onglet Découpe.
+
+Non changé : code et libellé du référentiel, sorties des moteurs, classement du module de revue,
+critère du bilan (« possible avec limitations » sans passage connu). Aucune migration, aucun droit.
+
+Vérification : `scripts/verif-plan-passage-existant.mjs` (lot rapides-2) ;
+`verif-plan-design-plan` et `verif-plan-design-vocabulaire` mis à jour.
+
 ## Synthèse finale
 
 Ce qui a changé pour l'équipe (conducteurs, direction) dans Profero Plan :
@@ -373,4 +408,5 @@ de chaque pièce ». Suite du 17/12/2026 : « Profero Plan : l'IA appelle les pi
 nom (Pièce 1, Pièce à définir 2…), comme sur le plan ». Tâche 3 : « Profero Plan :
 choisir le bien ou l'opération par une recherche avec filtres ». Tâche 4 :
 « Profero Plan : deux pièces qui se recouvrent se corrigent dans l'application,
-sans retoucher iMapper ni le DXF ».
+sans retoucher iMapper ni le DXF ». Suite : « Profero Plan : « Porte intérieure » devient
+« Passage existant entre pièces » ».
