@@ -2,3 +2,4 @@
 export * from "./protocole.mjs";
 export * from "./outils.mjs";
 export * from "./affichage.mjs";
+export * from "./nomsAssistant.mjs";

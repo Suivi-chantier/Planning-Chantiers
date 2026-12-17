@@ -93,7 +93,7 @@ const SRC = (f) => lire(`${E}/${f}`);
 ok(/piecesEtiquetables\(affiches, objets(, noms)?\)/.test(SRC("plan/PlanKonva.jsx")) && /piecesEtiquetables\(affiches, objets(, noms)?\)/.test(SRC("contraintes/PlanSaisie.jsx"))
   && !/nomPiece\(o\)/.test(SRC("plan/PlanKonva.jsx") + SRC("contraintes/PlanSaisie.jsx")), "étiquettes du plan et du plan des contraintes : noms partagés");
 ok(/nomElement\(etat, o\.id(, \{ noms \})?\)/.test(SRC("contraintes/FicheObjet.jsx")) && /nomElement\(etat, choisi\.id(, \{ noms \})?\)/.test(SRC("plan/VuePlan.jsx"))
-  && /nomElement\(etat, sid\)/.test(lire("src/Division/assistant/outils.mjs")) && !/calque \$\{o\.layer\}/.test(lire("src/Division/assistant/outils.mjs")),
+  && /nomElement\(etat, sid(, \{ noms \})?\)/.test(lire("src/Division/assistant/outils.mjs")) && !/calque \$\{o\.layer\}/.test(lire("src/Division/assistant/outils.mjs")),
   "fiches (Plan, Contraintes) et aperçu des actions de l'assistant : noms lisibles, plus de calque");
 const FE = SRC("plan/FicheElement.jsx");
 ok(/<DetailsTechniques T=\{T\}>[\s\S]*Identifiant : \{o\.id\}[\s\S]*Calque du fichier : \{o\.layer/.test(FE) && !/· \{o\.id\}/.test(FE),

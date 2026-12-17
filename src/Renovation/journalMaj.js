@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Profero Plan : l'IA appelle les pièces par leur nom (Pièce 1, Pièce à définir 2…), comme sur le plan",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Le panneau « Assistant IA » d'une étude parle maintenant des pièces avec les mêmes noms que le plan, la liste de droite et les fiches : « Pièce 1, Pièce 2… » quand le PDF iMapper du niveau est joint, sinon « Pièce à définir 1, 2… », ou le nom donné à la pièce. Plus de codes techniques (obj-0028…) dans ses réponses ni dans ses propositions : on sait tout de suite de quelle pièce il parle. Ce qu'il propose ne change pas : même pièce visée, même modification, et rien n'est appliqué sans votre clic sur « Confirmer ».",
+    comment: "Ouvrez une étude, choisissez le niveau, puis le bouton « Assistant » : les noms des pièces de ce niveau lui sont transmis à chaque question. Si le PDF iMapper est joint au niveau (onglet « Plan » › « Plan et import »), ce sont ses noms « Pièce N » ; sur un autre niveau sans PDF, ce sont les « Pièce à définir N » de ce niveau. Une proposition faite avant que le PDF soit joint s'affiche, elle aussi, avec le nom actuel de la pièce. Le code technique d'une pièce reste visible dans « Détails techniques » du plan.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Relance Phasage : prévenu avant le début d'un chantier dont le phasage n'est pas prêt",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],

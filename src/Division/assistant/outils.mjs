@@ -353,16 +353,18 @@ function texteContrainte(c) {
   const vals = Object.entries(c.values || {}).map(([k, v]) => `${k} ${texteValeur(v)}`).join(", ");
   return `${c.type}${vals ? ` (${vals})` : ""}${c.comment ? ` — « ${c.comment} »` : ""}${c.locked ? " · verrouillée" : ""}`;
 }
-// Nom lisible (« Pièce à définir 2 », « Mur 27 ») : le même que dans l'écran du plan (ecrans/nomsPieces.mjs).
-function libelleObjet(etat, sid) {
+// Nom lisible (« Pièce à définir 2 », « Pièce 2 » du PDF iMapper, « Mur 27 ») : le même que dans l'écran du plan
+// (ecrans/nomsPieces.mjs). `noms` : noms fournis par le PDF iMapper du niveau (null : aucun).
+function libelleObjetNomme(etat, sid, noms = null) {
   const o = etat.objects?.[sid];
-  return o ? nomElement(etat, sid) || `${ELEMENT[o.element_type] || "Élément"} ${court(sid)}` : `Élément ${court(sid)}`;
+  return o ? nomElement(etat, sid, { noms }) || `${ELEMENT[o.element_type] || "Élément"} ${court(sid)}` : `Élément ${court(sid)}`;
 }
 
-/** Aperçu avant / après des opérations sur le plan (différence d'états du moteur). */
-export function changementsPlan(avant, apres) {
+/** Aperçu avant / après des opérations sur le plan (différence d'états du moteur). `noms` : voir libelleObjetNomme. */
+export function changementsPlan(avant, apres, { noms = null } = {}) {
   const d = differenceEtats(avant, apres);
   const out = [];
+  const libelleObjet = (etat, sid) => libelleObjetNomme(etat, sid, noms);
   for (const k of d.constraints.added) {
     const c = apres.constraints[k];
     out.push({ element: `${c.target_stable_id ? libelleObjet(apres, c.target_stable_id) : "Plan"} · contrainte ajoutée`, before_text: "absente", after_text: texteContrainte(c) });
@@ -387,7 +389,7 @@ export function changementsPlan(avant, apres) {
  * opérations SANS géométrie, essayées à blanc par le moteur d'édition du plan.
  * `version` : version courante du plan du niveau (avec son état).
  */
-export function proposerOperationsPlan({ args, niveaux, ui, version }) {
+export function proposerOperationsPlan({ args, niveaux, ui, version, noms = null }) {
   const lv = niveauDe(niveaux, ui, args.level_id);
   if (!version?.etat) throw new ErreurOutil(`Aucun plan pour le niveau ${lv.libelle} : importez d'abord le relevé.`);
   for (const op of args.operations) {
@@ -397,7 +399,7 @@ export function proposerOperationsPlan({ args, niveaux, ui, version }) {
   let n = 0;
   const r = appliquerOperations(version.etat, args.operations, lv.id, { nouvelId: () => `nouvelle-contrainte-${++n}` });
   if (!r.ok) throw new ErreurOutil(`Opération refusée par le moteur : ${r.erreur.message} [${r.erreur.code}]`);
-  const changes = changementsPlan(version.etat, r.etat);
+  const changes = changementsPlan(version.etat, r.etat, { noms });
   if (!changes.length) throw new ErreurOutil("Aucun changement par rapport au plan actuel.");
   return action("plan_operations", { level_id: lv.id, operations: args.operations }, {
     summary: `${args.operations.length} modification(s) du plan du niveau ${lv.libelle} (nouvelle version ${version.version + 1})`, changes,
