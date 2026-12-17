@@ -938,6 +938,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-fenetres.mjs
 
+      - name: 'Phasage sur téléphone : tout le chantier sur un écran (lots et ouvrages, recherche tâche / pièce / ouvrier, filtres ; ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-chantier-ecran.mjs
+
       # --- verify-mobile-fenetres.yml
       - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
         if: ${{ !cancelled() }}
