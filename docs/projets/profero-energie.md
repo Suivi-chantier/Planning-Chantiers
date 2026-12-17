@@ -79,7 +79,7 @@ Règle par défaut de `CLAUDE.md`.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Colonne « chantier clim » sur les chantiers + case à cocher dans la fiche chantier | en ligne | Migration purement additive (automatique) ; mise en ligne si contrôles verts | La case s'enregistre et se relit ; aucun chantier existant n'est marqué | n° 796 |
 | 2 | Branche « énergie » ouverte au seul admin (règle dans `src/espacesPortail.mjs`, comme Profero Plan) ; carte du portail cliquable pour l'admin | en ligne | **Arrêt obligatoire** (droits d'accès) : présenter le changement à François avant mise en ligne | L'admin ouvre Énergie ; un conducteur voit toujours « Bientôt disponible » | n° 797 (fusionnée le 17/12/2026) |
-| 3 | Espace Énergie = les outils de Rénovation, filtrés sur les chantiers clim ; Rénovation exclut les chantiers clim ; logo et couleur orange | à faire | Tableau avant / après sur les vrais chantiers (chiffres par chantier identiques) ; totaux de Rénovation comparés | Chaque chantier présent dans un seul espace ; écart nul par chantier | |
+| 3 | Espace Énergie = les outils de Rénovation, filtrés sur les chantiers clim ; Rénovation exclut les chantiers clim ; logo et couleur orange | en ligne | Tableau avant / après sur les vrais chantiers (chiffres par chantier identiques) ; totaux de Rénovation comparés | Chaque chantier présent dans un seul espace ; écart nul par chantier | n° 807 (fusionnée le 17/12/2026) |
 | 4 | Table des fiches de mise en service (avec `profero_collaborateurs_seulement`) + écran de saisie depuis un chantier clim | à faire | Migration purement additive (automatique) | Une fiche se crée, s'enregistre et se relit sur un chantier clim | |
 | 5 | Signature client, verrouillage, PDF à la charte Profero | à faire | Contrôles verts | Fiche signée non modifiable ; PDF conforme au modèle | |
 
@@ -120,6 +120,19 @@ Règle par défaut de `CLAUDE.md`.
   « Oui, mets en ligne ». Demande de fusion n° 797 fusionnée (18 contrôles
   verts), déploiement Vercel terminé, application en ligne (200) ; le bandeau
   « Espace Énergie en construction » est bien présent dans la version servie.
+- **17/12/2026** — Tâche 3 en ligne (demande de fusion n° 807, 18 contrôles
+  verts, fusionnée, déploiement Vercel terminé, application en ligne (200)).
+  Choix techniques : tri dans un module pur `src/energieChantiers.mjs` ;
+  `MainApp` garde la liste complète et ne transmet aux pages que la liste de
+  l'espace ouvert (`branch` reste « renovation ») ; quand une page
+  enregistre, les chantiers de l'autre espace sont remis à leur place (ni
+  perdus, ni réordonnés en base). Alertes, Tournée des chantiers et Bilan
+  semaine lisent leurs propres lignes : celles des chantiers de l'autre
+  espace sont retirées avant le calcul. Copie de secours (sans `est_clim`,
+  vérifié : 87 chantiers, aucun avec l'information) : chantiers gardés dans
+  Rénovation + bandeau ; aucune migration du miroir appliquée. Un conflit sur
+  le journal des mises à jour (entrée d'une autre branche) a été résolu en
+  gardant les deux entrées.
 
 ## Comptes rendus
 
@@ -186,3 +199,64 @@ Règle par défaut de `CLAUDE.md`.
   copie de secours des chantiers sans `est_clim` (voir tâche 1).
 - **Question à François** (réponse en une phrase) : **« Je mets en ligne
   l'accès admin à l'espace Énergie ? »**
+
+### Tâche 3 — mêmes outils, chantiers clim seulement (17/12/2026) — en ligne
+
+- **Ce qui change** : dans l'espace Énergie, toutes les pages de Rénovation
+  ne montrent que les chantiers cochés « Chantier clim » ; dans Rénovation,
+  ils n'apparaissent plus. Le bandeau « Espace Énergie en construction » est
+  retiré. Tant qu'aucun chantier n'est coché, Énergie affiche « Aucun
+  chantier clim pour l'instant — cochez « Chantier clim » sur la fiche d'un
+  chantier (page Chantiers, dans Rénovation). ». Cocher / décocher la case
+  fait passer le chantier d'un espace à l'autre : la fiche dit alors où il
+  est suivi, avec « Revenir à la liste des chantiers » et un bouton pour le
+  remettre dans l'espace ouvert (erreur de case).
+- **Filtré** : liste principale transmise par `MainApp` (Chantiers,
+  Opérations, Chiffrage, Administration, et toutes les pages d'exploitation :
+  planning, tableau de bord, commandes, équipe, validation, bilans, phasage,
+  plans, notes…) ; page Alertes, bloc « Tournée des chantiers », Bilan
+  semaine (relevés et comptes rendus lus par la page).
+- **Non filtré, volontairement** : espace ouvrier sur téléphone (mêmes
+  ouvriers, décision de François) ; listes relues par certaines pages pour
+  retrouver un nom ou rattacher une pièce à n'importe quel chantier
+  (Rapprochement factures, Encours fournisseurs, BL en attente, création
+  d'un chantier, avancement des situations, sécurité par opération) ;
+  simulation de planning « semaine qui vient » (mêmes ouvriers pour les deux
+  espaces) ; tâches et e-mails envoyés par le serveur (ils ne connaissent
+  pas d'espace) ; portail client Invest (hors périmètre).
+- **Copie de secours** : vérifié en base, la copie contient 87 chantiers,
+  aucun avec l'information clim. Si l'application doit la lire, les
+  chantiers restent dans Rénovation avec le bandeau « Information clim
+  indisponible (copie de secours) : les chantiers clim peuvent apparaître
+  ici. » ; dans Énergie : « … liste des chantiers clim incomplète. ».
+- **Tableau avant / après (requête sur la base du 17/12/2026, vrais
+  chantiers)** :
+
+  | | Avant | Après |
+  |---|---|---|
+  | Chantiers en base (non archivés) | 90 (87) | 90 (87) |
+  | Chantiers clim cochés | 0 | 0 |
+  | Chantiers affichés dans Rénovation (non archivés) | 87 | 87 |
+  | Chantiers affichés dans Énergie | 87 (copie de Rénovation, tâche 2) | 0 |
+  | Écart par chantier (montant, marge) | — | 0 € / 0 point sur chacun |
+
+  Aucun module de calcul n'a été modifié : les pages lisent les mêmes
+  objets chantier, filtrés, avec le même code. Aucun chantier ne varie de
+  plus de 500 € ni de 2 points de marge. Les totaux de Rénovation ne
+  baisseront que lorsque des chantiers seront cochés clim (voulu, pas de
+  total groupe).
+- **Non touché** : `src/access.js`, règles de sécurité, fonctions SECURITY
+  DEFINER, rôles, base de données.
+- **Contrôles** : 18 contrôles GitHub verts, dont `verif-energie-espaces`
+  (données fictives).
+- **Journal des mises à jour** : « Profero Énergie : les chantiers clim ont
+  leur propre espace ».
+- **Points d'attention** : tout rôle qui a la fiche chantier peut cocher la
+  case ; un conducteur qui coche fait passer le chantier dans Énergie, qu'il
+  ne voit pas (la fiche le lui dit et propose de le remettre). Un chantier
+  créé depuis Énergie naît « non clim » et part dans Rénovation tant qu'on
+  ne l'a pas coché. D'autres blocs du tableau de bord qui lisent eux-mêmes
+  la base (commandes à saisir, matériaux à commander…) ne sont pas encore
+  filtrés : sans effet tant qu'aucun chantier n'est clim, à reprendre si un
+  chantier clim y apparaît.
+
