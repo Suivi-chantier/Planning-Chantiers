@@ -42,8 +42,8 @@ export const POLICE_TITRES = POLICE_TEXTE;
 export const TON = Object.freeze({ fait: C.vert, actif: C.orTexte, attente: C.ambre, neutre: C.doux });
 
 /**
- * Palette bleu nuit d'origine (fond bleu nuit, textes clairs), gardée telle quelle pour l'espace sous-traitant
- * (/espace-sous-traitant), qui n'a pas changé d'habillage.
+ * Palette bleu nuit d'origine (fond bleu nuit, textes clairs), gardée telle quelle. L'espace sous-traitant ne
+ * l'emploie plus depuis le 17/12/2026 (style Rénovation, src/SousTraitant/CadreSousTraitant.jsx).
  */
 export const CHARTE_NUIT = Object.freeze({
   fond: K.marine900, fondHaut: K.bleu700, marine: K.marine900, bleu700: K.bleu700,

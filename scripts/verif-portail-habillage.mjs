@@ -10,7 +10,7 @@
 //   4. la police : Manrope, servie par l'application (@fontsource), jamais Google Fonts ; présente dans la
 //      construction (dist/) quand elle a eu lieu ;
 //   5. le reste de l'application ne change pas : styles limités aux classes pc-*, fichiers de police réduits
-//      à des @font-face, espace sous-traitant sur son ancienne palette, e-mails clients sur leur modèle.
+//      à des @font-face, espace sous-traitant hors habillage client (style Rénovation depuis le 17/12/2026), e-mails clients sur leur modèle.
 // Usage (lot « construction », après npm ci et npm run build) : node scripts/verif-portail-habillage.mjs
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
@@ -181,15 +181,17 @@ test("9. styles limités au portail : l'habillage ne vise que des classes pc-*, 
   assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(sansCommentaires(lire("src/Portail/habillage.mjs"))), "habillage.mjs : aucun code couleur recopié (tout vient de portailCharte)");
 });
 
-test("10. espace sous-traitant inchangé (ancienne palette bleu nuit) ; e-mails clients sur leur modèle", () => {
+test("10. palette bleu nuit d'origine inchangée ; espace sous-traitant passé au style Rénovation (17/12/2026, verif-espace-sous-traitant contrôle 17) ; e-mails clients sur leur modèle", () => {
   const K = CHARTE_FICHE;
   assert.deepEqual({ ...CHARTE_NUIT }, {
     fond: K.marine900, fondHaut: K.bleu700, marine: K.marine900, bleu700: K.bleu700, or: K.or500, orFonce: K.or600, creme: K.creme, texte: K.encre, doux: K.discret,
     carte: "#ffffff", bord: "rgba(7,20,38,.12)", surFond: "#ffffff", surFondDoux: "#c9d2e3", bordSurFond: "rgba(214,168,76,.35)",
     vert: "#15803d", bleu: K.bleu700, ambre: "#a15c07", rouge: "#b91c1c",
   });
-  for (const f of ["src/SousTraitant/EspaceSousTraitantEcran.jsx", "src/SousTraitant/EnvoisSousTraitant.jsx"])
-    assert.match(lire(f), /import \{ CHARTE_NUIT as C \} from "\.\.\/Portail\/portailCharte\.mjs";/, `${f} : palette d'origine`);
+  // Demande de François du 17/12/2026 : l'espace sous-traitant prend le style des pages Rénovation ;
+  // il ne dépend pas de l'habillage « Clarté Profero » de l'espace client.
+  for (const f of ["src/SousTraitant/EspaceSousTraitantEcran.jsx", "src/SousTraitant/EnvoisSousTraitant.jsx", "src/SousTraitant/CadreSousTraitant.jsx"])
+    assert.ok(!/from "[^"]*habillage|CHARTE_NUIT/.test(lire(f)), `${f} : ni habillage client, ni ancienne palette`);
   const email = lire("supabase/functions/_partage/emailClientModele.mjs");
   assert.ok(!/habillage|Manrope|portailCharte/.test(email), "le modèle des e-mails clients ne dépend pas de l'habillage");
 });

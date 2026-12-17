@@ -7,7 +7,8 @@
 // sous_traitant_saisir_avancement — et, pour les envois (tâche 13, EnvoisSousTraitant.jsx),
 // sous_traitant_mes_envois, sous_traitant_envoyer_compte_rendu et la fonction serveur
 // sous-traitant-depot. Il ne lit aucune table (la base les lui refuse toutes) et ne
-// charge aucun écran du bureau. L'affichage est dans EspaceSousTraitantEcran.jsx ; la mise en
+// charge aucun écran du bureau. L'affichage est dans EspaceSousTraitantEcran.jsx, le cadre (héro
+// Rénovation avec le logo du groupe Profero, 17/12/2026) dans CadreSousTraitant.jsx ; la mise en
 // forme et le contrôle « aucun prix » dans espaceSousTraitantVue.mjs.
 //
 // Qui entre : un jeton « client_invest » auquel sous_traitant_moi() répond. Un collaborateur est
@@ -22,7 +23,8 @@ import {
   CHEMIN_ESPACE_CLIENT, lectureSousTraitantMoi, lireLienConnexion, emailDeConnexion,
   listeChantiers, ficheChantier, resultatSaisie,
 } from "./espaceSousTraitantVue.mjs";
-import { Cadre, Info, Erreur, ListeChantiers, FicheChantier } from "./EspaceSousTraitantEcran";
+import { Info, Erreur, ListeChantiers, FicheChantier } from "./EspaceSousTraitantEcran";
+import { Cadre } from "./CadreSousTraitant";
 import EnvoisSousTraitant from "./EnvoisSousTraitant";
 import { lireEnvois, envoyerFichier, envoyerCompteRendu } from "./envoisSousTraitantDonnees";
 
@@ -149,13 +151,11 @@ function Espace({ moi, onDeconnexion }) {
 
   const titre = chantierId ? (fiche?.etat === "ok" ? fiche.fiche.nom : "Chantier") : "Mes chantiers";
   const surtitre = moi?.entreprise ? `Profero Rénovation · ${moi.entreprise}` : "Profero Rénovation";
-  const gauche = chantierId ? <button type="button" className="st-btn st-btn-clair" onClick={actions.retour} aria-label="Retour à mes chantiers">‹</button> : null;
-  const droite = <button type="button" className="st-btn st-btn-clair" onClick={onDeconnexion}>Quitter</button>;
 
   return (
     <>
-      <Cadre titre={titre} surtitre={surtitre} gauche={gauche} droite={droite}>
-        {!chantierId && moi?.nom && <p className="st-meta" style={{ color: "#c9d2e3", margin: "0 4px" }}>Bonjour {moi.nom}</p>}
+      <Cadre titre={titre} surtitre={surtitre} onRetour={chantierId ? actions.retour : null} onQuitter={onDeconnexion}
+        sousTitre={!chantierId && moi?.nom ? `Bonjour ${moi.nom}` : null}>
         {chantierId ? <FicheChantier fiche={fiche} actions={actions} /> : <ListeChantiers liste={liste} actions={actions} />}
         {/* Envois (tâche 13) : chargés à part, une erreur ou une base pas encore à jour n'empêchent jamais la lecture de la fiche. */}
         {chantierId && fiche?.etat === "ok" && <EnvoisSousTraitant key={fiche.fiche.id} fiche={fiche.fiche} actions={ACTIONS_ENVOIS} />}
@@ -228,7 +228,7 @@ export default function EspaceSousTraitant() {
       <Cadre titre="Espace réservé">
         <div className="st-carte">
           <p className="st-texte" style={{ marginBottom: 14 }}>Cet espace est réservé aux sous-traitants de Profero. Vous êtes connecté avec un autre type de compte.</p>
-          <a className="st-btn st-btn-or" href="/" style={{ display: "block", textAlign: "center", textDecoration: "none", lineHeight: "28px" }}>Retour à l'application Profero</a>
+          <a className="st-btn st-btn-or" href="/" style={{ display: "flex", width: "100%" }}>Retour à l'application Profero</a>
         </div>
       </Cadre>
     );
