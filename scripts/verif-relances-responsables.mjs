@@ -233,4 +233,39 @@ await test("10. tâche planifiée (base simulée) : éteinte = rien ; allumée =
   assert.equal(r2.par_statut.impossible, 2);
 });
 
+await test("11. règle des 7 jours, TOUS types : envoi jeudi, nouvelle période lundi → déjà envoyée jusqu'au jeudi d'après", () => {
+  // Exemple issu des tests, données fictives. Délai 7 jours ; la période 0
+  // court du lundi 14/12/2026 au dimanche 20/12, la période 1 commence le
+  // lundi 21/12. Premier envoi réel le jeudi 17/12 (milieu de période 0).
+  const TOUS = ["devis", "acompte", "acompte_non_facture", "solde_non_emis", "solde_non_regle", "phasage"];
+  for (const type of TOUS) {
+    const famille = FAMILLE_PAR_TYPE_RELANCE[type];
+    const responsable = responsableRelance({ famille, reglages: reglages(), utilisateurs: UTILISATEURS });
+    // Phasage : première relance le délai AVANT le début → début le 21/12.
+    const reference = type === "phasage" ? "2026-12-21" : "2026-12-07";
+    const journal = [{ chantier_id: "c1", type, reference, periode: 0, statut: "envoyee", envoye_le: "2026-12-17T06:00:00Z" }];
+    const dec = (todayISO, j = journal) => decisionRelance({ type, chantierId: "c1", reference, responsable, journal: j, reglages: reglages(), todayISO });
+    assert.equal(dec("2026-12-17", []).statut, "a_envoyer", `${type} : due le jeudi 17/12 (période 0)`);
+    assert.equal(dec("2026-12-21", []).periode, 1, `${type} : le lundi 21/12 ouvre la période 1`);
+    const lendemain = dec("2026-12-18");
+    assert.equal(lendemain.statut, "deja_envoyee", `${type} : même période`);
+    assert.match(lendemain.raison, /déjà envoyée ; prochaine le 24\/12\/2026/, `${type} : la prochaine annoncée respecte les 7 jours`);
+    for (const jour of ["2026-12-21", "2026-12-22", "2026-12-23"]) {
+      const d = dec(jour);
+      assert.equal(d.statut, "deja_envoyee", `${type} le ${jour} : moins de 7 jours après l'envoi du 17/12`);
+      assert.match(d.raison, /Relance déjà envoyée le 17\/12\/2026 ; prochaine au plus tôt le 24\/12\/2026/);
+      assert.equal(d.prochaineLe, "2026-12-24");
+    }
+    assert.equal(dec("2026-12-24").statut, "a_envoyer", `${type} : 7 jours plus tard, la période 1 part`);
+    assert.equal(dec("2026-12-24").periode, 1);
+    // Éteint : la règle des 7 jours passe avant (rien ne serait dû de toute façon).
+    assert.equal(decisionRelance({ type, chantierId: "c1", reference, responsable, journal, reglages: lireReglagesRelances({ actif: false, responsables: RESP }), todayISO: "2026-12-21" }).statut, "deja_envoyee");
+    // Autre chantier ou autre type : la règle ne s'applique pas.
+    const autre = [{ ...journal[0], chantier_id: "c2" }, { ...journal[0], type: type === "devis" ? "acompte" : "devis" }];
+    assert.equal(dec("2026-12-21", autre).statut, "a_envoyer", `${type} : la règle est par chantier ET par type`);
+    // Envoi en échec : ne compte pas.
+    assert.equal(dec("2026-12-21", [{ ...journal[0], statut: "echec" }]).statut, "a_envoyer", `${type} : un échec ne bloque pas`);
+  }
+});
+
 console.log(`\n${n} vérifications des responsables de relances passées.`);
