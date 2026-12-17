@@ -20,7 +20,7 @@ import { TITRE_PDF, MSG_POSITIONS_PHOTOS, resumeRapprochement } from "./pdfImapp
 import { VAR } from "../couleursPlan.js";
 import PhotosPiece from "./PhotosPiece.jsx";
 
-const PASTILLE = { retrouvee: ["succes", "retrouvée"], ecart: ["reserve", "écart de surface"], ambigue: ["bloquant", "non retrouvée"], non_retrouvee: ["bloquant", "non retrouvée"] };
+const PASTILLE = { retrouvee: ["succes", "retrouvée"], modifiee: ["info", "modifiée dans l'application"], ecart: ["reserve", "écart de surface"], ambigue: ["bloquant", "non retrouvée"], non_retrouvee: ["bloquant", "non retrouvée"] };
 
 /** pdf : { charge, fiche, erreur } ; rapprochement : rapprocherPdfPlan ; aEnregistrer : { fichier, existant, n } ; onFiche(fiche). */
 export default function BlocPdfImapper({ T, s, etude, niveau, pdf, rapprochement, aEnregistrer = null, onFiche }) {
@@ -86,7 +86,7 @@ export default function BlocPdfImapper({ T, s, etude, niveau, pdf, rapprochement
               ))}
               {r.sansPdf.map((p) => (
                 <div key={p.id} data-plan-v2-pdf-absente={p.id} style={{ fontSize: 13, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, padding: "0 8px", borderRadius: 999, border: `1px solid ${T.border}`, color: T.textSub }}>absente du PDF</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, padding: "0 8px", borderRadius: 999, border: `1px solid ${T.border}`, color: T.textSub }}>{p.creee ? "créée dans l'application" : "absente du PDF"}</span>
                   <span>{p.texte}</span>
                 </div>
               ))}

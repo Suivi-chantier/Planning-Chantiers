@@ -11,6 +11,7 @@
 import { BY_TYPE, CatalogError, validateGeometry, validateValues } from "../regles/catalogue.mjs";
 import { pyListRepr, pyStr } from "../regles/pyCompat.mjs";
 import { contraintesDe, statutMur } from "../import/etatPlan.mjs";
+import { RESOLUTIONS, calculerCorrection, estPieceFermee } from "./correctionContours.mjs";
 
 export { contraintesDe, statutMur };
 
@@ -20,7 +21,7 @@ export const CONSTRAINT_FIELDS = Object.freeze(["category", "type", "geometry", 
   "existence", "confirmation", "origin", "locked", "comment"]);
 
 export const OPERATIONS = Object.freeze(["classify", "confirm_elements", "set_wall_structure", "add_constraint",
-  "update_constraint", "delete_constraint", "set_locked", "set_comment"]);
+  "update_constraint", "delete_constraint", "set_locked", "set_comment", "resolve_room_overlap"]);
 
 export class EditError extends Error {
   constructor(code, message, field = null, refs = null) {
@@ -90,8 +91,74 @@ const typeContrainte = (t) => (typeof t === "string" && possede(BY_TYPE, t) ? BY
 const CHAMPS_REQUIS = {
   classify: ["stable_id"], confirm_elements: ["stable_ids"], set_wall_structure: ["wall_stable_id"],
   add_constraint: ["type"], update_constraint: ["stable_id"], delete_constraint: ["stable_id"],
-  set_locked: ["stable_id", "locked"], set_comment: ["stable_id"],
+  set_locked: ["stable_id", "locked"], set_comment: ["stable_id"], resolve_room_overlap: ["room_a", "room_b", "resolution"],
 };
+
+/**
+ * Identifiant d'une pièce créée par une correction : « obj-NNNN » suivant le plus grand de l'état
+ * (après tous les objets de l'import : les numéros « Pièce à définir N » existants ne bougent pas).
+ */
+export function idObjetSuivant(etat) {
+  let n = 0;
+  for (const k of Object.keys(etat.objects)) {
+    const m = /^obj-(\d+)$/.exec(k);
+    if (m) n = Math.max(n, Number(m[1]));
+  }
+  return `obj-${String(n + 1).padStart(4, "0")}`;
+}
+
+const MSG_CORRECTION = {
+  NO_OVERLAP: "les deux pièces ne se recouvrent pas : rien à corriger",
+  BAD_RESOLUTION: `correction inconnue (${RESOLUTIONS.join(", ")})`,
+  CORRECTION_EMPTY: "le contour obtenu serait vide",
+  CORRECTION_SPLIT: "le contour obtenu serait en plusieurs morceaux séparés",
+  CORRECTION_HOLE: "le contour obtenu aurait un trou (une pièce du plan est d'un seul tenant, sans trou)",
+  CORRECTION_INVALID: "le contour obtenu serait invalide",
+  CORRECTION_STILL_OVERLAPS: "les pièces se recouvriraient encore",
+};
+
+/**
+ * resolve_room_overlap (projet plan-decoupe-premiers-retours, tâche 4) : corrige deux pièces qui se
+ * recouvrent en remplaçant leur contour par un contour CALCULÉ (correctionContours.mjs) et, pour
+ * « pièce à part », en ajoutant la zone commune comme nouvelle pièce. Surface et point d'étiquette
+ * du moteur. Le contour d'origine reste dans les versions précédentes (annulable) ; la surface
+ * d'origine est gardée dans properties.correction_contour (rapprochement avec le PDF iMapper).
+ */
+function corrigerRecouvrement(st, op) {
+  const a = op.room_a, b = op.room_b;
+  if (a === b) throw new EditError("BAD_OPERATION", "Deux pièces différentes sont attendues.", "room_b", [a]);
+  for (const sid of [a, b]) {
+    gardeVerrou(st, sid);
+    if (!estPieceFermee(objetOuErreur(st, sid))) throw new EditError("NOT_A_ROOM", `Objet ${pyStr(sid)} : ce n'est pas une pièce fermée du plan.`, null, [sid]);
+  }
+  const oa = st.objects[a], ob = st.objects[b];
+  const r = calculerCorrection(oa, ob, op.resolution);
+  if (!r.ok) {
+    const cible = r.cle === "a" ? a : r.cle === "b" ? b : null;
+    throw new EditError(r.code, `Correction refusée : ${MSG_CORRECTION[r.code] || r.code}${cible ? ` (${pyStr(cible)})` : ""}.`,
+      r.code === "BAD_RESOLUTION" ? "resolution" : null, cible ? [cible] : [a, b]);
+  }
+  const origine = (o) => ({ surface_origine_m2: o.properties?.correction_contour?.surface_origine_m2 ?? o.area_m2 });
+  const remplacer = (o, c) => {
+    const trace = origine(o);
+    Object.assign(o, { geometry: c.geometry, area_m2: c.area_m2, label_point: c.label_point });
+    o.properties = { ...(o.properties || {}), correction_contour: { ...trace, correction: op.resolution } };
+  };
+  if (r.contours.a) remplacer(oa, r.contours.a);
+  if (r.contours.b) remplacer(ob, r.contours.b);
+  if (r.retireB) {
+    Object.assign(ob, { element_type: null, classification: "IDENTIFIED", classification_source: "USER_CONFIRMATION" });
+    ob.properties = { ...(ob.properties || {}), correction_contour: { ...origine(ob), correction: op.resolution, reunie_dans: a } };
+  }
+  if (r.contours.nouvelle) {
+    const c = r.contours.nouvelle;
+    st.objects[idObjetSuivant(st)] = {
+      kind: "POLYGON", layer: null, geometry: c.geometry, area_m2: c.area_m2, label_point: c.label_point,
+      element_type: "ROOM", classification: "IDENTIFIED", classification_source: "USER_CONFIRMATION",
+      properties: { correction_contour: { creee: true, correction: op.resolution, depuis: [a, b] } }, locked: false, comment: null,
+    };
+  }
+}
 
 function nouvelleContrainte(etat, ct, niveauId, geometrie, cible, valeurs, existence, confirmation, commentaire, nouvelId) {
   const sid = nouvelId(etat);
@@ -190,6 +257,10 @@ function appliquerUne(st, op, niveauId, nouvelId) {
   if (kind === "set_locked") {
     const [, it] = element(st, op.stable_id);
     it.locked = pyVrai(op.locked);
+    return [];
+  }
+  if (kind === "resolve_room_overlap") {
+    corrigerRecouvrement(st, op);
     return [];
   }
   if (kind === "set_comment") {

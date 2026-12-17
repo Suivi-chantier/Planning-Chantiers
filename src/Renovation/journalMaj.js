@@ -73,6 +73,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Profero Plan : deux pièces qui se recouvrent se corrigent dans l'application, sans retoucher iMapper ni le DXF",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Quand deux pièces d'un fichier iMapper se recouvrent (la même zone dessinée deux fois), l'étude restait bloquée tant que le fichier n'était pas repris dans iMapper. Le problème se corrige maintenant dans Profero Plan, en quelques clics : on choisit à qui appartient la zone commune (« La zone commune appartient à la Pièce 2 »), ou « En faire une pièce à part », ou « Réunir les deux pièces », ou « Ce n'est pas une pièce ». Si une pièce est entièrement dans l'autre, Profero Plan propose d'abord « Retirer la Pièce 3 de la Pièce 2 ». Avant de confirmer, le résultat s'affiche sur le plan avec la surface de chaque pièce, calculée par l'application (pas d'estimation, pas d'IA). Une correction impossible (pièce qui disparaîtrait, coupée en deux ou trouée) est refusée avec la raison. Le recouvrement est signalé dès l'import, sans attendre l'étape des contraintes. Le fichier importé n'est jamais modifié : chaque correction est une nouvelle version du plan, annulable.",
+    comment: "Onglet « Plan » d'une étude : un encadré rouge au-dessus du plan dit quelles pièces se recouvrent ; cliquez « Voir les pièces qui se recouvrent » (même bouton dans la barre d'avancement, et « Corriger le recouvrement » dans la fiche de chacune des deux pièces). Choisissez une correction en haut de la colonne de droite (sous le plan sur téléphone), regardez l'aperçu sur le plan, puis « Confirmer ». Juste après, « Annuler la correction » remet le plan comme avant. Si le PDF iMapper est joint, une pièce corrigée garde son nom et ses photos, avec la mention « modifiée dans l'application ». L'assistant IA peut aussi recommander une de ces corrections : elle s'applique seulement si vous cliquez « Confirmer ».",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Planning semaine : l'argent prévu dans la fenêtre d'une case",
     pages: [{ id: "planning", label: "Planning semaine" }],
     quoi: "En ouvrant une case du planning (un chantier, un jour), on voit ce que rapporteront les tâches posées si elles sont faites : le montant de chaque tâche et le total de la case, en bas de la fenêtre. C'est le même calcul que l'« Argent prévu » affiché sous chaque jour du planning.",

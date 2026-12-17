@@ -377,9 +377,15 @@ export function changementsPlan(avant, apres, { noms = null } = {}) {
     const a = avant.constraints[ch.stable_id], b = apres.constraints[ch.stable_id];
     out.push({ element: `${b.target_stable_id ? libelleObjet(apres, b.target_stable_id) : "Plan"} · contrainte ${court(ch.stable_id)}`, before_text: texteContrainte(a), after_text: texteContrainte(b) });
   }
+  const m2 = (v) => (Number.isFinite(v) ? `${v.toFixed(2).replace(".", ",")} m² (moteur)` : "inconnue");
   for (const ch of d.objects.changed) {
-    const vue = (o) => ch.fields.filter((f) => f !== "geometry" && f !== "properties").map((f) => `${f} : ${texteValeur(o[f])}`).join(" ; ") || "—";
+    // Correction de pièces qui se recouvrent : contour recalculé par l'application → la surface du moteur, en clair.
+    const champs = ch.fields.filter((f) => f !== "geometry" && f !== "properties" && f !== "label_point");
+    const vue = (o) => champs.map((f) => (f === "area_m2" ? `surface : ${m2(o[f])}` : `${f} : ${texteValeur(o[f])}`)).join(" ; ") || "—";
     out.push({ element: libelleObjet(apres, ch.stable_id), before_text: vue(ch.before), after_text: vue(ch.after) });
+  }
+  for (const k of d.objects.added) {
+    out.push({ element: `${libelleObjet(apres, k)} · nouvelle pièce`, before_text: "absente", after_text: `surface : ${m2(apres.objects[k].area_m2)}` });
   }
   return out;
 }
@@ -403,7 +409,10 @@ export function proposerOperationsPlan({ args, niveaux, ui, version, noms = null
   if (!changes.length) throw new ErreurOutil("Aucun changement par rapport au plan actuel.");
   return action("plan_operations", { level_id: lv.id, operations: args.operations }, {
     summary: `${args.operations.length} modification(s) du plan du niveau ${lv.libelle} (nouvelle version ${version.version + 1})`, changes,
-    rationale: args.rationale || "", effect: "Crée une nouvelle version du plan (annulable ; la géométrie n'est pas modifiée).",
+    rationale: args.rationale || "",
+    effect: args.operations.some((o) => o.op === "resolve_room_overlap")
+      ? "Crée une nouvelle version du plan (annulable) ; les contours corrigés sont calculés par l'application, le DXF importé n'est pas modifié."
+      : "Crée une nouvelle version du plan (annulable ; la géométrie n'est pas modifiée).",
   }, { plan_version: version.version });
 }
 
