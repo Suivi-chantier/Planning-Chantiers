@@ -113,7 +113,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | B.1 | Contrôles bloquants sur la fiche de mise en service : signature refusée si technicien non habilité (3.1), outillage fluides non conforme (3.2) ou attestation de capacité expirée (3.3) ; motif affiché | en ligne | Contrôles verts (aucune règle d'accès nouvelle) | Fiche refusée avec le motif ; fiche conforme signable | n° 869 fusionnée (2f1cf603), sans migration |
 | 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | en cours | Arrêt (règle d'accès) | Bilan par bouteille juste | |
 | 3.5 | Registre et déclaration annuelle des fluides (export) | à faire | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | |
-| 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | en cours | Arrêt (règle d'accès) | Contrat lié aux équipements | |
+| 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | en attente de François | Arrêt (règle d'accès) | Contrat lié aux équipements || n° 871 (18/18 verts, non fusionnée, migration 20261218010130 non appliquée) |
 | 4.2 | Attestation d'entretien envoyée par e-mail sous 15 jours | à faire | Contrôles verts | E-mail envoyé à la clôture | |
 | 4.3 | Relances et notifications du plan | à faire | Contrôles verts | Alertes aux bonnes échéances | |
 | 5.x | Visite technique, catalogue clim, dossiers CEE, tournées, indicateurs (découpage détaillé au lot 5) | à faire | — | — | |
@@ -288,6 +288,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 
 - 17/12/2026 — B.1 en ligne (n° 869) : contrôle à l'écran seulement, pas de garde-fou en base (il aurait fallu réécrire les règles des modules en SQL, recalcul parallèle interdit). Signataires = bureau, qui lit déjà les 4 tables concernées : aucun droit ouvert. Limite : la fiche n'enregistre pas le détecteur utilisé.
 - 17/12/2026 — Lancement en parallèle (décision du 17/12) de 3.4 (stock de bouteilles) et 4.1 (contrats d'entretien) : nouvelles tables, donc arrêt avant application. 3.5 attend 3.4, 4.2 attend 4.1.
+
+- 17/12/2026 — 4.1 prête (n° 871) : arrêt pour la règle d'accès de 2 nouvelles tables (energie_contrats_entretien, energie_contrats_equipements), même modèle que energie_equipements, page admin seul. Question posée à François avec celle de 3.4.
 
 ## Comptes rendus
 
