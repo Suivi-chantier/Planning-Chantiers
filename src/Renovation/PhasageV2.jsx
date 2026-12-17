@@ -529,6 +529,17 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   }, [menuMobileOuvert]);
   // Le menu se referme si on repasse sur ordinateur (rotation, fenêtre agrandie).
   useEffect(() => { if (!isMobile) setMenuMobileOuvert(false); }, [isMobile]);
+  // Téléphone (tâche 3) : identifiant de la tâche dont la feuille « mise à
+  // jour rapide » est ouverte (remplace le panneau au survol, inexistant au
+  // doigt). Refermée si on repasse sur ordinateur.
+  const [saisieMobileTacheId, setSaisieMobileTacheId] = useState(null);
+  useEffect(() => { if (!isMobile) setSaisieMobileTacheId(null); }, [isMobile]);
+  useEffect(() => {
+    if (saisieMobileTacheId == null) return undefined;
+    const echap = (e) => { if (e.key === "Escape") setSaisieMobileTacheId(null); };
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [saisieMobileTacheId]);
   // Prévisionnel client : édité localement puis persisté (debounce) dans
   // plan_travaux.meta.previsionnel. Chargé une fois par chantier.
   const [prev, setPrev] = useState(null);
@@ -4063,8 +4074,6 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                     // ci-dessous ; seuls la disposition et les libellés changent.
                     const heureCourte = (h) => fmtH(Math.round((parseFloat(h) || 0) * 10) / 10);
                     const enteteTacheMobile = (t, av) => {
-                      const hr = tacheHeuresReelles(t);
-                      const hv = tacheHeuresVendues(t);
                       const crs = rapportsPourTache(t);
                       const n = crs.length;
                       const noms = Array.isArray(t.ouvriers) ? t.ouvriers : [];
@@ -4101,20 +4110,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                               </span>
                             </InfoBulle>
                           </div>
-                          {tacheHorsDevis(t) ? (
-                            <span data-carte-mobile="heures" style={{ fontSize: 14, color: "#2563eb", fontWeight: 700 }}>
-                              {hr > 0 ? `${heureCourte(hr)} h faites · ` : ""}hors devis
-                            </span>
-                          ) : (hr > 0 || hv > 0) ? (() => {
-                            const col = couleurDepassement(hr, hv);
-                            return (
-                              <InfoBulle contenu={hv > 0 ? `Réalisé ${fmtH(hr)}h sur ${fmtH(hv)}h prévues (${Math.round(hr/hv*100)}%)` : `${fmtH(hr)}h réelles`} T={T}>
-                                <span data-carte-mobile="heures" style={{ fontSize: 14, color: col || T.textSub, fontWeight: col ? 700 : 500 }}>
-                                  {heureCourte(hr)} h faites / {hv > 0 ? `${heureCourte(hv)} h prévues` : "— h prévues"}
-                                </span>
-                              </InfoBulle>
-                            );
-                          })() : null}
+                          {ligneHeuresMobile(t)}
                           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
                             {dateValide && (
                               <span title={`Planifié le ${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`}
@@ -4167,13 +4163,36 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                         </div>
                       );
                     };
+                    // Ligne des heures téléphone : partagée par la carte et la
+                    // feuille « mise à jour rapide » (même rendu, mêmes sources ;
+                    // la feuille l'écrit seulement en 15 px).
+                    const ligneHeuresMobile = (t, taille = 14) => {
+                      const hr = tacheHeuresReelles(t);
+                      const hv = tacheHeuresVendues(t);
+                      return tacheHorsDevis(t) ? (
+                        <span data-carte-mobile="heures" style={{ fontSize: taille, color: "#2563eb", fontWeight: 700 }}>
+                          {hr > 0 ? `${heureCourte(hr)} h faites · ` : ""}hors devis
+                        </span>
+                      ) : (hr > 0 || hv > 0) ? (() => {
+                        const col = couleurDepassement(hr, hv);
+                        return (
+                          <InfoBulle contenu={hv > 0 ? `Réalisé ${fmtH(hr)}h sur ${fmtH(hv)}h prévues (${Math.round(hr/hv*100)}%)` : `${fmtH(hr)}h réelles`} T={T}>
+                            <span data-carte-mobile="heures" style={{ fontSize: taille, color: col || T.textSub, fontWeight: col ? 700 : 500 }}>
+                              {heureCourte(hr)} h faites / {hv > 0 ? `${heureCourte(hv)} h prévues` : "— h prévues"}
+                            </span>
+                          </InfoBulle>
+                        );
+                      })() : null;
+                    };
                     const rendreTache = (t) => {
                       const av = Math.max(0, Math.min(100, parseInt(t.avancement) || 0));
                       const bubbleColor = av >= 100 ? "#22c55e" : tacheColor;
                       return (
                         <div key={t.id} className={isMobile ? "p2-bubble p2-carte-mobile" : "p2-bubble"}
                           style={{ "--bubble-color": bubbleColor, "--av": `${av}%`, display: "flex", flexDirection: "column", gap: 0 }}
-                          onClick={() => (selectionTaches ? basculerSelection(t.id) : setEditingTache({ ouvrageId: selectedOuvrage.id, tacheId: t.id }))}>
+                          onClick={() => (selectionTaches ? basculerSelection(t.id)
+                            : isMobile ? setSaisieMobileTacheId(t.id)
+                            : setEditingTache({ ouvrageId: selectedOuvrage.id, tacheId: t.id }))}>
                           {isMobile ? enteteTacheMobile(t, av) : (
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -4295,7 +4314,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                           </button>
                           </div>
                           )}
-                          {/* ── Panneau d'accès rapide (déplié au hover) ── */}
+                          {/* ── Panneau d'accès rapide (déplié au hover) — ordinateur
+                               seulement : sur téléphone, la feuille « mise à
+                               jour rapide » le remplace (tâche 3). ── */}
+                          {!isMobile && (
                           <div className="p2-tache-expand" onClick={e => e.stopPropagation()}>
                             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
                               <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: .5, textTransform: "uppercase", color: T.textMuted, minWidth: 70 }}>
@@ -4360,10 +4382,167 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                               })}
                             </div>
                           </div>
+                          )}
                         </div>
                       );
                     };
-                    return blocTachesParPiece(taches, rendreTache);
+                    // ── Téléphone (tâche 3) : feuille du bas « mise à jour
+                    // rapide ». Mêmes champs et MÊMES fonctions d'écriture que le
+                    // panneau au survol ci-dessus (majAvancementTache, updateTache,
+                    // toggleOuvrier, choisirDateAvancement via champDateAvancement) ;
+                    // aucune règle nouvelle. La tâche est relue dans l'ouvrage à
+                    // chaque rendu : la feuille montre toujours la valeur écrite.
+                    const feuilleSaisieMobile = () => {
+                      if (!isMobile || saisieMobileTacheId == null) return null;
+                      const o = selectedOuvrage;
+                      const t = (o.taches || []).find(x => String(x.id) === String(saisieMobileTacheId));
+                      if (!t) return null;
+                      const fermer = () => setSaisieMobileTacheId(null);
+                      const av = Math.max(0, Math.min(100, parseInt(t.avancement) || 0));
+                      const sq = suiviQte(t, o);
+                      const enQuantite = sq.mode === MODE_QUANTITE && sq.allumee;
+                      const pointee = tachePointages(t).length > 0;
+                      const crs = rapportsPourTache(t);
+                      const n = crs.length;
+                      const titre = (txt) => (
+                        <div style={{ fontSize: 15, fontWeight: 800, color: T.textSub, margin: "16px 0 8px" }}>{txt}</div>
+                      );
+                      const gros = (actif = false) => ({
+                        minHeight: 48, minWidth: 48, padding: "0 12px", borderRadius: RADIUS.md,
+                        border: `1.5px solid ${actif ? tacheColor : T.border}`,
+                        background: actif ? `color-mix(in srgb, ${tacheColor} 35%, transparent)` : "rgba(255,255,255,0.04)",
+                        color: T.text, fontFamily: "inherit", fontSize: 16, fontWeight: 800, cursor: "pointer",
+                        display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+                      });
+                      const champ = {
+                        minHeight: 48, padding: "0 12px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`,
+                        background: T.fieldBg || T.card, color: T.text, fontSize: 16, fontFamily: "inherit",
+                        outline: "none", boxSizing: "border-box",
+                      };
+                      return createPortal(
+                        <div className="fenetre-mobile-fond p2-saisie-mobile-fond" onClick={fermer}
+                          style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.55)",
+                            display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+                          <div className="fenetre-mobile p2-saisie-mobile" data-saisie-mobile="feuille"
+                            role="dialog" aria-modal="true" aria-label={`Mise à jour rapide : ${nomTache(t)}`}
+                            onClick={e => e.stopPropagation()}
+                            style={{ width: "100%", maxHeight: "88dvh", overflowY: "auto", background: T.modal || T.surface,
+                              borderRadius: "16px 16px 0 0", border: `1px solid ${T.border}`, borderBottom: "none",
+                              borderTop: `4px solid ${av >= 100 ? "#22c55e" : tacheColor}`,
+                              padding: "0 16px calc(16px + env(safe-area-inset-bottom, 0px))", fontSize: 15, color: T.text }}>
+                            {/* En-tête collant : le bouton Fermer reste visible quand la feuille défile. */}
+                            <div style={{ position: "sticky", top: 0, zIndex: 1, background: T.modal || T.surface,
+                              display: "flex", alignItems: "flex-start", gap: 8, padding: "12px 0 8px" }}>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.3, overflowWrap: "anywhere" }}>{nomTache(t)}</div>
+                                <div style={{ marginTop: 4 }}>{ligneHeuresMobile(t, 15)}</div>
+                              </div>
+                              <span data-saisie-mobile="avancement" style={{ fontSize: 22, lineHeight: "44px", fontWeight: 800,
+                                color: av >= 100 ? "#22c55e" : T.text, whiteSpace: "nowrap" }}>{av} %</span>
+                              <button type="button" onClick={fermer} aria-label="Fermer" data-saisie-mobile="fermer"
+                                style={{ flexShrink: 0, width: 44, height: 44, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                                  background: "transparent", border: "none", color: T.textSub, cursor: "pointer", padding: 0 }}>
+                                <Icon as={X} size={22}/>
+                              </button>
+                            </div>
+
+                            {titre("Avancement")}
+                            {enQuantite ? (
+                              <div title="Avancement calculé depuis les quantités posées (cumul / quantité prévue)"
+                                data-saisie-mobile="quantite" style={{ fontSize: 16, fontWeight: 700 }}>
+                                {libelleQuantite(sq.cumul, sq.quantite, sq.unite)} · {sq.avancement} %
+                                <div style={{ fontSize: 15, fontWeight: 500, color: T.textSub, marginTop: 4 }}>
+                                  Calculé depuis les quantités des comptes rendus — modifiable dans « Modifier tout ».
+                                </div>
+                              </div>
+                            ) : (<>
+                              <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8 }}>
+                                {[0, 25, 50, 75, 100].map(p => (
+                                  <button key={p} type="button" data-saisie-mobile={`pct-${p}`}
+                                    aria-pressed={av === p ? "true" : "false"}
+                                    onClick={() => majAvancementTache(o.id, t, p)}
+                                    style={{ ...gros(av === p), padding: 0 }}>
+                                    {p} %
+                                  </button>
+                                ))}
+                              </div>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, color: T.textSub }}>
+                                  Autre
+                                  <InputNombre min="0" max="100" valeur={t.avancement ?? ""} inputMode="numeric"
+                                    entier onValeur={v => majAvancementTache(o.id, t, v)} vide={0}
+                                    placeholder="0" aria-label="Avancement en %"
+                                    style={{ ...champ, width: 80, textAlign: "right" }}/>
+                                  %
+                                </label>
+                                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, color: T.textSub, flex: "1 1 180px", minWidth: 0 }}>
+                                  réalisé le
+                                  {champDateAvancement(t, { ...champ, color: T.text, minWidth: 0, flex: 1 })}
+                                </label>
+                              </div>
+                            </>)}
+
+                            {titre("Heures réelles")}
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                              <InputNombre min="0" valeur={tacheHeuresReelles(t) || ""} inputMode="decimal"
+                                readOnly={pointee} aria-label="Heures réelles"
+                                onValeur={v => { if (pointee) return; updateTache(o.id, t.id, { heures_reelles: v }); }}
+                                placeholder="0"
+                                style={{ ...champ, width: 110, textAlign: "right",
+                                  opacity: pointee ? 0.65 : 1, cursor: pointee ? "not-allowed" : "text" }}/>
+                              <span style={{ fontSize: 15, color: T.textSub }}>h</span>
+                              {pointee && (
+                                <span style={{ fontSize: 15, color: T.textSub, flex: "1 1 100%" }}>
+                                  Heures issues du registre de pointage — non modifiables ici.
+                                </span>
+                              )}
+                            </div>
+
+                            {titre("Ouvriers")}
+                            {ouvriers.length === 0 ? (
+                              <span style={{ fontSize: 15, color: T.textMuted, fontStyle: "italic" }}>aucun configuré</span>
+                            ) : (
+                              <div data-saisie-mobile="ouvriers" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                                {ouvriers.map(nom => {
+                                  const sel = (t.ouvriers || []).includes(nom);
+                                  return (
+                                    <button key={nom} type="button" aria-pressed={sel ? "true" : "false"}
+                                      onClick={() => toggleOuvrier(o.id, t.id, nom)}
+                                      style={{ ...gros(sel), borderRadius: 99, fontWeight: sel ? 800 : 600, padding: "0 16px" }}>
+                                      {sel && <Icon as={Check} size={18}/>}{nom}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 20 }}>
+                              {n > 0 && (
+                                <button type="button" data-saisie-mobile="comptes-rendus"
+                                  onClick={() => { fermer(); setRapportsModal({ tacheNom: nomTache(t), tacheId: t.id, rapports: crs }); }}
+                                  style={{ ...gros(), width: "100%" }}>
+                                  <Icon as={FileText} size={18}/>Comptes rendus ({n})
+                                </button>
+                              )}
+                              <button type="button" data-saisie-mobile="modifier-tout"
+                                onClick={() => { fermer(); setEditingTache({ ouvrageId: o.id, tacheId: t.id }); }}
+                                style={{ ...gros(), width: "100%" }}>
+                                <Icon as={Pencil} size={18}/>Modifier tout
+                              </button>
+                              <button type="button" onClick={fermer}
+                                style={{ ...gros(), width: "100%", background: "transparent", color: T.textSub }}>
+                                Fermer
+                              </button>
+                            </div>
+                          </div>
+                        </div>,
+                        document.body
+                      );
+                    };
+                    return (<>
+                      {blocTachesParPiece(taches, rendreTache)}
+                      {feuilleSaisieMobile()}
+                    </>);
                   })()
               }
             </div>

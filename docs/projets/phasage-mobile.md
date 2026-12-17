@@ -82,8 +82,8 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | En-tête compact téléphone + menu « ⋯ » | en ligne | automatique | Capture 390 px : 1re tâche visible sans défiler ; chaque bouton de l'ancien en-tête atteignable dans le menu ; capture ordinateur identique | #815 |
-| 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | en cours | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | — |
-| 3 | Feuille du bas « mise à jour rapide » d'une tâche | à faire | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | — |
+| 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | en ligne | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | #821 |
+| 3 | Feuille du bas « mise à jour rapide » d'une tâche | en cours | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | — |
 | 4 | Chemin collant, retour, recherche de tâche, filtre pièce | à faire | automatique | Captures de navigation lot › ouvrage › tâche et recherche | — |
 | 5 | Fenêtres du Phasage en plein écran + bouton flottant | à faire | automatique | Capture clavier ouvert : « Enregistrer » visible | — |
 
@@ -100,6 +100,13 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
   (navigation). Réécriture de la branche de travail refusée par la
   configuration : chaque tâche suivante part sur une nouvelle branche
   `claude/phasage-mobile-tN-…` créée depuis main. Plan inchangé.
+- 17/12/2026 — Tâche 2 en ligne (#821). Points relevés, reportés à la
+  tâche 3 : (a) un avancement jamais saisi s'affiche « 0 % », comme sur
+  ordinateur ; la tâche 3 vérifie si la donnée distingue « non saisi » de
+  « 0 » et, si oui, l'affiche « — » dans la feuille ; sinon le point reste en
+  suspens pour la synthèse finale (pas de nouvelle règle inventée) ; (b) le
+  panneau de saisie au survol s'ouvre encore au toucher : remplacé par la
+  feuille du bas à la tâche 3.
 
 ## Comptes rendus
 
@@ -120,3 +127,23 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 - Aucun chiffre financier touché : pas de tableau avant / après nécessaire.
 - Déploiement Production terminé ; l'application s'ouvre ; le nouveau menu est
   présent dans la version en ligne.
+
+
+### Tâche 2 — Carte de tâche lisible (en ligne, #821, 17/12/2026)
+
+- Sur téléphone, la carte tient dans l'écran : la colonne Tâches mesurait
+  693 px dans un écran de 390 px (ligne d'en-tête qui ne passait pas à la
+  ligne) ; elle mesure maintenant 390 px.
+- Heures écrites en clair (« 3,8 h faites / 2,9 h prévues »), mêmes calculs
+  et même rouge qu'avant ; « — h prévues » en gris quand rien n'est prévu ;
+  « hors devis » pour une tâche hors devis.
+- Avancement en grand à droite, ouvriers en pastilles de 28 px qui ne se
+  chevauchent plus (« +N » au-delà de 3), boutons compte rendu et modifier
+  de 44 px, aucun texte sous 13 px.
+- Ordinateur inchangé (captures identiques hors indicateur « En ligne »).
+- Contrôles : 18/18 verts ; nouveau filet `verif-phasage-mobile-carte`.
+- Captures : `docs/projets/captures/phasage-mobile-t2/` — exemple issu des
+  tests, données fictives.
+- Aucun chiffre financier touché.
+- Déploiement Production terminé ; l'application s'ouvre ; la nouvelle carte
+  est présente dans la version en ligne.
