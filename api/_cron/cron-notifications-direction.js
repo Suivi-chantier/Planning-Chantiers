@@ -44,7 +44,10 @@ const TABLE_RELEVES = "chantier_releves_journaliers";
 // marge de la période et heures se lisent dans ces colonnes.
 const COLONNES_RELEVES = "chantier_id, chantier_nom, date_releve, avancement, vendu_ht, heures_vendues, heures_reelles, "
   + "production_cumulee, marge_avancement, marge_terminaison, marge_probable, budget_restant, materiaux_en_avance, "
-  + "heures_sans_lot, pct_sans_lot, chantier_repris, statut_completude, cr_manquants";
+  + "heures_sans_lot, pct_sans_lot, chantier_repris, statut_completude, cr_manquants, "
+  // Marque « chantier sous-traité » (projet production-sous-traitee-a-part,
+  // tâche 3b) : lue par productionSousTraiteeV1 pour mettre la sous-traitance à part.
+  + "warnings";
 
 let _modules = null;
 async function modules() {
@@ -217,6 +220,10 @@ async function runSyntheseSemaine(req, supabase, t) {
     bandeau: s.bandeau ? {
       production: s.bandeau.production, marge_periode: s.bandeau.margePeriode,
       marge_periode_pct: s.bandeau.margePeriodePct, heures_validees: s.bandeau.heuresValidees,
+    } : null,
+    sous_traitance: s.separation ? {
+      nos_equipes: s.separation.nosEquipes.montant, sous_traitance: s.separation.sousTraitance.montant,
+      eur_par_heure_nos_equipes: s.separation.eurParHeureNosEquipes, ligne_dont: s.separation.afficher,
     } : null,
     notification: resumeNotification(n),
   };

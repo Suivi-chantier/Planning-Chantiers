@@ -30,6 +30,7 @@ import {
   resumeJourneesIncompletesV3, resumeNonValidesV3, libelleCourtFiabiliteV3, nbChantiersV3, texteProgressionAvancementV3,
 } from "./bilanPeriodeV3.mjs";
 import { normaliserSeuilsMarges } from "../chantierFinance.mjs";
+import { tuilesBandeauBilanV1 } from "./bilanSemaineChiffresV1.mjs";
 import { MOTIF_LOT_EN_DERIVE, MOTIF_MARGE_PROBABLE_EN_BAISSE, MOTIF_HEURES_SANS_LOT } from "./pointsAttentionV1.mjs";
 import {
   OR, ENCRE, TEXTE_SECONDAIRE, BORDURE, FOND_DOUX, JAUNE_PALE, FOND_HERO, HALO_OR, HALO_BLEU, FILET_TITRE,
@@ -165,12 +166,25 @@ const fleche = v => (v == null || Math.abs(v) < 1 ? "=" : v < 0 ? "▼" : "▲")
 // marge probable, qui porte le plus de repères, est plus large. La marge à
 // terminaison de tous les chantiers a sa propre case juste avant (demande de
 // François du 09/11/2026), dans le même ordre que les colonnes du tableau.
-function bandeauHtml(b) {
+//
+// Production sous-traitée à part (projet production-sous-traitee-a-part,
+// tâche 3b) : `st` = separerProductionBilanV1(...) (productionSousTraiteeV1),
+// le même objet que l'écran (d.separation), seulement quand la ligne « dont »
+// s'affiche à l'écran (st.afficher). Les textes viennent des tuiles de l'écran
+// (tuilesBandeauBilanV1) : « dont nos équipes X € · dont sous-traitance Y € »
+// sous la production, « N €/h produits par nos équipes · devis … » sous les
+// heures, et l'explication unique en note sous le bandeau (un PDF n'a pas
+// d'info-bulle). Aucun recalcul ; sans chantier sous-traité, bandeau
+// identique au caractère près.
+const separationAffichee = d => (d?.separation && d.separation.afficher ? d.separation : null);
+function bandeauHtml(b, st = null) {
+  const tuiles = st ? tuilesBandeauBilanV1(b, st) : null;
+  const tuile = cle => tuiles.find(t => t.cle === cle);
   const kpi = (l, v, c, sous = [], large = false) => `<div class="kpi${large ? " large" : ""}"><div class="l">${e(l)}</div><div class="v" style="color:${c || ENCRE}">${e(v)}</div>${
     sous.filter(Boolean).map(x => `<div class="s">${e(x)}</div>`).join("")}</div>`;
   const evo = b.evolutionMargeProbable;
   return `<div class="bandeau">
-    ${kpi("Production de la période", fmtEur(b.production))}
+    ${kpi("Production de la période", fmtEur(b.production), null, st ? tuile("production").sous : [])}
     ${kpi("Marge de la période", fmtEurSigne(b.margePeriode), couleurSigne(b.margePeriode),
       [b.margePeriodePct == null ? "— de la production" : `${fmtPctSur(b.margePeriodePct)} de la production`])}
     ${kpi(b.nbChantiersHorsComparaison > 0 ? `Marge à terminaison (${nbChantiersV3(b.nbChantiersComparables)})` : "Marge à terminaison, tous chantiers",
@@ -183,8 +197,8 @@ function bandeauHtml(b) {
       `${fmtPctSur(b.margeProbableTotalePct)} du vendu · devis ${fmtEurSigne(b.margeDevisTotale)} (${fmtPctSur(b.margeDevisTotalePct)})`,
       evo == null ? "évolution sur la période : —" : `${fleche(evo)} ${fmtEurSigne(evo)} sur la période, tous chantiers`,
       b.nbChantiersHorsComparaison > 0 ? `${b.nbChantiersHorsComparaison} chantier${b.nbChantiersHorsComparaison > 1 ? "s" : ""} hors total (marge devis inconnue ou sans matériaux prévus)` : null], true)}
-    ${kpi("Heures validées", fmtH(b.heuresValidees), null, [`${fmtEurH(b.eurParHeure)} produits · devis ${fmtEurH(b.eurParHeureDevis)}`])}
-  </div>`;
+    ${kpi("Heures validées", fmtH(b.heuresValidees), null, st ? tuile("heures").sous : [`${fmtEurH(b.eurParHeure)} produits · devis ${fmtEurH(b.eurParHeureDevis)}`])}
+  </div>${st ? `<p class="note sous-traitance">${[...String(tuile("production").explication || "").split("\n\n"), st.explicationEurParHeure].filter(Boolean).map(e).join("<br>")}</p>` : ""}`;
 }
 
 const mentionsHtml = s => listeSure(s.mentions).map(m => `<span class="mention">${e(m.texte)}${m.heuresApresReception > 0 ? ` · ${e(fmtH(m.heuresApresReception))} après réception` : ""}</span>`).join("");
@@ -428,7 +442,7 @@ function heroHtml(d, detaillee) {
         <div class="sous-titre">Comparaison du ${e(fmtJourV3(b.dateDepart))} (${e(b.libelleDepart || "dernier jour travaillé avant la période")}) au ${e(fmtJourV3(b.dateFin))} (${e(b.libelleFin || "dernier jour travaillé de la période")})</div>
         ${pills.length ? `<div class="pills">${pills.map(x => `<span class="pill">${e(x)}</span>`).join("")}</div>` : ""}
       </div>
-      <div class="hero-kpi"><div class="l">${semaine ? "Généré cette semaine" : "Généré sur la période"}</div><div class="v">${e(fmtEur(d.bandeau?.production))}</div></div>
+      <div class="hero-kpi"><div class="l">${semaine ? "Généré cette semaine" : "Généré sur la période"}</div><div class="v">${e(fmtEur(d.bandeau?.production))}</div>${separationAffichee(d) ? `<div class="dont" style="font-size:8px;font-weight:600;color:#6b5200;margin-top:3px;max-width:190px">${e(separationAffichee(d).texteDont)}</div>` : ""}</div>
     </div>
   </div>`;
 }
@@ -447,7 +461,7 @@ function corpsBilanV3(d, detaillee) {
   return `
   ${heroHtml(d, detaillee)}
   ${avert}
-  ${bandeauHtml(d.bandeau || {})}
+  ${bandeauHtml(d.bandeau || {}, separationAffichee(d))}
   ${detaillee ? syntheseDetailleeHtml(d.synthese, d.bandeau, p) : syntheseHtml(d.synthese)}
   ${legendeHtml()}
   ${sansActivite ? `<p class="note">${e(sansActivite)}</p>` : ""}
