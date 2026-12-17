@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Validation fin de journée : l'argent produit par les sous-traitants apparaît à part dans le total de la semaine",
+    pages: [{ id: "validation", label: "Validation fin de journée" }],
+    quoi: "La case « Argent produit · semaine » comptait déjà l'avancement des chantiers sous-traités (PROD'HOMME, par exemple), mélangé au travail de nos équipes. Le chiffre principal ne change pas, au centime près : c'est toujours le total de la semaine. En dessous, une ligne précise maintenant « dont nos équipes … € · dont sous-traitance … € », pour voir d'un coup d'œil ce que nos équipes ont réellement produit.",
+    comment: "Ouvrez la Validation fin de journée : la ligne apparaît sous le total de la semaine dès qu'un chantier sous-traité a un relevé dans la semaine (même à 0 €). Une semaine sans aucun chantier sous-traité ne l'affiche pas : tout le total vient alors de nos équipes. Si l'argent d'un chantier ne peut pas être calculé, la ligne l'écrit « inconnue » au lieu d'afficher 0 €. En laissant la souris sur la case, l'explication s'affiche, avec la liste des chantiers sous-traités de la semaine et leur montant. Un chantier compte comme sous-traité d'après son relevé de fin de semaine : s'il change de mode plus tard, les semaines passées ne bougent pas.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Profero Plan : les calques des fichiers iMapper sont réglés tout seuls",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Jusqu'ici, après l'import d'un fichier DXF iMapper, presque tous les calques restaient « non classé » et il fallait indiquer à la main lequel contient les pièces et lequel contient les murs avant de relancer. iMapper range toujours ses éléments sur les mêmes calques : Profero Plan reconnaît maintenant un fichier iMapper à l'ensemble de ses calques et règle tout seul la correspondance dès le premier import. Les pièces sont lues sur le calque A-AREA-ONE-POLYLINE (un seul calque de contours, pour ne jamais compter une pièce en double) et les murs sur le calque A-WALL. Les calques de cotes, d'étiquettes et de points de scan restent de simples annotations. Ce réglage ne dit rien du caractère porteur des murs : il reste « inconnu » tant qu'il n'est pas renseigné. Les fichiers qui ne viennent pas d'iMapper sont traités comme avant.",

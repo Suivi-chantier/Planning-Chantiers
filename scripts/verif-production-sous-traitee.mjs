@@ -14,7 +14,12 @@
 //   - € par heure calculé sur nos équipes seulement ;
 //   - le module ne recalcule rien : il range les montants reçus, et branché
 //     sur productionSemaineV1 il redonne le même total au centime ;
-//   - module pur (aucun Supabase, aucune horloge), façade .js, une seule explication.
+//   - module pur (aucun Supabase, aucune horloge), façade .js, une seule explication ;
+//   - tâche 2a — Validation fin de journée, tuile « Argent produit · semaine » :
+//     total inchangé au centime, ligne « dont nos équipes / dont sous-traitance »
+//     venue du module, explication unique en info-bulle, `warnings` chargé
+//     avec les relevés de la semaine ; ligne absente seulement quand la
+//     sous-traitance vaut 0 € avec certitude (aucun chantier sous-traité).
 //
 //   node scripts/verif-production-sous-traitee.mjs
 import assert from "node:assert/strict";
@@ -25,6 +30,9 @@ import {
 } from "../src/Renovation/productionSousTraiteeV1.mjs";
 import { productionSemaineV1 } from "../src/Renovation/productionJourneeV1.mjs";
 import { CODE_RELEVE_SOUS_TRAITE } from "../src/chantierFinance.mjs";
+import { separerProductionSemaineV1, afficherLigneDontV1, arrondisRecomposesV1 } from "../src/Renovation/productionSousTraiteeV1.mjs";
+import { tuilesValidationJournee } from "../src/Renovation/accueilValidation.mjs";
+import { EXPLICATION_PRODUCTION_SEMAINE, fmtEurJour } from "../src/Renovation/productionJourneeV1.mjs";
 
 let nb = 0;
 const ok = (c, msg) => { assert.ok(c, msg); nb++; };
@@ -158,6 +166,101 @@ egal(natureProductionReleveV1(null), null, "pas de relevé → nature inconnue")
   ok(EXPLICATION_PRODUCTION_SOUS_TRAITEE.includes("relevé") && EXPLICATION_PRODUCTION_SOUS_TRAITEE.includes("nos équipes")
     && EXPLICATION_PRODUCTION_SOUS_TRAITEE.includes("jamais 0 €"), "explication complète");
   ok((src.match(/EXPLICATION_PRODUCTION_SOUS_TRAITEE =/g) || []).length === 1, "une seule explication définie");
+}
+
+// ── 9. Tâche 2a : Validation fin de journée, tuile « Argent produit · semaine » ──
+{
+  // Exemple issu des tests, données fictives (même semaine fictive que le §7).
+  const chantiers = [{ id: "A", nom: "Chantier fictif A", statut: "en_cours" }, { id: "S", nom: "Sous-traité fictif S", statut: "en_cours" }];
+  const releves = [
+    rel("A", "2026-01-02", 1000), rel("A", "2026-01-09", 1850.35),
+    rel("S", "2026-01-02", 0), rel("S", "2026-01-09", 7200.4, MARQUE),
+  ];
+  const RESUME = { aValider: 0, dontEcarts: 0, valides: 0, heuresValidees: 0, heuresDeclarees: 0, heuresAttendues: 0, nonEnvoyes: [] };
+  const tuile = ps => tuilesValidationJournee({ resume: RESUME, productionSemaine: ps, nbValides: 0 }).find(t => t.cle === "production_semaine");
+  const sem = productionSemaineV1({ date: "2026-01-09", releves, chantiers });
+  const separation = separerProductionSemaineV1({ productionSemaine: sem, releves });
+  egal(separation.total.montant, sem.total, "2a : total du module = total de la semaine, au centime");
+  egal(separation.sousTraitance.montant, 7200.4, "2a : part sous-traitée");
+  egal(separation.nosEquipes.montant, 850.35, "2a : part nos équipes");
+  egal(afficherLigneDontV1(separation), true, "2a : chantier sous-traité dans la semaine → ligne affichée");
+
+  const avant = tuile(sem), apres = tuile({ ...sem, separation });
+  egal(apres.valeur, avant.valeur, "2a : chiffre principal de la tuile inchangé");
+  egal(apres.valeur, fmtEurJour(8050.75), "2a : chiffre principal = total");
+  ok(Array.isArray(apres.sous) && apres.sous[0] === avant.sous, "2a : première ligne (bornes de la semaine) inchangée");
+  egal(apres.sous[1], separation.texteDont, "2a : ligne « dont » = texte du module, sans recalcul");
+  ok(apres.info.includes(EXPLICATION_PRODUCTION_SEMAINE) && apres.info.includes(EXPLICATION_PRODUCTION_SOUS_TRAITEE),
+    "2a : info-bulle = explication de la semaine + explication unique de la sous-traitance");
+  ok(apres.info.includes("Sous-traité fictif S"), "2a : info-bulle nomme les chantiers sous-traités");
+
+  // Semaine sans chantier sous-traité : 0 € certain → pas de ligne, tuile identique à avant.
+  const semInterne = productionSemaineV1({ date: "2026-01-09", releves: releves.filter(r => r.chantier_id === "A"), chantiers });
+  const sepInterne = separerProductionSemaineV1({ productionSemaine: semInterne, releves });
+  egal(sepInterne.sousTraitance.montant, 0, "2a : sans sous-traité, 0 € (connu)");
+  egal(afficherLigneDontV1(sepInterne), false, "2a : sans sous-traité, pas de ligne « dont »");
+  assert.deepEqual(tuile({ ...semInterne, separation: sepInterne }), tuile(semInterne)); nb++;
+
+  // Sous-traité à 0 € dans la semaine : ligne affichée, « 0 € » vrai.
+  const releves0 = [rel("A", "2026-01-02", 1000), rel("A", "2026-01-09", 1100), rel("S", "2026-01-02", 500), rel("S", "2026-01-08", 500, MARQUE)];
+  const sem0 = productionSemaineV1({ date: "2026-01-09", chantiers, releves: releves0 });
+  const sep0 = separerProductionSemaineV1({ productionSemaine: sem0, releves: releves0 });
+  egal(afficherLigneDontV1(sep0), true, "2a : sous-traité à 0 € → ligne affichée");
+  ok(sep0.texteDont.replace(/\u202f|\u00a0/g, " ").includes("dont sous-traitance 0 €"), `2a : 0 € écrit quand c'est vrai : ${sep0.texteDont}`);
+
+  // Production inconnue d'un sous-traité : jamais 0 €, l'inconnu s'écrit.
+  const semInc = { ...sem, parChantier: { ...sem.parChantier, S: { ...sem.parChantier.S, montant: null } }, total: null, totalConnu: 850.35, nbInconnus: 1,
+    texteInconnus: "1 chantier sans relevé exploitable (hors total)" };
+  const sepInc = separerProductionSemaineV1({ productionSemaine: semInc, releves });
+  egal(sepInc.sousTraitance.montant, null, "2a : part sous-traitée inconnue, pas 0 €");
+  egal(afficherLigneDontV1(sepInc), true, "2a : part inconnue → ligne affichée");
+  const tInc = tuile({ ...semInc, separation: sepInc });
+  ok(tInc.sous[1].includes("dont sous-traitance inconnue"), `2a : inconnue écrite : ${tInc.sous[1]}`);
+  egal(tInc.valeur, tuile(semInc).valeur, "2a : chiffre principal inchangé même avec un inconnu");
+
+  // Chargement / erreur : pas de séparation, jamais un « 0 € » par défaut.
+  egal(separerProductionSemaineV1({ productionSemaine: null, releves }), null, "2a : chargement → pas de séparation");
+  egal(separerProductionSemaineV1({ productionSemaine: { erreur: true }, releves }), null, "2a : erreur → pas de séparation");
+  egal(afficherLigneDontV1(null), false, "2a : pas de séparation → pas de ligne");
+  egal(tuile({ erreur: true, separation: separation }).sous, "relevés illisibles : montant inconnu", "2a : erreur → texte d'erreur seul");
+
+  // Branchement dans l'écran (lecture des sources).
+  const sansCom = f => lire(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n");
+  const v = sansCom("src/Renovation/Validation.jsx");
+  const blocChargement = v.slice(v.indexOf("const chargerProductionSemaine"), v.indexOf("setDonneesSemaine({ date"));
+  ok(/const col = "[^"]*\bwarnings\b[^"]*"/.test(blocChargement), "2a : relevés de la semaine chargés avec la colonne warnings");
+  ok(/production_cumulee/.test(blocChargement), "2a : mêmes colonnes de production qu'avant");
+  const blocMemo = v.slice(v.indexOf("const productionSemaine = useMemo"), v.indexOf("}, [donneesSemaine, chantiers, dateFilter]);"));
+  ok(/productionSemaineV1\(\{ date: dateFilter, releves: donneesSemaine\.releves, chantiers, joursTravailles: donneesSemaine\.joursTravailles \}\)/.test(blocMemo),
+    "2a : total de la semaine toujours calculé par productionSemaineV1, mêmes paramètres");
+  ok(/separerProductionSemaineV1\(\{ productionSemaine: semaine, releves: donneesSemaine\.releves \}\)/.test(blocMemo),
+    "2a : la tuile passe par le module productionSousTraiteeV1");
+  ok(/\.\.\.semaine/.test(blocMemo), "2a : la semaine (total) est transmise telle quelle");
+  ok(/title=\{t\.info \|\| INFOS\[t\.cle\]\}/.test(sansCom("src/Renovation/ValidationJournee.jsx")), "2a : info-bulle de la tuile = explication rendue par le module");
+  const acc = sansCom("src/Renovation/accueilValidation.mjs");
+  ok(/afficherLigneDontV1/.test(acc) && /sep\.texteDont/.test(acc) && /sep\.explication/.test(acc), "2a : textes de la tuile pris dans le module");
+  ok(!/production_cumulee|productionEntreRelevesV3|montantConnu \+|nosEquipes\.montant \+/.test(acc), "2a : aucun recalcul dans la présentation");
+}
+
+// ── 10. Affichage : les arrondis à l'euro se recomposent ────────────────────
+{
+  // Exemple issu des tests, données fictives : 10 590,12 + 13 775,40 = 24 365,52
+  // tombait mal (10 590 + 13 775 ≠ 24 366).
+  const r = separerProductionSousTraiteeV1({ lignes: [
+    { chantierId: "A", montant: 10590.12, releveFin: rel("A", "2026-01-09", 0) },
+    { chantierId: "S", montant: 13775.4, releveFin: rel("S", "2026-01-09", 0, MARQUE) },
+  ] });
+  egal(r.total.montant, 24365.52, "montants au centime inchangés (total)");
+  egal(r.nosEquipes.montant, 10590.12, "montants au centime inchangés (nos équipes)");
+  const a = arrondisRecomposesV1(r);
+  egal(a.total, 24366, "total arrondi");
+  egal(a.sousTraitance, 13775, "sous-traitance arrondie");
+  egal(a.nosEquipes, 10591, "nos équipes = total arrondi − sous-traitance arrondie");
+  egal(a.nosEquipes + a.sousTraitance, Math.round(r.total.montant), "les arrondis affichés se recomposent");
+  const txt = r.texteDont.replace(/\u202f|\u00a0/g, " ");
+  egal(txt, "dont nos équipes 10 591 € · dont sous-traitance 13 775 €", `texte « dont » recomposé : ${txt}`);
+  egal(fmtEurJour(r.total.montant).replace(/\u202f|\u00a0/g, " "), "24 366 €", "chiffre principal de la case = 24 366 €");
+  egal(arrondisRecomposesV1({ ...r, sousTraitance: { ...r.sousTraitance, montant: null } }), null, "part inconnue : pas de recomposition, l'inconnu reste écrit");
 }
 
 console.log(`OK — production sous-traitée à part : ${nb} contrôles (exemple issu des tests, données fictives).`);

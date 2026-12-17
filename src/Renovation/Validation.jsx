@@ -67,6 +67,7 @@ import { remarqueAffichee } from "./dicteeCrV1";
 import ValidationJournee from "./ValidationJournee";
 import { filtrerChantiersNosEquipes } from "./chantierNosEquipes";
 import { productionJourneeV1, decalerJourProductionV1, productionSemaineV1, bornesSemaineProductionV1, joursWeekEndSemaineV1 } from "./productionJourneeV1";
+import { separerProductionSemaineV1 } from "./productionSousTraiteeV1";
 import {
   classerRapport, peutValiderDirect, resumeJournee, joursEnRetard, poserArbitrage, appliquerArbitrages,
   heuresJourOuvrier, CLE_STOCKAGE_ARBITRAGES, arbitragesDuJour, stockerArbitragesDuJour, fusionnerArbitrages,
@@ -410,7 +411,9 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
   const chargerProductionSemaine = async (date) => {
     const b = bornesSemaineProductionV1(date);
     if (!b) return;
-    const col = "chantier_id, date_releve, avancement, production_cumulee";
+    // warnings : marque « chantier sous-traité » du relevé, lue par le module
+    // productionSousTraiteeV1 pour la ligne « dont sous-traitance » (tâche 2a).
+    const col = "chantier_id, date_releve, avancement, production_cumulee, warnings";
     const debutFenetre = decalerJourProductionV1(b.periode.debut, -3);
     const [semaine, weekEnd] = await Promise.all([
       lireToutParTranches((a, z) => supabase.from("chantier_releves_journaliers").select(col)
@@ -742,7 +745,9 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
   const productionSemaine = useMemo(() => {
     if (donneesSemaine.date !== dateFilter || !(chantiers || []).length) return null; // chantiers pas encore chargés : jamais « 0 € »
     if (donneesSemaine.releves == null) return { erreur: true };
-    return productionSemaineV1({ date: dateFilter, releves: donneesSemaine.releves, chantiers, joursTravailles: donneesSemaine.joursTravailles });
+    const semaine = productionSemaineV1({ date: dateFilter, releves: donneesSemaine.releves, chantiers, joursTravailles: donneesSemaine.joursTravailles });
+    // Total inchangé ; la part sous-traitée est rangée par le module, sur les mêmes montants.
+    return semaine && { ...semaine, separation: separerProductionSemaineV1({ productionSemaine: semaine, releves: donneesSemaine.releves }) };
   }, [donneesSemaine, chantiers, dateFilter]);
   const avancementParChantier = useMemo(() => {
     const m = {};

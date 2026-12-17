@@ -9,6 +9,7 @@
 //
 // Règle (CLAUDE.md) : un montant inconnu s'affiche « — » ou « … », jamais 0 €.
 import { fmtEurJour, EXPLICATION_PRODUCTION_JOUR, EXPLICATION_PRODUCTION_SEMAINE } from "./productionJourneeV1.mjs";
+import { afficherLigneDontV1 } from "./productionSousTraiteeV1.mjs";
 
 export const TONS_VALIDATION = Object.freeze({ NEUTRE: "neutre", ATTENTION: "attention", ALERTE: "alerte", OK: "ok" });
 
@@ -24,7 +25,11 @@ const s = n => (n > 1 ? "s" : "");
  * @param {object} p
  * @param {object} p.resume             resumeJournee(...) de Validation.jsx
  * @param {object|null} p.productionJour productionJourneeV1(...) ou null (chargement)
- * @param {object|null} p.productionSemaine productionSemaineV1(...) ou null (chargement)
+ * @param {object|null} p.productionSemaine productionSemaineV1(...) ou null (chargement) ;
+ *        `separation` = separerProductionSemaineV1(...) (projet « production
+ *        sous-traitée à part », tâche 2a) : ajoute sous le total la ligne
+ *        « dont nos équipes X € · dont sous-traitance Y € » (texte du module),
+ *        le total restant inchangé
  * @param {number} p.nbValides          comptes rendus validés de la journée
  * @returns {Array<{cle, libelle, valeur, sous, ton, info?}>}
  */
@@ -46,11 +51,18 @@ export function tuilesValidationJournee({ resume, productionJour = null, product
         : pj.total != null ? `sur ${pj.nbChantiers} chantier${s(pj.nbChantiers)} validé${s(pj.nbChantiers)}`
           : `* ${pj.texteTotal}` });
   }
+  const sousSemaine = ps == null ? "chargement des relevés…" : ps.erreur ? "relevés illisibles : montant inconnu"
+    : [ps.texteBornes, ps.texteInconnus && `* ${ps.texteInconnus}`].filter(Boolean).join(" · ");
+  // Part sous-traitée : textes et explication du module (même chiffre = même
+  // service) ; rien n'est recalculé ici, le chiffre principal reste le total.
+  const sep = ps && !ps.erreur && afficherLigneDontV1(ps.separation) ? ps.separation : null;
   tuiles.push({ cle: "production_semaine", libelle: ps?.numero ? `Argent produit · semaine ${ps.numero}` : "Argent produit · semaine",
-    info: EXPLICATION_PRODUCTION_SEMAINE, ton: TONS_VALIDATION.NEUTRE,
+    info: sep ? [EXPLICATION_PRODUCTION_SEMAINE, sep.explication,
+      sep.texteSousTraitanceChantiers && `Chantiers sous-traités de la semaine : ${sep.texteSousTraitanceChantiers}.`].filter(Boolean).join("\n\n")
+      : EXPLICATION_PRODUCTION_SEMAINE,
+    ton: TONS_VALIDATION.NEUTRE,
     valeur: ps == null ? "…" : ps.erreur ? "—" : ps.total != null ? fmtEurJour(ps.total) : `${fmtEurJour(ps.totalConnu)} *`,
-    sous: ps == null ? "chargement des relevés…" : ps.erreur ? "relevés illisibles : montant inconnu"
-      : [ps.texteBornes, ps.texteInconnus && `* ${ps.texteInconnus}`].filter(Boolean).join(" · ") });
+    sous: sep ? [sousSemaine, sep.texteDont] : sousSemaine });
   const nonEnvoyes = Array.isArray(resume.nonEnvoyes) ? resume.nonEnvoyes : [];
   tuiles.push({ cle: "non_envoyes", libelle: "Non envoyés", valeur: String(nonEnvoyes.length),
     ton: nonEnvoyes.length > 0 ? TONS_VALIDATION.ALERTE : TONS_VALIDATION.NEUTRE,

@@ -264,7 +264,7 @@ export default function ValidationJournee({
       {tuiles.length > 0 && (
         <div data-validation-chiffres style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(160px, 1fr))", gap: 10 }}>
           {tuiles.map(t => (
-            <HeroTuile key={t.cle} data-validation-tuile={t.cle} title={INFOS[t.cle]} libelle={t.libelle} valeur={t.valeur}
+            <HeroTuile key={t.cle} data-validation-tuile={t.cle} title={t.info || INFOS[t.cle]} libelle={t.libelle} valeur={t.valeur}
               couleurValeur={couleurTuile(t.ton)} valeurStyle={{ whiteSpace: "nowrap" }} sous={t.sous || null}/>
           ))}
         </div>
