@@ -103,7 +103,7 @@ d'accès (honoraires réservés à la direction).
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
 | 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en ligne | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en ligne | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | #857 |
-| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
 | 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
 | 6 | Honoraires attendus par phase, réservés à la direction | à faire | **arrêt : droits d'accès** | verif : « non renseigné » si montant absent ; invisible hors direction | — |
@@ -465,8 +465,7 @@ Dossiers de test (à part) :
 
 ### Tâche 3b — 17/12/2026 (sous-agent)
 
-- Branche `claude/crm-4-phases-t4-1797519622`, demande de fusion : voir le
-  tableau des tâches. Nettoyage : quatre copies de la ligne 3b s'étaient
+- Demande de fusion #858, branche `claude/crm-4-phases-t4-1797519622`. Nettoyage : quatre copies de la ligne 3b s'étaient
   glissées dans le tableau « Source retenue pour chaque jalon » (tâche 1) ;
   retirées, le tableau des tâches garde la seule ligne 3b.
 - **Base, avant** (lecture) : aucune colonne de date de reprise ni de motif sur
