@@ -71,7 +71,7 @@ ok(tri([{ id: "a", batiment_id: "B", ordre: 0, etage: 1 }, { id: "b", batiment_i
   "ordre d'affichage : ordre de saisie dès qu'un étage est inconnu (rien n'est deviné)");
 
 const FN = lire(`${DOS}/etude/FormNiveau.jsx`);
-const pos = ["Nom du niveau *", "Étage", "Hauteur sous plafond (m)", "{DETAILS_NIVEAU}", "Altitude Z (m)", "Épaisseur plancher (m)"].map((t) => FN.indexOf(t));
+const pos = ["Nom du niveau *", ">Étage</label>", "Hauteur sous plafond (m)", "{DETAILS_NIVEAU}", "Altitude Z (m)", "Épaisseur plancher (m)"].map((t) => FN.indexOf(t));
 ok(pos.every((p) => p > 0) && pos.every((p, i) => i === 0 || p > pos[i - 1]),
   "formulaire : Nom du niveau*, Étage, Hauteur sous plafond, puis « Détails (facultatif) » avec altitude et épaisseur");
 ok(/export const DETAILS_NIVEAU = "Détails \(facultatif\)"/.test(FN) && /<details open=\{Boolean\(initial\.altitude \|\| initial\.epaisseur\)\}/.test(FN),
@@ -209,7 +209,7 @@ ok(egal(jsonPur(bilanPreparation({ niveau: { ...base, elevation_m: 3 }, nbNiveau
 // ── 5. Migration, journal, workflow ──────────────────────────────────────────
 const MIG = readdirSync(join(racine, "supabase/migrations")).filter((f) => /_division_niveaux_etage\.sql$/.test(f));
 const sql = MIG.length === 1 ? lire(`supabase/migrations/${MIG[0]}`).replace(/--[^\n]*/g, "").trim() : "";
-const instr = sql.split(";").map((x) => x.trim()).filter(Boolean);
+const instr = sql.split(/;\s*(?:\n|$)/).map((x) => x.trim()).filter(Boolean);
 ok(instr.length === 2 && /^alter table public\.division_niveaux add column if not exists etage integer$/.test(instr[0]) && /^comment on column public\.division_niveaux\.etage is/.test(instr[1]),
   "migration purement additive : une colonne facultative `etage` + son commentaire, aucune ligne remplie");
 const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
