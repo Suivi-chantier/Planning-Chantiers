@@ -21,7 +21,7 @@
 // Lecture seule quand la fiche ne permet pas d'enregistrer (peutEnregistrer
 // faux) — ce n'est pas un droit d'accès : la base décide.
 import React, { useCallback, useEffect, useState } from "react";
-import { Wrench, Plus, AlertTriangle, PenLine, FileDown, RotateCcw, Lock } from "lucide-react";
+import { Wrench, Plus, AlertTriangle, PenLine, FileDown, RotateCcw, Lock, Printer } from "lucide-react";
 import { Icon } from "../ui";
 import { FONT, RADIUS } from "../constants";
 import {
@@ -34,6 +34,7 @@ import {
   signerMiseEnService, refaireMiseEnService, blobVersDataUrl,
 } from "./miseEnServiceClimDonnees.js";
 import { telechargerPdfMiseEnService } from "./miseEnServiceClimPdfRendu.js";
+import { telechargerEtiquettesFluide } from "./miseEnServiceClimEtiquetteRendu.js";
 import { dateHeureFr } from "./securitePdf.js";
 import { empreinteCourte } from "./securiteVersion.js";
 import { chargerClients, libelleClient } from "./clientsDonnees.js";
@@ -378,6 +379,10 @@ export default function BlocMiseEnServiceClim({ chantier, operation = null, peut
             <button type="button" onClick={() => { setEdition(null); setMessage(null); }} disabled={saving} style={bouton(false)}>Fermer</button>
             {signee && (
               <button type="button" onClick={telechargerPdf} style={bouton(false)}><Icon as={FileDown} size={13}/> Télécharger le PDF</button>
+            )}
+            {signee && (
+              <button type="button" data-etiquette-fluide onClick={async () => { setMessage(null); const r = await telechargerEtiquettesFluide(edition.ligne); if (r.erreur) setMessage({ type: "err", texte: "Étiquette impossible : " + r.erreur }); }}
+                style={bouton(false)}><Icon as={Printer} size={13}/> Imprimer l'étiquette fluide</button>
             )}
             {signee && !lectureSeule && (
               <button type="button" onClick={refaire} disabled={saving} style={{ ...bouton(true), opacity: saving ? 0.6 : 1 }}>
