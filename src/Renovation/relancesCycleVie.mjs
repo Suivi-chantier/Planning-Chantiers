@@ -9,8 +9,13 @@
 //   - « acompte_non_facture » : devis signé, aucune facture d'acompte émise ;
 //   - « solde_non_emis »      : réception (PV) faite, facture de solde pas émise ;
 //   - « solde_non_regle »     : facture de solde émise et pas encore réglée.
+//   Famille Phasage (tâche 3 du projet) :
+//   - « phasage »             : chantier planifié ou en cours dont l'étape
+//                               « Phasage créé » n'est pas validée.
 // Première relance au bout du délai réglé (7 jours par défaut, Réglages), puis
-// une par semaine jusqu'à la signature / l'encaissement.
+// une par semaine jusqu'à la signature / l'encaissement. Phasage : première
+// relance le MÊME délai AVANT la date de début du chantier, puis une par
+// semaine jusqu'à la validation de l'étape (y compris chantier commencé).
 //
 // Module PUR : aucun accès Supabase, aucune horloge, aucun envoi. La date du
 // jour, les réglages, le journal des relances déjà envoyées et l'adresse du
@@ -40,14 +45,17 @@
 import { etatsCycleVie, etatAcompteChantier, etatSoldeChantier } from "./cycleVie.mjs";
 import { etatFacturation, lireEcheancierChantier, facturationParLigne } from "./facturationClient.mjs";
 import { chargeAffairesEffectif, estChantierPerdu } from "./statutsChantier.mjs";
-import { estChantierArchive } from "./chantierActif.mjs";
+import { estChantierArchive, STATUT_A_L_ETUDE, STATUT_TERMINE } from "./chantierActif.mjs";
+import { getEtape, evaluerEtape, etatPhasageMateriaux } from "./cycleVie.mjs";
+import { statutChantier, trouverPhasage } from "./factureAEmettre.mjs";
+import { premiereDatePrevuePhasage } from "./securiteAlertesPush.mjs";
 
 export const CLE_REGLAGES_RELANCES = "relances_cycle_vie";
 export const DELAI_RELANCE_DEFAUT = 7;
 export const INTERVALLE_RELANCE_JOURS = 7;
 export const DELAI_RELANCE_MIN = 1;
 export const DELAI_RELANCE_MAX = 60;
-export const TYPES_RELANCE = Object.freeze(["devis", "acompte", "acompte_non_facture", "solde_non_emis", "solde_non_regle"]);
+export const TYPES_RELANCE = Object.freeze(["devis", "acompte", "acompte_non_facture", "solde_non_emis", "solde_non_regle", "phasage"]);
 
 /** Familles de relances : une personne responsable par famille. */
 export const FAMILLES_RELANCE = Object.freeze(["devis", "facturation", "phasage"]);
@@ -56,6 +64,7 @@ export const LIBELLES_FAMILLES_RELANCE = Object.freeze({ devis: "Devis", factura
 export const FAMILLE_PAR_TYPE_RELANCE = Object.freeze({
   devis: "devis", acompte: "facturation",
   acompte_non_facture: "facturation", solde_non_emis: "facturation", solde_non_regle: "facturation",
+  phasage: "phasage",
 });
 /**
  * Responsables PROPOSÉS par l'écran Réglages → Relances tant que rien n'est
@@ -74,6 +83,8 @@ export const RESPONSABLES_PROPOSES = Object.freeze({ devis: "Loris Bessonneau", 
  *   termine   : raison affichée quand les relances sont arrêtées
  *   sansObjet : raison affichée tant que la référence n'existe pas
  *   titre     : titre de l'e-mail
+ *   avant     : true = la première relance part le délai AVANT la date de
+ *               référence (phasage : avant le début du chantier) ; sinon APRÈS
  */
 export const LIBELLES_RELANCE = Object.freeze({
   devis: Object.freeze({
@@ -111,7 +122,22 @@ export const LIBELLES_RELANCE = Object.freeze({
     sansObjet: "Pas de relance tant que la facture de solde n'est pas émise.",
     titre: "Facture de solde émise, toujours pas réglée",
   }),
+  phasage: Object.freeze({
+    objet: "phasage pas encore créé", etape: "Relance phasage", reference: "début du chantier", fin: "validation de « Phasage créé »",
+    depuis: "le début du chantier", jusqua: "la validation de l'étape « Phasage créé »",
+    termine: "Relances arrêtées : « Phasage créé » validé.",
+    sansObjet: "Pas de relance phasage : chantier ni planifié ni en cours.",
+    titre: "Le chantier approche et le phasage n'est pas créé",
+    avant: true,
+  }),
 });
+
+/**
+ * Statuts de chantier concernés par la relance phasage : signé et pas
+ * terminé (Planifié, En cours, En pause). À l'étude : le devis n'est pas
+ * signé, rien à préparer ; Terminé : le phasage n'a plus d'objet.
+ */
+export const STATUTS_RELANCE_PHASAGE = Object.freeze(["planifie", "en_cours", "en_pause"]);
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const jour = (v) => {
@@ -229,6 +255,8 @@ function envoyees(journal, { chantierId, type, reference }) {
  *                    décidée proprement (étape validée sans date, échéance
  *                    « solde » absente, facturation non lue…) : statut
  *                    « impossible », jamais une date inventée ; null sinon
+ *   sansObjet      : raison « sans objet » propre au chantier (phasage :
+ *                    chantier à l'étude ou terminé) ; null = raison du type
  *   perdu          : chantier marqué perdu (estChantierPerdu)
  *   responsable    : responsableRelance(…) — personne responsable de la
  *                    famille ; email `undefined` = non vérifié (l'écran
@@ -242,7 +270,7 @@ function envoyees(journal, { chantierId, type, reference }) {
  *          | "deja_envoyee" | "desactivee" | "a_envoyer"
  */
 export function decisionRelance({
-  type, chantierId, reference = null, termine = false, perdu = false, impossible = null,
+  type, chantierId, reference = null, termine = false, perdu = false, impossible = null, sansObjet = null,
   responsable = null, journal = [], reglages = lireReglagesRelances(null), todayISO,
 } = {}) {
   const lib = LIBELLES_RELANCE[type] || LIBELLES_RELANCE.devis;
@@ -260,7 +288,7 @@ export function decisionRelance({
   if (termine) return sortie("terminee", lib.termine);
   if (perdu) return sortie("perdu", "Aucune relance : chantier marqué perdu.");
   if (impossible) return sortie("impossible", String(impossible));
-  if (!ref) return sortie("sans_objet", lib.sansObjet);
+  if (!ref) return sortie("sans_objet", sansObjet || lib.sansObjet);
   if (!responsable || !responsable.id) {
     return sortie("impossible", `relance impossible : aucun responsable ${libFam} réglé dans Réglages → Relances`);
   }
@@ -280,12 +308,14 @@ export function decisionRelance({
   if (!ISO.test(String(todayISO || ""))) return sortie("impossible", "Date du jour inconnue : décision impossible.");
 
   const delai = reglages?.delaiJours ?? DELAI_RELANCE_DEFAUT;
-  const premiere = ajouterJours(ref, delai);
+  // Phasage (lib.avant) : la première relance part le délai AVANT la référence.
+  const premiere = ajouterJours(ref, lib.avant ? -delai : delai);
   const ecart = joursEntre(premiere, todayISO);
   if (ecart === null) return sortie("impossible", "Date de référence illisible.");
   if (ecart < 0) {
-    return sortie("en_attente", `Première relance prévue le ${jj(premiere)} (${lib.reference} le ${jj(ref)} + ${delai} jours).`, { prochaineLe: premiere });
+    return sortie("en_attente", `Première relance prévue le ${jj(premiere)} (${lib.reference} le ${jj(ref)} ${lib.avant ? "−" : "+"} ${delai} jours).`, { prochaineLe: premiere });
   }
+  const motif = lib.avant ? `${lib.objet}, ${lib.reference} le ${jj(ref)}` : `${lib.objet} depuis le ${jj(ref)}`;
   const periode = Math.floor(ecart / INTERVALLE_RELANCE_JOURS);
   const prochaineLe = ajouterJours(premiere, (periode + 1) * INTERVALLE_RELANCE_JOURS);
   const destinataire = responsable.email ? String(responsable.email).trim() : null;
@@ -293,10 +323,19 @@ export function decisionRelance({
   if (deja) {
     return sortie("deja_envoyee", `Relance de la semaine déjà envoyée ; prochaine le ${jj(prochaineLe)}.`, { periode, prochaineLe, destinataire });
   }
-  if (!reglages?.actif) {
-    return sortie("desactivee", `Relance due (${lib.objet} depuis le ${jj(ref)}), mais les relances automatiques sont désactivées dans les Réglages.`, { periode, prochaineLe, destinataire });
+  // Phasage : la date de début bouge avec le planning (nouvelle référence =
+  // nouvelle série). Une relance partie il y a moins d'une semaine, quelle
+  // que soit sa référence, compte comme celle de la semaine : jamais deux
+  // relances phasage du même chantier à moins de 7 jours d'écart.
+  const depuisDerniere = lib.avant && derniereLe ? joursEntre(derniereLe, todayISO) : null;
+  if (depuisDerniere !== null && depuisDerniere < INTERVALLE_RELANCE_JOURS) {
+    const auPlusTot = ajouterJours(derniereLe, INTERVALLE_RELANCE_JOURS);
+    return sortie("deja_envoyee", `Relance déjà envoyée le ${jj(derniereLe)} ; prochaine au plus tôt le ${jj(auPlusTot)}.`, { periode, prochaineLe: auPlusTot, destinataire });
   }
-  return sortie("a_envoyer", `Relance à envoyer : ${lib.objet} depuis le ${jj(ref)}.`, { periode, prochaineLe, destinataire });
+  if (!reglages?.actif) {
+    return sortie("desactivee", `Relance due (${motif}), mais les relances automatiques sont désactivées dans les Réglages.`, { periode, prochaineLe, destinataire });
+  }
+  return sortie("a_envoyer", `Relance à envoyer : ${motif}.`, { periode, prochaineLe, destinataire });
 }
 
 /**
@@ -365,6 +404,46 @@ export function referencesRelances({ etats = {}, acompte = null, solde = null } 
   };
 }
 
+/**
+ * Référence de la relance phasage d'UN chantier, À PARTIR DES MÊMES DONNÉES
+ * que la fiche chantier :
+ *   chantier : ligne chantiers ; phasage : le phasage que la fiche lui
+ *   attribue (trouverPhasage), ligne complète (ouvrages) ou null.
+ * Terminé  = étape « Phasage créé » validée, par la MÊME évaluation que la
+ *            fiche (evaluerEtape + etatPhasageMateriaux) ;
+ * Référence = date de début du chantier = première date prévue du phasage
+ *            (premiereDatePrevuePhasage, la date « Démarrage prévu » des
+ *            alertes de la fiche sécurité) ;
+ * Concernés : statut de la fiche (statutChantier) Planifié, En cours ou En
+ *            pause ; sinon « sans objet » avec la raison. Date inconnue →
+ *            « relance impossible », jamais une date de remplacement.
+ * → { reference, termine, impossible, sansObjet, debut, statut, etatEtape }
+ */
+/** Raison affichée quand la relance phasage n'a pas d'objet, par statut de la fiche. */
+const RAISONS_SANS_OBJET_PHASAGE = Object.freeze({
+  [STATUT_A_L_ETUDE]: "Pas de relance phasage tant que le devis n'est pas signé (chantier à l'étude).",
+  [STATUT_TERMINE]: "Pas de relance phasage : chantier terminé.",
+});
+
+export function referencePhasage({ chantier = null, phasage = null } = {}) {
+  const ph = phasage || null;
+  const etape = evaluerEtape(getEtape("phasage_cree"), { phasage: etatPhasageMateriaux(ph) });
+  const statut = statutChantier(chantier, ph);
+  const debut = ph ? premiereDatePrevuePhasage(ph.ouvrages) : null;
+  const concerne = STATUTS_RELANCE_PHASAGE.includes(statut);
+  const sansObjet = concerne ? null
+    : (RAISONS_SANS_OBJET_PHASAGE[statut] || `Pas de relance phasage pour un chantier au statut « ${statut} ».`);
+  const impossible = !concerne || debut ? null
+    : !ph ? "relance impossible : date de début du chantier inconnue — aucun phasage n'est lié à ce chantier."
+    : "relance impossible : date de début du chantier inconnue — aucune tâche du phasage n'a de date prévue (elle se remplit quand les tâches sont posées au planning).";
+  return {
+    reference: concerne ? debut : null,
+    termine: etape.fait === true,
+    impossible, sansObjet, debut, statut,
+    etatEtape: etape.raison || null,
+  };
+}
+
 /** Adresse d'envoi d'un compte : actif, e-mail réel (pas un identifiant local). */
 export function emailCompte(utilisateur) {
   if (!utilisateur || utilisateur.actif === false) return null;
@@ -378,8 +457,10 @@ export function emailCompte(utilisateur) {
  * tâche planifiée (mêmes règles que la fiche chantier) :
  *   chantiers, operations     : lignes des tables (non archivées retenues)
  *   lignesCycleVie            : chantier_cycle_vie
- *   phasages                  : { chantier_id, plan_travaux, updated_at } —
- *                               le plus récent par chantier (ancien cycle repris)
+ *   phasages                  : { chantier_id, chantier_nom, plan_travaux, ouvrages,
+ *                               updated_at } — le plus récent par chantier pour
+ *                               l'ancien cycle repris ; pour la relance phasage,
+ *                               celui que la fiche attribue (trouverPhasage)
  *   factures, reglements      : chantier_factures_client / _reglements
  *   quoteParChantier          : { chantierId: quoteId ProGBat } (chiffrage rattaché)
  *   utilisateurs              : { id, email, actif }
@@ -441,6 +522,7 @@ export function construireDossiersRelances({
       acompte_non_facture: { ...refs.acompte_non_facture, quoteId },
       solde_non_emis: { ...refs.solde_non_emis, quoteId },
       solde_non_regle: refs.solde_non_regle,
+      phasage: referencePhasage({ chantier: c, phasage: trouverPhasage(phasages || [], c) }),
     };
   });
 }
@@ -457,7 +539,8 @@ export function construireDossiersRelances({
  *                  chaque relance part au responsable de sa famille
  *                  (absente = aucun compte connu = relances impossibles).
  * → { aEnvoyer: [{ chantierId, type, reference, periode, destinataire,
- *                  destinataireNom, famille, dossier }],
+ *                  destinataireId (utilisateurs.id du responsable, pour la
+ *                  notification sur téléphone), destinataireNom, famille, dossier }],
  *     parStatut: { statut: nombre }, decisions: [...] }
  * Réglages éteints → aEnvoyer est TOUJOURS vide.
  */
@@ -473,12 +556,12 @@ export function planifierRelances({ dossiers = [], journal = [], reglages, today
       const source = d?.[type] || {};
       const dec = decisionRelance({
         type, chantierId: d.chantierId, reference: source.reference, termine: !!source.termine,
-        impossible: source.impossible || null, perdu: !!d.perdu, responsable: responsables[type], journal, reglages: r, todayISO,
+        impossible: source.impossible || null, sansObjet: source.sansObjet || null, perdu: !!d.perdu, responsable: responsables[type], journal, reglages: r, todayISO,
       });
       decisions.push({ chantierId: d.chantierId, type, ...dec });
       parStatut[dec.statut] = (parStatut[dec.statut] || 0) + 1;
       if (dec.statut === "a_envoyer" && r.actif && dec.destinataire) {
-        aEnvoyer.push({ chantierId: d.chantierId, type, reference: jour(source.reference), periode: dec.periode, destinataire: dec.destinataire, destinataireNom: dec.destinataireNom, famille: dec.famille, dossier: d });
+        aEnvoyer.push({ chantierId: d.chantierId, type, reference: jour(source.reference), periode: dec.periode, destinataire: dec.destinataire, destinataireId: responsables[type]?.id || null, destinataireNom: dec.destinataireNom, famille: dec.famille, dossier: d });
       }
     });
   });
@@ -488,15 +571,16 @@ export function planifierRelances({ dossiers = [], journal = [], reglages, today
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 
 /**
- * Contenu de l'e-mail d'une relance. `lien` = résultat de lienProgbat(…)
- * (module progbatLiens) : { url, libelle, titre, raison }.
+ * Contenu de l'e-mail d'une relance. `lien` = résultat de lienRelance(…) :
+ * lien ProGBat { url, libelle, titre, raison } ou, pour le phasage, lien vers
+ * la fiche chantier dans l'application ({ …, app: true }).
  * → { subject, html }
  */
 export function contenuEmailRelance({ type, dossier, periode, lien, delaiJours = DELAI_RELANCE_DEFAUT, todayISO }) {
   const lib = LIBELLES_RELANCE[type] || LIBELLES_RELANCE.devis;
   const libFam = LIBELLES_FAMILLES_RELANCE[FAMILLE_PAR_TYPE_RELANCE[type] || "devis"];
   const ref = jour(dossier?.[type]?.reference);
-  const ilYa = (n) => (n != null ? ` (il y a ${n} jours)` : "");
+  const ilYa = (n) => (n == null ? "" : n > 0 ? ` (il y a ${n} jour${n > 1 ? "s" : ""})` : n < 0 ? ` (dans ${-n} jour${n < -1 ? "s" : ""})` : " (aujourd'hui)");
   const jours = ref && todayISO ? joursEntre(ref, todayISO) : null;
   const nom = dossier?.chantierNom || "Chantier";
   const op = dossier?.operationNom ? `${dossier.operationNom} › ` : "";
@@ -511,8 +595,12 @@ export function contenuEmailRelance({ type, dossier, periode, lien, delaiJours =
     acompte_non_facture: `Le devis du chantier ${ch} a été signé le ${le} et aucune facture d'acompte n'est encore émise.`,
     solde_non_emis: `La réception du chantier ${ch} a eu lieu le ${le} (date du PV) et la facture de solde n'est pas encore émise.`,
     solde_non_regle: `La facture de solde${num(dossier?.solde_non_regle?.numero)} du chantier ${ch} a été émise le ${le} et n'est pas encore réglée.`,
+    phasage: `Le chantier ${ch} ${jours != null && jours > 0 ? "a commencé" : "commence"} le ${le} (première date prévue au phasage) et l'étape « Phasage créé » n'est pas validée${dossier?.phasage?.etatEtape ? ` : ${esc(dossier.phasage.etatEtape)}` : "."}`,
   }[type] || `Chantier ${ch} : ${esc(lib.objet)} depuis le ${le}.`;
-  const bouton = lien?.url
+  const bouton = lien?.url && lien.app
+    ? `<p style="margin:18px 0"><a href="${esc(lien.url)}" style="background:#FFC200;color:#080a0d;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:700">${esc(lien.libelle || "Ouvrir dans Profero")}</a></p>
+       ${lien.raison ? `<p style="margin:0;color:#888;font-size:12px">${esc(lien.raison)}</p>` : ""}`
+    : lien?.url
     ? `<p style="margin:18px 0"><a href="${esc(lien.url)}" style="background:#FFC200;color:#080a0d;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:700">${esc(lien.libelle || "Ouvrir dans ProGBat")}</a></p>
        <p style="margin:0;color:#888;font-size:12px">${esc(lien.raison ? `${lien.raison} ` : "")}Le lien n'ouvre la bonne fiche que si l'entreprise « PROFERO RENOVATION » est active dans ProGBat.</p>`
     : `<p style="margin:12px 0;color:#b45309">Lien ProGBat indisponible : ${esc(lien?.raison || "identifiant ProGBat inconnu")}</p>`;
@@ -523,7 +611,7 @@ export function contenuEmailRelance({ type, dossier, periode, lien, delaiJours =
   </div>
   <div style="background:#fff;border:1px solid #e0e4ef;border-top:none;border-radius:0 0 10px 10px;padding:22px;font-size:14px;line-height:1.7">
     <p style="margin:0 0 10px">${detail}</p>
-    <p style="margin:0;color:#666">Vous recevez ce rappel en tant que responsable ${esc(libFam)} (réglable dans Réglages → Relances) : première relance ${esc(delaiJours)} jours après ${esc(lib.depuis)}, puis une par semaine jusqu'à ${esc(lib.jusqua)}.</p>
+    <p style="margin:0;color:#666">Vous recevez ce rappel en tant que responsable ${esc(libFam)} (réglable dans Réglages → Relances) : première relance ${esc(delaiJours)} jours ${lib.avant ? "avant" : "après"} ${esc(lib.depuis)}, puis une par semaine jusqu'à ${esc(lib.jusqua)}.</p>
     ${bouton}
   </div>
   <div style="text-align:center;margin-top:14px;font-size:11px;color:#999">E-mail automatique · Relances réglables dans Réglages → Relances</div>
@@ -531,17 +619,35 @@ export function contenuEmailRelance({ type, dossier, periode, lien, delaiJours =
   return { subject, html };
 }
 
+/** Adresse de l'application (liens des e-mails, comme les e-mails Invest). */
+export const URL_APPLICATION_DEFAUT = "https://app.groupe-profero.com";
+
 /**
- * Lien ProGBat de l'e-mail d'une relance. `lienProgbat` = la fonction du
+ * Lien vers la fiche chantier dans l'application (même forme que les liens
+ * des notifications : « /?page=chantiers&chantier=… »). L'étape « Phasage
+ * créé » est dans le cycle de vie de la fiche ; il n'existe pas de lien
+ * direct vers la page Phasage d'un chantier.
+ */
+export function lienFicheChantier(chantierId, urlApplication = URL_APPLICATION_DEFAUT) {
+  const base = String(urlApplication || URL_APPLICATION_DEFAUT).replace(/\/+$/, "");
+  if (!chantierId) return { url: base, libelle: "Ouvrir Profero", app: true, raison: "Chantier inconnu : le lien ouvre l'application." };
+  return { url: `${base}/?page=chantiers&chantier=${encodeURIComponent(String(chantierId))}`, libelle: "Ouvrir la fiche chantier dans Profero", app: true,
+    raison: "Le phasage se complète depuis la page Phasage du chantier (matériaux prévus sur les ouvrages)." };
+}
+
+/**
+ * Lien de l'e-mail d'une relance : ProGBat, sauf phasage (fiche chantier
+ * dans l'application). `lienProgbat` = la fonction du
  * module progbatLiens (passée en paramètre : ce module reste sans dépendance).
  *   devis               → le devis ;
  *   acompte             → la facture d'acompte ;
  *   acompte_non_facture → le devis (c'est de là qu'on crée la facture) ;
  *   solde_non_emis      → le devis (idem) ;
- *   solde_non_regle     → la facture de solde.
+ *   solde_non_regle     → la facture de solde ;
+ *   phasage             → la fiche chantier dans l'application.
  * Identifiant inconnu → liste des factures ProGBat, et l'e-mail le dit.
  */
-export function lienRelance({ type, dossier, lienProgbat }) {
+export function lienRelance({ type, dossier, lienProgbat, urlApplication = URL_APPLICATION_DEFAUT }) {
   const d = dossier || {};
   const devisOuListe = (quoteId, raison) => (quoteId ? lienProgbat("devis", quoteId)
     : { ...lienProgbat("facture", null), raison });
@@ -554,6 +660,85 @@ export function lienRelance({ type, dossier, lienProgbat }) {
       return devisOuListe(d.solde_non_emis?.quoteId, "Devis ProGBat du chantier inconnu : le lien ouvre la liste des factures.");
     case "solde_non_regle":
       return lienProgbat("facture", d.solde_non_regle?.billId, { nom: d.solde_non_regle?.numero || "" });
+    case "phasage": return lienFicheChantier(d.chantierId, urlApplication);
     default: return lienProgbat("facture", null);
   }
+}
+
+// ─── Notification sur téléphone (projet relances-cycle-vie-responsables, tâche 4) ──
+/**
+ * Type de notification (catalogue de supabase/functions/_partage/
+ * notificationsPushV1.mjs, TYPE_RELANCES_CYCLE_VIE) : envoyé à UNE personne
+ * nommée par le mode « personne » de send-push.
+ */
+export const TYPE_NOTIFICATION_RELANCES = "R1";
+const TEXTE_NOTIFICATION_MAX = 1000;
+
+/** Empreinte courte et stable d'un texte (FNV-1a 32 bits, hexadécimal). */
+function empreinte(texteSource) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texteSource.length; i++) {
+    h ^= texteSource.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+/**
+ * Notifications à envoyer APRÈS un passage de la tâche planifiée : UNE par
+ * responsable, qui liste les relances PARTIES PAR E-MAIL pendant ce passage
+ * (la tâche planifiée ne passe ici que les relances dont l'e-mail a réussi :
+ * e-mail en échec = pas de notification pour cette relance).
+ *   envoyees : [{ destinataireId (utilisateurs.id), destinataireNom,
+ *                 chantierId, chantierNom, type, periode }]
+ *   todayISO : date du jour (Paris)
+ * → [{ utilisateur_id, destinataireNom, nb, type: "R1", titre, texte, lien,
+ *      cle_regroupement }]
+ * Lien : la fiche chantier s'il n'y a qu'un chantier, sinon la page
+ * Opérations. Clé de regroupement : le jour + l'empreinte de la liste — un
+ * même passage rejoué ne crée aucun doublon ; une relance d'un autre passage
+ * (e-mail en échec retenté) donne une autre notification.
+ */
+export function notificationsRelancesEnvoyees({ envoyees = [], todayISO } = {}) {
+  const parPersonne = new Map();
+  (Array.isArray(envoyees) ? envoyees : []).forEach((e) => {
+    const id = texte(e?.destinataireId);
+    if (!id || !e?.chantierId || !LIBELLES_RELANCE[e.type]) return;
+    if (!parPersonne.has(id)) parPersonne.set(id, { nom: e.destinataireNom || null, lignes: [] });
+    parPersonne.get(id).lignes.push(e);
+  });
+  const sorties = [];
+  for (const [id, { nom, lignes }] of parPersonne) {
+    const triees = [...lignes].sort((a, b) => String(a.chantierNom || "").localeCompare(String(b.chantierNom || ""), "fr")
+      || TYPES_RELANCE.indexOf(a.type) - TYPES_RELANCE.indexOf(b.type));
+    const nb = triees.length;
+    const chantiers = [...new Set(triees.map((l) => String(l.chantierId)))];
+    const titre = nb === 1
+      ? `Relance : ${LIBELLES_RELANCE[triees[0].type].objet}`
+      : `${nb} relances du cycle de vie`;
+    const morceaux = triees.map((l) => `${l.chantierNom || "Chantier"} (${LIBELLES_RELANCE[l.type].objet})`);
+    const debut = `${nb} relance${nb > 1 ? "s" : ""} envoyée${nb > 1 ? "s" : ""} par e-mail : `;
+    let liste = "";
+    let pris = 0;
+    for (const m of morceaux) {
+      const reste = nb - pris - 1;
+      const suite = reste > 0 ? `, … et ${reste} autre${reste > 1 ? "s" : ""}.` : ".";
+      const essai = liste ? `${liste}, ${m}` : m;
+      if ((debut + essai + suite).length > TEXTE_NOTIFICATION_MAX - 40 && pris > 0) break;
+      liste = essai;
+      pris++;
+    }
+    const restants = nb - pris;
+    const corps = `${debut}${liste}${restants > 0 ? `, … et ${restants} autre${restants > 1 ? "s" : ""}` : ""}.`;
+    const lien = chantiers.length === 1
+      ? `/?page=chantiers&chantier=${encodeURIComponent(chantiers[0])}`
+      : "/?page=operations";
+    const cleListe = triees.map((l) => `${l.chantierId}|${l.type}|${l.periode ?? ""}`).join(";");
+    sorties.push({
+      utilisateur_id: id, destinataireNom: nom, nb, type: TYPE_NOTIFICATION_RELANCES,
+      titre, texte: corps.slice(0, TEXTE_NOTIFICATION_MAX), lien,
+      cle_regroupement: `${TYPE_NOTIFICATION_RELANCES}:${jour(todayISO) || "jour-inconnu"}:${empreinte(`${id}#${cleListe}`)}`,
+    });
+  }
+  return sorties;
 }

@@ -84,9 +84,10 @@ François lui-même après la simulation.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Responsables par famille : réglage `relances_cycle_vie.responsables` (Devis / Facturation / Phasage → identifiant d'utilisateur), écran Réglages → Relances avec trois listes, `relancesCycleVie.mjs` adresse les relances devis / acompte au responsable de la famille, message « relance impossible » si personne n'est réglé ou compte inactif ; tâche planifiée et fiche chantier suivent ; `verif-*` branché ; entrée `journalMaj.js` | en ligne | Auto (pas de migration : réglage dans `planning_config`) | Contrôles verts ; la fiche chantier affiche « Relance devis → Loris Bessonneau » | [n°820](https://github.com/Suivi-chantier/Planning-Chantiers/pull/820) (fusionnée le 17/12) |
-| 2 | Relances facturation : types `acompte_non_facture` (référence « Devis signé »), `solde_non_emis` (référence « Réception + PV »), `solde_non_regle` (référence émission de la facture de solde), mêmes règles de délai / semaine / anti-doublon, e-mails dédiés ; étapes visibles sur la fiche chantier | en cours | Auto | Simulation sur les vrais chantiers (aucun envoi) recopiée dans le compte rendu | — |
-| 3 | Relance phasage : type `phasage`, référence = date de début du chantier moins le délai réglé, terminée quand « Phasage créé » est validé ; « relance impossible : date de début inconnue » visible | à faire | Auto | Simulation sur les vrais chantiers recopiée dans le compte rendu | — |
-| 4 | Notification téléphone : nouveau type de notification « Relance cycle de vie », ciblage par personne dans le moteur `send-push`, envoi groupé (une notification par personne et par jour, qui liste les chantiers), même anti-doublon que l'e-mail | à faire | Auto (migration additive éventuelle vérifiée) | La notification apparaît dans la cloche du destinataire ; aucun doublon avec l'e-mail | — |
+| 2 | Relances facturation : types `acompte_non_facture` (référence « Devis signé »), `solde_non_emis` (référence « Réception + PV »), `solde_non_regle` (référence émission de la facture de solde), mêmes règles de délai / semaine / anti-doublon, e-mails dédiés ; étapes visibles sur la fiche chantier | en ligne | Auto | Simulation sur les vrais chantiers (aucun envoi) recopiée dans le compte rendu | [n°828](https://github.com/Suivi-chantier/Planning-Chantiers/pull/828) (fusionnée le 17/12) |
+| 3 | Relance phasage : type `phasage`, référence = date de début du chantier moins le délai réglé, terminée quand « Phasage créé » est validé ; « relance impossible : date de début inconnue » visible | en ligne | Auto | Simulation sur les vrais chantiers recopiée dans le compte rendu | [n°836](https://github.com/Suivi-chantier/Planning-Chantiers/pull/836) (fusionnée le 17/12) |
+| 4 | Notification téléphone : nouveau type de notification « Relance cycle de vie », ciblage par personne dans le moteur `send-push`, envoi groupé (une notification par personne et par jour, qui liste les chantiers), même anti-doublon que l'e-mail | en cours | Auto (migration additive éventuelle vérifiée) | La notification apparaît dans la cloche du destinataire ; aucun doublon avec l'e-mail | — |
+| 6 | Étape « Facture de solde » : voir aussi les factures ProGBat rattachées à l'échéance « solde » (aujourd'hui seules les factures saisies à la main comptent), même règle pour la fiche et la relance ; à faire AVANT la tâche 5 | à faire | Auto | Simulation sur les vrais chantiers : un solde émis dans ProGBat compte comme émis sur la fiche et dans la relance | — |
 | 5 | Simulation 7 jours par personne (aucun envoi), puis allumage par François | à faire | **Arrêt** : François allume l'interrupteur | Tableau par personne dans le compte rendu | — |
 
 ## Journal des décisions
@@ -117,6 +118,63 @@ et le découpage en 5 tâches sont validés tels quels. Démarrage par la tâche
   des vérifications) résolus en gardant les deux côtés ; contrôles verts à
   chaque fois.
 
+**17/12/2026 — Tâche 2, décisions prises pendant la réalisation.**
+- Pas de nouvelle étape dans le cycle de vie (elle aurait changé les
+  compteurs de phases, la déduction de la phase et l'export d'opération) :
+  les relances Facturation s'affichent sur les étapes existantes « Relance
+  acompte » et « Facture de solde ».
+- Dates de référence : date de signature saisie sur « Devis signé », date de
+  réception saisie sur « Réception + PV ». Sans date saisie : « relance
+  impossible » avec la raison, jamais de date de remplacement.
+- Migration : la contrainte sur le type des relances n'acceptait que devis /
+  acompte ; remplacée par une contrainte plus large. Table vide (0 ligne
+  touchée), essai en transaction annulée concluant, pas de sauvegarde
+  nécessaire. Appliquée après la fusion.
+
+**17/12/2026 — Questions à François (non bloquantes, posées dans la
+conversation).**
+1. L'étape « Facture de solde » ne voit que les factures saisies à la main
+   dans l'application, alors que toutes les factures en base viennent de
+   ProGBat. Un solde émis dans ProGBat reste « non émis » pour l'étape, et
+   donc pour la relance (invariant). Sans effet aujourd'hui (aucune réception
+   datée). Proposition : tâche dédiée pour que l'étape voie les factures
+   ProGBat. En attente de réponse.
+2. Les chantiers « Terminé » restent relancés (seuls perdus / archivés sont
+   exclus par le cahier). À confirmer.
+
+**17/12/2026 — Réponses de François.** « Oui ajoute la tâche ProGBat, et
+oui relance les terminés. » Tâche 6 ajoutée (étape « Facture de solde » qui
+voit les factures ProGBat), menée avant la simulation finale (tâche 5) pour que
+celle-ci ne montre pas de relances de solde pour des factures déjà émises. Les
+chantiers « Terminé » restent relancés pour acompte / solde impayés.
+
+**17/12/2026 — Tâche 3, décisions prises pendant la réalisation.**
+- Date de début = première date prévue des tâches du phasage (la même que le
+  « Démarrage prévu » des alertes de la fiche sécurité) ; inconnue = « relance
+  impossible », visible sur la fiche.
+- Concernés : chantiers Planifié, En cours, En pause ; à l'étude et terminés
+  = sans objet (raison affichée) ; perdus / archivés exclus.
+- Garde propre au phasage : pas deux relances à moins de 7 jours, même si la
+  date de début bouge avec le planning.
+- Lien de l'e-mail vers la fiche chantier (pas de lien direct vers la page
+  Phasage dans l'application).
+- Un contrôle a échoué (règle « le test terminé n'est écrit qu'à un
+  endroit ») ; corrigé en reprenant les constantes de statut du module
+  commun, comportement inchangé.
+- Migration `relances_cycle_vie_type_phasage` : contrainte élargie au type
+  phasage, essai en transaction annulée concluant, 0 ligne touchée.
+
+**17/12/2026 — Questions à François sur la relance phasage (non bloquantes,
+posées dans la conversation, en attente).**
+1. Les chantiers déjà commencés sans phasage complet sont relancés chaque
+   semaine (5 chantiers d'une même opération commencés en septembre) : à
+   garder, ou seulement avant le début ?
+2. À l'étude et terminés exclus de la relance phasage : d'accord ?
+3. Chantiers sans aucune date dans leur phasage (7) : prendre à la place le
+   premier jour posé au planning (environ 4 en auraient une) ?
+Défaut existant signalé (non corrigé) : la fiche rattache parfois à un
+chantier le phasage d'un autre chantier au nom ressemblant.
+
 ## Comptes rendus
 
 ### Tâche 1 — Responsables par famille (en ligne le 17/12/2026)
@@ -137,3 +195,45 @@ Aucune migration, aucun droit d'accès modifié, rien écrit en base.
   dans le lot `rapides-3`. Entrée ajoutée dans `journalMaj.js`.
 - État réel : le réglage n'est toujours pas enregistré en base, donc rien ne
   part.
+
+### Tâche 2 — Relances Facturation (en ligne le 17/12/2026)
+
+Demande de fusion n°828, fusionnée après 18 contrôles verts (conflit dans le
+journal des mises à jour résolu en gardant les deux entrées). Déploiement
+terminé, l'application s'ouvre. Migration
+`relances_cycle_vie_types_facturation` appliquée et enregistrée : contrainte
+élargie à 5 types, 0 ligne touchée, pas de sauvegarde (table vide).
+
+- Trois relances pour le responsable Facturation : facture d'acompte pas
+  émise, facture de solde pas émise, facture de solde pas réglée.
+- Visibles sur la fiche chantier (étapes « Relance acompte » et « Facture de
+  solde »), avec le destinataire ou « relance impossible : … ».
+- Correction au passage : le signalement orange « relance impossible » ne
+  s'affichait jamais, y compris pour la tâche 1.
+- Vérification `verif-relances-facturation.mjs` (données fictives, lot
+  rapides-3). Entrée ajoutée dans `journalMaj.js`.
+- Simulation sur les vrais chantiers (requête sur la base, aucun envoi ;
+  Loris / Camille / François, 7 jours, interrupteur supposé allumé) :
+  94 chantiers non archivés ; 3 e-mails partiraient aujourd'hui (1 devis
+  pour Loris, 1 acompte non réglé et 1 acompte pas émis pour Camille) ;
+  1 relance de solde « impossible » (réception validée sans date). Le
+  détail par chantier est dans la conversation du 17/12.
+
+### Tâche 3 — Relance Phasage (en ligne le 17/12/2026)
+
+Demande de fusion n°836, fusionnée après 18 contrôles verts (un contrôle
+rouge corrigé au premier essai). Déploiement terminé, l'application s'ouvre.
+Migration `relances_cycle_vie_type_phasage` appliquée et enregistrée
+(0 ligne touchée, table vide, pas de sauvegarde nécessaire).
+
+- Relance du responsable Phasage le délai réglé avant la date de début du
+  chantier, puis chaque semaine tant que « Phasage créé » n'est pas validé.
+- Visible sur la fiche chantier à l'étape « Phasage créé » (destinataire ou
+  « relance impossible : date de début du chantier inconnue »).
+- Vérification `verif-relances-phasage.mjs` (données fictives, lot
+  rapides-3). Entrée ajoutée dans `journalMaj.js`.
+- Simulation sur les vrais chantiers (requête sur la base, aucun envoi ;
+  mêmes hypothèses) : relance phasage 5 à envoyer, 7 impossibles (pas de date
+  au phasage), 57 terminées, 25 sans objet. Tous types confondus, 8 e-mails
+  partiraient aujourd'hui (1 Loris, 2 Camille, 5 François). Détail par
+  chantier dans la conversation du 17/12.

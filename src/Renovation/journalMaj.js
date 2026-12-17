@@ -24,6 +24,30 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Profero Plan : l'IA appelle les pièces par leur nom (Pièce 1, Pièce à définir 2…), comme sur le plan",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Le panneau « Assistant IA » d'une étude parle maintenant des pièces avec les mêmes noms que le plan, la liste de droite et les fiches : « Pièce 1, Pièce 2… » quand le PDF iMapper du niveau est joint, sinon « Pièce à définir 1, 2… », ou le nom donné à la pièce. Plus de codes techniques (obj-0028…) dans ses réponses ni dans ses propositions : on sait tout de suite de quelle pièce il parle. Ce qu'il propose ne change pas : même pièce visée, même modification, et rien n'est appliqué sans votre clic sur « Confirmer ».",
+    comment: "Ouvrez une étude, choisissez le niveau, puis le bouton « Assistant » : les noms des pièces de ce niveau lui sont transmis à chaque question. Si le PDF iMapper est joint au niveau (onglet « Plan » › « Plan et import »), ce sont ses noms « Pièce N » ; sur un autre niveau sans PDF, ce sont les « Pièce à définir N » de ce niveau. Une proposition faite avant que le PDF soit joint s'affiche, elle aussi, avec le nom actuel de la pièce. Le code technique d'une pièce reste visible dans « Détails techniques » du plan.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Relances du cycle de vie : une notification sur le téléphone en plus de l'e-mail",
+    pages: [{ id: "admin", label: "Réglages" }, { id: "operations", label: "Opérations" }],
+    quoi: "Le responsable Devis, Facturation ou Phasage (réglé dans Réglages → Relances) est aussi prévenu sur son téléphone, et dans la cloche de l'application, quand des relances lui sont envoyées par e-mail. Une seule notification par passage, qui liste les chantiers concernés (par exemple « 2 relances envoyées par e-mail : chantier A (devis non signé), chantier B (facture d'acompte non réglée) »).",
+    comment: "La notification ne part que pour les relances dont l'e-mail est vraiment parti : pas d'e-mail, pas de notification. Si la notification échoue, l'e-mail reste envoyé. Un seul chantier : la notification ouvre sa fiche ; plusieurs : la page Opérations. Rien ne part tant que l'interrupteur des relances est éteint. Le nouveau type « Relances du cycle de vie » apparaît dans Réglages → Notifications (il peut y être coupé pour tout le monde) et dans « Mon profil » (chacun peut le couper pour lui). Comme les autres notifications : plage de silence respectée (envoi reporté au matin), jamais d'envoi à un ouvrier.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Relance Phasage : prévenu avant le début d'un chantier dont le phasage n'est pas prêt",
+    pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
+    quoi: "Le responsable Phasage (réglé dans Réglages → Relances, François proposé par défaut) reçoit un e-mail quand un chantier planifié, en cours ou en pause approche de sa date de début sans que l'étape « Phasage créé » soit validée, c'est-à-dire sans phasage contenant les matériaux prévus. La relance se répète chaque semaine jusqu'à ce que l'étape soit validée, même si le chantier a déjà commencé. Comme les autres relances : rien ne part tant que l'interrupteur des relances est éteint, aucune relance pour un chantier perdu, archivé, à l'étude ou terminé, et jamais deux relances du même chantier la même semaine.",
+    comment: "La date de début du chantier est la première date prévue dans son phasage (la même que « Démarrage prévu » des alertes de la fiche sécurité) ; elle se remplit quand les tâches sont posées au planning. La première relance part le délai réglé dans Réglages → Relances (7 jours par défaut) avant cette date. Sur la fiche chantier, l'étape « Phasage créé » affiche à la suite la relance et son destinataire (« → François Huet (responsable Phasage) »). Si aucune tâche du phasage n'est datée, ou s'il n'y a pas de phasage, la fiche affiche « relance impossible : date de début du chantier inconnue » au lieu d'inventer une date. L'e-mail contient un bouton qui ouvre la fiche chantier dans l'application. Si la date de début change, la relance suit la nouvelle date, sans jamais repartir moins de 7 jours après la précédente.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Profero Énergie : les unités d'une fiche de mise en service signée entrent dans le parc",
     pages: [{ id: "energie-parc", label: "Parc d'équipements" }],

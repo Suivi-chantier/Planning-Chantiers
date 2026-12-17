@@ -35,6 +35,9 @@ import {
 import { listerBatiments, listerNiveaux } from "../donnees/etudesDonnees.js";
 import { statutsNiveauxEtude } from "../donnees/niveauxDonnees.js";
 import { listerValidations, lireVersionCourante } from "../donnees/planDonnees.js";
+import { lirePdfNiveau } from "../donnees/pdfImapperDonnees.js";
+import { rapprocherPdfPlan } from "../ecrans/plan/pdfImapperPlan.mjs";
+import { piecesAssistant, tableNomsAffichage } from "./nomsAssistant.mjs";
 import { calculUsages, executerGenerationUsages, executerRedecoupage, executerUsages, reglesVariante, varianteEtude } from "./variantes.js";
 import { lireFicheReleve, lireReglagesGammes, lireReglagesReglesPro, enregistrerReglagesReglesPro } from "../donnees/reglagesDonnees.js";
 import { enregistrerGeneration, listerGenerations, listerVariantes, lireScenarios } from "../donnees/scenariosDonnees.js";
@@ -152,7 +155,8 @@ async function proposition(deps, nom, args, q) {
   }
   if (nom === "propose_rule_settings") return proposerReglesPro({ args, ligne: lu(await lireReglagesReglesPro(client, q.etude.id), "Réglages des règles").ligne });
   const niveau = niveauDe(ctx.niveaux, q.ui, args.level_id);
-  return proposerOperationsPlan({ args, niveaux: ctx.niveaux, ui: q.ui, version: await versionNiveau(client, niveau) });
+  const noms = q.nomsPieces && niveau.id === q.ui.level_id ? q.nomsPieces : null; // noms du niveau affiché seulement
+  return proposerOperationsPlan({ args, niveaux: ctx.niveaux, ui: q.ui, version: await versionNiveau(client, niveau), noms });
 }
 
 /** Valide puis exécute un outil (run_tool) → { ok, contenu, action? }. Aucune exception ne traverse la boucle. */
@@ -173,6 +177,27 @@ export async function executerOutil(deps, nom, args, q) {
   }
 }
 
+// ── Noms lisibles des pièces du niveau affiché ───────────────────────────────
+
+/**
+ * Noms des pièces d'un niveau, les mêmes que sur le plan : « Pièce N » du PDF
+ * iMapper du niveau quand il est joint (rapprocherPdfPlan), sinon nom enregistré
+ * ou « Pièce à définir N » (nomsPieces). `deps.lirePdfNiveau` remplaçable (tests).
+ * → { niveauId, pieces: [{ id, nom }] (contexte du modèle), table (affichage), avecPdf, erreur }.
+ * Un PDF illisible n'empêche rien : les pièces gardent leur nom sans PDF.
+ */
+export async function chargerNomsPiecesNiveau(deps, { etudeId, niveauId }) {
+  const vide = { niveauId: niveauId || null, pieces: [], table: {}, avecPdf: false, erreur: null };
+  if (!niveauId) return vide;
+  const v = await lireVersionCourante(deps.client, niveauId);
+  if (v.erreur || !v.version?.etat) return { ...vide, erreur: v.erreur || null };
+  const p = await (deps.lirePdfNiveau || lirePdfNiveau)({ etudeId, niveauId });
+  const r = rapprocherPdfPlan(v.version.etat, p.fiche || null);
+  const noms = r.avecPdf ? r.noms : null;
+  return { niveauId, pieces: piecesAssistant(v.version.etat, { noms }), table: tableNomsAffichage(v.version.etat, { noms }), avecPdf: r.avecPdf,
+    erreur: p.erreur || null };
+}
+
 // ── Une question ─────────────────────────────────────────────────────────────
 
 function donneesManquantes(computed) {
@@ -189,7 +214,7 @@ function donneesManquantes(computed) {
  * `plafond` = vrai quand la question est refusée parce que le budget du jour est atteint.
  * En cas d'échec, rien de la question n'est conservé, mais tous les appels émis restent journalisés.
  */
-export async function poserQuestion(deps, { etude, conversation, question, ui = {}, limites }) {
+export async function poserQuestion(deps, { etude, conversation, question, ui = {}, limites, pieces = null }) {
   const { client } = deps;
   const texte = String(question || "").trim();
   const refus = (erreur, plafond = false) => ({ conversation, reponse: null, actions: [], erreur, plafond });
@@ -208,8 +233,10 @@ export async function poserQuestion(deps, { etude, conversation, question, ui = 
       conv = c.conversation;
     }
     const uiQ = Object.fromEntries(["level_id", "variant_id", "space", "mode"].map((k) => [k, ui[k] ?? null]));
-    const transcription = [...(conv.transcription || []), { role: "user", content: [{ type: "text", text: `${ligneContexte(uiQ)}\n${texte}` }] }];
-    const q = { etude, ui: uiQ, ctx: null, nbPropositions: 0 };
+    // `pieces` (facultatif) : noms lisibles des pièces du niveau affiché (chargerNomsPiecesNiveau) ; sans eux, contexte inchangé.
+    const transcription = [...(conv.transcription || []), { role: "user", content: [{ type: "text", text: `${ligneContexte(uiQ, { pieces })}\n${texte}` }] }];
+    const nomsPieces = pieces?.length ? Object.fromEntries(pieces.map((p) => [p.id, p.nom])) : null;
+    const q = { etude, ui: uiQ, ctx: null, nbPropositions: 0, nomsPieces };
     const computed = [], propositions = [], warnings = [], textes = [];
     const usage = { calls: 0, tool_calls: 0, duration_ms: 0, input_tokens: 0, output_tokens: 0, cost_estimate: 0, currency: DEVISE, tokens_known: true, cost_known: true };
     const systeme = instructionSysteme();

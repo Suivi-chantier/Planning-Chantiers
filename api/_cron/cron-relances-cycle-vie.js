@@ -3,7 +3,11 @@
 //   - devis envoyé non signé (famille Devis) ;
 //   - facture d'acompte émise non réglée, devis signé sans facture d'acompte,
 //     réception faite sans facture de solde, facture de solde non réglée
-//     (famille Facturation).
+//     (famille Facturation) ;
+//   - chantier planifié ou en cours sans « Phasage créé » validé (famille
+//     Phasage) : le délai réglé AVANT la date de début du chantier (première
+//     date prévue au phasage), puis chaque semaine ; lien vers la fiche
+//     chantier dans l'application.
 // E-mail au RESPONSABLE de la famille de l'étape (Devis pour le devis,
 // Facturation pour l'acompte), réglé dans Réglages → Relances ; première
 // relance après le délai réglé (7 jours par défaut), puis chaque semaine.
@@ -19,10 +23,56 @@
 // période) est RÉSERVÉE avant l'envoi (contrainte d'unicité) ; un échec
 // d'envoi la marque « echec » et pourra être retenté le lendemain.
 //
+// NOTIFICATION SUR TÉLÉPHONE (projet relances-cycle-vie-responsables, tâche 4) :
+// après les e-mails, UNE notification par responsable (type R1 du catalogue
+// des notifications, mode « personne » de send-push), qui liste les relances
+// dont l'e-mail est PARTI pendant ce passage. E-mail en échec → rien pour
+// cette relance. Notification en échec → l'e-mail reste envoyé, l'échec est
+// noté dans le résultat, jamais d'exception. Interrupteur des relances éteint
+// → la tâche s'arrête avant (ni e-mail, ni notification). Interrupteur
+// général des notifications, type R1, préférence personnelle, plage de
+// silence et rôle ouvrier : décidés par send-push (moteur commun).
+//
 // Appelé par api/cron-dispatcher.js (?job=relances_cycle_vie), créneau GitHub
 // .github/workflows/cron-dispatcher.yml. N'ajoute aucune fonction Vercel.
 
 const PLAFOND_PAR_PASSAGE = 30; // garde-fou : au-delà, le reste part au passage suivant
+
+/** Appel serveur de send-push (même fonction que les autres notifications). Chargé à la demande. */
+function appelerSendPushParDefaut(corps) {
+  return require("./cron-push-reportes.js").appelerSendPush(corps);
+}
+
+/**
+ * Une notification par responsable pour les relances envoyées par e-mail.
+ * Ne lève jamais : chaque échec est rendu dans le résultat.
+ */
+async function notifierRelancesEnvoyees(R, envoyees, todayISO, appelerSendPush) {
+  const sortie = { a_notifier: 0, ecrites_en_boite: 0, deja_notifiees: 0, bloquees: 0, echecs: 0, detail: [] };
+  let notifications;
+  try { notifications = R.notificationsRelancesEnvoyees({ envoyees, todayISO }); }
+  catch (e) { sortie.echecs++; sortie.detail.push({ error: `construction des notifications : ${e.message}` }); return sortie; }
+  sortie.a_notifier = notifications.length;
+  for (const n of notifications) {
+    const ligne = { destinataire: n.destinataireNom || n.utilisateur_id, relances: n.nb };
+    try {
+      const r = await appelerSendPush({
+        mode: "personne", type: n.type, utilisateur_id: n.utilisateur_id,
+        titre: n.titre, texte: n.texte, lien: n.lien, cle_regroupement: n.cle_regroupement,
+      });
+      ligne.push_statut = r?.push_statut || null;
+      ligne.bloque_par = r?.bloque_par || null;
+      if ((r?.ecrites_en_boite || 0) > 0) sortie.ecrites_en_boite++;
+      else if (r?.bloque_par === "deja_notifie") sortie.deja_notifiees++;
+      else sortie.bloquees++;
+    } catch (e) {
+      sortie.echecs++;
+      ligne.error = String(e?.message || e).slice(0, 300);
+    }
+    sortie.detail.push(ligne);
+  }
+  return sortie;
+}
 
 let _modules = null;
 async function modules() {
@@ -51,7 +101,7 @@ async function lireTout(supabase, table, colonnes) {
  * deps : { envoyerMail(req, to, subject, html) → { ok, status, data } }
  * t    : parisNow() du dispatcher ({ dateIso })
  */
-async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
+async function runRelancesCycleVie(req, supabase, t, envoyerMail, appelerSendPush = appelerSendPushParDefaut) {
   const { relances: R, liens: L } = await modules();
 
   // 1. Interrupteur — lu en premier, rien d'autre n'est lu s'il est éteint.
@@ -68,7 +118,7 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
     lireTout(supabase, "chantiers", "id, operation_id, nom, statut, archive_le, charge_affaires_id, charge_affaires_nom"),
     lireTout(supabase, "operations", "id, nom, charge_affaires_id, charge_affaires_nom"),
     lireTout(supabase, "chantier_cycle_vie", "chantier_id, etape_id, etat"),
-    lireTout(supabase, "phasages", "id, chantier_id, plan_travaux, updated_at"),
+    lireTout(supabase, "phasages", "id, chantier_id, chantier_nom, plan_travaux, ouvrages, updated_at"),
     lireTout(supabase, "chantier_factures_client", "id, chantier_id, ligne_id, numero, statut, source, date_facture, date_encaissement, montant_ttc, created_at, progbat_bill_id, progbat_bill_code, progbat_quote_id, progbat_type, progbat_situation_number, progbat_document_date"),
     lireTout(supabase, "chantier_projets", "chantier_id, projet_id"),
     lireTout(supabase, "utilisateurs", "id, nom, email, actif, role"),
@@ -96,6 +146,7 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
 
   // 3. Envoi : réservation → e-mail → statut.
   const resultat = { ok: true, actif: true, delai_jours: reglages.delaiJours, dues: plan.aEnvoyer.length, envoyees: 0, echecs: 0, deja_reservees: 0, reportees: 0, par_statut: plan.parStatut };
+  const envoyeesCePassage = []; // relances dont l'e-mail est parti (→ notification)
   for (const r of plan.aEnvoyer) {
     if (resultat.envoyees + resultat.echecs >= PLAFOND_PAR_PASSAGE) { resultat.reportees++; continue; }
     const cle = { chantier_id: r.chantierId, type: r.type, reference: r.reference, periode: r.periode };
@@ -118,7 +169,7 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
     if (!reservee) { resultat.deja_reservees++; continue; }
 
     const d = r.dossier;
-    const lien = R.lienRelance({ type: r.type, dossier: d, lienProgbat: L.lienProgbat });
+    const lien = R.lienRelance({ type: r.type, dossier: d, lienProgbat: L.lienProgbat, urlApplication: process.env.APP_BASE_URL || undefined });
     const { subject, html } = R.contenuEmailRelance({ type: r.type, dossier: d, periode: r.periode, lien, delaiJours: reglages.delaiJours, todayISO: t.dateIso });
     let envoi;
     try { envoi = await envoyerMail(req, r.destinataire, subject, html); }
@@ -126,9 +177,18 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
     await supabase.from("relances_cycle_vie")
       .update({ statut: envoi.ok ? "envoyee" : "echec", detail: envoi.ok ? null : String(envoi.data?.error || envoi.status || "échec").slice(0, 300) })
       .match(cle);
-    if (envoi.ok) resultat.envoyees++; else resultat.echecs++;
+    if (envoi.ok) {
+      resultat.envoyees++;
+      envoyeesCePassage.push({ destinataireId: r.destinataireId, destinataireNom: r.destinataireNom, chantierId: r.chantierId, chantierNom: d?.chantierNom, type: r.type, periode: r.periode });
+    } else resultat.echecs++;
   }
+
+  // 4. Notification sur téléphone : une par responsable, seulement pour les
+  // e-mails partis. Jamais d'exception : l'e-mail reste envoyé quoi qu'il arrive.
+  resultat.notifications = envoyeesCePassage.length
+    ? await notifierRelancesEnvoyees(R, envoyeesCePassage, t.dateIso, appelerSendPush)
+    : { a_notifier: 0, ecrites_en_boite: 0, deja_notifiees: 0, bloquees: 0, echecs: 0, detail: [] };
   return resultat;
 }
 
-module.exports = { runRelancesCycleVie, PLAFOND_PAR_PASSAGE };
+module.exports = { runRelancesCycleVie, notifierRelancesEnvoyees, PLAFOND_PAR_PASSAGE };
