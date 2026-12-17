@@ -100,7 +100,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en ligne | Arrêt (règle d'accès de la nouvelle table + page) | Équipements listés avec t éq. CO₂ et prochain contrôle | n° 823 (fusionnée le 17/12/2026, migration appliquée) |
-| 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | en cours | Contrôles verts | Fiche signée → équipements créés, sans doublon | |
+| 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | en ligne | Contrôles verts | Fiche signée → équipements créés, sans doublon | n° 838 (fusionnée le 17/12/2026, migration appliquée) |
 | 1.3 | Table des interventions rattachées au parc ; la mise en service devient une intervention ; saisie entretien / contrôle / dépannage / récupération | à faire | Arrêt (règle d'accès) | Historique des interventions par équipement | |
 | 2.1 | Photos obligatoires (4) et champs obligatoires avant signature de la fiche | à faire | Arrêt (stockage des photos) | Signature impossible sans les 4 photos | |
 | 2.2 | Étiquette fluide à imprimer depuis la fiche signée | à faire | Contrôles verts | Étiquette PDF conforme | |
@@ -172,6 +172,27 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   règlement 2024/573). Une seule table à changer dans
   `src/Energie/parcEquipements.mjs`.
 
+- **17/12/2026** — Tâche 1.2 en ligne (demande de fusion n° 838). Choix :
+  **déclencheur ordinaire en base** (option b), pas d'ajout côté
+  application : l'ajout au parc se fait dans la même transaction que la
+  signature (tout ou rien), donc aucune perte possible en cas de coupure et
+  aucun rattrapage à maintenir ; il s'exécute avec les droits de
+  l'utilisateur, et la règle « bureau » qui autorise à signer est la même que
+  celle qui autorise à écrire dans le parc. Aucune fonction SECURITY DEFINER,
+  aucune règle d'accès, aucun droit ajouté. Fiche refaite : à la signature de
+  la nouvelle fiche, les équipements de l'ancienne sont « retirés du parc »
+  (logique proposée, retenue : l'historique reste, l'unité n'est comptée
+  qu'une fois). Fin de garantie et puissance : absentes de la fiche, laissées
+  vides. Migration renommée `20261217230000_…` (l'horodatage `200000` avait
+  été pris sur main entre-temps). Contrôle `verif-relances-notification` (rouge
+  aussi sur main, entrée du journal plus en tête) : corrigé par son
+  propriétaire sur main, sa version reprise à la fusion.
+- **17/12/2026** — Constat pendant la tâche 1.2 : une demande de fusion
+  « Pôle Énergie, tâche 3.2 : outillage fluides avec étalonnage dans le
+  Matériel » (n° 845) a été fusionnée sur main par une autre session, alors
+  que le tableau indique 3.2 « à faire ». Statut non modifié ici : à vérifier
+  par la session principale.
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
@@ -239,3 +260,64 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   d'accès du parc (identique à la fiche de mise en service : bureau oui,
   ouvriers non, aucune suppression), j'ajoute la page « Parc » visible pour
   l'admin seul (dans l'espace Énergie uniquement) et je mets en ligne ? »**
+
+### Tâche 1.2 — les unités d'une fiche signée entrent dans le parc (17/12/2026) — en ligne
+
+- **Ce qui change** : quand le client signe une fiche de mise en service clim
+  (espace Énergie, page Chantiers), chacune de ses unités apparaît dans la
+  page « Parc », une seule fois, à partir du contenu signé (jamais du
+  brouillon) : client, adresse, chantier, type d'unité, marque, modèle, n° de
+  série, fluide (la précision pour un fluide « autre »), date de mise en
+  service (date d'intervention, sinon date de signature). Puissance et fin de
+  garantie ne sont pas sur la fiche : « non renseignées », à compléter avec
+  « Modifier ». Mention « Issu d'une fiche de mise en service signée ».
+- **Charge** : la charge du circuit (charge usine + complément) va sur l'unité
+  extérieure ; les intérieures affichent « t éq. CO₂ non calculable — charge
+  portée par l'unité extérieure » et « Contrôle d'étanchéité suivi sur l'unité
+  extérieure du circuit ». Plusieurs unités extérieures : aucune ne reçoit la
+  charge, bandeau « Charge du circuit à répartir » sur la page Parc.
+- **Fiche refaite** : à la signature de la nouvelle fiche, les équipements de
+  l'ancienne passent « Retiré du parc — Remplacé par la mise en service du
+  JJ/MM/AAAA ». Un brouillon n'ajoute rien.
+- **Client absent** : si ni la fiche ni le chantier ne donnent de client, le
+  nom affiché est « Client non renseigné (chantier « … ») » (l'absence reste
+  visible).
+- **Migration** `20261217230000_energie_parc_alimentation` (enregistrée en base
+  sous `20261217124429`) : une fonction de déclencheur ordinaire
+  (`energie_parc_depuis_mise_en_service`, search_path vide, pas SECURITY
+  DEFINER) et un déclencheur `chantier_mises_en_service_clim_vers_parc`.
+  Vérifié : SQL relu (uniquement des créations) ; objets absents avant ; essai
+  dans une transaction annulée sur la base (fiche d'essai : 2 équipements,
+  1,5 kg sur l'extérieure, rien conservé) ; après : migration enregistrée,
+  fonction non SECURITY DEFINER, déclencheur en place, règles d'accès (4 sur
+  les deux tables) et droits du parc inchangés (`authenticated=arw`).
+- **Base réelle** (requête du 17/12/2026) : 0 fiche de mise en service (donc
+  0 signée), 0 équipement au parc. Aucune reprise de données nécessaire.
+- **Qui voit quoi** : rien de changé (page Parc dans l'espace Énergie, admin
+  seul ; table lisible et modifiable par le bureau). `src/access.js`, rôles et
+  règles d'accès non touchés.
+- **Contrôles** : 18 contrôles GitHub verts, dont la nouvelle vérification
+  `verif-energie-parc-alimentation` (base embarquée, données fictives :
+  signer crée les équipements, pas de doublon, charge sur l'extérieure,
+  plusieurs extérieures, fluide « autre », fiche refaite, brouillon, ouvrier
+  refusé, retour arrière). Déploiement Vercel terminé, application en ligne
+  (200).
+- **Journal des mises à jour** : « Profero Énergie : les unités d'une fiche de
+  mise en service signée entrent dans le parc ».
+- **Pour la tâche 1.3 (interventions)** :
+  - la mise en service signée pourra devenir la première intervention de
+    chaque équipement : même déclencheur (ajouter l'insertion de
+    l'intervention) ou un second, ordinaire lui aussi ;
+  - le prochain contrôle d'étanchéité devra partir du dernier contrôle
+    (`prochainControle` accepte déjà `dateReference`) ;
+  - **décisions de François nécessaires avant de coder** :
+    1. les techniciens saisissent-ils les interventions sur leur téléphone
+       (espace ouvrier) ? Aujourd'hui les ouvriers n'ont accès ni aux fiches
+       de mise en service ni au parc (règle « bureau ») ; leur ouvrir la
+       saisie veut dire une nouvelle règle d'accès (arrêt obligatoire) :
+       lecture du parc limitée à leurs chantiers ou à tout le parc ? création
+       d'interventions seulement, sans modification ni suppression ?
+    2. qui valide une intervention saisie par un technicien (bureau ou
+       signature du client sur place) ?
+    3. l'espace Énergie reste-t-il réservé à l'admin (les conducteurs
+       devront-ils voir le parc et les interventions) ?
