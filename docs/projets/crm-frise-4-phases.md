@@ -103,8 +103,8 @@ d'accès (honoraires réservés à la direction).
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
 | 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en ligne | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en ligne | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | #857 |
-| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
-| 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en ligne (portail : en attente de François) | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
+| 4 | Archive séparée + clôture manuelle avec motif | en cours | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
 | 6 | Honoraires attendus par phase, réservés à la direction | à faire | **arrêt : droits d'accès** | verif : « non renseigné » si montant absent ; invisible hors direction | — |
 | 7 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
@@ -221,9 +221,9 @@ venir = à faire, en cours = non renseigné)
 | 3 | Offre de prêt | en ligne |
 | 3 | Conditions levées | en ligne |
 | 3 | Acte signé | en ligne |
-| 4 | Travaux | onglet Acquisition (fin des travaux) ; « Pas de travaux » = sans objet ; sinon à cocher |
-| 4 | Mise en location | dossier transmis pour mise en location / gestion (date) ; sinon à cocher |
-| 4 | Bien loué | onglet Acquisition (mise en location le) ; sinon à cocher |
+| 4 | Travaux | en cours |
+| 4 | Mise en location | en cours |
+| 4 | Bien loué | en cours |
 
 - Tâches : seules les tâches modèles qui nomment le jalon, cochées **avec
   une date**. Une tâche cochée sans date (reprise en masse) ne prouve rien :
@@ -548,3 +548,17 @@ Dossiers de test (à part) :
   PGlite tournent sur GitHub).
 - Entrée en tête de `src/Renovation/journalMaj.js` (nouveauté, CRM Clients).
 - `src/access.js` inchangé (pas de nouvelle page).
+
+### Tâche 3b — mise en ligne (session principale, 17/12/2026)
+
+- #858 fusionnée (18 contrôles verts), déploiement terminé, application
+  ouverte. Migration additive `20261217150458_invest_dossiers_decalage`
+  appliquée et vérifiée par la tâche.
+- Partie portail NON faite (arrêt obligatoire, droits) : afficher la date
+  de reprise au client demande d'ajouter `date_reprise_prevue` à la vue
+  `portail_dossier` et à `portail_apercu_client` (SECURITY DEFINER).
+  Question posée à Matthieu : « J'ajoute la seule date de reprise (sans le
+  motif) à ce que le portail client peut lire ? »
+- Un seul dossier déjà suspendu : INV-2026-0007 RABINEAU, sans date
+  (affiché « date de reprise non renseignée », hors « à traiter »).
+
