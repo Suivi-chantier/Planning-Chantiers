@@ -88,7 +88,11 @@ ok(/export function estPageRenovation\(page\) \{\s*return PAGES_RENOVATION\.some
     "configuration en base avec plan_v2 (fictive) : Opérations reste ouverte, plan_v2 ignorée");
 }
 const APP = lire("src/App.jsx");
-ok(/const canAccess = \(r, p\) => estPageRenovation\(p\) && _canAccess\(rolePages, r, p\);/.test(APP)
+// Pôle Énergie, tâche 1.1 : les pages propres à l'espace Énergie passent par
+// peutOuvrirPageEnergie (src/Energie/pagesEnergie.mjs) ; toute autre page doit
+// toujours être une page connue de Rénovation (contrôlé par
+// scripts/verif-energie-parc.mjs pour la partie Énergie).
+ok(/const canAccess = \(r, p\) => (?:estPageEnergie\(p\)\s*\?\s*peutOuvrirPageEnergie\(r, p, espace\)\s*:\s*)?estPageRenovation\(p\) && _canAccess\(rolePages, r, p\);/.test(APP)
   && /import \{[^}]*\bestPageRenovation\b[^}]*\} from "\.\/access"/.test(APP),
   "App.jsx : le canAccess de Rénovation ignore une page inconnue (journal, liens, page d'arrivée)");
 
