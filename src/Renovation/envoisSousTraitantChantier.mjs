@@ -10,6 +10,8 @@
 // disponible » ; lecture en échec → dit, jamais « aucun envoi ».
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { libelleCompteRendu, estCompteRenduHebdo } from "../SousTraitant/semaineCompteRendu.mjs";
+
 export const TYPES_DOCUMENT = Object.freeze({
   decennale: "Assurance décennale",
   urssaf: "Attestation URSSAF (vigilance)",
@@ -38,7 +40,7 @@ export function tablesEnvoisAbsentes(error) {
  * @param {{ comptesRendus: object[], photos: object[], documents: object[] }} p
  *   photos : dépôts « photo » reçus de CE chantier ; documents : dépôts
  *   « document » reçus de la fiche du sous-traitant.
- * @returns {{ comptesRendus: { id, date, texte, auteur, photos: { id, chemin, nom }[] }[],
+ * @returns {{ comptesRendus: { id, date, libelle, hebdo, texte, auteur, photos: { id, chemin, nom }[] }[],
  *             photosSansCompteRendu: { id, chemin, nom, date }[], documents: { id, type, nom, chemin, date, auteur }[], vide: boolean }}
  */
 export function regrouperEnvois({ comptesRendus = [], photos = [], documents = [] } = {}) {
@@ -56,6 +58,10 @@ export function regrouperEnvois({ comptesRendus = [], photos = [], documents = [
   const crs = (Array.isArray(comptesRendus) ? comptesRendus : []).filter((r) => r && r.id != null).map((r) => ({
     id: txt(r.id),
     date: dateFr(r.date_jour) || "date inconnue",
+    // « Semaine du … au … » ou « Journée du … » : même libellé que l'espace sous-traitant
+    // (critère ancien / nouveau dans src/SousTraitant/semaineCompteRendu.mjs).
+    libelle: libelleCompteRendu(r.date_jour),
+    hebdo: estCompteRenduHebdo(r.date_jour),
     texte: txt(r.texte).trim() || null,
     auteur: txt(r.auteur).trim() || "Sous-traitant",
     photos: parCr.get(txt(r.id)) || [],

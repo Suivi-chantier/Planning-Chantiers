@@ -63,8 +63,8 @@ chantiers pour chaque tâche qui touche un chiffre.)
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 0 | Inventaire : tous les écrans et modules qui affichent ou calculent de l'argent généré / de la production, et ce que chacun doit montrer | en cours (inventaire écrit, demande de fusion ouverte) | Auto (aucun code) | Liste complète écrite dans ce fichier (compte rendu « Tâche 0 ») | #798 |
-| 1 | Module pur `productionSousTraitee.mjs` (+ façade `.js`) : pour une liste de montants par chantier (jour, semaine ou période), dit lesquels sont sous-traités d'après la marque `chantier_sous_traite` du relevé de fin (colonne `warnings` déjà écrite), et rend total / dont nos équipes / dont sous-traitance, détail par chantier, inconnus gardés à part ; € par heure « nos équipes » ; une seule explication (texte) réutilisée partout ; `verif-production-sous-traitee.mjs` branché dans `rapides-*`. Aucun écran | à faire | Auto | Sur les vrais relevés (semaines 49 à 51, requête en lecture seule) : équipes + sous-traitance = total actuel au centime ; équipes = total − PROD'HOMME ; chantiers internes identiques | — |
+| 0 | Inventaire : tous les écrans et modules qui affichent ou calculent de l'argent généré / de la production, et ce que chacun doit montrer | en ligne (#798) | Auto (aucun code) | Liste complète écrite dans ce fichier (compte rendu « Tâche 0 ») | #798 |
+| 1 | Module pur `productionSousTraitee.mjs` (+ façade `.js`) : pour une liste de montants par chantier (jour, semaine ou période), dit lesquels sont sous-traités d'après la marque `chantier_sous_traite` du relevé de fin (colonne `warnings` déjà écrite), et rend total / dont nos équipes / dont sous-traitance, détail par chantier, inconnus gardés à part ; € par heure « nos équipes » ; une seule explication (texte) réutilisée partout ; `verif-production-sous-traitee.mjs` branché dans `rapides-*`. Aucun écran | en cours (demande de fusion ouverte) | Auto | Sur les vrais relevés (semaines 49 à 51, requête en lecture seule) : équipes + sous-traitance = total actuel au centime ; équipes = total − PROD'HOMME ; chantiers internes identiques |#800 |
 | 2a | Validation fin de journée, tuile « Argent produit · semaine » : total inchangé, dessous « dont nos équipes X € / dont sous-traitance Y € » (lecture de `warnings` ajoutée aux relevés de la semaine) ; entrée `journalMaj.js` | à faire | Auto | Tableau avant / après semaines 50 et 51 : total identique au centime, part sous-traitée = PROD'HOMME (10 404 € en S50) | — |
 | 2b | Validation fin de journée, la journée : ligne « Sous-traitance » avec les chantiers sous-traités qui ont avancé ce jour-là (lus dans les relevés du jour, ils n'ont pas de compte rendu), le chiffre du jour de nos équipes reste inchangé, la ligne s'affiche à côté (décision du 17/12) | à faire | Auto | Vraies journées du 12/12 et du 16/12 : ligne PROD'HOMME ; journée sans avancement sous-traité : « 0 € » seulement si les relevés sont lus | — |
 | 3a | Bilan de période (écran) et bloc « Bilan de la semaine passée » de l'accueil : tuile « Production de la période » = total + « dont nos équipes / dont sous-traitance » ; « € produits / h » du bandeau calculé sur nos équipes (`bandeauV3`) ; mention « sous-traité » sur la ligne du chantier | à faire | Auto (chiffres : tableau avant / après) | Vraies semaines 49 à 51 et mois de décembre : production totale identique au centime ; € / h équipes = production équipes ÷ heures ; chantiers internes inchangés | — |
@@ -105,6 +105,16 @@ Aucune migration prévue : la marque « chantier sous-traité » est déjà écr
   ligne « Sous-traitance du jour » à côté — en le lui signalant, modifiable
   sur simple demande ; (2) ancien Bilan « Détail des comptes rendus » : il ne
   l'utilise plus → tâche 4b abandonnée.
+
+- 17/12/2026 — Tâche 1 : la preuve de la tâche 2a (« PROD'HOMME 10 404 € en
+  S50 ») venait du calcul simplifié de la tâche 0 (coupure au dimanche). Avec
+  les vraies bornes de la semaine (fin = vendredi, aucun pointage le
+  week-end), le relevé de PROD'HOMME du samedi 12/12 tombe en S51 : la part
+  sous-traitée vaut 0 € en S50 et 13 775,40 € en S51 (au 16/12). La preuve de
+  2a se lira donc sur le tableau de la tâche 1 (S50 : 0 € ; S51 : 13 775,40 €),
+  pas sur 10 404 € en S50. Aucun changement de règle : c'est le chiffre
+  qu'affiche déjà la tuile semaine. Le module s'appelle
+  `productionSousTraiteeV1.mjs` (suffixe V1, comme les modules voisins).
 
 ## Comptes rendus
 
@@ -196,3 +206,62 @@ base le 17/12/2026 (pas de fixture).
    655,20 € : la semaine le compte (départ à 0, règle du Bilan) mais la
    journée dirait « pas de relevé de départ ». Le module de la tâche 1 garde
    ces deux règles telles qu'elles sont (aucun changement de chiffre).
+
+### Tâche 1 — module de séparation (17/12/2026, demande de fusion #800)
+
+**Ce qui est livré.** Module de calcul pur
+`src/Renovation/productionSousTraiteeV1.mjs` (façade
+`productionSousTraiteeV1.js`), branché dans aucun écran. Il ne recalcule
+aucune production : il reçoit les montants déjà lus dans les relevés par les
+modules des écrans (`productionJourneeV1`, `productionSemaineV1`,
+`syntheseChantiersV3`) et les range.
+
+- `separerProductionSousTraiteeV1({ lignes, heuresNosEquipes })` — lignes
+  `{ chantierId, nom, montant, releveFin }` ; rend `total`, `nosEquipes`,
+  `sousTraitance`, `natureInconnue` (chacun : montant — `null` si inconnu —,
+  montant connu, nombre de chantiers, nombre d'inconnus, détail par
+  chantier), `eurParHeureNosEquipes`, `texteDont` (« dont nos équipes X € ·
+  dont sous-traitance Y € »), `texteSousTraitanceChantiers`, `explication`.
+- `joindreRelevesFinV1({ lignes, releves, dateFin })` — joint à chaque ligne
+  son relevé de fin (dernier relevé au plus tard à la fin, même règle que le
+  Bilan). Les écrans devront lire la colonne `warnings` des relevés.
+- `natureProductionReleveV1(releve)` — « sous-traitance » si la marque
+  `chantier_sous_traite` est dans `warnings`, « nos équipes » sinon, inconnue
+  sans relevé. La marque est lue par `sousTraitanceDuReleve`
+  (chantierFinance), déjà utilisée par les marges : un seul interprète.
+- `EXPLICATION_PRODUCTION_SOUS_TRAITEE` — l'explication unique.
+- Impossibilités visibles : production inconnue → part « inconnue », jamais
+  0 € ; chantier sans relevé de fin → rangé à part, et s'il a produit, les
+  deux parts deviennent inconnues (le total reste juste).
+- Critère retenu : celui de l'inventaire (marque du relevé de fin) ; aucune
+  raison contraire trouvée.
+- Vérification `scripts/verif-production-sous-traitee.mjs` (données
+  fictives), étape du lot « rapides-3 ».
+- Pas d'entrée dans `journalMaj.js` : rien ne change à l'écran ; elles
+  viendront avec les tâches 2a à 4a.
+
+**Preuve sur les vraies données** (export en lecture seule de la base le
+17/12/2026 : relevés journaliers depuis le 15/10, chantiers, pointages du
+week-end ; calcul par `productionSemaineV1` puis le module, script ponctuel
+lancé une fois, non versé au dépôt). Semaines avec leurs vraies bornes (du
+relevé du vendredi précédent au vendredi ; aucun pointage le week-end) ;
+heures = heures réelles des relevés des mêmes chantiers ; S51 arrêtée au
+dernier relevé disponible (16/12).
+
+| Semaine | Total | Nos équipes | Sous-traitance | Heures | € / h actuel | € / h nos équipes |
+|---|---:|---:|---:|---:|---:|---:|
+| S49 (relevés 27/11 → 04/12, 10 chantiers) | 14 741,68 € | 14 741,68 € | 0,00 € | 234,04 h | 62,99 € | 62,99 € |
+| S50 (04/12 → 11/12, 17 chantiers) | 18 644,69 € | 18 644,69 € | 0,00 € | 234,00 h | 79,68 € | 79,68 € |
+| S51 (11/12 → 16/12, en cours, 7 chantiers) | 24 365,52 € | 10 590,12 € | 13 775,40 € | 188,87 h | 129,01 € | 56,07 € |
+
+- Les trois semaines : nos équipes + sous-traitance = total au centime, et
+  total du module = total de `productionSemaineV1` (le chiffre de la tuile
+  semaine) au centime. Aucun chantier de nature inconnue.
+- S51 : sous-traitance = PROD'HOMME LES PONTS DE CE 13 120,20 € + devis
+  complémentaire 655,20 € ; nos équipes = total − PROD'HOMME ; montants des
+  chantiers internes non modifiés (le module ne les touche pas).
+- Écart avec l'inventaire : il plaçait 10 404 € de PROD'HOMME en S50 (calcul
+  simplifié au dimanche). Le relevé du 12/12 est un samedi : avec les vraies
+  bornes il tombe en S51. Noté au journal.
+- Non vérifié : les chiffres exacts du Bilan de période (dépendent des
+  chantiers cochés à l'écran) ; les relevés hebdomadaires n'ont pas été lus.

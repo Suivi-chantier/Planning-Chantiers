@@ -39,6 +39,7 @@ const ACCES = lire("supabase/migrations/20261212065940_acces_sous_traitant.sql")
 const FAA = lire("supabase/migrations/20261205120000_factures_a_attribuer.sql");
 const FAA_ATTRIB = lire("supabase/migrations/20261205150000_factures_a_attribuer_attribution.sql");
 const MIGRATION = lire("supabase/migrations/20261212092942_sous_traitant_envois.sql");
+const SEM = await importer("src/SousTraitant/semaineCompteRendu.mjs");
 const ROLLBACK = lire("sql/202612_sous_traitant_envois_rollback.sql");
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"
@@ -414,6 +415,12 @@ test("A8. compte rendu de journée : ses photos reçues de CE chantier seulement
   assert.equal(cr.auteur, "Jean Testeur (sous-traitant ARTISAN A)");
   const rattachees = (await d.query(`select count(*)::int n from public.sous_traitant_depots where compte_rendu_id = $1`, [ok.id])).rows[0].n;
   assert.equal(rattachees, 2);
+  // Compte rendu de la semaine (espace sous-traitant, suite, tâche 2) : date = lundi de la semaine
+  // en cours ou précédente, acceptée par la fonction INCHANGÉE quel que soit le jour d'exécution.
+  for (const s of SEM.semainesProposees(auj)) {
+    const hebdo = await r1(d, "stA1", CR, ["c-a1", s.lundi, `Semaine ${s.cle}`, []]);
+    assert.deepEqual([hebdo.ok, hebdo.code], [true, "enregistre"], `lundi ${s.lundi} (${s.cle}) accepté`);
+  }
   // Une photo déjà rattachée ne sert pas deux fois.
   assert.equal(await code("c-a1", auj, "encore", [ph1]), "photo_introuvable");
   // Photos seules, sans texte : accepté.
@@ -638,7 +645,8 @@ test("C2. espace sous-traitant : lecture de ses envois en liste blanche, compte 
   } });
   assert.deepEqual(lu, {
     etat: "ok",
-    comptesRendus: [{ id: "r1", date: "10/12/2026", texte: "Fait", auteur: "Jean", nbPhotos: 2 }],
+    // 10/12/2026 = jeudi : ancien compte rendu à la journée, jamais présenté comme hebdomadaire.
+    comptesRendus: [{ id: "r1", date: "10/12/2026", dateJour: "2026-12-10", libelle: "Journée du 10/12/2026", hebdo: false, texte: "Fait", auteur: "Jean", nbPhotos: 2 }],
     factures: [{ id: "f1", nom: "f.pdf", date: "11/12/2026", etat: "Prise en compte par Profero" }],
     documents: [{ id: "d1", type: "Extrait Kbis", nom: "k.pdf", date: "11/12/2026" }],
   });
@@ -714,6 +722,65 @@ test("C4. fiche chantier côté Profero : comptes rendus avec leurs photos, docu
   assert.equal(ESC.regrouperEnvois({}).vide, true);
   assert.equal(ESC.tablesEnvoisAbsentes({ code: "42P01", message: 'relation "public.sous_traitant_depots" does not exist' }), true);
   assert.equal(ESC.tablesEnvoisAbsentes({ code: "PGRST116", message: "autre" }), false);
+});
+
+test("C6. compte rendu de la semaine : semaines proposées, bornes de la fonction (lundi, dimanche, toute l'année), libellés ancien / nouveau", () => {
+  // Jeudi 17/12/2026 : semaine en cours du lundi 14/12, précédente du lundi 07/12.
+  assert.deepEqual(SEM.semainesProposees("2026-12-17"), [
+    { cle: "courante", lundi: "2026-12-14", titre: "Cette semaine", libelle: "Semaine du lun. 14/12 au ven. 18/12/2026" },
+    { cle: "precedente", lundi: "2026-12-07", titre: "Semaine dernière", libelle: "Semaine du lun. 07/12 au ven. 11/12/2026" },
+  ]);
+  // Un lundi : la semaine en cours commence le jour même.
+  assert.deepEqual(SEM.semainesProposees("2026-12-14").map((s) => s.lundi), ["2026-12-14", "2026-12-07"]);
+  // Un dimanche : il appartient à la semaine commencée le lundi précédent.
+  assert.deepEqual(SEM.semainesProposees("2026-12-20").map((s) => s.lundi), ["2026-12-14", "2026-12-07"]);
+  // Changement d'année.
+  assert.deepEqual(SEM.semainesProposees("2027-01-03").map((s) => s.lundi), ["2026-12-28", "2026-12-21"]);
+  assert.equal(SEM.libelleSemaine("2026-12-28"), "Semaine du lun. 28/12 au ven. 01/01/2027");
+  assert.deepEqual(SEM.semainesProposees("pas une date"), []);
+  // Bornes de la fonction de la base (inchangée) : date ≤ aujourd'hui et ≥ aujourd'hui − 31 jours.
+  assert.match(MIGRATION, /if v_date > v_aujourdhui then\s*return jsonb_build_object\('ok', false, 'code', 'date_future'\)/);
+  assert.match(MIGRATION, /if v_date < v_aujourdhui - 31 then\s*return jsonb_build_object\('ok', false, 'code', 'date_trop_ancienne'\)/);
+  // Chaque jour de 2026 à 2028 : les deux lundis proposés respectent ces bornes et le contrôle de l'écran.
+  for (let j = 0; j < 365 * 3; j++) {
+    const auj = V.decalerDate("2026-01-01", j);
+    for (const s of SEM.semainesProposees(auj)) {
+      assert.equal(SEM.jourSemaine(s.lundi), 1, `${auj} : ${s.lundi} est un lundi`);
+      assert.ok(s.lundi <= auj && s.lundi >= V.decalerDate(auj, -31), `${auj} : ${s.lundi} dans les bornes`);
+      assert.equal(V.verifierCompteRendu({ date: s.lundi, texte: "x", aujourdhui: auj }), null);
+    }
+  }
+  // Ancien / nouveau : « Semaine du … » seulement pour un lundi ≥ 07/12/2026.
+  assert.equal(SEM.DEBUT_HEBDO, "2026-12-07");
+  assert.equal(SEM.libelleCompteRendu("2026-12-14"), "Semaine du lun. 14/12 au ven. 18/12/2026");
+  assert.equal(SEM.libelleCompteRendu("2026-12-07"), "Semaine du lun. 07/12 au ven. 11/12/2026");
+  assert.equal(SEM.libelleCompteRendu("2026-11-30"), "Journée du 30/11/2026", "lundi antérieur : ancien compte rendu journalier");
+  assert.equal(SEM.libelleCompteRendu("2026-12-16"), "Journée du 16/12/2026", "pas un lundi : journalier");
+  assert.equal(SEM.libelleCompteRendu(null), "Date inconnue");
+  assert.equal(SEM.libelleCompteRendu("2026-02-30"), "Date inconnue");
+  // Même libellé côté bureau (fiche chantier).
+  const bureau = ESC.regrouperEnvois({ comptesRendus: [
+    { id: "a", date_jour: "2026-12-14", texte: "x", auteur: "J" }, { id: "b", date_jour: "2026-12-10", texte: "y", auteur: "J" }] });
+  assert.deepEqual(bureau.comptesRendus.map((r) => [r.libelle, r.hebdo]),
+    [["Semaine du lun. 14/12 au ven. 18/12/2026", true], ["Journée du 10/12/2026", false]]);
+  // Déjà envoyé pour cette semaine : dit, sans bloquer.
+  assert.equal(SEM.nbDejaEnvoyes(["2026-12-14", "2026-12-14", "2026-12-07", "2026-12-16"], "2026-12-14"), 2);
+  assert.equal(SEM.nbDejaEnvoyes([], "2026-12-14"), 0);
+  assert.equal(SEM.messageDejaEnvoye(0), null);
+  assert.match(SEM.messageDejaEnvoye(1), /déjà envoyé un compte rendu pour cette semaine.*complément/);
+  assert.match(SEM.messageDejaEnvoye(2), /déjà envoyé 2 comptes rendus/);
+  // Écrans.
+  const ecran = lire("src/SousTraitant/EnvoisSousTraitant.jsx");
+  assert.match(ecran, /Compte rendu de la semaine/);
+  assert.ok(!/Compte rendu de la journée/.test(ecran), "plus de compte rendu de la journée");
+  assert.match(ecran, /Ce qui a été fait cette semaine, ce qui bloque/);
+  assert.match(ecran, /semainesProposees\(aujourdhui\)/);
+  assert.match(ecran, /\{r\.libelle\}/, "historique : libellé semaine / journée");
+  assert.match(lire("src/Renovation/EnvoisSousTraitantChantier.jsx"), /\{r\.libelle\} · \{r\.auteur\}/);
+  assert.match(lire("src/SousTraitant/semaineCompteRendu.js"), /export \* from "\.\/semaineCompteRendu\.mjs"/);
+  const sansCom = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.ok(!/supabase|new Date\(\)|Date\.now|fetch\(/.test(sansCom(lire("src/SousTraitant/semaineCompteRendu.mjs"))), "module pur");
+  assert.match(lire("src/Renovation/journalMaj.js"), /Espace sous-traitant : un compte rendu par semaine au lieu d'un par jour/);
 });
 
 test("C5. appels : l'espace sous-traitant ne passe que par ses fonctions et la fonction serveur ; façades .js ; journal", () => {

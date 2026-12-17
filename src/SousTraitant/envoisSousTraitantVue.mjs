@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // envoisSousTraitantVue — logique PURE des envois du sous-traitant : photos,
-// compte rendu de journée, factures et documents (projet « Chantiers
+// compte rendu (de la semaine depuis le 17/12/2026), factures et documents (projet « Chantiers
 // sous-traités », tâche 13 ; docs/projets/chantiers-sous-traites.md, étape 9).
 //
 // Module PUR : aucun accès Supabase, aucune horloge, aucun effet de bord. Les
@@ -14,6 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { dateCourte } from "./espaceSousTraitantVue.mjs";
+import { libelleCompteRendu, estCompteRenduHebdo } from "./semaineCompteRendu.mjs";
 
 export const NATURE_PHOTO = "photo";
 export const NATURE_FACTURE = "facture";
@@ -109,7 +110,10 @@ export function lectureEnvois(reponse) {
   return {
     etat: "ok",
     comptesRendus: liste(d.comptes_rendus).map((r) => ({
-      id: txt(r.id), date: dateCourte(r.date_jour) || "date inconnue", texte: texte(r.texte),
+      // libelle : « Semaine du … au … » (compte rendu de la semaine) ou « Journée du … » (ancien
+      // compte rendu journalier) — critère dans semaineCompteRendu.mjs.
+      id: txt(r.id), date: dateCourte(r.date_jour) || "date inconnue", dateJour: txt(r.date_jour).slice(0, 10) || null,
+      libelle: libelleCompteRendu(r.date_jour), hebdo: estCompteRenduHebdo(r.date_jour), texte: texte(r.texte),
       auteur: texte(r.auteur), nbPhotos: Number.isInteger(r.nb_photos) ? r.nb_photos : 0,
     })),
     factures: liste(d.factures).map((f) => ({
@@ -177,7 +181,7 @@ export function messageDepotReussi(nature) {
   return "Photo envoyée.";
 }
 
-// ─── Compte rendu de journée ────────────────────────────────────────────────
+// ─── Compte rendu (de la semaine depuis le 17/12/2026 : date = lundi de la semaine) ──
 
 /** "2026-12-12" + n jours → "2026-12-xx" (calcul de calendrier, sans horloge). */
 export function decalerDate(iso, jours) {
@@ -196,7 +200,7 @@ export function verifierCompteRendu({ date, texte: t, nbPhotos = 0, aujourdhui }
   if (!contenu && !nbPhotos) return "Écrivez quelques mots ou ajoutez au moins une photo.";
   if (contenu.length > TEXTE_MAX) return `Compte rendu trop long (${TEXTE_MAX} caractères au maximum).`;
   if (nbPhotos > PHOTOS_MAX) return `${PHOTOS_MAX} photos au maximum par compte rendu.`;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(txt(date))) return "Choisissez la date de la journée.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(txt(date))) return "Choisissez la semaine.";
   if (aujourdhui && date > aujourdhui) return "La date ne peut pas être dans le futur.";
   const min = aujourdhui ? decalerDate(aujourdhui, -JOURS_PASSES_MAX) : null;
   if (min && date < min) return `La date doit être dans les ${JOURS_PASSES_MAX} derniers jours.`;
