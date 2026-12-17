@@ -1,7 +1,8 @@
 // src/Renovation/EnvoisSousTraitantChantier.jsx — bloc « Envois du sous-traitant » de la fiche
 // d'un chantier sous-traité (projet « Chantiers sous-traités », tâche 13).
 //
-// Ce que le sous-traitant a envoyé depuis son espace : comptes rendus de journée avec leurs
+// Ce que le sous-traitant a envoyé depuis son espace : comptes rendus de la semaine (anciens :
+// de journée) avec leurs
 // photos, et les documents de son entreprise (décennale, URSSAF, Kbis…). Ses factures, elles,
 // arrivent dans Rapprochement des factures (liste « À attribuer »), rattachées à lui et au chantier.
 // Lecture seule. Fichiers ouverts par lien signé (bucket privé chantier-documents, 1 h).
@@ -89,7 +90,7 @@ export default function EnvoisSousTraitantChantier({ chantier, T, carte, titre }
         {v.vide && <div style={doux}>Le sous-traitant n'a encore rien envoyé.</div>}
         {v.comptesRendus.map((r) => (
           <div key={r.id} data-envoi-compte-rendu style={{ padding: "10px 0", borderTop: `1px solid ${T?.border || "#ddd"}` }}>
-            <div style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T?.text }}>{r.date} · {r.auteur}</div>
+            <div style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T?.text }}>{r.libelle} · {r.auteur}</div>
             {r.texte && <div style={{ fontSize: FONT.sm.size, color: T?.text, whiteSpace: "pre-wrap", marginTop: 4 }}>{r.texte}</div>}
             {r.photos.length > 0 && <Vignettes photos={r.photos} />}
           </div>

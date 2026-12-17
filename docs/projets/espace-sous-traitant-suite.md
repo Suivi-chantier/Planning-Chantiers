@@ -53,8 +53,8 @@ donnée au sous-traitant est une modification de droits : arrêt obligatoire.)
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Refonte visuelle de l'espace sous-traitant (héro, logo du groupe, style Rénovation) | en cours | Auto (visuel seul) | Contrôles verts, écran conforme au style Rénovation | — |
-| 2 | Compte rendu de la semaine (choix de la semaine en cours ou précédente ; affichage « Semaine du … au … » côté bureau ; anciens comptes rendus lisibles) | à faire | Auto ; arrêt si la fonction protégée doit changer | Un compte rendu par semaine, anciens visibles | — |
+| 1 | Refonte visuelle de l'espace sous-traitant (héro, logo du groupe, style Rénovation) | en ligne | Auto (visuel seul) | Contrôles verts, écran conforme au style Rénovation | #801 |
+| 2 | Compte rendu de la semaine (choix de la semaine en cours ou précédente ; affichage « Semaine du … au … » côté bureau ; anciens comptes rendus lisibles) | en cours | Auto ; arrêt si la fonction protégée doit changer | Un compte rendu par semaine, anciens visibles | #802 |
 | 3 | Notification aux administrateurs quand une facture déposée par un sous-traitant arrive dans « À attribuer » | à faire | Auto ; déploiement de fonction serveur vérifié | Notification reçue lors d'un dépôt (essai) | — |
 | 4 | Contrat de sous-traitance : dépôt sur la fiche chantier (bloc Exécution), consultation par le sous-traitant dans son espace | à faire | **Arrêt** : ouverture d'un fichier au sous-traitant (droits) | Le sous-traitant ouvre son contrat, et seulement le sien | — |
 
@@ -63,5 +63,34 @@ donnée au sous-traitant est une modification de droits : arrêt obligatoire.)
 - 17/12/2026 — Projet ouvert : demandes de François du 17/12 (style, compte
   rendu hebdomadaire, notification des factures, contrat visible). Tâches 2 à
   4 attendent la tâche 1 (mêmes écrans).
+- 17/12/2026 — Tâche 2 : compte rendu de la semaine stocké SANS modifier la
+  base (date_jour = lundi de la semaine choisie, dans les bornes de la
+  fonction existante). Critère ancien / nouveau : « Semaine du … » seulement
+  pour un lundi ≥ 07/12/2026 ; la base ne contenait aucun compte rendu au
+  17/12/2026 (lecture seule), donc aucun risque de mal présenter un ancien.
 
 ## Comptes rendus
+
+### Tâche 2 — compte rendu de la semaine (#802, en cours)
+
+- Espace sous-traitant : « Compte rendu de la journée » devient « Compte
+  rendu de la semaine » ; choix « Cette semaine » / « Semaine dernière »
+  (« Semaine du lun. 14/12 au ven. 18/12/2026 ») ; texte « Ce qui a été fait
+  cette semaine, ce qui bloque » ; photos inchangées. Si un compte rendu a déjà
+  été envoyé pour la semaine choisie, l'écran le dit, sans bloquer un
+  complément.
+- Historique du sous-traitant et bloc « Envois du sous-traitant » de la fiche
+  chantier : « Semaine du … au … », ou « Journée du … » pour un ancien.
+- Base inchangée : date_jour = lundi de la semaine choisie (toujours entre
+  aujourd'hui − 13 j et aujourd'hui, bornes de la fonction : − 31 j à
+  aujourd'hui). Logique dans src/SousTraitant/semaineCompteRendu.mjs (pur).
+- Critère ancien / nouveau : lundi ≥ 07/12/2026. Base au 17/12/2026 7 h
+  (lecture seule) : 0 compte rendu. Limite connue : un écran resté ouvert sur
+  l'ancienne version pourrait encore envoyer un compte rendu journalier daté
+  d'un lundi, qui s'afficherait comme hebdomadaire.
+- Vérifications (verif-envois-sous-traitant, étape existante) : C2 adapté
+  (nouveaux champs de lecture), A8 complété (la fonction accepte les deux
+  lundis proposés), C6 nouveau (lundi, dimanche, changement d'année, chaque
+  jour 2026-2028, libellés, « déjà envoyé », écrans, journal).
+- Journal des MAJ : « Espace sous-traitant : un compte rendu par semaine au
+  lieu d'un par jour » (17/12/2026, amélioration).

@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Espace sous-traitant : un compte rendu par semaine au lieu d'un par jour",
+    pages: [],
+    quoi: "Le sous-traitant n'envoie plus un compte rendu par journée mais un compte rendu de la semaine, en fin de semaine. Dans son espace, la carte « Compte rendu de la journée » devient « Compte rendu de la semaine » : il choisit « Cette semaine » ou « Semaine dernière » (par exemple « Semaine du lun. 14/12 au ven. 18/12/2026 »), écrit ce qui a été fait dans la semaine et ce qui bloque, et ajoute ses photos comme avant. S'il a déjà envoyé un compte rendu pour la semaine choisie, l'écran le lui dit, sans l'empêcher d'en envoyer un autre en complément. Côté bureau, le bloc « Envois du sous-traitant » de la fiche chantier affiche ces comptes rendus « Semaine du … au … ». Un éventuel ancien compte rendu à la journée reste affiché « Journée du … ».",
+    comment: "Sur téléphone, le sous-traitant ouvre un de ses chantiers, choisit la semaine dans la carte « Compte rendu de la semaine », écrit quelques mots, ajoute ses photos et appuie sur « Envoyer le compte rendu ». Au bureau, le compte rendu apparaît sur la fiche du chantier, bloc « Envois du sous-traitant », avec la semaine concernée.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Espace sous-traitant : même présentation que la Rénovation, avec le logo du groupe Profero",
     pages: [],
     quoi: "L'espace des sous-traitants (sur téléphone) avait un fond bleu nuit uni qui ne ressemblait pas au reste de l'application. Il prend maintenant la présentation des pages Rénovation : un bandeau sombre en haut avec le logo du groupe Profero, le nom de l'entreprise sous-traitante et le « Bonjour » de la personne connectée, puis des cartes blanches sur fond clair, des pastilles de statut en couleur (Planifié en bleu, En cours en jaune, Terminé en vert, Archivé en gris) et les boutons jaunes Profero. Rien ne change dans ce que le sous-traitant voit ou peut faire : mêmes chantiers, mêmes informations, même saisie de l'avancement, mêmes envois de comptes rendus, photos, factures et documents.",
