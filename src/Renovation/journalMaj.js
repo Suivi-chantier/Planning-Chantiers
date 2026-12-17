@@ -24,14 +24,6 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
-    type: "nouveaute",
-    titre: "Profero Énergie : étiquette fluide à imprimer depuis la fiche de mise en service signée",
-    pages: [{ id: "chantiers", label: "Chantiers" }],
-    quoi: "Depuis une fiche de mise en service clim signée, un clic produit l'étiquette fluide à coller sur l'équipement : fluide (par exemple R-32), mention « Contient des gaz à effet de serre fluorés », charge usine, charge complémentaire et charge totale en kg, équivalent CO₂ en tonnes (même calcul que le parc d'équipements), date de mise en service, entreprise et n° d'attestation de capacité, technicien et n° d'attestation d'aptitude. Tout vient de la fiche telle qu'elle a été signée : l'étiquette ne peut pas dire autre chose que la fiche.",
-    comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim puis sa fiche de mise en service signée : bouton « Imprimer l'étiquette fluide ». Le PDF compte une étiquette par unité extérieure (c'est là qu'elle se colle, près des vannes de charge), au format 105 × 74 mm : une étiquette par page, pour une imprimante d'étiquettes ou une planche A4 de 8 étiquettes. Une information absente de la fiche s'imprime « non renseigné », jamais vide ni 0. Si la fiche compte plusieurs unités extérieures, elle ne donne qu'une charge pour l'ensemble : la charge de chaque unité s'imprime alors « non renseigné », avec le total de la fiche entre parenthèses. Pour un fluide naturel (R290), la mention devient « ne contient pas de gaz à effet de serre fluorés ».",
-  },
-  {
-    date: "2026-12-17",
     type: "amelioration",
     titre: "Relance Phasage : le planning donne la date de début quand le phasage n'a pas de date",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
@@ -53,6 +45,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "admin", label: "Réglages" }, { id: "operations", label: "Opérations" }],
     quoi: "Le responsable Devis, Facturation ou Phasage (réglé dans Réglages → Relances) est aussi prévenu sur son téléphone, et dans la cloche de l'application, quand des relances lui sont envoyées par e-mail. Une seule notification par passage, qui liste les chantiers concernés (par exemple « 2 relances envoyées par e-mail : chantier A (devis non signé), chantier B (facture d'acompte non réglée) »).",
     comment: "La notification ne part que pour les relances dont l'e-mail est vraiment parti : pas d'e-mail, pas de notification. Si la notification échoue, l'e-mail reste envoyé. Un seul chantier : la notification ouvre sa fiche ; plusieurs : la page Opérations. Rien ne part tant que l'interrupteur des relances est éteint. Le nouveau type « Relances du cycle de vie » apparaît dans Réglages → Notifications (il peut y être coupé pour tout le monde) et dans « Mon profil » (chacun peut le couper pour lui). Comme les autres notifications : plage de silence respectée (envoi reporté au matin), jamais d'envoi à un ouvrier.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : étiquette fluide à imprimer depuis la fiche de mise en service signée",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Depuis une fiche de mise en service clim signée, un clic produit l'étiquette fluide à coller sur l'équipement : fluide (par exemple R-32), mention « Contient des gaz à effet de serre fluorés », charge usine, charge complémentaire et charge totale en kg, équivalent CO₂ en tonnes (même calcul que le parc d'équipements), date de mise en service, entreprise et n° d'attestation de capacité, technicien et n° d'attestation d'aptitude. Tout vient de la fiche telle qu'elle a été signée : l'étiquette ne peut pas dire autre chose que la fiche.",
+    comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim puis sa fiche de mise en service signée : bouton « Imprimer l'étiquette fluide ». Le PDF compte une étiquette par unité extérieure (c'est là qu'elle se colle, près des vannes de charge), au format 105 × 74 mm : une étiquette par page, pour une imprimante d'étiquettes ou une planche A4 de 8 étiquettes. Une information absente de la fiche s'imprime « non renseigné », jamais vide ni 0. Si la fiche compte plusieurs unités extérieures, elle ne donne qu'une charge pour l'ensemble : la charge de chaque unité s'imprime alors « non renseigné », avec le total de la fiche entre parenthèses. Pour un fluide naturel (R290), la mention devient « ne contient pas de gaz à effet de serre fluorés ».",
   },
   {
     date: "2026-12-17",
