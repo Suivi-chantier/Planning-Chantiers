@@ -7,6 +7,11 @@ import {
   Wrench, Search, X, Plus, Pencil, Trash2, ChevronLeft, ChevronRight, ChevronDown,
   Warehouse, CalendarDays, ClipboardCheck, Upload, AlertTriangle, CheckCircle2,
 } from "lucide-react";
+import { BRANCHE_ENERGIE } from "../espacesPortail.mjs";
+import {
+  TYPES_OUTILLAGE_FLUIDES, ETATS_ETALONNAGE, estOutillageFluides, libelleTypeOutillage, etatEtalonnage,
+  peutMettreEnService, syntheseOutillage, saisieOutillageDepuisLigne, erreursSaisieOutillage, colonnesOutillage,
+} from "../Energie/outillageFluides";
 
 // États possibles d'un outil (colonne materiel.etat) — échelle utilisée aussi
 // par les audits mensuels.
@@ -41,6 +46,12 @@ const dateFR = (iso) => {
   const d = iso ? new Date(iso + "T00:00:00") : null;
   return d && !isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "";
 };
+// Date du jour (« AAAA-MM-JJ », heure locale) passée au module pur de
+// l'outillage fluides, qui n'a pas d'horloge.
+const aujourdhuiIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 const joursDepuis = (iso) => {
   const d = iso ? new Date(iso + "T00:00:00") : null;
   if (!d || isNaN(d.getTime())) return null;
@@ -54,6 +65,9 @@ const joursDepuis = (iso) => {
 export default function PageInventaireEquipes({ T, branch = "renovation", ouvriers = [], profil = null }) {
   const acc = getBranchAccent(branch);
   const isMobile = useIsMobile();
+  // Espace Énergie : outillage fluides et étalonnage (Pôle Énergie, tâche 3.2).
+  const espaceEnergie = branch === BRANCHE_ENERGIE;
+  const aujourdhui = aujourdhuiIso();
 
   const [items, setItems] = useState([]);
   const [audits, setAudits] = useState([]);
@@ -145,6 +159,9 @@ export default function PageInventaireEquipes({ T, branch = "renovation", ouvrie
       etat: form.etat,
       notes: form.notes.trim() || null,
       saisi_par: profil?.nom || profil?.email || null,
+      // Colonnes de l'outillage fluides écrites seulement si la section était
+      // affichée (espace Énergie ou outil déjà classé outillage fluides).
+      ...(form.outillage ? colonnesOutillage(form.outillage) : {}),
     };
     const req = form.id
       ? supabase.from("materiel").update(ligne).eq("id", form.id)
@@ -189,6 +206,19 @@ export default function PageInventaireEquipes({ T, branch = "renovation", ouvrie
     );
   };
 
+  // Type d'outillage fluides + état d'étalonnage (« date d'étalonnage non
+  // renseignée » quand la date manque, jamais « à jour »).
+  const PilluleEtalonnage = ({ item }) => {
+    const e = etatEtalonnage(item, aujourdhui);
+    const c = ETATS_ETALONNAGE[e.etat]?.color || "#e05c5c";
+    return (
+      <span title={e.libelle} style={{
+        fontSize: FONT.xs.size, fontWeight: 700, color: c, background: `${c}1f`,
+        padding: "2px 8px", borderRadius: 99,
+      }}>{libelleTypeOutillage(item.outillage_fluides)} · {e.libelle}</span>
+    );
+  };
+
   const LigneMateriel = ({ item, montrerDetenteur = false }) => (
     <div style={{
       background: T.surface, border: `1px solid ${item.manquant ? "#e05c5c66" : T.border}`, borderRadius: RADIUS.lg,
@@ -205,6 +235,7 @@ export default function PageInventaireEquipes({ T, branch = "renovation", ouvrie
             }}>{item.categorie}</span>
           )}
           <PilluleEtat etat={item.etat} />
+          {estOutillageFluides(item) && <PilluleEtalonnage item={item} />}
           {item.manquant && (
             <span style={{
               display: "inline-flex", alignItems: "center", gap: 4,
@@ -231,6 +262,8 @@ export default function PageInventaireEquipes({ T, branch = "renovation", ouvrie
               <Icon as={CalendarDays} size={12} /> remis le {dateFR(item.date_remise)}
             </span>
           )}
+          {item.numero_serie && <span>n° de série {item.numero_serie}</span>}
+          {item.certificat_etalonnage && estOutillageFluides(item) && <span>certificat {item.certificat_etalonnage}</span>}
           {item.notes && <span style={{ color: T.textSub }}>{item.notes}</span>}
         </div>
       </div>
@@ -451,6 +484,11 @@ export default function PageInventaireEquipes({ T, branch = "renovation", ouvrie
           </div>
         )}
 
+        {espaceEnergie && !chargement && !erreur && (
+          <PanneauOutillageFluides T={T} acc={acc} items={items} aujourdhui={aujourdhui}
+            onOuvrir={(item) => setModal({ item })} />
+        )}
+
         {chargement ? (
           <div style={{ textAlign: "center", padding: "60px 0", color: T.textMuted }}>Chargement…</div>
         ) : resultatsRecherche ? (
@@ -482,6 +520,8 @@ export default function PageInventaireEquipes({ T, branch = "renovation", ouvrie
           item={modal.item}
           ouvriers={ouvriers}
           categories={categoriesExistantes}
+          avecOutillage={espaceEnergie || estOutillageFluides(modal.item)}
+          aujourdhui={aujourdhui}
           onFermer={() => setModal(null)}
           onEnregistrer={enregistrer}
         />
@@ -759,7 +799,63 @@ function HistoriqueAudits({ T, acc, audits }) {
 }
 
 // ─── Modale de création / édition d'un outil ─────────────────────────────────
-function ModalMateriel({ T, acc, item, ouvriers, categories, onFermer, onEnregistrer }) {
+// ─── Outillage fluides (espace Énergie, Pôle Énergie tâche 3.2) ──────────────
+// Liste de l'outillage fluides avec son état d'étalonnage, et le verdict
+// « mise en service possible / bloquée » côté détecteur de fuites
+// (src/Energie/outillageFluides.mjs, même fonction que le futur contrôle
+// bloquant de la fiche de mise en service).
+function PanneauOutillageFluides({ T, acc, items, aujourdhui, onOuvrir }) {
+  const liste = syntheseOutillage(items, aujourdhui);
+  const verdict = peutMettreEnService(items, aujourdhui);
+  const couleurVerdict = verdict.possible ? "#22c55e" : "#e05c5c";
+  return (
+    <div style={{
+      background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg,
+      padding: "14px 16px", marginBottom: 20,
+    }}>
+      <div style={{ fontSize: FONT.xs.size + 1, fontWeight: 800, letterSpacing: 1.1, textTransform: "uppercase", color: T.textMuted, marginBottom: 8 }}>
+        Outillage fluides — étalonnage
+      </div>
+      <div style={{
+        display: "flex", alignItems: "flex-start", gap: 8, padding: "8px 10px", marginBottom: 10,
+        borderRadius: RADIUS.md, background: `${couleurVerdict}14`, border: `1px solid ${couleurVerdict}44`,
+        color: couleurVerdict, fontSize: FONT.sm.size, fontWeight: 700,
+      }}>
+        <Icon as={verdict.possible ? CheckCircle2 : AlertTriangle} size={15} color={couleurVerdict} />
+        <span>{verdict.possible
+          ? `Mise en service possible côté outillage : ${verdict.detecteursValables.length} détecteur${verdict.detecteursValables.length > 1 ? "s" : ""} de fuites étalonné${verdict.detecteursValables.length > 1 ? "s" : ""} à jour.`
+          : verdict.raison}</span>
+      </div>
+      {liste.length === 0 ? (
+        <div style={{ fontSize: FONT.sm.size, color: T.textMuted }}>
+          Aucun outil n'est encore classé « outillage fluides ». Ouvrez un outil (bouton crayon) et choisissez son type
+          dans la section « Outillage fluides » : détecteur de fuites, station de récupération, pompe à vide,
+          vacuomètre, balance de charge ou manifold.
+        </div>
+      ) : liste.map((x) => {
+        const c = ETATS_ETALONNAGE[x.etat]?.color || "#e05c5c";
+        return (
+          <button key={x.outil.id} onClick={() => onOuvrir(x.outil)} style={{
+            display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", flexWrap: "wrap",
+            padding: "8px 2px", background: "transparent", border: "none", borderTop: `1px solid ${T.sectionDivider || T.border}`,
+            cursor: "pointer", fontFamily: "inherit", color: T.text, fontSize: FONT.sm.size,
+          }}>
+            <span style={{ fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontWeight: 800, color: acc.accent }}>{x.outil.code}</span>
+            <span style={{ fontWeight: 700 }}>{x.type}</span>
+            <span style={{ color: T.textSub }}>{x.outil.nom}</span>
+            {x.outil.numero_serie && <span style={{ color: T.textMuted }}>n° {x.outil.numero_serie}</span>}
+            <span style={{ color: T.textMuted }}>{x.outil.ouvrier_prenom || "Au dépôt"}</span>
+            <span style={{ marginLeft: "auto", fontSize: FONT.xs.size, fontWeight: 700, color: c, background: `${c}1f`, padding: "2px 8px", borderRadius: 99 }}>
+              {x.libelle}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ModalMateriel({ T, acc, item, ouvriers, categories, avecOutillage = false, aujourdhui, onFermer, onEnregistrer }) {
   const [form, setForm] = useState({
     id: item.id || null,
     code: item.code || "",
@@ -769,14 +865,22 @@ function ModalMateriel({ T, acc, item, ouvriers, categories, onFermer, onEnregis
     date_remise: item.date_remise || "",
     etat: ETATS[item.etat] ? item.etat : "bon",
     notes: item.notes || "",
+    // Section « Outillage fluides » (null = section non affichée : colonnes
+    // non écrites, l'existant est conservé).
+    outillage: avecOutillage ? saisieOutillageDepuisLigne(item) : null,
   });
   const [erreur, setErreur] = useState("");
   const [enCours, setEnCours] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const setOut = (k) => (e) => setForm((f) => ({ ...f, outillage: { ...f.outillage, [k]: e.target.value } }));
 
   const valider = async () => {
     if (!form.code.trim()) { setErreur("Le code inscrit sur l'outil est obligatoire."); return; }
     if (!form.nom.trim()) { setErreur("Le nom de l'outil est obligatoire."); return; }
+    if (form.outillage) {
+      const errs = erreursSaisieOutillage(form.outillage, aujourdhui);
+      if (errs.length) { setErreur(errs.join(" ")); return; }
+    }
     setEnCours(true);
     const err = await onEnregistrer(form);
     setEnCours(false);
@@ -853,6 +957,34 @@ function ModalMateriel({ T, acc, item, ouvriers, categories, onFermer, onEnregis
         <label style={champ}>Notes</label>
         <textarea className="ti" value={form.notes} onChange={set("notes")} rows={2}
           placeholder="ex. batterie de rechange fournie" style={{ resize: "vertical" }} />
+
+        {form.outillage && (
+          <div style={{ marginTop: 16, paddingTop: 4, borderTop: `1px solid ${T.border}` }}>
+            <label style={champ}>Outillage fluides</label>
+            <select className="ti" value={form.outillage.outillage_fluides} onChange={setOut("outillage_fluides")}>
+              <option value="">Non (outil ordinaire)</option>
+              {TYPES_OUTILLAGE_FLUIDES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+
+            <label style={champ}>N° de série</label>
+            <input className="ti" value={form.outillage.numero_serie} onChange={setOut("numero_serie")} placeholder="n° du fabricant" />
+
+            {form.outillage.outillage_fluides && (
+              <>
+                <label style={champ}>Date du dernier étalonnage</label>
+                <input className="ti" type="date" value={form.outillage.date_dernier_etalonnage} onChange={setOut("date_dernier_etalonnage")} />
+
+                <label style={champ}>Périodicité d'étalonnage (mois)</label>
+                <input className="ti" inputMode="numeric" value={form.outillage.periodicite_etalonnage_mois} onChange={setOut("periodicite_etalonnage_mois")}
+                  placeholder={TYPES_OUTILLAGE_FLUIDES.find((t) => t.id === form.outillage.outillage_fluides)?.periodiciteDefaut
+                    ? "12 par défaut pour le détecteur" : "à renseigner"} />
+
+                <label style={champ}>Certificat d'étalonnage (référence)</label>
+                <input className="ti" value={form.outillage.certificat_etalonnage} onChange={setOut("certificat_etalonnage")} placeholder="ex. n° du certificat de l'organisme" />
+              </>
+            )}
+          </div>
+        )}
 
         {erreur && (
           <div style={{ marginTop: 12, color: "#e05c5c", fontSize: FONT.sm.size, fontWeight: 600 }}>{erreur}</div>
