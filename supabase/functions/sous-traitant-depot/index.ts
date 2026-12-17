@@ -17,9 +17,13 @@
 //      jamais un chemin ni un fournisseur lus dans le corps de la requête
 //   4. "confirmer" : le dépôt doit appartenir à l'identité du jeton (relu par la base)
 //   5. SEULEMENT ICI le service_role agit : adresse de dépôt, lecture / suppression du fichier, confirmation.
+//   6. facture reçue → notification des administrateurs (notification.ts → send-push, mode serveur),
+//      après la confirmation, jamais bloquante.
 //   Aucun bucket ni aucune table n'est ouvert au sous-traitant.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { lireDemande, controlerFichier, empreinteSha256, estUuid, MESSAGES_CONFIRMATION } from "./regles.mjs";
+import { doitNotifier } from "./notificationFacture.mjs";
+import { notifierFactureRecue } from "./notification.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -100,6 +104,15 @@ Deno.serve(async (req) => {
     if (!conf?.ok) {
       const code = String(conf?.code || "refuse");
       return json({ ok: false, code, error: MESSAGES_CONFIRMATION[code as keyof typeof MESSAGES_CONFIRMATION] || "Envoi refusé." }, 422);
+    }
+    // 6. Facture entrée dans « À attribuer » : les administrateurs sont prévenus (tâche 3 de
+    //    espace-sous-traitant-suite). Jamais bloquant : notifierFactureRecue ne lève pas, et la
+    //    réponse au sous-traitant n'attend pas l'envoi quand l'environnement le permet.
+    if (doitNotifier({ confirmation: conf, nature: depot.nature })) {
+      const envoi = notifierFactureRecue(sbService, url, cleService, depot.id);
+      const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+      if (typeof runtime?.waitUntil === "function") runtime.waitUntil(envoi);
+      else await envoi;
     }
     return json({ ok: true, code: "recu", depotId: depot.id, nature: depot.nature });
   }
