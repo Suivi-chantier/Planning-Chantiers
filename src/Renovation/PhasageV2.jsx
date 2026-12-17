@@ -67,7 +67,9 @@ import PreparationChantier from "./PreparationChantier";
 import { estSousTraite } from "./sousTraitance";
 import { appliquerAvancementSaisiDansListe, avancementAfficheOuvrage, aDesTachesManuelles } from "./avancementSousTraite";
 import { piecesDuPhasage, rattacherTaches, detacherPiece, filtrerParPiece, grouperParPiece, SANS_PIECE } from "./piecesPhasageV1";
-import { rechercherTachesPhasage } from "./rechercheTachesPhasage";
+import { rechercherPhasage, initialesOuvrier } from "./rechercheTachesPhasage";
+// Téléphone (v2, tâche 2) : « tout le chantier sur un écran » (module pur).
+import { vueChantierMobile as calculerVueChantierMobile } from "./vueChantierMobilePhasage";
 import { vueOuvrageDense, libelleHeuresLigne, libelleHeuresComplet, basculerFiltre, avancementLigne, CLE_FINIES_DEPLIEES, lireFiniesDepliees, FILTRE_A_FAIRE, FILTRE_DEPASSEES, FILTRE_FINIES } from "./ouvrageDenseMobile";
 import { DELAI_APPUI_LONG_MS, POURCENTAGES_GROUPES, appuiDeplace, basculerChoix, ajouterChoix, idsVisibles, toutEstChoisi, choisirTout, tachesChoisies, cibleAvancement, cibleOuvrier, libelleBandeau, nbTaches, messageAvancement, messageOuvrier, messageDate, messagePiece } from "./selectionMobile";
 import { libelleOuvrage, libelleOuvrageDevis, nomTache, nomTacheDevis, aLibellePerso, aNomPerso, textesTache, tacheCorrespond, patchLibelleOuvrage, patchNomTache } from "./libellesPhasageV1";
@@ -549,6 +551,22 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   const [rechercheMobile, setRechercheMobile] = useState("");
   const [tacheTrouveeId, setTacheTrouveeId] = useState(null);
   const [piecesMobileOuvert, setPiecesMobileOuvert] = useState(false);
+  // Téléphone (v2, tâche 2) : « tout le chantier sur un écran ». Pastilles de
+  // filtre, lots terminés dépliés ou non, feuille d'actions d'un lot ou d'un
+  // ouvrage, et dernier ouvrage ouvert (la liste y revient au retour).
+  const [filtresChantierMobile, setFiltresChantierMobile] = useState({ resteAFaire: false, cetteSemaine: false, parPiece: false });
+  const [lotsTerminesOuverts, setLotsTerminesOuverts] = useState(false);
+  const [actionsChantierMobile, setActionsChantierMobile] = useState(null); // { type: "lot"|"ouvrage", id }
+  const [dernierOuvrageMobileId, setDernierOuvrageMobileId] = useState(null);
+  useEffect(() => { if (!isMobile) setActionsChantierMobile(null); }, [isMobile]);
+  useEffect(() => {
+    if (!isMobile || selectedOuvrageId != null || dernierOuvrageMobileId == null) return undefined;
+    const image = requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-ouvrage-mobile="${CSS.escape(String(dernierOuvrageMobileId))}"]`);
+      if (el) el.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(image);
+  }, [isMobile, selectedOuvrageId, dernierOuvrageMobileId]);
   // Téléphone (projet v2, tâche 1) : ouvrage dense. Filtre en pastilles
   // (« À faire », « Dépassées », « Finies » ; null = vue normale), remis à
   // zéro à chaque ouvrage ; repli des tâches finies, préférence locale
@@ -1309,13 +1327,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       : o));
   };
 
-  // Initiales pour les badges ouvriers (2 lettres max).
-  const initiales = (nom) => {
-    if (!nom) return "?";
-    const parts = String(nom).trim().split(/\s+/);
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  };
+  // Initiales pour les badges ouvriers (2 lettres max) : même règle que la
+  // recherche par ouvrier du téléphone (rechercheTachesPhasage.mjs).
+  const initiales = initialesOuvrier;
 
   // Liaisons vers le module (mêmes noms et signatures qu'avant : le reste du
   // composant est inchangé). Le registre indexé et les taux sont pré-liés.
@@ -2228,7 +2242,11 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   // show-* d'App.jsx) ; ces éléments n'existent que sur téléphone. Ils ne
   // font que changer la sélection (setSelectedLotId / setSelectedOuvrageId),
   // exactement comme les anciens petits boutons « ‹ Lots » / « ‹ Ouvrages ».
-  const niveauMobile = selectedOuvrageId && !sousTraite ? "taches" : selectedLotId ? "ouvrages" : "lots";
+  // Projet v2, tâche 2 : sur téléphone (hors chantier sous-traité), le niveau
+  // « Ouvrages d'un lot » disparaît — le niveau de départ est la liste de tout
+  // le chantier (lots et leurs ouvrages). Ordinateur et sous-traité : inchangés.
+  const chantierSurUnEcran = isMobile && !sousTraite;
+  const niveauMobile = selectedOuvrageId && !sousTraite ? "taches" : selectedLotId && !chantierSurUnEcran ? "ouvrages" : "lots";
   const rechercheMobileActive = isMobile && niveauMobile !== "taches" && !sousTraite && rechercheMobile.trim() !== "";
   const allerAuxLots = () => { setSelectedLotId(null); setSelectedOuvrageId(null); };
   const allerAuxOuvrages = () => setSelectedOuvrageId(null);
@@ -2240,9 +2258,11 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
   };
   const barreCheminMobile = () => {
+    // Liste de tout le chantier : rien au-dessus, la recherche est en haut.
+    if (chantierSurUnEcran && niveauMobile === "lots") return null;
     const nomLot = selectedLotId === "_orphans" ? "Sans lot" : (lots.find(l => l.id === selectedLotId)?.label || "Lot");
     const nomOuvrage = selectedOuvrage ? (libelleOuvrage(selectedOuvrage) || "(sans libellé)") : "";
-    const etapes = [{ cle: "lots", label: "Lots", aller: allerAuxLots }];
+    const etapes = [{ cle: "lots", label: chantierSurUnEcran ? "Chantier" : "Lots", aller: allerAuxLots }];
     if (niveauMobile !== "lots") etapes.push({ cle: "lot", label: nomLot, aller: allerAuxOuvrages });
     if (niveauMobile === "taches") etapes.push({ cle: "ouvrage", label: nomOuvrage, aller: null });
     return (
@@ -2253,8 +2273,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       }}>
         {niveauMobile !== "lots" && (
           <button type="button" data-chemin-mobile="retour" onClick={remonterUnNiveau}
-            aria-label={niveauMobile === "taches" ? "Remonter aux ouvrages" : "Remonter aux lots"}
-            title={niveauMobile === "taches" ? "Remonter aux ouvrages" : "Remonter aux lots"}
+            aria-label={chantierSurUnEcran ? "Revenir à la liste du chantier" : niveauMobile === "taches" ? "Remonter aux ouvrages" : "Remonter aux lots"}
+            title={chantierSurUnEcran ? "Revenir à la liste du chantier" : niveauMobile === "taches" ? "Remonter aux ouvrages" : "Remonter aux lots"}
             style={{ flexShrink: 0, width: 44, height: 44, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
               background: "transparent", border: "none", borderRadius: RADIUS.md, color: T.text, cursor: "pointer" }}>
             <Icon as={ChevronLeft} size={24}/>
@@ -2293,7 +2313,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       <label style={{ position: "relative", display: "flex", alignItems: "center" }}>
         <Icon as={Search} size={18} color={T.textMuted} style={{ position: "absolute", left: 12, pointerEvents: "none" }}/>
         <input type="search" value={rechercheMobile} onChange={e => setRechercheMobile(e.target.value)}
-          placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche par son nom"
+          placeholder="Tâche, pièce ou ouvrier…" aria-label="Chercher une tâche, une pièce ou un ouvrier"
           enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
           style={{ width: "100%", minHeight: 44, fontSize: 16, padding: "0 46px 0 38px", borderRadius: RADIUS.md,
             border: `1px solid ${T.border}`, background: T.fieldBg || T.card, color: T.text, fontFamily: "inherit", outline: "none" }}/>
@@ -2305,6 +2325,23 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           </button>
         )}
       </label>
+      {/* Pastilles de filtre de la liste du chantier (v2, tâche 2). */}
+      {chantierSurUnEcran && !rechercheMobileActive && (
+        <div data-filtres-chantier-mobile="" style={{ display: "flex", gap: 6, marginTop: 8, overflowX: "auto" }}>
+          {[["resteAFaire", "Reste à faire"], ["cetteSemaine", "Cette semaine"], ["parPiece", "Par pièce"]].map(([cle, label]) => {
+            const actif = !!filtresChantierMobile[cle];
+            return (
+              <button key={cle} type="button" data-filtre-chantier-mobile={cle} aria-pressed={actif}
+                onClick={() => setFiltresChantierMobile(f => ({ ...f, [cle]: !f[cle] }))}
+                style={{ flexShrink: 0, minHeight: 44, padding: "0 14px", borderRadius: 22, cursor: "pointer", fontFamily: "inherit",
+                  fontSize: 15, fontWeight: 700, whiteSpace: "nowrap",
+                  border: actif ? "none" : `1px solid ${T.border}`, background: actif ? acc.accent : T.card, color: actif ? acc.onAccent : T.text }}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
   // Toucher un résultat : on ouvre son lot et son ouvrage, la tâche est
@@ -2323,33 +2360,60 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     setTacheTrouveeId(r.tacheId);
     setSaisieMobileTacheId(r.tacheId);
   };
+  // Recherche unique (v2, tâche 2) : tâches par leur nom, pièces (→ leurs
+  // tâches) et ouvriers par nom ou initiales (→ leurs tâches), en groupes.
   const resultatsRechercheMobile = () => {
-    const res = rechercherTachesPhasage(ouvrages, lots, rechercheMobile);
+    const res = rechercherPhasage(ouvrages, lots, pieces, rechercheMobile);
+    const titreGroupe = (txt, cle) => (
+      <div key={cle} data-recherche-mobile="groupe" style={{ fontSize: 15, fontWeight: 800, color: T.text, padding: "10px 2px 6px" }}>{txt}</div>
+    );
+    const ligneResultat = (r, prefixe) => (
+      <button key={`${prefixe}:${r.ouvrageId}:${r.tacheId}`} type="button" data-recherche-mobile="resultat" onClick={() => ouvrirResultatRecherche(r)}
+        style={{ display: "block", width: "100%", minHeight: 56, margin: "0 0 8px", padding: "10px 12px", textAlign: "left",
+          borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.card, color: T.text,
+          fontFamily: "inherit", cursor: "pointer" }}>
+        <span style={{ display: "block", fontSize: 15, fontWeight: 800, lineHeight: 1.3 }}>{r.nom}</span>
+        <span style={{ display: "block", fontSize: 15, color: T.textSub, lineHeight: 1.3, marginTop: 2 }}>{r.lot} › {r.ouvrage}</span>
+      </button>
+    );
+    const reste = (total, rendus) => (total > rendus ? (
+      <div style={{ fontSize: 15, color: T.textSub, padding: "4px 2px" }}>
+        … et {total - rendus} autre{total - rendus > 1 ? "s" : ""} : précisez la recherche.
+      </div>
+    ) : null);
+    const nbT = (n) => `${n} tâche${n > 1 ? "s" : ""}`;
     return (
       <div className="p2-col-corps" data-recherche-mobile="resultats" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 10px 16px" }}>
         {res.total === 0 ? (
           <div role="status" data-recherche-mobile="aucune" style={{ padding: "28px 12px", textAlign: "center", fontSize: 15, color: T.textSub, lineHeight: 1.5 }}>
-            <div style={{ fontWeight: 800, color: T.text }}>Aucune tâche trouvée</div>
-            <div>pour « {rechercheMobile.trim()} » dans ce chantier.</div>
+            <div style={{ fontWeight: 800, color: T.text }}>Aucun résultat</div>
+            <div>pour « {rechercheMobile.trim()} » : aucune tâche, pièce ou ouvrier de ce chantier.</div>
           </div>
         ) : (
           <>
-            <div role="status" style={{ fontSize: 15, color: T.textSub, padding: "4px 2px 6px" }}>
-              {res.total} tâche{res.total > 1 ? "s" : ""} trouvée{res.total > 1 ? "s" : ""}
-            </div>
-            {res.liste.map(r => (
-              <button key={`${r.ouvrageId}:${r.tacheId}`} type="button" data-recherche-mobile="resultat" onClick={() => ouvrirResultatRecherche(r)}
-                style={{ display: "block", width: "100%", minHeight: 56, margin: "0 0 8px", padding: "10px 12px", textAlign: "left",
-                  borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.card, color: T.text,
-                  fontFamily: "inherit", cursor: "pointer" }}>
-                <span style={{ display: "block", fontSize: 15, fontWeight: 800, lineHeight: 1.3 }}>{r.nom}</span>
-                <span style={{ display: "block", fontSize: 15, color: T.textSub, lineHeight: 1.3, marginTop: 2 }}>{r.lot} › {r.ouvrage}</span>
-              </button>
+            {res.ouvriers.map(o => (
+              <React.Fragment key={`ouvrier:${o.nom}`}>
+                {titreGroupe(`Ouvrier : ${o.nom} (${o.initiales}) · ${nbT(o.total)}`, `t-ouvrier:${o.nom}`)}
+                {o.liste.map(r => ligneResultat(r, `ouvrier:${o.nom}`))}
+                {reste(o.total, o.liste.length)}
+              </React.Fragment>
             ))}
-            {res.total > res.liste.length && (
-              <div style={{ fontSize: 15, color: T.textSub, padding: "4px 2px" }}>
-                … et {res.total - res.liste.length} autre{res.total - res.liste.length > 1 ? "s" : ""} : précisez la recherche.
-              </div>
+            {res.pieces.map(pc => (
+              <React.Fragment key={`piece:${pc.id}`}>
+                {titreGroupe(`Pièce : ${pc.nom} · ${nbT(pc.total)}`, `t-piece:${pc.id}`)}
+                {pc.total === 0 && (
+                  <div style={{ fontSize: 15, color: T.textSub, padding: "0 2px 8px" }}>Aucune tâche rattachée à cette pièce.</div>
+                )}
+                {pc.liste.map(r => ligneResultat(r, `piece:${pc.id}`))}
+                {reste(pc.total, pc.liste.length)}
+              </React.Fragment>
+            ))}
+            {res.taches.total > 0 && (
+              <>
+                {titreGroupe(`Tâches dont le nom correspond · ${res.taches.total}`, "t-taches")}
+                {res.taches.liste.map(r => ligneResultat(r, "tache"))}
+                {reste(res.taches.total, res.taches.liste.length)}
+              </>
             )}
           </>
         )}
@@ -2665,6 +2729,273 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     </div>,
     document.body
   );
+
+  // ─── Téléphone (projet v2, tâche 2) : « tout le chantier sur un écran » ──
+  // Tous les lots avec leurs ouvrages en lignes compactes ; lots terminés
+  // repliés en bas ; pastilles « Reste à faire » / « Cette semaine » /
+  // « Par pièce ». Regroupement, comptes et filtres : module pur
+  // vueChantierMobilePhasage.mjs, avec les règles déjà utilisées par l'écran
+  // (avancements, tâche finie, dépassement). Toucher un ouvrage ouvre ses
+  // tâches ; ses autres actions (modifier, matériaux, + ouvrage) sont dans la
+  // feuille « ⋯ » de la ligne ou du lot. Ordinateur : rien de tout cela.
+  const aujourdhuiLocalISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const jourCourt = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
+  const ouvrirOuvrageMobile = (ligne, pieceId = null) => {
+    setSelectedLotId(ligne.lotId && lots.some(l => l.id === ligne.lotId) ? ligne.lotId : "_orphans");
+    setSelectedOuvrageId(ligne.id);
+    setDernierOuvrageMobileId(ligne.id);
+    // Depuis « Par pièce » : l'ouvrage s'ouvre filtré sur cette pièce (même
+    // filtre que le bouton « Pièces » de la liste des tâches).
+    if (pieceId) setPieceFiltre(pieceId);
+  };
+  const vueChantierMobileUI = () => {
+    const avancementLots = Object.fromEntries([...lots.map(l => [l.id, avancementLot(l.id)]), ["_orphans", avancementLot("_orphans")]]);
+    const f = filtresChantierMobile;
+    const v = calculerVueChantierMobile({
+      ouvrages, lots, pointagesParTache, avancementLots, pieces,
+      resteAFaire: f.resteAFaire, cetteSemaine: f.cetteSemaine, parPiece: f.parPiece, aujourdhui: aujourdhuiLocalISO(),
+    });
+    const couleurLot = (id) => lots.find(l => l.id === id)?.couleur || T.textMuted;
+    const avis = (txt, cle, enfant = null) => (
+      <div key={cle} role="status" data-chantier-mobile-avis={cle} style={{ margin: "0 0 10px", padding: "10px 12px", borderRadius: RADIUS.md,
+        border: `1px solid ${T.border}`, background: T.surface, color: T.textSub, fontSize: 15, lineHeight: 1.4 }}>
+        {txt}{enfant}
+      </div>
+    );
+    const boutonPoints = (label, onClick) => (
+      <button type="button" aria-label={label} title={label} onClick={onClick}
+        style={{ flexShrink: 0, width: 44, height: 44, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
+          background: "transparent", border: "none", borderRadius: RADIUS.md, color: T.textSub, cursor: "pointer", fontSize: 20, fontWeight: 800 }}>
+        ⋯
+      </button>
+    );
+    const ligneOuvrageUI = (l, pieceId = null) => {
+      const couleurBarre = l.fini ? "#22c55e" : (v.mode === "pieces" ? couleurLot(l.lotId) : null) || acc.accent;
+      return (
+        <div key={l.id} data-ouvrage-mobile={String(l.id)} style={{ display: "flex", alignItems: "center", marginBottom: 4,
+          borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.card }}>
+          <button type="button" data-ouvrage-mobile-ouvrir="" onClick={() => ouvrirOuvrageMobile(l, pieceId)}
+            style={{ flex: 1, minWidth: 0, minHeight: 52, padding: "6px 4px 6px 10px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 5,
+              background: "transparent", border: "none", color: T.text, textAlign: "left", fontFamily: "inherit", cursor: "pointer" }}>
+            <span style={{ display: "flex", alignItems: "baseline", gap: 8, width: "100%" }}>
+              {v.mode === "pieces" && (
+                <span aria-hidden="true" style={{ flexShrink: 0, width: 8, height: 8, borderRadius: 2, background: couleurLot(l.lotId) }}/>
+              )}
+              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.nom}</span>
+              <span style={{ flexShrink: 0, fontSize: 13, color: T.textSub, whiteSpace: "nowrap" }}>
+                {l.nbTaches > 0 ? `${l.nbFinies}/${l.nbTaches} tâches` : "aucune tâche"}
+              </span>
+            </span>
+            <span style={{ display: "flex", alignItems: "center", gap: 8, width: "100%" }}>
+              <span aria-hidden="true" style={{ flex: 1, display: "block", height: 5, borderRadius: 3, background: T.border, overflow: "hidden" }}>
+                <span style={{ display: "block", height: "100%", width: `${l.avancement}%`, background: couleurBarre }}/>
+              </span>
+              {l.nbDepassees > 0 && (
+                <span data-ouvrage-mobile-depassees="" title="Tâches dont les heures faites dépassent les heures prévues"
+                  style={{ flexShrink: 0, fontSize: 13, fontWeight: 800, color: "#e15a5a", border: "1px solid #e15a5a", borderRadius: 6, padding: "0 6px", lineHeight: "18px" }}>
+                  {l.nbDepassees} dépassée{l.nbDepassees > 1 ? "s" : ""}
+                </span>
+              )}
+            </span>
+          </button>
+          {boutonPoints(`Autres actions : ${l.nom}`, () => setActionsChantierMobile({ type: "ouvrage", id: l.id }))}
+        </div>
+      );
+    };
+    const enteteGroupe = (g, resume, actions = true) => (
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, padding: "0 0 2px 2px" }}>
+        <span aria-hidden="true" style={{ flexShrink: 0, width: 10, height: 10, borderRadius: 3, background: g.couleur || T.textMuted }}/>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 800, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+          fontStyle: g.id === "_orphans" ? "italic" : "normal" }}>{g.label}</span>
+        <span style={{ flexShrink: 0, fontSize: 13, color: T.textSub, whiteSpace: "nowrap" }}>{resume}</span>
+        {actions && boutonPoints(`Actions du lot ${g.label}`, () => setActionsChantierMobile({ type: "lot", id: g.id }))}
+      </div>
+    );
+    const nbO = (n) => `${n} ouvrage${n > 1 ? "s" : ""}`;
+    const groupeLot = (g) => (
+      <section key={g.id} data-lot-mobile={String(g.id)} style={{ marginBottom: 12 }}>
+        {enteteGroupe(g, `${nbO(g.nbOuvrages)} · ${g.avancement} %`)}
+        {g.lignes.map(l => ligneOuvrageUI(l))}
+      </section>
+    );
+    const boutonLarge = (txt, onClick, extra = {}) => (
+      <button type="button" onClick={onClick} {...extra}
+        style={{ width: "100%", minHeight: 44, margin: "4px 0 8px", padding: "0 12px", borderRadius: RADIUS.md, cursor: "pointer",
+          border: `1px dashed ${T.border}`, background: "transparent", color: T.textSub, fontFamily: "inherit", fontSize: 15, fontWeight: 700, textAlign: "left" }}>
+        {txt}
+      </button>
+    );
+    return (
+      <div data-chantier-mobile="liste">
+        {f.cetteSemaine && v.dateIllisible && avis("Date du jour illisible : impossible de savoir quelle est la semaine en cours.", "date")}
+        {f.cetteSemaine && !v.dateIllisible && v.aucuneDatePrevue
+          && avis("Aucune tâche de ce chantier n'a de date prévue : impossible de montrer ce qui est prévu cette semaine.", "sans-date")}
+        {f.cetteSemaine && !v.dateIllisible && !v.aucuneDatePrevue && v.nbLignes === 0
+          && avis(`Aucune tâche prévue cette semaine (du ${jourCourt(v.semaine.lundi)} au ${jourCourt(v.semaine.dimanche)}).`, "semaine-vide")}
+        {f.cetteSemaine && v.semaine && v.nbLignes > 0 && (
+          <div data-chantier-mobile-avis="semaine" style={{ fontSize: 13, color: T.textSub, padding: "0 2px 8px" }}>
+            Ouvrages ayant une tâche prévue du {jourCourt(v.semaine.lundi)} au {jourCourt(v.semaine.dimanche)}
+          </div>
+        )}
+        {f.resteAFaire && v.nbOuvragesFinisMasques > 0 && (
+          <div data-chantier-mobile-avis="finis-masques" style={{ fontSize: 13, color: T.textSub, padding: "0 2px 8px" }}>
+            {v.nbOuvragesFinisMasques} ouvrage{v.nbOuvragesFinisMasques > 1 ? "s" : ""} fini{v.nbOuvragesFinisMasques > 1 ? "s" : ""} masqué{v.nbOuvragesFinisMasques > 1 ? "s" : ""}
+          </div>
+        )}
+        {v.mode === "pieces" && v.aucunePiece && avis("Aucune pièce n'est définie pour ce chantier : tout est rangé « Sans pièce ». ", "sans-piece",
+          <button type="button" onClick={() => setPiecesOuvert(true)} style={{ ...btnMobile, marginTop: 8, display: "flex" }}>Définir les pièces</button>)}
+        {ouvrages.length === 0 && avis("Aucun ouvrage dans ce chantier pour l'instant.", "vide")}
+        {!f.cetteSemaine && f.resteAFaire && ouvrages.length > 0 && v.nbLignes === 0 && avis("Tous les ouvrages sont finis.", "tout-fini")}
+
+        {v.mode === "pieces" ? v.groupes.map(g => (
+          <section key={g.id} data-piece-mobile={String(g.id)} style={{ marginBottom: 12 }}>
+            {enteteGroupe({ ...g, couleur: T.textMuted }, `${nbO(g.nbOuvrages)} · ${g.nbTaches} tâche${g.nbTaches > 1 ? "s" : ""}`, false)}
+            {g.lignes.map(l => ligneOuvrageUI(l, g.id))}
+          </section>
+        )) : (
+          <>
+            {v.groupes.map(groupeLot)}
+            {v.groupesTermines.length > 0 && boutonLarge(
+              lotsTerminesOuverts
+                ? `✓ ${v.groupesTermines.length} lot${v.groupesTermines.length > 1 ? "s" : ""} terminé${v.groupesTermines.length > 1 ? "s" : ""} — masquer`
+                : `✓ ${v.groupesTermines.length} lot${v.groupesTermines.length > 1 ? "s" : ""} terminé${v.groupesTermines.length > 1 ? "s" : ""} — afficher`,
+              () => setLotsTerminesOuverts(o => !o),
+              { "data-lots-termines-mobile": "", "aria-expanded": lotsTerminesOuverts })}
+            {lotsTerminesOuverts && v.groupesTermines.map(groupeLot)}
+            {/* Lots vides : seulement sans filtre (un filtre ne garde que des ouvrages). */}
+            {!f.resteAFaire && !f.cetteSemaine && v.lotsVides.length > 0 && boutonLarge(
+              showEmptyLots ? "Masquer les lots vides" : `+ ${v.lotsVides.length} lot${v.lotsVides.length > 1 ? "s" : ""} vide${v.lotsVides.length > 1 ? "s" : ""}`,
+              () => setShowEmptyLots(x => !x), { "data-lots-vides-mobile": "" })}
+            {!f.resteAFaire && !f.cetteSemaine && showEmptyLots && v.lotsVides.map(g => (
+              <section key={g.id} data-lot-mobile={String(g.id)} style={{ marginBottom: 8 }}>
+                {enteteGroupe(g, "aucun ouvrage")}
+              </section>
+            ))}
+          </>
+        )}
+      </div>
+    );
+  };
+  // Feuille « ⋯ » d'un lot ou d'un ouvrage de la liste du chantier : les
+  // informations et actions de l'ancien niveau « Ouvrages » (heures, détail de
+  // l'avancement, + Ouvrage, Modifier l'ouvrage, Matériaux & commandes), mêmes
+  // fonctions qu'avant.
+  const feuilleActionsChantierMobile = () => {
+    const a = actionsChantierMobile;
+    if (!a || !chantierSurUnEcran) return null;
+    const fermer = () => setActionsChantierMobile(null);
+    const agir = (fn) => () => { fermer(); fn(); };
+    const o = a.type === "ouvrage" ? ouvrages.find(x => x.id === a.id) : null;
+    if (a.type === "ouvrage" && !o) return null;
+    const lot = a.type === "lot" ? (a.id === "_orphans" ? { id: "_orphans", label: "Sans lot" } : lots.find(l => l.id === a.id)) : null;
+    if (a.type === "lot" && !lot) return null;
+    const entree = {
+      display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 48, padding: "10px 14px",
+      borderRadius: RADIUS.md, border: "1px solid transparent", background: "transparent", color: T.text, textAlign: "left",
+      fontFamily: "inherit", fontSize: 16, fontWeight: 600, cursor: "pointer",
+    };
+    const ligneTexte = (contenu, cle, extra = {}) => (
+      <div key={cle} style={{ padding: "4px 14px", fontSize: 15, color: T.textSub, lineHeight: 1.4, ...extra }}>{contenu}</div>
+    );
+    // Détail de l'avancement (le texte de l'infobulle de l'ordinateur) : replié,
+    // il peut compter une ligne par tâche.
+    const detailCalcul = (texte) => (
+      <details key="detail" style={{ padding: "4px 14px" }}>
+        <summary style={{ minHeight: 44, display: "flex", alignItems: "center", fontSize: 15, fontWeight: 700, color: T.textSub, cursor: "pointer" }}>
+          Détail du calcul de l'avancement
+        </summary>
+        <div style={{ fontSize: 13, color: T.textSub, whiteSpace: "pre-line", lineHeight: 1.4 }}>{texte}</div>
+      </details>
+    );
+    let titre, infos, actions;
+    if (o) {
+      const nbTaches = (o.taches || []).length;
+      const av = nbTaches > 0 ? avancementOuvrage(o) : 0;
+      const hr = heuresComparablesOuvrage(o);
+      const hd = heuresHorsDevisOuvrage(o);
+      const hv = heuresVenduesOuvrage(o);
+      const col = couleurDepassement(hr, hv);
+      const er = etatRepartition(o);
+      titre = libelleOuvrage(o) || "(sans libellé)";
+      infos = [
+        ligneTexte(<>Avancement : <b style={{ color: av >= 100 ? "#22c55e" : T.text }}>{av} %</b></>, "av"),
+        (hr > 0 || hv > 0) && ligneTexte(
+          <span style={{ color: col || T.textSub, fontWeight: col ? 700 : 400 }}>
+            {hv > 0 ? `Réalisé ${fmtH(hr)} h sur ${fmtH(hv)} h prévues` : `${fmtH(hr)} h réelles`}
+          </span>, "h"),
+        hd > 0 && ligneTexte(<span style={{ color: "#2563eb", fontWeight: 700 }}>+ {fmtH(hd)} h hors devis (comptées dans le coût, pas comparées aux heures prévues)</span>, "hd"),
+        hv > 0 && mentionHeuresPrevues(o) && ligneTexte(<i>Heures prévues : {mentionHeuresPrevues(o)}</i>, "mention"),
+        er.applicable && !er.ok && ligneTexte(<span style={{ color: "#e15a5a", fontWeight: 800 }}>Les % des tâches font {String(er.total).replace(".", ",")} % au lieu de 100 %</span>, "rep"),
+        (o.quantite || o.prix_ht) && ligneTexte([o.quantite ? `${o.quantite} ${o.unite || ""}` : "", o.prix_ht ? `${o.prix_ht.toLocaleString("fr-FR")} €` : ""].filter(Boolean).join(" · "), "qp"),
+        nbTaches > 0 && detailCalcul(avancementOuvrageDetail(o)),
+      ];
+      actions = [
+        <button key="ouvrir" type="button" data-actions-chantier-mobile="ouvrir" style={entree}
+          onClick={agir(() => ouvrirOuvrageMobile({ id: o.id, lotId: o.lot_id }))}>
+          <Icon as={ClipboardList} size={18}/> <span style={{ flex: 1 }}>Voir les tâches{nbTaches > 0 ? ` (${nbTaches})` : ""}</span>
+        </button>,
+        <button key="modifier" type="button" data-actions-chantier-mobile="modifier" style={entree}
+          onClick={agir(() => setEditingOuvrageId(o.id))}>
+          <Icon as={Pencil} size={18}/> <span style={{ flex: 1 }}>Modifier l'ouvrage (nom, lot, heures…)</span>
+        </button>,
+        <button key="materiaux" type="button" data-actions-chantier-mobile="materiaux" style={entree}
+          onClick={agir(() => setMatPanel({ type: "ouvrage", id: o.id }))}>
+          <Icon as={Receipt} size={18}/> <span style={{ flex: 1 }}>Matériaux & commandes de l'ouvrage</span>
+        </button>,
+      ];
+    } else {
+      const hr = heuresReellesLot(lot.id);
+      const hv = heuresVenduesLot(lot.id);
+      const col = couleurDepassement(hr, hv);
+      const nb = ouvragesDuLot(lot.id).length;
+      titre = lot.label;
+      infos = [
+        nb > 0 && ligneTexte(<>Avancement : <b style={{ color: avancementLot(lot.id) >= 100 ? "#22c55e" : T.text }}>{avancementLot(lot.id)} %</b></>, "av"),
+        lot.id !== "_orphans" && (hr > 0 || hv > 0) && ligneTexte(
+          <span style={{ color: col || T.textSub, fontWeight: col ? 700 : 400 }}>
+            {hv > 0 ? `Réalisé ${fmtH(hr)} h sur ${fmtH(hv)} h prévues` : `${fmtH(hr)} h réelles`}
+          </span>, "h"),
+        nb > 0 && detailCalcul(avancementLotDetail(lot.id)),
+      ];
+      actions = [
+        <button key="ajouter" type="button" data-actions-chantier-mobile="ajouter-ouvrage" style={entree}
+          onClick={agir(() => { setSelectedLotId(lot.id); setDernierOuvrageMobileId(null); createOuvrage(lot.id); })}>
+          <Icon as={Plus} size={18}/> <span style={{ flex: 1 }}>Ajouter un ouvrage</span>
+        </button>,
+        lot.id !== "_orphans" && (
+          <button key="materiaux" type="button" data-actions-chantier-mobile="materiaux-lot" style={entree}
+            onClick={agir(() => setMatPanel({ type: "lot", id: lot.id }))}>
+            <Icon as={Receipt} size={18}/> <span style={{ flex: 1 }}>Matériaux & commandes du lot</span>
+          </button>
+        ),
+      ];
+    }
+    return createPortal(
+      <div className="fenetre-mobile-fond p2-actions-chantier-mobile-fond" onClick={fermer}
+        style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+        <div className="fenetre-mobile p2-actions-chantier-mobile" role="dialog" aria-modal="true" aria-label={titre}
+          onClick={e => e.stopPropagation()}
+          style={{ width: "100%", maxHeight: "85dvh", overflowY: "auto", background: T.modal || T.surface,
+            borderRadius: "16px 16px 0 0", border: `1px solid ${T.border}`, borderBottom: "none",
+            padding: "6px 8px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 6px 0 14px" }}>
+            <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 800, color: T.text, overflow: "hidden", textOverflow: "ellipsis" }}>{titre}</div>
+            <button type="button" onClick={fermer} aria-label="Fermer"
+              style={{ flexShrink: 0, width: 44, height: 44, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                background: "transparent", border: "none", color: T.textSub, cursor: "pointer", padding: 0 }}>
+              <Icon as={X} size={20}/>
+            </button>
+          </div>
+          {actions.filter(Boolean)}
+          <div style={{ padding: "8px 0 4px", marginTop: 6, borderTop: `1px solid ${T.border}` }}>{infos.filter(Boolean)}</div>
+        </div>
+      </div>,
+      document.body,
+    );
+  };
 
   // ─── EXPORT PDF DU PHASAGE ──────────────────────────────────────────────
   // Pipeline window.print() : le navigateur fait une vraie pagination texte
@@ -4376,12 +4707,15 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         {isMobile && barreCheminMobile()}
         {isMobile && niveauMobile !== "taches" && !sousTraite && blocRechercheMobile()}
         {rechercheMobileActive && resultatsRechercheMobile()}
-        <div className={`p2-cols ${selectedOuvrageId && !sousTraite ? "show-taches" : selectedLotId ? "show-ouvrages" : "show-lots"}`}
+        {feuilleActionsChantierMobile()}
+        <div className={`p2-cols show-${niveauMobile}`}
           style={{ flex: 1, display: rechercheMobileActive ? "none" : "grid", gridTemplateColumns: sousTraite ? "260px minmax(0, 1fr)" : "260px minmax(0, 1fr) minmax(0, 1.2fr)", minHeight: 0 }}>
           {/* ── Colonne 1 : Lots ── */}
           <div className="p2-pane p2-pane-lots" style={{ display: "flex", flexDirection: "column", borderRight: `1px solid ${T.border}`, minHeight: 0 }}>
             {!isMobile && <div style={colHeader}><Icon as={Boxes} size={12}/> Lots</div>}
             <div className="p2-col-corps" style={colBody}>
+              {/* Téléphone (v2, tâche 2) : tout le chantier sur un écran. */}
+              {chantierSurUnEcran ? vueChantierMobileUI() : (<>
               {/* On masque les lots vides (aucun ouvrage, donc aucune tâche).
                   On garde le lot actuellement sélectionné même vide, pour
                   pouvoir y ajouter un premier ouvrage sans qu'il disparaisse.
@@ -4497,6 +4831,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   </button>
                 );
               })()}
+              </>)}
             </div>
           </div>
 
