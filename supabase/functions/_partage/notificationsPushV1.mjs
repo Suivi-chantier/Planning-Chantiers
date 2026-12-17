@@ -13,7 +13,8 @@
 // Ce que ce module décide :
 //   1. les RÉGLAGES (planning_config, clé « notifications_push ») ramenés à une
 //      forme sûre : interrupteur général coupé par défaut, un réglage par type
-//      C1 à D4, S1-S2 (actif + rôles destinataires), plage de silence. Le rôle
+//      C1 à D4, S1-S2, F3 (actif + rôles destinataires), R1 (actif, envoyé
+//      à une personne nommée, sans rôle), plage de silence. Le rôle
 //      « ouvrier » est retiré même s'il a été coché à la main en base (règle 1) ;
 //   2. les DESTINATAIRES : utilisateurs actifs des rôles cochés, avec un compte
 //      de connexion, jamais ouvrier, rattachés à la Rénovation ;
@@ -70,10 +71,24 @@ export const CATALOGUE = Object.freeze([
   // la traiter. Envoyée par la fonction serveur sous-traitant-depot.
   { code: "F3", libelle: "Facture déposée par un sous-traitant", roles: ["admin"], rolesFixes: ["admin"],
     motifRolesFixes: "seuls les administrateurs voient l'onglet « À attribuer »", push: true },
+  // Relances du cycle de vie (projet relances-cycle-vie-responsables, tâche 4).
+  // cible « personne » : PAS de rôle destinataire ; la notification va à UNE
+  // personne nommée, le responsable Devis / Facturation / Phasage réglé dans
+  // Réglages › Relances, par le mode « personne » de send-push (jamais par le
+  // mode « serveur », qui vise des rôles : validerContenu la refuse).
+  // Interrupteur du type, préférence personnelle, plage de silence et
+  // interrupteur général s'appliquent comme pour tout autre type.
+  { code: "R1", libelle: "Relances du cycle de vie (devis, facturation, phasage)", roles: [], rolesFixes: [], cible: "personne",
+    motifRolesFixes: "envoyée au seul responsable réglé dans Réglages › Relances, jamais à un rôle", push: true },
 ].map((t) => Object.freeze({ ...t, roles: Object.freeze([...t.roles]), ...(t.rolesFixes ? { rolesFixes: Object.freeze([...t.rolesFixes]) } : {}) })));
 
 export const CODES_TYPES = Object.freeze(CATALOGUE.map((t) => t.code));
 export const typeDuCatalogue = (code) => CATALOGUE.find((t) => t.code === code) || null;
+/** Type « Relances du cycle de vie » : à une personne nommée (mode « personne » de send-push). */
+export const TYPE_RELANCES_CYCLE_VIE = "R1";
+/** Types du catalogue envoyés à UNE personne nommée, pas à des rôles. */
+export const CODES_TYPES_PERSONNE = Object.freeze(CATALOGUE.filter((t) => t.cible === "personne").map((t) => t.code));
+export const estTypePersonne = (code) => CODES_TYPES_PERSONNE.includes(code);
 
 export const JOURS = Object.freeze(["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]);
 export const SILENCE_DEFAUT = Object.freeze({ debut: "20:00", fin: "07:00", jours: Object.freeze(["samedi", "dimanche"]) });
@@ -422,6 +437,7 @@ export function statutApresEnvoi(resultats) {
 export function validerContenu(corps) {
   const type = String(corps?.type || "").trim();
   if (!CODES_TYPES.includes(type)) return { ok: false, statut: 400, erreur: "Type de notification inconnu." };
+  if (estTypePersonne(type)) return { ok: false, statut: 400, erreur: "Ce type va à une personne nommée : utiliser le mode « personne »." };
   const titre = String(corps?.titre || "").trim();
   const texte = String(corps?.texte || "").trim();
   const lien = String(corps?.lien || "/").trim() || "/";
@@ -460,6 +476,9 @@ export function typesRecevables({ reglages, role }) {
   if (!r || r === ROLE_EXCLU) return [];
   return CODES_TYPES.filter((code) => {
     const t = reglages?.types?.[code];
+    // Type « personne » (R1) : n'importe quel compte bureau peut être désigné
+    // responsable dans Réglages › Relances ; il peut donc le couper d'avance.
+    if (estTypePersonne(code)) return t?.actif === true;
     return t?.actif === true && (t.roles || []).map(nettoyerRole).includes(r);
   });
 }
