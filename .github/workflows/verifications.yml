@@ -1120,6 +1120,10 @@ jobs:
       - name: 'Relances Facturation : facture d''acompte pas émise, facture de solde pas émise ou pas réglée (responsable Facturation, mêmes règles, aucune étape ajoutée ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-relances-facturation.mjs
+
+      - name: 'Relance Phasage : chantier qui approche sans « Phasage créé » (délai avant la date de début puis chaque semaine, responsable Phasage, date inconnue visible ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-relances-phasage.mjs
       # --- Dossier Invest : retour d'une étape à « À venir » (projet issue-projet-client, tâche 1)
       - name: 'Dossier Invest — retour d''une étape à « À venir » seulement avec un motif (matrice de la base = matrice de l''écran, seuls les passages vers « à venir » ajoutés, motif exigé et dates remises à vide, aucune fonction aux droits élevés, aucun bouton proposé pour l''instant ; données fictives)'
         if: ${{ !cancelled() }}
@@ -1447,6 +1451,11 @@ jobs:
       - name: 'Profero Énergie — signature du client de la fiche de mise en service clim : impossible tant que des champs manquent, fiche signée figée en base (déclencheur ordinaire, aucune modification ni suppression), « Refaire » crée une nouvelle fiche, PDF avec « non renseigné », alerte d''étanchéité et empreinte, aucune règle d''accès ajoutée (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-signature-mes.mjs
+
+      # --- Pôle Énergie : parc d'équipements clim (projet pole-energie, tâche 1.1)
+      - name: 'Pôle Énergie — parc d''équipements clim : 1 kg de R32 = 0,675 t éq. CO₂ donc aucun contrôle, seuils 5, 50 et 500 t (annuel, semestriel, trimestriel), fluide inconnu ou charge non renseignée « t éq. CO₂ non calculable » (jamais 0), nouvelle table créée seule avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, page « Parc » visible seulement dans l''espace Énergie (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-parc.mjs
 
   construction:
     name: 'Construction de l''application'

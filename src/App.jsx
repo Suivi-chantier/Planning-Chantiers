@@ -146,6 +146,8 @@ const PageBibliothequeMateriaux = lazy(() => import("./Renovation/PageBibliotheq
 const PageSuggestionsMateriaux = lazy(() => import("./Renovation/PageSuggestionsMateriaux"));
 const PageGuideOuvrages      = lazy(() => import("./Renovation/PageGuideOuvrages"));
 const PageJournalMaj         = lazy(() => import("./Renovation/PageJournalMaj"));
+// Pôle Énergie, tâche 1.1 : page propre à l'espace Énergie (src/Energie/pagesEnergie.mjs).
+const PageParcEquipements    = lazy(() => import("./Energie/PageParcEquipements"));
 const PageInventaireEquipes  = lazy(() => import("./Renovation/PageInventaireEquipes"));
 const PageInvest             = lazyAvecReprise(() => import("./PageInvest"), "invest");
 // Espace Profero Plan (division de bâtiments) : un espace du portail depuis le
@@ -159,6 +161,7 @@ const EspaceOuvrier          = lazy(() => import("./Renovation/EspaceOuvrier"));
 // ─── PERMISSIONS PAR RÔLE ────────────────────────────────────────────────────
 // Centralisé dans src/access.js. App.jsx charge la config au mount et propage.
 import { loadAccessConfig, canAccess as _canAccess, ROLE_PAGES_DEFAULT_RENOVATION, PAGES_RENOVATION, estPageRenovation } from "./access";
+import { estPageEnergie, peutOuvrirPageEnergie, rolePagesPourEspace, PAGE_PARC } from "./Energie/pagesEnergie.js";
 // Lot 5 (Refonte Opérations) : Opérations porte d'entrée, liste Chantiers hors menu.
 import { estPageDuMenu, pageDestination } from "./Renovation/navigationOperations.js";
 
@@ -789,7 +792,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
   }, [page]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Config d'accès dynamique (rôles ↔ pages), chargée depuis planning_config.
-  const [rolePages, setRolePages] = useState(ROLE_PAGES_DEFAULT_RENOVATION);
+  const [rolePagesEnBase, setRolePages] = useState(ROLE_PAGES_DEFAULT_RENOVATION);
   // Vrai dès que la config d'accès en base a répondu (page d'arrivée du jour).
   const [accesCharge, setAccesCharge] = useState(false);
   useEffect(() => {
@@ -808,7 +811,19 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
   // Une page inconnue de Rénovation (ex. « plan_v2 », passée dans l'espace
   // Profero Plan, encore listée dans planning_config.access_pages_renovation)
   // est ignorée : jamais ouverte, jamais proposée.
-  const canAccess = (r, p) => estPageRenovation(p) && _canAccess(rolePages, r, p);
+  // Pages propres à l'espace Énergie (Pôle Énergie, tâche 1.1) : ni dans
+  // access.js ni en base ; ouvertes seulement dans l'espace Énergie, aux rôles
+  // qui y entrent (src/Energie/pagesEnergie.mjs). Jamais dans Rénovation.
+  // Pages par rôle de l'espace ouvert : celles de la configuration (base +
+  // défauts de access.js), plus, dans Énergie seulement, ses pages propres
+  // (Pôle Énergie, tâche 1.1 ; src/Energie/pagesEnergie.mjs). Rien de
+  // propre à Énergie n'est jamais écrit en base ni dans access.js.
+  const rolePages = useMemo(() => rolePagesPourEspace(rolePagesEnBase, espace), [rolePagesEnBase, espace]);
+  // Pages propres à Énergie : ouvertes seulement dans l'espace Énergie, aux
+  // rôles qui y entrent (admin seul aujourd'hui). Jamais dans Rénovation.
+  const canAccess = (r, p) => estPageEnergie(p)
+    ? peutOuvrirPageEnergie(r, p, espace)
+    : estPageRenovation(p) && _canAccess(rolePages, r, p);
 
   // ── Notifications : cloche, et ouverture de l'écran d'une notification ──
   // L'application navigue par page (pas par adresse) : le lien d'une
@@ -1366,6 +1381,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
           {p==="etats-financiers"   && (canAccess(role,"etats-financiers")   ? <PageEtatsFinanciers T={T} branch={branch}/> : <AccesRefuse T={T} page="etats-financiers"/>)}
           {p==="suggestions-mat"    && (canAccess(role,"suggestions-mat")    ? <div className="suggestions-mat-defil" style={{flex:1,display:"flex",minWidth:0,minHeight:0}}><PageSuggestionsMateriaux T={T} branch={branch}/></div> : <AccesRefuse T={T} page="suggestions-mat"/>)}
           {p==="guide-ouvrages"     && (canAccess(role,"guide-ouvrages")     ? <PageGuideOuvrages T={T}/> : <AccesRefuse T={T} page="guide-ouvrages"/>)}
+          {p===PAGE_PARC            && (canAccess(role,PAGE_PARC)            ? <PageParcEquipements T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page={PAGE_PARC}/>)}
           {p==="journal-maj"        && (canAccess(role,"journal-maj")        ? <PageJournalMaj T={T} branch={branch} onOuvrirPage={(id)=>setPage(pageDestination(id,(p)=>canAccess(role,p)))} peutOuvrir={(id)=>canAccess(role,id)}/> : <AccesRefuse T={T} page="journal-maj"/>)}
           {p==="admin"              && (canAccess(role,"admin")              ? <PageAdmin ouvriers={ouvriers} setOuvriers={setOuvriers} ouvrierEmails={ouvrierEmails} setOuvrierEmails={setOuvrierEmails} tauxHoraires={tauxHoraires} setTauxHoraires={setTauxHoraires} tauxMOPrev={tauxMOPrev} setTauxMOPrev={setTauxMOPrev} tauxFG={tauxFG} setTauxFG={setTauxFG} chantiers={chantiersEspace} setChantiers={setChantiersEspace} saveConfig={saveConfigEspace} theme={theme} setTheme={setTheme} T={T} profil={profil} branch={branch}/> : <AccesRefuse T={T} page="admin"/>)}
               </div>

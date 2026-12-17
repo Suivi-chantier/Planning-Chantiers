@@ -3,7 +3,8 @@
 // « relances-cycle-vie-responsables », tâche 1).
 // Interrupteur des relances e-mail automatiques (devis non signé ; facture
 // d'acompte non émise ou non réglée, facture de solde non émise ou non réglée
-// — tâche 2), délai avant la première relance, et RESPONSABLE de
+// — tâche 2 ; chantier qui approche sans « Phasage créé » — tâche 3), délai
+// avant la première relance, et RESPONSABLE de
 // chaque famille (Devis, Facturation, Phasage) : c'est lui qui reçoit les
 // relances de sa famille. LIVRÉ ÉTEINT : tant que l'interrupteur est éteint,
 // la tâche planifiée n'envoie rien.
@@ -25,7 +26,7 @@ import {
 const ROLE_FAMILLE = {
   devis: "devis envoyé et toujours pas signé.",
   facturation: "facture d'acompte pas émise ou pas réglée, facture de solde pas émise ou pas réglée.",
-  phasage: "pas encore de relance : elle arrive dans une prochaine mise à jour (chantier qui approche sans « Phasage créé »).",
+  phasage: "chantier qui approche (ou commencé) sans « Phasage créé » validé.",
 };
 
 export default function ReglagesRelancesAdmin({ T, profil }) {
@@ -64,7 +65,7 @@ export default function ReglagesRelancesAdmin({ T, profil }) {
       ...suivant, actif: r.reglages.actif, delai: r.reglages.delaiJours, brut: r.brut,
       responsables: r.reglages.responsables, proposes: false, nomsEnregistres: r.reglages.nomsResponsables,
     });
-    const manque = FAMILLES_RELANCE.filter((f) => f !== "phasage" && !r.reglages.responsables[f]).map((f) => LIBELLES_FAMILLES_RELANCE[f]);
+    const manque = FAMILLES_RELANCE.filter((f) => !r.reglages.responsables[f]).map((f) => LIBELLES_FAMILLES_RELANCE[f]);
     const base = r.reglages.actif
       ? "Enregistré. Relances activées : la prochaine tâche planifiée (chaque matin en semaine) enverra les relances dues à chaque responsable."
       : "Enregistré. Relances désactivées : aucun e-mail de relance ne part.";
@@ -82,14 +83,15 @@ export default function ReglagesRelancesAdmin({ T, profil }) {
     <div style={carte}>
       <div style={{ fontSize: FONT.base.size, fontWeight: 800, color: T.text, marginBottom: 6 }}>Relances automatiques par e-mail</div>
       <div style={{ fontSize: FONT.sm.size, color: T.textSub, lineHeight: 1.6, marginBottom: 12 }}>
-        Chaque relance part au <strong>responsable de sa famille</strong> choisi ci-dessous (et non plus au chargé d'affaires du chantier), avec le lien « Ouvrir dans ProGBat » :
+        Chaque relance part au <strong>responsable de sa famille</strong> choisi ci-dessous (et non plus au chargé d'affaires du chantier), avec le lien « Ouvrir dans ProGBat » (Devis, Facturation) ou « Ouvrir la fiche chantier » (Phasage) :
         <br/>• <strong>Devis</strong> — devis non signé : après le délai ci-dessous suivant l'import du devis envoyé, puis chaque semaine jusqu'à la signature ;
         <br/>• <strong>Facturation</strong> — quatre relances, chacune après le délai ci-dessous puis chaque semaine :
         <br/>&nbsp;&nbsp;– facture d'acompte pas émise : à partir de la date de signature du devis (étape « Devis signé »), jusqu'à l'émission de la facture d'acompte ;
         <br/>&nbsp;&nbsp;– facture d'acompte pas réglée : à partir de son émission, jusqu'à l'encaissement ;
         <br/>&nbsp;&nbsp;– facture de solde pas émise : à partir de la date de réception (étape « Réception + PV »), jusqu'à l'émission de la facture de solde ;
         <br/>&nbsp;&nbsp;– facture de solde pas réglée : à partir de son émission, jusqu'à son règlement.
-        <br/>Aucune relance pour un chantier perdu. Sans responsable, ou si son compte est inactif ou sans adresse e-mail, ou si la date de signature ou de réception n'est pas saisie sur l'étape, rien ne part et la fiche chantier affiche « relance impossible ». Une même relance n'est jamais envoyée deux fois.
+        <br/>• <strong>Phasage</strong> — chantier planifié, en cours ou en pause dont l'étape « Phasage créé » (phasage avec les matériaux prévus) n'est pas validée : première relance le même délai <strong>avant</strong> la date de début du chantier (première date prévue au phasage), puis chaque semaine jusqu'à la validation de l'étape, y compris une fois le chantier commencé. Rien pour un chantier à l'étude ou terminé.
+        <br/>Aucune relance pour un chantier perdu ou archivé. Sans responsable, ou si son compte est inactif ou sans adresse e-mail, si la date de signature ou de réception n'est pas saisie sur l'étape, ou si la date de début du chantier est inconnue (aucune tâche datée au phasage), rien ne part et la fiche chantier affiche « relance impossible ». Une même relance n'est jamais envoyée deux fois.
       </div>
       {!etat.charge ? (
         <div style={{ color: T.textMuted, fontStyle: "italic" }}>Chargement…</div>

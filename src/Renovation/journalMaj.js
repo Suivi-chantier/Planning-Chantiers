@@ -33,6 +33,22 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Relance Phasage : prévenu avant le début d'un chantier dont le phasage n'est pas prêt",
+    pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
+    quoi: "Le responsable Phasage (réglé dans Réglages → Relances, François proposé par défaut) reçoit un e-mail quand un chantier planifié, en cours ou en pause approche de sa date de début sans que l'étape « Phasage créé » soit validée, c'est-à-dire sans phasage contenant les matériaux prévus. La relance se répète chaque semaine jusqu'à ce que l'étape soit validée, même si le chantier a déjà commencé. Comme les autres relances : rien ne part tant que l'interrupteur des relances est éteint, aucune relance pour un chantier perdu, archivé, à l'étude ou terminé, et jamais deux relances du même chantier la même semaine.",
+    comment: "La date de début du chantier est la première date prévue dans son phasage (la même que « Démarrage prévu » des alertes de la fiche sécurité) ; elle se remplit quand les tâches sont posées au planning. La première relance part le délai réglé dans Réglages → Relances (7 jours par défaut) avant cette date. Sur la fiche chantier, l'étape « Phasage créé » affiche à la suite la relance et son destinataire (« → François Huet (responsable Phasage) »). Si aucune tâche du phasage n'est datée, ou s'il n'y a pas de phasage, la fiche affiche « relance impossible : date de début du chantier inconnue » au lieu d'inventer une date. L'e-mail contient un bouton qui ouvre la fiche chantier dans l'application. Si la date de début change, la relance suit la nouvelle date, sans jamais repartir moins de 7 jours après la précédente.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : parc d'équipements clim",
+    pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
+    quoi: "L'espace Profero Énergie a une nouvelle page « Parc d'équipements » : la liste de chaque unité de climatisation posée (client, adresse, marque, modèle, n° de série, puissance, fluide, charge), avec son équivalent CO₂ calculé automatiquement (par exemple 1 kg de R32 = 0,675 t), la fréquence du contrôle d'étanchéité qui en découle (aucun sous 5 t, annuel dès 5 t, semestriel dès 50 t, trimestriel dès 500 t), la date du prochain contrôle et l'état de la garantie fabricant. C'est la base des futures relances d'entretien et de contrôle.",
+    comment: "Dans l'espace Profero Énergie, menu « Parc ». « Nouvel équipement » ouvre le formulaire : choisissez un client existant ou saisissez son nom, l'adresse, éventuellement le chantier, puis le type d'unité (intérieure, extérieure ou monobloc), le matériel, le fluide, la charge et les dates. Pour un split, la charge du circuit se saisit sur l'unité extérieure. Si le fluide est inconnu ou la charge non renseignée, la page affiche « t éq. CO₂ non calculable » (jamais 0). Filtres en haut : client ou adresse, fluide, « Contrôle dû ». Rien ne se supprime : un équipement déposé ou remplacé se coche « Retiré du parc », avec la date et le motif. Les unités des fiches de mise en service signées entreront automatiquement dans le parc dans une prochaine version.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "CRM Clients : enregistrer la signature chez le notaire, avec l'acte rangé dans les documents",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Quand l'acte authentique est signé, le conseiller l'enregistre en un seul geste : l'acte (PDF) est rangé dans les documents de la mission sous « Acte authentique », les étapes d'achat (Financement, Structuration, Acquisition) sont terminées et le dossier passe en Suivi (travaux, mise en location). Le dossier n'est pas clôturé : il reste dans le CRM jusqu'à la fin du suivi.",

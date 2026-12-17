@@ -3,7 +3,11 @@
 //   - devis envoyé non signé (famille Devis) ;
 //   - facture d'acompte émise non réglée, devis signé sans facture d'acompte,
 //     réception faite sans facture de solde, facture de solde non réglée
-//     (famille Facturation).
+//     (famille Facturation) ;
+//   - chantier planifié ou en cours sans « Phasage créé » validé (famille
+//     Phasage) : le délai réglé AVANT la date de début du chantier (première
+//     date prévue au phasage), puis chaque semaine ; lien vers la fiche
+//     chantier dans l'application.
 // E-mail au RESPONSABLE de la famille de l'étape (Devis pour le devis,
 // Facturation pour l'acompte), réglé dans Réglages → Relances ; première
 // relance après le délai réglé (7 jours par défaut), puis chaque semaine.
@@ -68,7 +72,7 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
     lireTout(supabase, "chantiers", "id, operation_id, nom, statut, archive_le, charge_affaires_id, charge_affaires_nom"),
     lireTout(supabase, "operations", "id, nom, charge_affaires_id, charge_affaires_nom"),
     lireTout(supabase, "chantier_cycle_vie", "chantier_id, etape_id, etat"),
-    lireTout(supabase, "phasages", "id, chantier_id, plan_travaux, updated_at"),
+    lireTout(supabase, "phasages", "id, chantier_id, chantier_nom, plan_travaux, ouvrages, updated_at"),
     lireTout(supabase, "chantier_factures_client", "id, chantier_id, ligne_id, numero, statut, source, date_facture, date_encaissement, montant_ttc, created_at, progbat_bill_id, progbat_bill_code, progbat_quote_id, progbat_type, progbat_situation_number, progbat_document_date"),
     lireTout(supabase, "chantier_projets", "chantier_id, projet_id"),
     lireTout(supabase, "utilisateurs", "id, nom, email, actif, role"),
@@ -118,7 +122,7 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
     if (!reservee) { resultat.deja_reservees++; continue; }
 
     const d = r.dossier;
-    const lien = R.lienRelance({ type: r.type, dossier: d, lienProgbat: L.lienProgbat });
+    const lien = R.lienRelance({ type: r.type, dossier: d, lienProgbat: L.lienProgbat, urlApplication: process.env.APP_BASE_URL || undefined });
     const { subject, html } = R.contenuEmailRelance({ type: r.type, dossier: d, periode: r.periode, lien, delaiJours: reglages.delaiJours, todayISO: t.dateIso });
     let envoi;
     try { envoi = await envoyerMail(req, r.destinataire, subject, html); }
