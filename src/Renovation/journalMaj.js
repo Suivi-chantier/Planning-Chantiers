@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "PDF du Bilan et notification du lundi : la production des sous-traitants à part, le € par heure de nos équipes seulement",
+    pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }],
+    quoi: "Le PDF du Bilan (version direction et version détaillée) et la notification « Synthèse de la semaine » du lundi matin montrent maintenant les mêmes chiffres que l'écran du Bilan : la production totale reste le chiffre principal, avec dessous « dont nos équipes … € · dont sous-traitance … € », et le € produit par heure ne compte plus que nos équipes (les sous-traitants ne pointent pas d'heures, leur production gonflait ce ratio).",
+    comment: "Rien à faire. Dans le PDF, la ligne « dont » apparaît sous « Généré cette semaine » et sous « Production de la période », la case « Heures validées » indique « … €/h produits par nos équipes », et une note sous les chiffres explique le calcul et liste les chantiers sous-traités. La notification du lundi ajoute la même ligne « dont » et le € par heure de nos équipes. Sans chantier sous-traité sur la semaine, PDF et notification restent exactement comme avant. Les Bilans déjà exportés et archivés ne changent pas.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Relances du cycle de vie : un responsable par famille (Devis, Facturation, Phasage), réglable dans Réglages → Relances",
     pages: [{ id: "admin", label: "Réglages" }, { id: "chantiers", label: "Chantiers" }],
     quoi: "Les relances automatiques du cycle de vie ne partent plus au chargé d'affaires du chantier mais à la personne responsable du type d'étape : la relance « devis envoyé et pas signé » au responsable Devis, la relance « facture d'acompte émise et pas réglée » au responsable Facturation. Un responsable Phasage se règle déjà ; sa relance arrive dans une prochaine mise à jour. Les relances restent éteintes tant que l'interrupteur n'est pas allumé.",
