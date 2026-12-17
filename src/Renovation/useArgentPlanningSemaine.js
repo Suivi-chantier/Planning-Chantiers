@@ -143,5 +143,13 @@ export function useArgentPlanningSemaine({ chantiers, chantiersTous, cells, date
     return argentPrevuCases({ cases: casesDuJour(jour).filter(c => c.chantierId !== String(chantierId)), phasages: phasages.data });
   };
 
-  return { prevu, reel, joursPasses, prevuJourSans };
+  // Argent prévu de la SEMAINE sans la case (jour, chantier) ouverte dans la
+  // fenêtre, qui ajoute son brouillon. Même convention que prevuJourSans.
+  const prevuSemaineSans = (jour, chantierId) => {
+    if (!phasagesPrets) return undefined;
+    const cases = JOURS.flatMap(j => casesDuJour(j).filter(c => !(j === jour && c.chantierId === String(chantierId))));
+    return argentPrevuCases({ cases, phasages: phasages.data });
+  };
+
+  return { prevu, reel, joursPasses, prevuJourSans, prevuSemaineSans };
 }
