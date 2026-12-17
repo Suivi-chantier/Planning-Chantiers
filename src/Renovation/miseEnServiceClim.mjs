@@ -19,11 +19,20 @@
 // si la charge usine ET le complément sont saisis (un complément nul se saisit
 // « 0 »).
 //
-// Statut : « brouillon » seulement. Signature, verrouillage et PDF : tâche 5.
+// Statut : « brouillon », puis « signee » (tâche 5) : le client signe à
+// l'écran, le contenu est figé (contenuSigne) et haché (sha256, fait dans la
+// couche données), la base refuse ensuite toute modification. « Refaire une
+// mise en service » crée une nouvelle fiche (ficheRefaite), l'ancienne reste.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const STATUTS_MISE_EN_SERVICE = Object.freeze(["brouillon"]);
-export const LIBELLE_STATUT = Object.freeze({ brouillon: "Brouillon" });
+export const STATUTS_MISE_EN_SERVICE = Object.freeze(["brouillon", "signee"]);
+export const LIBELLE_STATUT = Object.freeze({ brouillon: "Brouillon", signee: "Signée" });
+
+/** Identifiant de la forme du contenu figé à la signature (à changer si la forme change). */
+export const FORMAT_CONTENU_SIGNE = "mise-en-service-clim-v1";
+
+/** Texte d'engagement affiché au client au-dessus du cadre de signature. */
+export const TEXTE_ENGAGEMENT_CLIENT = "Je reconnais que l'installation décrite ci-dessus a été mise en service en ma présence et que cette fiche m'a été présentée.";
 
 export const TYPES_UNITE = Object.freeze([
   Object.freeze({ id: "interieure", label: "Unité intérieure" }),
@@ -181,7 +190,7 @@ export function champsManquants(fiche) {
 /** Texte affiché dans le bloc : « À compléter avant signature : … » ou fiche complète. */
 export function texteAComplete(fiche) {
   const m = champsManquants(fiche);
-  if (!m.length) return "Fiche complète : prête pour la signature (tâche suivante).";
+  if (!m.length) return "Fiche complète : prête pour la signature du client.";
   return `À compléter avant signature : ${m.join(" ; ")}.`;
 }
 
@@ -282,4 +291,97 @@ export function listeTechniciens(ouvriers, nomActuel = "") {
   const actuel = texte(nomActuel);
   if (actuel && !noms.includes(actuel)) noms.push(actuel);   // ancien ouvrier : on ne le perd pas
   return [...new Set(noms)].sort((a, b) => a.localeCompare(b, "fr"));
+}
+
+// ─── Tâche 5 : signature, verrouillage, « Refaire » ─────────────────────────
+
+/** Une fiche signée ne se modifie plus (la base le refuse aussi). */
+export function estSignee(ligne) {
+  return ligne?.statut === "signee";
+}
+
+/**
+ * Peut-on faire signer le client ? Calculé sur la fiche ENREGISTRÉE (ligne
+ * lue en base) : on ne signe jamais autre chose que ce qui est en base.
+ * @param {object} p
+ * @param {object?} p.ligne        ligne enregistrée (null = jamais enregistrée)
+ * @param {object?} p.fiche        saisie en cours à l'écran
+ * @param {string?} p.clientErreur client illisible ou introuvable
+ * @returns {{ possible: boolean, raisons: string[], manquants: string[] }}
+ */
+export function etatSignature({ ligne = null, fiche = null, clientErreur = null } = {}) {
+  if (!ligne || !ligne.id) return { possible: false, raisons: ["enregistrez d'abord la fiche"], manquants: fiche ? champsManquants(fiche) : [] };
+  if (estSignee(ligne)) return { possible: false, raisons: ["fiche déjà signée"], manquants: [] };
+  const enregistree = depuisLigne(ligne);
+  const raisons = [];
+  if (fiche && JSON.stringify(versLigne(fiche)) !== JSON.stringify(versLigne(enregistree))) {
+    raisons.push("modifications non enregistrées : enregistrez le brouillon avant de faire signer");
+  }
+  const manquants = champsManquants(enregistree);
+  if (manquants.length) raisons.push(`champs manquants : ${manquants.join(" ; ")}`);
+  if (clientErreur) raisons.push(`client du chantier illisible (${clientErreur})`);
+  return { possible: raisons.length === 0, raisons, manquants };
+}
+
+/**
+ * Contenu figé à la signature, haché pour l'empreinte. Repris tel quel des
+ * colonnes de la ligne lue en base (la base vérifie qu'il leur correspond).
+ * Ne contient rien qui change sans que la fiche change (ni updated_at, ni
+ * heure de signature).
+ * @param {object} p
+ * @param {object} p.ligne      ligne chantier_mises_en_service_clim (brouillon complet)
+ * @param {object} p.chantier   { id, nom }
+ * @param {string?} p.client    libellé du client (null = aucun client renseigné)
+ * @param {string?} p.adresse   adresse de l'opération (null = non renseignée)
+ */
+export function contenuSigne({ ligne, chantier = {}, client = null, adresse = null }) {
+  if (!ligne || !ligne.id) throw new Error("Fiche absente.");
+  const date = texte(ligne.date_intervention);
+  return {
+    format: FORMAT_CONTENU_SIGNE,
+    fiche_id: String(ligne.id),
+    refait_depuis: ligne.refait_depuis ? String(ligne.refait_depuis) : null,
+    chantier: { id: String(ligne.chantier_id ?? chantier?.id ?? ""), nom: texte(chantier?.nom) || null },
+    client: texte(client) || null,
+    adresse: texte(adresse) || null,
+    date_intervention: date ? date.slice(0, 10) : null,
+    unites: Array.isArray(ligne.unites) ? ligne.unites : [],
+    fluide: ligne.fluide && typeof ligne.fluide === "object" ? ligne.fluide : {},
+    etancheite: ligne.etancheite && typeof ligne.etancheite === "object" ? ligne.etancheite : {},
+    tirage_vide: ligne.tirage_vide && typeof ligne.tirage_vide === "object" ? ligne.tirage_vide : {},
+    mesures: ligne.mesures && typeof ligne.mesures === "object" ? ligne.mesures : {},
+    technicien: ligne.technicien && typeof ligne.technicien === "object" ? ligne.technicien : {},
+  };
+}
+
+/**
+ * Signature reçue de l'écran → valeur de colonne { nom, image }.
+ * Refuse un nom vide ou une image qui n'est pas un PNG en data URL.
+ */
+export function valeurSignature({ nom, image } = {}) {
+  const n = texte(nom);
+  if (!n) throw new Error("Nom du signataire obligatoire.");
+  if (typeof image !== "string" || !image.startsWith("data:image/png;base64,")) throw new Error("Image de signature illisible.");
+  return { nom: n, image };
+}
+
+/**
+ * « Refaire une mise en service » : contenu de la NOUVELLE fiche (brouillon),
+ * créée à partir d'une fiche signée. Repris : matériel, fluide, technicien
+ * (même installation). Remis à blanc : date d'intervention, essai
+ * d'étanchéité, tirage au vide et mesures, qui doivent être refaits.
+ * L'ancienne fiche n'est pas touchée.
+ */
+export function ficheRefaite(ligneSignee, { attestationCapacite = "" } = {}) {
+  if (!ligneSignee || !ligneSignee.id) throw new Error("Fiche d'origine absente.");
+  if (!estSignee(ligneSignee)) throw new Error("Seule une fiche signée se refait (un brouillon se modifie).");
+  const base = depuisLigne(ligneSignee);
+  const vide = ficheVide({ attestationCapacite });
+  const fiche = {
+    ...vide,
+    unites: base.unites,
+    fluide: base.fluide,
+    technicien: { ...base.technicien, attestation_capacite_entreprise: base.technicien.attestation_capacite_entreprise || vide.technicien.attestation_capacite_entreprise },
+  };
+  return { ...versLigne(fiche), refait_depuis: String(ligneSignee.id) };
 }

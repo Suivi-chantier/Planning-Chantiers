@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : signature du client et PDF de la fiche de mise en service clim",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "La fiche de mise en service d'une climatisation se fait maintenant signer par le client directement à l'écran (au doigt, au stylet ou à la souris), avec son nom, la date et l'heure ; le technicien peut signer aussi. Une fois signée, la fiche est figée : plus personne ne peut la modifier, et une empreinte numérique prouve que son contenu n'a pas changé. Le PDF à la charte Profero (chantier, client et adresse, matériel, fluide et charge totale, étanchéité, tirage au vide, mesures, technicien, attestation de capacité de l'entreprise, signatures, empreinte) se télécharge depuis la fiche signée. Si une mise en service doit être refaite, une nouvelle fiche est créée et l'ancienne reste consultable.",
+    comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim puis sa fiche de mise en service. Le bouton « Faire signer le client » ne s'active que lorsque la fiche enregistrée est complète : sinon, la liste de ce qui manque reste affichée juste en dessous. Laissez cochée « Le technicien signe aussi » pour enchaîner sur sa signature. Si l'essai d'étanchéité est « non OK », la signature reste possible, mais l'alerte est affichée à l'écran et imprimée en rouge sur le PDF. Sur une fiche signée : « Télécharger le PDF », ou « Refaire une mise en service » (matériel, fluide et technicien sont repris, les essais et mesures sont à refaire). Tant que le numéro d'attestation de capacité de l'entreprise n'est pas saisi, la fiche ne peut pas être signée.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Bilan de semaine : la production des sous-traitants à part, et le € par heure de nos équipes seulement",
     pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }, { id: "dashboard", label: "Tableau de bord" }],
