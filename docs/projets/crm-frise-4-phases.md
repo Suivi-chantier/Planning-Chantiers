@@ -101,7 +101,7 @@ d'accès (honoraires réservés à la direction).
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
-| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en cours | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | — |
+| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en cours | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | PR_T2 |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | à faire | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | — |
 | 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
@@ -142,6 +142,15 @@ d'accès (honoraires réservés à la direction).
   renseigné pour les 7 dossiers en Recherche : coché à la main, ou fait dès
   qu'un bien est noté « visité » dans la recherche (déjà retenu comme
   source) ?
+- 17/12/2026 — Tâche 2 : table `invest_dossier_jalons` (migration additive
+  20261217123355, appliquée et vérifiée). Décocher ne supprime pas la ligne :
+  elle passe à l'état « annule » avec qui et quand (règle « rien n'est
+  supprimé » ; le journal des événements n'est pas inscriptible depuis
+  l'écran sans fonction SECURITY DEFINER, exclue). La table n'accorde aucun
+  droit de suppression (plus strict que les autres tables invest_dossier_*,
+  policies identiques à leur modèle). Un jalon déjà prouvé par les données
+  (fait ou sans objet) ne se coche pas. Le bloc « Jalons » est affiché sur la
+  fiche dossier (les deux fiches), pas encore sur la frise (tâche 3).
 
 ## Comptes rendus
 
@@ -269,3 +278,51 @@ Dossiers de test (à part) :
      « visité » dans la recherche ? (les deux pris en compte)
   4. État « sans objet » (étape non applicable) ajouté : validé ?
 
+
+### Tâche 2 — 17/12/2026 (sous-agent)
+
+- Demande de fusion PR_T2, branche `claude/crm-4-phases-t2-1797510292`.
+- **Migration** `supabase/migrations/20261217123355_invest_dossier_jalons.sql`
+  (version attribuée par la base : 20261217123355, nom `invest_dossier_jalons`),
+  purement additive : une table `invest_dossier_jalons` (une ligne au plus par
+  mission et par jalon ; jalon = une des 15 clés ; état fait / sans objet /
+  annulé ; date obligatoire si « fait » ; commentaire ; qui a coché, qui a
+  décoché et quand). Policies sur le modèle exact des tables
+  `invest_dossier_*` (`invest_dossier_jalons_crm` : `invest_peut_voir('crm')`)
+  + RESTRICTIVE `profero_collaborateurs_seulement`. Aucune fonction SECURITY
+  DEFINER, aucune policy existante touchée, `src/access.js` inchangé. Droits :
+  lecture, création, modification pour les comptes connectés ; **pas de
+  suppression** ; rien pour anon.
+  - Avant : SQL relu en entier (création seule) ; table absente en base.
+  - Essai réel dans une transaction annulée (bloc qui se termine en erreur
+    volontaire) : RLS active, 2 policies (CRM permissive + restrictive),
+    anon sans lecture, aucune suppression possible, aucune fonction SECURITY
+    DEFINER créée ; un collaborateur (jeton d'un admin) coche « Visites » sur
+    INV-2026-0026 (TEST FRANÇOIS) = 1 ligne ; « fait » sans date refusé ;
+    doublon refusé ; décochage = 1 ligne mise à jour ; suppression refusée ;
+    un jeton client voit 0 ligne. Après l'essai : table toujours absente.
+  - Après application : migration enregistrée (20261217123355), RLS active,
+    policies `invest_dossier_jalons_crm` (PERMISSIVE, ALL, authenticated) et
+    `profero_collaborateurs_seulement` (RESTRICTIVE, ALL, authenticated),
+    0 ligne (aucune reprise).
+- **Module pur** `src/Invest/crm/jalonsCoches.mjs` (+ façade) :
+  `preparerJalon(dossier, jalon, etat, date, aujourdhui, options)` →
+  `{ ligne, existante, operation, erreurs }` ; `vueJalons(donnees, lignes)`
+  (phase, mini-jauge ●●○○, jalon en cours, 4 phases et 15 jalons).
+  `jalonsDuDossier` lit désormais les lignes de la table (« annule »
+  ignoré, « sans objet » à la main pris en compte ; un jalon prouvé par les
+  données garde sa source même si une ligne existe).
+- **Décochage** : la ligne n'est jamais supprimée ; elle passe à « annule »
+  avec la date et l'auteur ; recocher réutilise la même ligne.
+- **Écran** : bloc « Jalons » sur la fiche dossier (fiche Offre 2 et fiche
+  historique), sous « Acte signé ». Phase + mini-jauge + jalon en cours ;
+  « Les 4 phases » déplie tout ; chaque jalon : état, source, date ;
+  « Cocher » (fait + date non future, ou sans objet ; commentaire
+  facultatif) pour les jalons non prouvés ; « Décocher » pour un cochage à la
+  main. Message « Le dossier passe en phase … » quand le cochage change la
+  phase. Lecture d'une source impossible = dite, et aucune case proposée.
+- Vérification `scripts/verif-crm-jalons-coches.mjs` (lot `base-embarquee-2`,
+  8/8 en local) ; `verif-crm-phases` (9/9, test 8 adapté : seul le bloc
+  Jalons utilise les phases), `verif-regroupement-verifications`,
+  `verif-crm-etape-depliee`, `verif-crm-carte-faire-le-point` verts en local.
+- Entrée ajoutée dans `src/Renovation/journalMaj.js` (CRM Clients).

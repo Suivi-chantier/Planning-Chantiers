@@ -1136,7 +1136,7 @@ jobs:
         run: node scripts/verif-invest-signature-notaire.mjs
 
       # --- CRM Clients : les 4 phases et les 15 jalons (projet crm-frise-4-phases, tâche 1)
-      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, rien branché dans l''écran ; données fictives'
+      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, seul le bloc Jalons de la fiche branché (frise : tâche 3) ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-phases.mjs
 
@@ -1246,6 +1246,11 @@ jobs:
       - name: 'Registre — tables, policies, ajout seul, règles de diffusion (données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-opportunites-registre.mjs
+
+      # --- CRM : jalons cochés à la main (projet crm-frise-4-phases, tâche 2)
+      - name: 'CRM Clients — jalons cochés à la main : migration additive (table des jalons, accès CRM + collaborateurs seulement, aucune suppression, aucune reprise), date future refusée, jalon déjà prouvé par les données non cochable, cocher le dernier jalon d''une phase fait passer à la phase suivante, décocher garde la trace ; base embarquée, données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-jalons-coches.mjs
 
   base-embarquee-3:
     name: 'Vérifications base embarquée — Invest opportunités (3/7)'

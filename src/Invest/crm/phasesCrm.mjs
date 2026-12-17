@@ -1,8 +1,8 @@
 // src/Invest/crm/phasesCrm.mjs — Les 4 phases et les 15 jalons du CRM Clients (projet crm-frise-4-phases, tâche 1).
 //
 // Module PUR : aucune dépendance Supabase, aucune horloge, aucun effet de bord. Les données du dossier arrivent en
-// paramètre (`donnees`), ainsi que les jalons cochés à la main (`jalonsCoches`, liste vide tant que le stockage de la
-// tâche 2 n'existe pas). Façade front : ./phasesCrm.js. Rien n'est branché dans l'interface (tâche 3).
+// paramètre (`donnees`), ainsi que les jalons cochés à la main (`jalonsCoches` : lignes de invest_dossier_jalons, tâche 2 ;
+// préparation d'un cochage : ./jalonsCoches.mjs). Façade front : ./phasesCrm.js. La frise n'est pas encore branchée (tâche 3).
 //
 // Référence : docs/projets/crm-frise-4-phases.md (phases, jalons et libellés validés par Matthieu le 17/12/2026).
 //
@@ -289,20 +289,29 @@ function repliSuivi(ctx, raisonAFaire) {
   return nonRenseigne("aucune donnée de suivi saisie — à cocher");
 }
 
-/** Jalons cochés à la main (tâche 2) : { jalon, coche_le? } ; une clé inconnue est ignorée. */
+/**
+ * Jalons cochés à la main (tâche 2) : lignes de public.invest_dossier_jalons
+ * { jalon, etat: fait | sans_objet | annule, date_jalon, commentaire } (ancienne forme { jalon, coche_le } acceptée).
+ * Une clé inconnue est ignorée ; une case décochée (etat « annule ») ne compte plus.
+ */
 function cochesParJalon(jalonsCoches) {
   const m = new Map();
   for (const c of liste(jalonsCoches)) {
     const cle = c.jalon ?? c.cle;
+    if ((c.etat ?? "fait") === "annule") continue;
     if (JALONS_CRM.some((j) => j.cle === cle)) m.set(cle, c);
   }
   return m;
+}
+function lireCoche(coche) {
+  if (coche.etat === "sans_objet") return sansObjet("marqué « sans objet » à la main");
+  return fait("coché à la main", jour(coche.date_jalon ?? coche.coche_le));
 }
 
 /**
  * État de chacun des 15 jalons.
  * @param donnees  { dossier, etapes, taches, pieces, propositions (avec `bien`), acquisitions, financement, banques }
- * @param jalonsCoches liste des jalons cochés à la main (vide pour l'instant)
+ * @param jalonsCoches lignes de invest_dossier_jalons (jalons cochés à la main)
  * @returns objet indexé par clé de jalon : { cle, libelle, phase, etat, etatLibelle, source, date, automatique }
  */
 export function jalonsDuDossier(donnees = {}, jalonsCoches = []) {
@@ -312,8 +321,11 @@ export function jalonsDuDossier(donnees = {}, jalonsCoches = []) {
   for (const j of JALONS_CRM) {
     const auto = LECTEURS[j.cle](ctx);
     const coche = coches.get(j.cle);
-    const lu = coche && auto.etat !== "fait" ? { ...fait("coché à la main", jour(coche.coche_le)), avantCoche: auto } : auto;
-    res[j.cle] = { cle: j.cle, libelle: j.libelle, phase: j.phase, ...lu, etatLibelle: ETATS_JALON[lu.etat], automatique: auto };
+    // Un jalon déjà atteint par les données (fait ou sans objet) garde sa source : la case à la main ne s'y applique pas.
+    const manuel = coche && !ATTEINT.has(auto.etat) ? coche : null;
+    const lu = manuel ? { ...lireCoche(manuel), avantCoche: auto } : auto;
+    res[j.cle] = { cle: j.cle, libelle: j.libelle, phase: j.phase, ...lu, etatLibelle: ETATS_JALON[lu.etat], automatique: auto,
+      manuel: manuel ? { etat: manuel.etat ?? "fait", date: jour(manuel.date_jalon ?? manuel.coche_le), commentaire: manuel.commentaire ?? null } : null };
   }
   return res;
 }
