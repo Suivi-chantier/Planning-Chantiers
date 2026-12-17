@@ -56,6 +56,25 @@ export const ETATS = Object.freeze({
   FAIL: "impossible", CONDITIONAL: "sous conditions", UNKNOWN: "inconnu", BLOCKING: "bloquant",
 });
 
+/** Étage d'un niveau (division_niveaux.etage) : entier, null = inconnu. */
+export const ETAGE_INCONNU = "étage inconnu";
+
+/** Valeur en base → entier, ou null (inconnu). Jamais 0 par défaut. */
+export function etageOuNull(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isInteger(n) ? n : null;
+}
+
+/** Étage → « Sous-sol −1 », « Rez-de-chaussée », « 1er étage », « 2e étage » ; inconnu → « étage inconnu ». */
+export function libelleEtage(v) {
+  const e = etageOuNull(v);
+  if (e === null) return ETAGE_INCONNU;
+  if (e < 0) return `Sous-sol −${-e}`;
+  if (e === 0) return "Rez-de-chaussée";
+  return e === 1 ? "1er étage" : `${e}e étage`;
+}
+
 /** États d'une donnée des fiches A–F (partagés avec la visite terrain Invest). */
 export const STATUT_LIBELLE = Object.freeze({ KNOWN: "Connu", TO_CONFIRM: "À confirmer", UNKNOWN: "Inconnu" });
 

@@ -32,6 +32,22 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Une notification quand un sous-traitant dépose une facture",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Quand un sous-traitant dépose une facture depuis son espace, les administrateurs sont prévenus tout de suite, sans avoir à surveiller la liste « À attribuer ». La notification dit qui a envoyé la facture et pour quel chantier : « Nouvelle facture de <sous-traitant> — <chantier> ». Elle ne donne pas de montant : la facture n'est pas encore lue à son arrivée. Seuls les administrateurs la reçoivent, car eux seuls voient l'onglet « À attribuer ».",
+    comment: "La notification arrive dans la cloche de l'application et, pour ceux qui ont activé les notifications dans « Mon profil », sur le téléphone (avec la plage de silence habituelle : la nuit et le week-end, elle part au prochain créneau). En la touchant, on arrive directement sur Rapprochement factures, onglet « À attribuer », où l'on lit et attribue la facture comme d'habitude. Chacun peut la couper dans « Mon profil » › Notifications (« Facture déposée par un sous-traitant ») ; dans Réglages › Notifications, le type peut être coupé pour tout le monde. Une photo ou un document déposé par le sous-traitant ne déclenche pas de notification, une facture refusée (fichier abîmé, déjà reçue) non plus.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "Profero Plan : un niveau se crée avec son étage, l'altitude devient facultative",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Le formulaire d'un niveau (onglet « Niveaux » d'une étude, bouton « Ajouter un niveau » ou « Modifier ») demande désormais le nom du niveau, son étage choisi dans une liste (sous-sol −1, −2…, rez-de-chaussée, 1er, 2e… étage, et un raccourci « Combles » qui prend l'étage au-dessus du plus haut étage déjà connu du bâtiment) et la hauteur sous plafond. Une hauteur laissée vide s'affiche « non mesurée » : aucune valeur par défaut n'est inventée. Si la visite terrain du bien a mesuré la hauteur d'un niveau du même nom, un lien « Reprendre 2,62 m mesurés à la visite » (par exemple) la propose ; rien n'est écrit tant que vous n'enregistrez pas. L'altitude et l'épaisseur de plancher passent dans un bloc replié « Détails (facultatif) ». Chaque carte de niveau affiche son étage (« 1er étage », ou « étage inconnu »), et quand tous les niveaux d'un bâtiment ont un étage, ils s'affichent du plus bas au plus haut. Pour la règle « Mutualisation verticale » (superposition des pièces d'eau entre niveaux), l'étage sert maintenant à trouver le niveau voisin quand l'altitude n'est pas saisie : le bilan du relevé ne réclame plus l'altitude pour cette règle si l'étage est connu (elle reste demandée pour la préparation 3D). L'étage n'est jamais transformé en altitude en mètres. Quand une altitude est saisie, les résultats sont exactement les mêmes qu'avant. Les niveaux déjà créés restent « étage inconnu » tant qu'on ne le renseigne pas.",
+    comment: "Dans Profero Plan, ouvrez une étude, onglet « Niveaux », puis « Ajouter un niveau » (ou « Modifier » sur la carte d'un niveau). Saisissez le nom, choisissez l'étage dans la liste, indiquez la hauteur sous plafond si elle a été mesurée (ou cliquez sur le lien qui reprend la mesure de la visite), puis « Créer le niveau ». L'altitude et l'épaisseur de plancher se saisissent, si vous les connaissez, en ouvrant « Détails (facultatif) ». Tant que la base n'a pas été mise à jour, la liste « Étage » reste grisée avec la mention « en attente de mise à jour de la base ».",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Validation fin de journée : l'argent produit par les sous-traitants apparaît à part dans le total de la semaine",
     pages: [{ id: "validation", label: "Validation fin de journée" }],

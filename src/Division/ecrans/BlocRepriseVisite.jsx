@@ -22,7 +22,9 @@ import { libelleBien, resumeReprise } from "../visite/repriseVisite.js";
 
 const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
-export default function BlocRepriseVisite({ T, s, etude, lectureSeule = false, revision = "", onRepris, onImporterPlan }) {
+// onNiveauxVisite([{ libelle, hspM }]) : niveaux de la visite (hauteur MESURÉE ou null), pour que le
+// formulaire de niveau propose « Reprendre 2,62 m mesurés à la visite » (sans rien écrire d'office).
+export default function BlocRepriseVisite({ T, s, etude, lectureSeule = false, revision = "", onRepris, onImporterPlan, onNiveauxVisite = null }) {
   const [bien, setBien] = useState({ charge: false, bien: null, erreur: null, absent: false });
   const [apercu, setApercu] = useState({ charge: false, apercu: null, erreur: null });
   const [reprise, setReprise] = useState({ enCours: false, lignes: null, erreur: null });
@@ -49,7 +51,8 @@ export default function BlocRepriseVisite({ T, s, etude, lectureSeule = false, r
     if (!bien.bien) return;
     const r = await lireApercuReprise(supabase, { etude, bien: bien.bien });
     setApercu({ charge: true, apercu: r.apercu, erreur: r.erreur });
-  }, [bien.bien, etude]);
+    onNiveauxVisite?.((r.apercu?.niveaux || []).map((n) => ({ libelle: n.libelle, hspM: n.hspM })));
+  }, [bien.bien, etude]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { chargerApercu(); }, [chargerApercu, revision]);
 
   if (!bien.charge || bien.absent) return null;

@@ -3,7 +3,7 @@
 // design-profero-plan, tâche 5, constats A2 et F2 de l'audit).
 // Module pur : aucune base, aucune horloge, aucun effet de bord. Tout arrive en
 // paramètre, déjà lu par l'écran de l'étude :
-//   - le niveau (division_niveaux : libellé, altitude, plancher, hauteur sous plafond) ;
+//   - le niveau (division_niveaux : libellé, étage, altitude, plancher, hauteur sous plafond) ;
 //   - les versions courantes des plans (importDonnees, versionsCourantesEtude) ;
 //   - les statuts de la géométrie (niveauxDonnees, statutsNiveauxEtude).
 // Rien n'est recalculé : on range ces valeurs pour l'affichage.
@@ -15,19 +15,27 @@
 // « Ouvrir le plan » (plan importé) ; sinon un simple lien vers l'onglet Plan.
 // ─────────────────────────────────────────────────────────────────────────────
 import { afficherMetres } from "../saisieNiveau.mjs";
+import { etageOuNull, libelleEtage } from "../vocabulaire.mjs";
 
 export const HAUTEURS_NIVEAU = Object.freeze([
-  Object.freeze({ cle: "altitude_m", libelle: "Altitude Z" }),
-  Object.freeze({ cle: "epaisseur_plancher_m", libelle: "Épaisseur plancher" }),
-  Object.freeze({ cle: "hsp_m", libelle: "Hauteur sous plafond" }),
+  Object.freeze({ cle: "altitude_m", libelle: "Altitude Z", vide: "inconnue" }),
+  Object.freeze({ cle: "epaisseur_plancher_m", libelle: "Épaisseur plancher", vide: "inconnue" }),
+  // La hauteur sous plafond se mesure à la visite : vide = « non mesurée » (jamais une valeur par défaut).
+  Object.freeze({ cle: "hsp_m", libelle: "Hauteur sous plafond", vide: "non mesurée" }),
 ]);
 
-/** Hauteurs d'un niveau → [{ cle, libelle, valeur }], valeur « inconnue » quand vide. */
+/** Hauteurs d'un niveau → [{ cle, libelle, valeur }], valeur « inconnue » (HSP : « non mesurée ») quand vide. */
 export function hauteursNiveau(niveau) {
   return HAUTEURS_NIVEAU.map((h) => {
     const v = afficherMetres(niveau?.[h.cle]);
-    return { cle: h.cle, libelle: h.libelle, valeur: v ?? "inconnue", inconnue: v === null };
+    return { cle: h.cle, libelle: h.libelle, valeur: v ?? h.vide, inconnue: v === null };
   });
+}
+
+/** Étage d'un niveau → { valeur: « 1er étage »… ou « étage inconnu », inconnu }. */
+export function etageCarte(niveau) {
+  const inconnu = etageOuNull(niveau?.etage) === null;
+  return { valeur: libelleEtage(niveau?.etage), inconnu };
 }
 
 // « 2026-12-16T10:42:00Z » → « 16/12/2026 » (sans horloge ni fuseau : la date écrite en base).

@@ -189,7 +189,7 @@ export default function ReglagesNotificationsAdmin({ T, saveConfig }) {
               </div>
               {t.rolesFixes && (
                 <div style={{ fontSize: 12, color: T.textMuted, marginBottom: 8 }}>
-                  Destinataires imposés : {t.rolesFixes.join(", ")} seulement (donnée confidentielle).
+                  Destinataires imposés : {t.rolesFixes.join(", ")} seulement ({t.motifRolesFixes || "donnée confidentielle"}).
                 </div>
               )}
               {rt.roles.length === 0 && (
