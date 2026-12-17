@@ -112,7 +112,7 @@ const rendu = page.slice(page.indexOf("const blocExport ="));
 test("10. Écran : bandeau MobileHero, onglets en pastilles", () => {
   assert.match(page, /<MobileHero /);
   assert.match(page, /<MobileTabs /);
-  assert.match(page, /tuilesBandeauBilanV1\(calcul\.bandeau\)/, "mêmes tuiles que le tableau de bord");
+  assert.match(page, /tuilesBandeauBilanV1\(calcul\.bandeau, calcul\.separation\)/, "mêmes tuiles que le tableau de bord");
 });
 
 test("11. Chantiers à exporter AVANT tous les autres blocs", () => {
