@@ -89,7 +89,7 @@ const regles = REF.systeme.texte.split(/\n(?=\d\. )/).slice(1).map((r) => r.repl
 ok(P.VERSION_SYSTEME === "division-assistant-2026.12-2" && !P.instructionSysteme().includes("Pièces du niveau") && regles.every((r) => P.SYSTEME.replace(/\s+/g, " ").includes(r)),
   "instruction système inchangée (version division-assistant-2026.12-2, 7 règles de référence) : les noms passent dans le contexte de la question");
 const require = createRequire(import.meta.url);
-const T = require(join(racine, "api/_ia/registre.js")).division_assistant;
+const T = require(join(racine, "api/_ia/taches/division_assistant.js")); // seule la tâche (le registre demande les dépendances npm)
 ok((await T.construire_prompt({ etude_id: "e", messages: [{ role: "user", texte: ctx }] })).system === P.instructionSysteme(),
   "tâche serveur : même instruction système qu'avant, une seule source (protocole.mjs)");
 
