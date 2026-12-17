@@ -1514,6 +1514,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-photos-mes.mjs
 
+      # --- Pôle Énergie : coffre administratif (projet pole-energie, tâche 3.3)
+      - name: 'Pôle Énergie — coffre administratif : document valide, échéance proche 60 jours avant (6 mois pour l''attestation de capacité, plafonnée au 12/03/2029), expiré, date de fin vide « date d''échéance non renseignée » jamais « valide », attestation de capacité en vigueur ou mise en service bloquée avec la raison, nouvelle table et bucket privé avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, page « Coffre » seulement dans l''espace Énergie (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-coffre.mjs
+
       # --- Pôle Énergie : les unités d'une fiche signée entrent dans le parc (projet pole-energie, tâche 1.2)
       - name: 'Pôle Énergie — alimentation du parc : signer une fiche de mise en service crée un équipement par unité depuis le contenu signé, une seule fois, charge du circuit sur l''unité extérieure (« à répartir » s''il y en a plusieurs, « portée par l''unité extérieure » pour les intérieures), fiche refaite → anciens équipements retirés du parc, un brouillon n''alimente rien, déclencheur ordinaire sans règle d''accès ajoutée, retour arrière (base embarquée, données fictives)'
         if: ${{ !cancelled() }}

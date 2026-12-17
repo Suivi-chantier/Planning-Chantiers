@@ -105,6 +105,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : coffre administratif du pôle",
+    pages: [{ id: "energie-coffre", label: "Coffre administratif" }],
+    quoi: "L'espace Profero Énergie a une nouvelle page « Coffre administratif » : l'attestation de capacité fluides, les attestations d'assurance (décennale, RC pro), le Kbis, les qualifications (RGE…) et les certificats d'étalonnage y sont rangés avec leur numéro, leur organisme, leurs dates et le fichier PDF ou la photo. Chaque document affiche son état du jour : valide, échéance proche (60 jours avant ; 6 mois avant pour l'attestation de capacité), expiré, ou « date d'échéance non renseignée » — jamais « valide » sans date. Un bandeau dit en haut de page si une attestation de capacité est en vigueur (numéro et catégorie) ou si les mises en service seraient bloquées, et pourquoi. L'attestation de capacité est retenue au plus tard jusqu'au 12/03/2029, date de fin de validité fixée par la réforme.",
+    comment: "Dans l'espace Profero Énergie, menu « Coffre ». « Nouveau document » : choisissez le type, saisissez le numéro, la catégorie (par exemple A1 (FF + HC) pour l'attestation de capacité), l'organisme, les dates de délivrance et de fin de validité, et joignez le fichier (PDF ou image, 10 Mo au plus). « À surveiller » liste les documents expirés, ceux dont l'échéance approche et ceux sans date. Rien ne se supprime : à la réception d'un nouveau document, cliquez « Renouveler » sur l'ancien ; il est alors marqué remplacé et reste consultable avec « Afficher les documents remplacés ». « Ouvrir » affiche le fichier par un lien temporaire.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "CRM Clients : décaler un dossier quand le client doit retravailler son projet, et le reprendre plus tard",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Quand un financement ne passe pas et que le client doit retravailler son dossier pendant des semaines ou des mois, le conseiller peut maintenant « décaler » le dossier à une date de reprise. Le dossier ne pollue plus la liste des choses à traiter, mais il n'est pas oublié : à la date prévue, un rappel rouge le fait remonter.",

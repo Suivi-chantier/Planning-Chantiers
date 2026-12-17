@@ -152,6 +152,8 @@ const PageParcEquipements    = lazy(() => import("./Energie/PageParcEquipements"
 const PageInterventions      = lazy(() => import("./Energie/PageInterventions"));
 // Pôle Énergie, tâche 3.1 : page « Habilitations » (fiche compétences), même mécanisme.
 const PageHabilitations      = lazy(() => import("./Energie/PageHabilitations"));
+// Pôle Énergie, tâche 3.3 : coffre administratif (page propre à l'espace Énergie).
+const PageCoffreAdministratif = lazy(() => import("./Energie/PageCoffreAdministratif"));
 const PageInventaireEquipes  = lazy(() => import("./Renovation/PageInventaireEquipes"));
 const PageInvest             = lazyAvecReprise(() => import("./PageInvest"), "invest");
 // Espace Profero Plan (division de bâtiments) : un espace du portail depuis le
@@ -168,6 +170,7 @@ import { loadAccessConfig, canAccess as _canAccess, ROLE_PAGES_DEFAULT_RENOVATIO
 import { estPageEnergie, peutOuvrirPageEnergie, rolePagesPourEspace, PAGE_PARC } from "./Energie/pagesEnergie.js";
 import { PAGE_INTERVENTIONS } from "./Energie/pagesEnergie.js";
 import { PAGE_HABILITATIONS } from "./Energie/pagesEnergie.js";
+import { PAGE_COFFRE } from "./Energie/pagesEnergie.js";
 // Lot 5 (Refonte Opérations) : Opérations porte d'entrée, liste Chantiers hors menu.
 import { estPageDuMenu, pageDestination } from "./Renovation/navigationOperations.js";
 
@@ -1390,6 +1393,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
           {p===PAGE_PARC            && (canAccess(role,PAGE_PARC)            ? <PageParcEquipements T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page={PAGE_PARC}/>)}
           {p===PAGE_INTERVENTIONS   && (canAccess(role,PAGE_INTERVENTIONS)   ? <PageInterventions T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page={PAGE_INTERVENTIONS}/>)}
           {p===PAGE_HABILITATIONS   && (canAccess(role,PAGE_HABILITATIONS)   ? <PageHabilitations T={T} profil={profil}/> : <AccesRefuse T={T} page={PAGE_HABILITATIONS}/>)}
+          {p===PAGE_COFFRE          && (canAccess(role,PAGE_COFFRE)          ? <PageCoffreAdministratif T={T} profil={profil}/> : <AccesRefuse T={T} page={PAGE_COFFRE}/>)}
           {p==="journal-maj"        && (canAccess(role,"journal-maj")        ? <PageJournalMaj T={T} branch={branch} onOuvrirPage={(id)=>setPage(pageDestination(id,(p)=>canAccess(role,p)))} peutOuvrir={(id)=>canAccess(role,id)}/> : <AccesRefuse T={T} page="journal-maj"/>)}
           {p==="admin"              && (canAccess(role,"admin")              ? <PageAdmin ouvriers={ouvriers} setOuvriers={setOuvriers} ouvrierEmails={ouvrierEmails} setOuvrierEmails={setOuvrierEmails} tauxHoraires={tauxHoraires} setTauxHoraires={setTauxHoraires} tauxMOPrev={tauxMOPrev} setTauxMOPrev={setTauxMOPrev} tauxFG={tauxFG} setTauxFG={setTauxFG} chantiers={chantiersEspace} setChantiers={setChantiersEspace} saveConfig={saveConfigEspace} theme={theme} setTheme={setTheme} T={T} profil={profil} branch={branch}/> : <AccesRefuse T={T} page="admin"/>)}
               </div>
