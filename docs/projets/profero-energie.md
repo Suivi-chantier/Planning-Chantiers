@@ -307,7 +307,8 @@ Règle par défaut de `CLAUDE.md`.
 - **Non touché** : `src/access.js`, rôles, fonctions SECURITY DEFINER, règles
   existantes.
 - **Contrôles** : `verif-energie-mise-en-service` (base embarquée, données
-  fictives) ; état des contrôles GitHub : voir demande de fusion n° 812.
+  fictives) ; 18 contrôles GitHub verts sur la demande de fusion n° 812
+  (prête à fusionner, non fusionnée).
 - **Journal des mises à jour** : « Profero Énergie : fiche de mise en service
   clim (saisie) ».
 - **Question à François** (réponse en une phrase) : **« J'applique la règle
