@@ -81,8 +81,8 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | En-tête compact téléphone + menu « ⋯ » | en cours | automatique | Capture 390 px : 1re tâche visible sans défiler ; chaque bouton de l'ancien en-tête atteignable dans le menu ; capture ordinateur identique | — |
-| 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | à faire | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | — |
+| 1 | En-tête compact téléphone + menu « ⋯ » | en ligne | automatique | Capture 390 px : 1re tâche visible sans défiler ; chaque bouton de l'ancien en-tête atteignable dans le menu ; capture ordinateur identique | #815 |
+| 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | en cours | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | — |
 | 3 | Feuille du bas « mise à jour rapide » d'une tâche | à faire | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | — |
 | 4 | Chemin collant, retour, recherche de tâche, filtre pièce | à faire | automatique | Captures de navigation lot › ouvrage › tâche et recherche | — |
 | 5 | Fenêtres du Phasage en plein écran + bouton flottant | à faire | automatique | Capture clavier ouvert : « Enregistrer » visible | — |
@@ -95,7 +95,28 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
   validation.
 - 17/12/2026 — François : « oui lance le projet ». Sections validées telles
   quelles ; démarrage par la tâche 1.
+- 17/12/2026 — Tâche 1 en ligne (#815). Le message « Sélectionne un chantier
+  en haut à droite » n'est plus exact sur téléphone : corrigé dans la tâche 4
+  (navigation). Réécriture de la branche de travail refusée par la
+  configuration : chaque tâche suivante part sur une nouvelle branche
+  `claude/phasage-mobile-tN-…` créée depuis main. Plan inchangé.
 
 ## Comptes rendus
 
-_(aucun pour l'instant)_
+### Tâche 1 — En-tête compact et menu « ⋯ » (en ligne, #815, 17/12/2026)
+
+- Sur téléphone, l'en-tête passe d'environ 350 px à une ligne de 57 px :
+  retour, nom du chantier (touché = choix du chantier), pastille de
+  sauvegarde (erreurs toujours visibles, en rouge), bouton « ⋯ ».
+- Le menu « ⋯ » (feuille du bas) contient : les 5 vues, PDF, Préparer le
+  chantier, Hors devis · N, Réglages direction, Importer un devis, Fiche
+  chantier, Retour à l'opération — mêmes actions et mêmes conditions
+  qu'avant.
+- Ordinateur : bandeau identique (captures avant / après égales au pixel près,
+  hors l'indicateur « En ligne »).
+- Contrôles : 18/18 verts ; nouveau filet `verif-phasage-mobile-entete`.
+- Captures : `docs/projets/captures/phasage-mobile-t1/` — exemple issu des
+  tests, données fictives (base simulée, chantiers « FICTIF Chantier 1 à 6 »).
+- Aucun chiffre financier touché : pas de tableau avant / après nécessaire.
+- Déploiement Production terminé ; l'application s'ouvre ; le nouveau menu est
+  présent dans la version en ligne.

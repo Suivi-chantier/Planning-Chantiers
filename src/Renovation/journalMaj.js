@@ -41,6 +41,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Relances du cycle de vie : un responsable par famille (Devis, Facturation, Phasage), réglable dans Réglages → Relances",
+    pages: [{ id: "admin", label: "Réglages" }, { id: "chantiers", label: "Chantiers" }],
+    quoi: "Les relances automatiques du cycle de vie ne partent plus au chargé d'affaires du chantier mais à la personne responsable du type d'étape : la relance « devis envoyé et pas signé » au responsable Devis, la relance « facture d'acompte émise et pas réglée » au responsable Facturation. Un responsable Phasage se règle déjà ; sa relance arrive dans une prochaine mise à jour. Les relances restent éteintes tant que l'interrupteur n'est pas allumé.",
+    comment: "Dans Réglages → Relances, trois listes (Devis, Facturation, Phasage) proposent les comptes actifs (hors ouvriers). Tant que rien n'est enregistré, l'écran propose Loris Bessonneau, Camille Landais et François Huet et l'écrit (« Proposé, pas encore enregistré ») : il faut cliquer « Enregistrer les responsables et le délai » pour que ce soit pris en compte. Sur la fiche chantier, les étapes « Relance devis » et « Relance acompte » indiquent à qui part la relance (par exemple « → Loris Bessonneau (responsable Devis) »). Si personne n'est réglé, ou si le compte est inactif ou sans adresse e-mail, l'étape affiche « relance impossible : … » et rien ne part.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Bilan de semaine : la production des sous-traitants à part, et le € par heure de nos équipes seulement",
     pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }, { id: "dashboard", label: "Tableau de bord" }],
     quoi: "Quand un chantier sous-traité a avancé sur la période, le Bilan de semaine (en semaine, au mois ou sur des dates libres) et le bloc « Bilan de la semaine passée » du tableau de bord gardent la production totale en gros chiffre, et ajoutent dessous « dont nos équipes … € · dont sous-traitance … € ». Le € produits par heure ne compte plus que nos équipes : la production d'un sous-traitant n'a pas d'heures en face et gonflait ce chiffre (semaine 51 : 56 €/h pour nos équipes au lieu de 129 €/h). Dans le tableau des chantiers, la ligne d'un chantier sous-traité porte la mention « sous-traité ».",
@@ -53,6 +61,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
     quoi: "Après l'import d'un relevé iMapper, le plan se lit sans connaître les calques du fichier. Les pièces ne portent plus le nom d'un calque (« A-AREA-ONE-POLYLINE · obj-0028 ») : elles s'appellent « Pièce à définir 1, 2, 3… », toujours le même numéro pour la même pièce, partout (liste à droite du plan, fiche, tableau des hauteurs, messages). Les contours qu'iMapper exporte en double ne sont plus listés comme « contours non reconnus » : une seule ligne « 3 doublons iMapper ignorés », dépliable. Le compteur des hauteurs dit ce qu'il veut dire : « 3 pièces à la hauteur du niveau (2,67 m) », ou « hauteur non mesurée » si le niveau n'a pas de hauteur. Quand l'étude est bloquée, chaque blocage a son bouton : « Placer l'entrée », ou, si deux pièces du relevé se recouvrent, « Voir les pièces qui se recouvrent » avec leur nom et la surface recouverte.",
     comment: "Onglet « Plan » : cliquez un élément sur le plan, sa fiche s'ouvre en haut de la colonne de droite et sa ligne est surlignée (un mur surligne la ligne « Murs ») ; cliquez une pièce ou un contour dans la liste, le plan se centre dessus. La fiche d'une pièce a un bouton « Ce n'est pas une pièce » pour retirer une pièce en trop (annulable dans « Contraintes » avec « Annuler ») ; le code du calque reste dans « Détails techniques ». Dans la barre d'avancement en haut de l'étude, « Étape suivante » mène directement à l'action du premier blocage : « Placer l'entrée » ouvre « Contraintes » avec « Entrée » déjà choisie dans « Que voulez-vous placer ? » ; « Voir les pièces qui se recouvrent » ouvre le plan avec les deux pièces mises en évidence et le conseil : corriger le relevé dans iMapper puis réimporter, ou retirer la pièce en trop. Sur téléphone, la fiche s'affiche juste sous le plan.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "Phasage sur téléphone : des cartes de tâche lisibles, qui tiennent dans l'écran",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, les cartes de tâche du Phasage dépassaient à droite de l'écran (le bouton du compte rendu était coupé), les initiales des ouvriers se chevauchaient et les heures « 3,84h / 2,85h » s'affichaient sans dire ce qu'elles étaient. Chaque carte tient maintenant dans la largeur du téléphone et se lit d'un coup d'œil, debout sur le chantier. L'écran ordinateur ne change pas, et aucun chiffre ne change : mêmes heures, même avancement, mêmes couleurs.",
+    comment: "Sur chaque carte : le nom de la tâche sur deux lignes au plus ; l'avancement en grand à droite (par exemple « 40 % ») ; une ligne d'heures écrite en clair, par exemple « 3,8 h faites / 2,9 h prévues » (en rouge quand les heures faites dépassent les heures prévues, comme avant ; « — h prévues » quand la tâche n'a pas d'heures prévues, sans jamais l'afficher comme un dépassement ; « hors devis » pour une tâche hors devis) ; la date prévue ; les ouvriers en pastilles bien séparées (trois au plus, puis « +1 », « +2 »…). Le bouton du compte rendu lié (avec leur nombre) et le crayon « Modifier la tâche » sont de vrais boutons, faciles à toucher du doigt.",
   },
   {
     date: "2026-12-17",
