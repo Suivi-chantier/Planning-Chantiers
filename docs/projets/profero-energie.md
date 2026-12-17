@@ -80,7 +80,7 @@ Règle par défaut de `CLAUDE.md`.
 | 1 | Colonne « chantier clim » sur les chantiers + case à cocher dans la fiche chantier | en ligne | Migration purement additive (automatique) ; mise en ligne si contrôles verts | La case s'enregistre et se relit ; aucun chantier existant n'est marqué | n° 796 |
 | 2 | Branche « énergie » ouverte au seul admin (règle dans `src/espacesPortail.mjs`, comme Profero Plan) ; carte du portail cliquable pour l'admin | en ligne | **Arrêt obligatoire** (droits d'accès) : présenter le changement à François avant mise en ligne | L'admin ouvre Énergie ; un conducteur voit toujours « Bientôt disponible » | n° 797 (fusionnée le 17/12/2026) |
 | 3 | Espace Énergie = les outils de Rénovation, filtrés sur les chantiers clim ; Rénovation exclut les chantiers clim ; logo et couleur orange | en ligne | Tableau avant / après sur les vrais chantiers (chiffres par chantier identiques) ; totaux de Rénovation comparés | Chaque chantier présent dans un seul espace ; écart nul par chantier | n° 807 (fusionnée le 17/12/2026) |
-| 4 | Table des fiches de mise en service (avec `profero_collaborateurs_seulement`) + écran de saisie depuis un chantier clim | à faire | Migration purement additive (automatique) | Une fiche se crée, s'enregistre et se relit sur un chantier clim | |
+| 4 | Table des fiches de mise en service (avec `profero_collaborateurs_seulement`) + écran de saisie depuis un chantier clim | en attente de François | **Arrêt obligatoire** (règle d'accès de la nouvelle table, voir journal) ; ensuite migration + mise en ligne | Une fiche se crée, s'enregistre et se relit sur un chantier clim | n° 812 (non fusionnée, migration non appliquée) |
 | 5 | Signature client, verrouillage, PDF à la charte Profero | à faire | Contrôles verts | Fiche signée non modifiable ; PDF conforme au modèle | |
 
 ## Journal des décisions
@@ -133,6 +133,27 @@ Règle par défaut de `CLAUDE.md`.
   Rénovation + bandeau ; aucune migration du miroir appliquée. Un conflit sur
   le journal des mises à jour (entrée d'une autre branche) a été résolu en
   gardant les deux entrées.
+
+- **17/12/2026** — Tâche 4 préparée (demande de fusion n° 812), **non
+  fusionnée, migration non appliquée** : arrêt obligatoire de CLAUDE.md.
+  Une policy RESTRICTIVE seule ne donne aucun accès : vérifié sur la base,
+  les tables comparables (`securite_fiches`, `securite_operations`,
+  `chantiers`) ont toutes, en plus de `profero_collaborateurs_seulement`,
+  une policy permissive « bureau » `(select not public.est_ouvrier())` et des
+  droits réduits (anon : aucun ; authenticated : lecture, ajout,
+  modification). La nouvelle table reçoit exactement ce schéma (sans accès
+  ouvrier) : c'est une règle d'accès nouvelle, donc à valider. Le
+  changement de plan : la tâche 4 passe de « migration automatique » à
+  « arrêt obligatoire ». Choix techniques : clé chantier en `on delete
+  restrict` (convention `securite_fiches`, `division_*`) ; contenu en jsonb
+  (liste d'unités de longueur variable, groupes fluide / essais / mesures /
+  technicien, comme `securite_fiches`) pour que la tâche 5 fige une fiche en
+  un bloc ; plusieurs fiches par chantier ; statut limité à « brouillon »
+  (la tâche 5 élargira la contrainte). Date de mise à jour par la fonction
+  existante `set_updated_at()` (ordinaire). Le n° d'attestation de capacité
+  de l'entreprise est lu dans `planning_config.societe` (clé
+  `attestation_capacite_fluides`) : absente aujourd'hui, champ signalé « à
+  renseigner ».
 
 ## Comptes rendus
 
@@ -260,3 +281,36 @@ Règle par défaut de `CLAUDE.md`.
   filtrés : sans effet tant qu'aucun chantier n'est clim, à reprendre si un
   chantier clim y apparaît.
 
+### Tâche 4 — fiche de mise en service clim (17/12/2026) — en attente de François
+
+- **Ce qui changera** : dans l'espace Énergie, page Chantiers, sur la fiche
+  d'un chantier clim, un bloc « Mise en service clim » sous la case
+  « Chantier clim ». « Nouvelle fiche de mise en service » ouvre la saisie :
+  date d'intervention ; matériel (unités intérieures / extérieures : marque,
+  modèle, n° de série, pièce desservie) ; fluide (R32, R410A, R290, autre +
+  précision ; charge usine, complément, charge totale calculée, « non
+  renseignée » tant qu'un des deux manque — saisir « 0 » s'il n'y a pas de
+  complément) ; essai d'étanchéité à l'azote (pression, durée, OK / non OK,
+  alerte si non OK) ; tirage au vide (mbar ou Pa, durée) ; mesures en froid
+  et / ou en chaud, observations ; technicien choisi dans la liste des
+  ouvriers, n° d'attestation d'aptitude, n° d'attestation de capacité de
+  l'entreprise (« à renseigner » : aucune valeur en configuration).
+  « Enregistrer le brouillon », puis les fiches sont listées et se
+  rouvrent. En bas : « À compléter avant signature : … ».
+- **Migration** `20261217094423_energie_mise_en_service_clim` (écrite, **non
+  appliquée**) : une table nouvelle `chantier_mises_en_service_clim`, rien
+  d'autre de modifié. Vérifié sur la base : la table n'existe pas.
+- **Règle d'accès à valider** (identique à la fiche sécurité, partie bureau) :
+  aucun accès anonyme ; collaborateurs du bureau (tous sauf les ouvriers) :
+  lire, créer, modifier ; personne ne peut supprimer une fiche ; ouvriers et
+  comptes sans fiche collaborateur : rien.
+- **Non touché** : `src/access.js`, rôles, fonctions SECURITY DEFINER, règles
+  existantes.
+- **Contrôles** : `verif-energie-mise-en-service` (base embarquée, données
+  fictives) ; état des contrôles GitHub : voir demande de fusion n° 812.
+- **Journal des mises à jour** : « Profero Énergie : fiche de mise en service
+  clim (saisie) ».
+- **Question à François** (réponse en une phrase) : **« J'applique la règle
+  d'accès de la fiche de mise en service (identique à celle de la fiche
+  sécurité : bureau oui, ouvriers non, aucune suppression) et je mets en
+  ligne ? »**
