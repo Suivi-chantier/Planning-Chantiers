@@ -172,7 +172,7 @@ test("7. étape absente : explicite (« Absente » sur la pastille, « Étape ab
 });
 
 test("8. gestes en ligne = le panneau d'étape existant (mêmes écritures, mêmes droits), sans son enveloppe ; échéance en retard en rouge", () => {
-  assert.match(CARTE, /export function PanneauEtape\(\{[^}]*enLigne = false, gesteInitial = null, suivante = null, onSuivanteDemarree = null \}\)/);
+  assert.match(CARTE, /export function PanneauEtape\(\{[^}]*enLigne = false, gesteInitial = null, suivante = null, onSuivanteDemarree = null(?:, lignesDossier = null)? \}\)/);
   assert.match(CARTE, /if \(enLigne\) return <div data-etape-en-ligne=\{cle\}[^>]*>\{contenu\}<\/div>;/, "en ligne : pas de voile ni de panneau latéral");
   assert.match(CARTE, /role="dialog"[\s\S]*?\{contenu\}/, "le panneau latéral (autres entrées) garde le même contenu");
   assert.match(CARTE, /preparerGeste\(etape, geste\.cle, saisie, aujourdhui\)/, "mêmes gestes préparés");

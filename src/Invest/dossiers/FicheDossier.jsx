@@ -155,7 +155,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
     if (!ligne) return null;
     return <PanneauEtape key={`${cle}-${ligne.id}`} enLigne T={T} cle={cle} dossier={fiche.dossier} clos={e.clos} etape={ligne} taches={tachesEtape[cle]}
       utilisateurs={donnees.utilisateurs} monId={monId} journal={journalVue(donnees.evenements, ligne.id)} aujourdhui={aujourdhui} gesteInitial={gesteInitial}
-      suivante={etapeSuivante(donnees.etapes, cle)} onSuivanteDemarree={(c) => setDepliee(c)}
+      suivante={etapeSuivante(donnees.etapes, cle)} onSuivanteDemarree={(c) => setDepliee(c)} lignesDossier={donnees.etapes}
       onFermer={() => setDepliee(null)} onEnregistre={(txt) => { setMessage(txt); rafraichir(); }} />;
   };
   // Ouvrir une étape SUR PLACE (tâche 7) : dépliée sous le chemin (jamais refermée par ce geste), écran remonté jusqu'au chemin.

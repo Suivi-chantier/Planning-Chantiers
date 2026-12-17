@@ -99,7 +99,7 @@ obligatoires de `CLAUDE.md` maintenus.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en ligne | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | #814 (migration appliquée 17/12/2026, version 20261217103340) |
-| 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | à faire | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | — |
+| 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | en cours | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | #826 |
 | 3 | Geste « Signature chez le notaire » : acte archivé, dossier passe en Suivi | à faire | contrôles verts | verif : acte rangé, étapes d'achat terminées, Suivi en cours, dossier non clos | — |
 | 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
 
@@ -155,3 +155,40 @@ obligatoires de `CLAUDE.md` maintenus.
 - Contrôle après : « Terminée → À venir » autorisé, « À venir → Terminée »
   toujours refusé, règles toujours aux droits de l'appelant.
 
+### Tâche 2 — 17/12/2026 (sous-agent)
+
+- Demande de fusion #826, branche `claude/issue-projet-t2-1797504394`. Aucune
+  migration. Fichiers : `src/Invest/dossiers/retourRecherche.mjs` (+ façade
+  `.js`, module pur), `RetourRecherche.jsx` (formulaire, récapitulatif,
+  exécution), branchement dans `PanneauEtape` (« Autres actions »),
+  `scripts/verif-invest-retour-recherche.mjs` (lot `rapides-3`).
+- Étapes « d'opération » : la base interdit aujourd'hui toute ligne avec
+  `operation_id` (contrainte `invest_etapes_operation_t1`) ; Financement,
+  Structuration, Acquisition et Suivi sont des lignes du dossier et sont donc
+  remises « à venir » normalement. Si une ligne d'opération apparaît un jour
+  (Tranche 5), le geste ne la touche pas et le récapitulatif la cite comme
+  « non concernée » (le bon geste sera alors d'abandonner l'opération).
+- Bien abandonné : modèle existant `invest_dossier_acquisitions`
+  (`abandon_le`, `abandon_motif`, stade « Abandonnée » déjà affiché dans
+  l'onglet Acquisition). Une acquisition avec acte signé ou déjà abandonnée
+  n'est jamais proposée (contrainte de la base). `invest_propositions` n'est
+  pas utilisé : son statut « refusé » veut dire « refusé par le client » et ses
+  motifs (`motif_ecart`) ne couvrent ni le financement ni l'urbanisme.
+  Constat sur la base : aucune acquisition n'est enregistrée aujourd'hui (0
+  ligne), y compris pour Bessonneau, Sanyas et MARTIN Thibault ; pour eux le
+  geste dira « aucun bien marqué abandonné » et le motif restera dans le
+  commentaire des étapes.
+- Trace du motif : commentaire daté de chaque étape remise à venir et de la
+  Recherche (le journal du dossier n'est pas écrivable par l'application ;
+  depuis « Bloquée », la base écrit « débloquée (À venir) » sans le motif).
+  L'ancienne prochaine action et l'ancienne échéance des étapes remises à
+  venir sont recopiées dans ce commentaire avant d'être vidées.
+- Essai réel dans une transaction annulée sur INV-2026-0026 (rôle
+  service_role) : Opportunités terminée, Financement bloquée, Acquisition en
+  cours → « à venir » acceptées, dates/balle/blocage vidés ; Recherche
+  terminée → en cours, Profero, sans échéance, date de début conservée.
+  Après coup, le dossier de test est inchangé (vérifié).
+- Vérifications lancées en local : verif-invest-retour-recherche (10/10),
+  verif-crm-faire-le-point, verif-crm-carte-faire-le-point,
+  verif-invest-retour-a-venir, verif-regroupement-verifications,
+  verif-invest-opportunites-retour-arriere : toutes vertes.
