@@ -1135,6 +1135,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-signature-notaire.mjs
 
+      # --- CRM Clients : les 4 phases et les 15 jalons (projet crm-frise-4-phases, tâche 1)
+      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, rien branché dans l''écran ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-phases.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
