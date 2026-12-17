@@ -83,8 +83,8 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | En-tête compact téléphone + menu « ⋯ » | en ligne | automatique | Capture 390 px : 1re tâche visible sans défiler ; chaque bouton de l'ancien en-tête atteignable dans le menu ; capture ordinateur identique | #815 |
 | 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | en ligne | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | #821 |
-| 3 | Feuille du bas « mise à jour rapide » d'une tâche | en cours | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | — |
-| 4 | Chemin collant, retour, recherche de tâche, filtre pièce | à faire | automatique | Captures de navigation lot › ouvrage › tâche et recherche | — |
+| 3 | Feuille du bas « mise à jour rapide » d'une tâche | en ligne | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | #827 |
+| 4 | Chemin collant, retour, recherche de tâche, filtre pièce | en cours | automatique | Captures de navigation lot › ouvrage › tâche et recherche | — |
 | 5 | Fenêtres du Phasage en plein écran + bouton flottant | à faire | automatique | Capture clavier ouvert : « Enregistrer » visible | — |
 
 ## Journal des décisions
@@ -107,6 +107,12 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
   suspens pour la synthèse finale (pas de nouvelle règle inventée) ; (b) le
   panneau de saisie au survol s'ouvre encore au toucher : remplacé par la
   feuille du bas à la tâche 3.
+- 17/12/2026 — Tâche 3 en ligne (#827). « Non saisi » contre « 0 % » : la
+  donnée ne les distingue pas (toute tâche naît à 0 ; vraie base, lecture
+  seule : 3 600 tâches, 1 703 à 0, aucune vide). Rien changé ; point en
+  suspens pour la synthèse finale. Le suivi par quantités est éteint dans
+  l'application (`SUIVI_QUANTITE_ACTIF = false`) : la feuille le gère déjà
+  pour le jour où il sera rallumé.
 
 ## Comptes rendus
 
@@ -147,3 +153,21 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 - Aucun chiffre financier touché.
 - Déploiement Production terminé ; l'application s'ouvre ; la nouvelle carte
   est présente dans la version en ligne.
+
+### Tâche 3 — Mise à jour rapide au doigt (en ligne, #827, 17/12/2026)
+
+- Sur téléphone, toucher une tâche ouvre une feuille du bas : boutons
+  0 / 25 / 50 / 75 / 100 % et case « Autre », date « réalisé le », heures
+  réelles (non modifiables s'il y a des pointages, écrit en clair), ouvriers
+  à cocher, « Comptes rendus (N) », « Modifier tout », « Fermer ».
+- Enregistrement par les mêmes fonctions que le panneau au survol de
+  l'ordinateur : une seule sauvegarde du phasage, identique.
+- Le panneau au survol n'apparaît plus dans les cartes sur téléphone ;
+  ordinateur inchangé (captures identiques à l'ouverture, au survol, au clic).
+- Contrôles : 18/18 verts ; nouveau filet `verif-phasage-mobile-saisie`.
+- Captures : `docs/projets/captures/phasage-mobile-t3/` — exemple issu des
+  tests, données fictives (appui sur 50 % → carte à 50 %, y compris après
+  rechargement, sur la base simulée).
+- Aucun chiffre financier touché.
+- Déploiement Production terminé ; l'application s'ouvre ; la feuille est
+  présente dans la version en ligne.

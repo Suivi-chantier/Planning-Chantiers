@@ -926,6 +926,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-saisie.mjs
 
+      - name: 'Phasage sur téléphone : chemin Lots › Ouvrages › Tâches, retour, recherche d''une tâche, filtre pièce (ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-navigation.mjs
+
       # --- verify-mobile-fenetres.yml
       - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
         if: ${{ !cancelled() }}
