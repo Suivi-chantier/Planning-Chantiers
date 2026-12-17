@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Vérification du CONTRAT DE SOUS-TRAITANCE (projet « Espace sous-traitant, suite », tâche 4) :
 // déposé par le bureau dans le bloc Exécution, ouvert par le sous-traitant dans son espace.
-// Migration : supabase/migrations/20261217180000_sous_traitant_contrat.sql (arrêt : droits d'accès).
+// Migration : supabase/migrations/20261217100548_sous_traitant_contrat.sql (arrêt : droits d'accès).
 //
 // Sur un VRAI PostgreSQL (PGlite, en mémoire) : les tables du circuit avec leurs colonnes de
 // production (scripts/fixtures/acces-prod-20261212.json, extrait en LECTURE SEULE), les fonctions
@@ -34,7 +34,7 @@ const HOOK = lire("supabase/migrations/20260930170000_acces_profero_hook_session
 const TROIS_A = lire("supabase/migrations/20261001150000_profero_collaborateurs_seulement.sql");
 const LIAISON = lire("supabase/migrations/20261001190000_portail_client_invest_liaison.sql");
 const ACCES = lire("supabase/migrations/20261212065940_acces_sous_traitant.sql");
-const FICHIER_MIGRATION = "supabase/migrations/20261217180000_sous_traitant_contrat.sql";
+const FICHIER_MIGRATION = "supabase/migrations/20261217100548_sous_traitant_contrat.sql";
 const MIGRATION = lire(FICHIER_MIGRATION);
 const ROLLBACK = lire("sql/202612_sous_traitant_contrat_rollback.sql");
 const { PGlite } = await import(

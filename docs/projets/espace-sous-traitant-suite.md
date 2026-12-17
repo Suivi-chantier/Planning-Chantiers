@@ -88,6 +88,10 @@ donnée au sous-traitant est une modification de droits : arrêt obligatoire.)
   adresse signée de 5 minutes), aucun bucket ouvert. Arrêt : changement de
   droits, question posée à François (#811 en brouillon).
 
+- 17/12/2026 — Réponse de François à la question de la tâche 4 : « Oui,
+  applique ». Migration appliquée (20261217100548), vérifiée : SECURITY
+  DEFINER, propriétaire postgres, search_path vide, aucun droit anon.
+
 ## Comptes rendus
 
 ### Tâche 4 — contrat de sous-traitance (#811, en attente de François)
@@ -133,7 +137,7 @@ Rien n'est appliqué ni déployé : la demande de fusion #811 est en brouillon.
   - Le bucket chantier-documents reste fermé au sous-traitant (policy
     restrictive inchangée).
 - **À appliquer, dans l'ordre, après accord** : 1) migration
-  `supabase/migrations/20261217180000_sous_traitant_contrat.sql` (numéro
+  `supabase/migrations/20261217100548_sous_traitant_contrat.sql` (numéro
   provisoire) ; 2) déploiement de `sous-traitant-depot` (index.ts, regles.mjs,
   notification.ts, notificationFacture.mjs ; verify_jwt = true) ; 3) fusion de
   #811. Retour arrière : `sql/202612_sous_traitant_contrat_rollback.sql`.

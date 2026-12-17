@@ -608,8 +608,8 @@ fonctionne comme avant : seule la notification échoue (journalisée).
 Retour arrière : `sql/202612_notification_facture_sous_traitant_rollback.sql`.
 Vérification : `node scripts/verif-notification-facture-sous-traitant.mjs`.
 
-`20261217180000_sous_traitant_contrat.sql` — NON appliquée (numéro provisoire,
-en attente de l'accord de François : changement de droits) — projet « Espace
+`20261217100548_sous_traitant_contrat.sql` — appliquée le 17/12/2026 après
+accord de François (changement de droits ; préparée sous 20261217180000) — projet « Espace
 sous-traitant, suite », tâche 4. Crée la fonction protégée
 `public.sous_traitant_contrat_chantier(text)` (SECURITY DEFINER, lecture seule,
 search_path vide, identité en tête par `sous_traitant_fournisseur_id()`,
