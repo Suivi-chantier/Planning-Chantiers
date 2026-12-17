@@ -292,7 +292,8 @@ await test("App.jsx : l'événement ouvre Profero Plan seulement si le rôle y d
 });
 await test("Profero Plan : une seule liste « Bien ou opération » (tâche 5a), étude d'un bien proposée avec son nom et son adresse", () => {
   const P = lire("src/Division/ecrans/PagePlanV2.jsx");
-  assert.ok(/>Bien ou opération</.test(P) && /— Choisir un bien ou une opération —/.test(P) && /<optgroup key=\{g\.type\} label=\{g\.groupe\}>/.test(P));
+  // Liste déroulante remplacée le 17/12/2026 par l'écran de recherche (premiers retours, tâche 3 ; verif-plan-recherche).
+  assert.ok(/>Bien ou opération</.test(P) && /<EcranRecherche /.test(P) && /onChoisir=\{choisir\}/.test(P));
   assert.ok(!/Un chantier|Choisir un chantier|creerEtude\(|listerEtudesChantier/.test(P), "plus aucun choix ni création d'étude sur un chantier");
   assert.ok(/creerEtudeBien\(supabase, \{ bienId: cible\.id/.test(P) && /creerEtudeOperation\(supabase, \{ operationId: cible\?\.id/.test(P));
   assert.ok(/nomEtudeBien\(bien\)/.test(P) && /adresseBien\(bien\)/.test(P));

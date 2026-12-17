@@ -42,6 +42,17 @@ export async function listerEtudesOperation(client, operationId, { avecArchivees
   return listerPar(client, { colonne: "operation_id", id: operationId }, avecArchivees);
 }
 
+/**
+ * Toutes les études non archivées visibles (écran de recherche « Bien ou
+ * opération » : nombre d'études par bien / opération et « Études récentes »),
+ * les dernières modifiées d'abord → { etudes, code, erreur }.
+ */
+export async function listerEtudesActives(client) {
+  const { data, erreur, code } = await executer(client.from("division_etudes").select(COLS_ETUDE)
+    .is("archivee_le", null).order("updated_at", { ascending: false }).limit(2000));
+  return { etudes: data || [], code, erreur };
+}
+
 async function creerRattachee(client, champs, { nom, adresse, notes, juridiction }) {
   if (!String(nom || "").trim()) return { etude: null, code: null, erreur: "Le nom de l'étude est obligatoire." };
   const { data, erreur, code } = await executer(client.from("division_etudes")

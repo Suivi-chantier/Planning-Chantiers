@@ -630,3 +630,13 @@ sur téléphone au responsable Devis / Facturation / Phasage, en plus de
 l'e-mail). Aucune ligne touchée, aucune table, aucune policy, aucun droit.
 Retour arrière : `sql/202612_notification_relances_cycle_vie_rollback.sql`.
 Vérification : `node scripts/verif-relances-notification.mjs`.
+
+`20261217150458_invest_dossiers_decalage.sql` — projet « CRM Clients — frise en
+4 phases », tâche 3b. Ajoute sept colonnes facultatives à `public.invest_dossiers`
+pour « Décaler le dossier » : date de reprise prévue, motif (interne, 500
+caractères au plus), qui et quand, statut d'avant le décalage, et qui / quand
+pour la reprise. Le dossier décalé utilise le statut existant « suspendu ».
+Purement additive : aucune ligne touchée, aucune policy, aucun droit, aucune
+vue, aucune fonction. Le portail client ne lit pas ces colonnes.
+Retour arrière : `sql/202612_invest_dossiers_decalage_rollback.sql`.
+Vérification : `node scripts/verif-crm-decalage.mjs`.
