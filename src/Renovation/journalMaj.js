@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : 4 photos obligatoires avant la signature de la fiche de mise en service",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Une fiche de mise en service clim ne peut plus être signée sans ses 4 photos : l'unité extérieure installée, l'unité (ou les unités) intérieure(s), le manomètre ou vacuomètre pendant le tirage au vide, et la plaque signalétique ou l'étiquette fluide posée. Comme le demande le contrôle de l'attestation de capacité, la valeur et la durée du tirage au vide, la pression de l'essai à l'azote et les kilos chargés (le complément de charge, « 0 » s'il n'y en a pas) restent obligatoires eux aussi. Les photos sont figées avec la fiche signée (elles entrent dans son empreinte) et apparaissent en vignettes dans le PDF, avec leur date.",
+    comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim puis sa fiche de mise en service. Enregistrez d'abord le brouillon, puis, dans « Photos obligatoires (4) », touchez « Prendre ou choisir la photo » sur chaque case (sur un téléphone, l'appareil photo s'ouvre) et enregistrez de nouveau le brouillon. Tant qu'une photo manque, elle est listée dans « À compléter avant signature » et le bouton « Faire signer le client » reste grisé. Une photo remplacée avant signature n'est pas effacée, seule la fiche pointe vers la nouvelle. Les photos ne sont visibles que par les collaborateurs du bureau (pas par les ouvriers ni par le portail client) et personne ne peut les supprimer. « Refaire une mise en service » demande 4 nouvelles photos.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Profero Plan : l'IA appelle les pièces par leur nom (Pièce 1, Pièce à définir 2…), comme sur le plan",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],

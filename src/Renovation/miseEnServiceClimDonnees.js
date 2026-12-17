@@ -27,7 +27,7 @@ import { serialisationCanonique } from "./securiteVersion.js";
 import { sha256Hex } from "./securiteDonnees.js";
 
 export const TABLE_MISE_EN_SERVICE = "chantier_mises_en_service_clim";
-const COLS = "id, chantier_id, statut, date_intervention, unites, fluide, etancheite, tirage_vide, mesures, technicien, created_at, updated_at, created_by, updated_by, contenu_signe, empreinte, signature_client, signature_technicien, signee_le, signee_par, refait_depuis";
+const COLS = "id, chantier_id, statut, date_intervention, unites, fluide, etancheite, tirage_vide, mesures, technicien, created_at, updated_at, created_by, updated_by, contenu_signe, empreinte, signature_client, signature_technicien, signee_le, signee_par, refait_depuis, photos";
 const msg = (e) => e?.message || String(e);
 
 /** Fiches d'un chantier → { liste (null si illisible), erreur }. */
