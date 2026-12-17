@@ -76,7 +76,11 @@ exiger(/const hr = tacheHeuresReelles\(t\);/.test(carte) && /const hv = tacheHeu
 exiger(/const col = couleurDepassement\(hr, hv\);/.test(carte), "heures : même couleur (couleurDepassement)");
 exiger(/\{heureCourte\(hr\)\} h faites \/ \{hv > 0 \? `\$\{heureCourte\(hv\)\} h prévues` : "— h prévues"\}/.test(carte),
   "heures : « X h faites / Y h prévues », et « — h prévues » sans prévu (jamais un faux dépassement)");
-exiger(/\{tacheHorsDevis\(t\) \? \([\s\S]*?h faites · ` : ""\}hors devis/.test(carte), "heures : tâche hors devis libellée « hors devis », sans comparaison");
+exiger(/(?:\{|return )tacheHorsDevis\(t\) \? \([\s\S]*?h faites · ` : ""\}hors devis/.test(carte), "heures : tâche hors devis libellée « hors devis », sans comparaison");
+// Tâche 3 : la ligne des heures est partagée avec la feuille « mise à jour
+// rapide » (ligneHeuresMobile) ; la carte l'affiche toujours, en 14 px.
+exiger(/const ligneHeuresMobile = \(t, taille = 14\) => \{/.test(carte) && /\{ligneHeuresMobile\(t\)\}/.test(carte),
+  "heures : la carte affiche la ligne des heures (ligneHeuresMobile, 14 px par défaut)");
 exiger(/const heureCourte = \(h\) => fmtH\(Math\.round\(\(parseFloat\(h\) \|\| 0\) \* 10\) \/ 10\);/.test(P),
   "heures : arrondi d'affichage à 0,1 h par le formateur commun fmtH (aucun nouveau calcul)");
 exiger(/Réalisé \$\{fmtH\(hr\)\}h sur \$\{fmtH\(hv\)\}h prévues/.test(carte), "heures : l'infobulle garde la valeur exacte");

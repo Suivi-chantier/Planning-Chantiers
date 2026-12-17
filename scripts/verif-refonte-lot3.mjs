@@ -399,7 +399,7 @@ await test("9b. tâche planifiée ALLUMÉE : envoie la relance due au responsabl
   assert.ok(envoyes.every((e) => e.to === "ca@exemple.fr"), "au responsable Devis");
   assert.ok(envoyes.some((e) => /Immeuble A › T2 - R\+2/.test(e.subject)));
   assert.equal(r.envoyees, 2);
-  assert.equal(r.par_statut.perdu, 2, "devis et acompte du chantier perdu");
+  assert.equal(r.par_statut.perdu, 6, "les 6 relances (devis, acompte, acompte non facturé, solde non émis, solde non réglé, phasage) du chantier perdu");
   assert.equal(db.tables.relances_cycle_vie.length, 2);
   assert.ok(db.tables.relances_cycle_vie.every((l) => l.statut === "envoyee"));
   const r2 = await runRelancesCycleVie({}, db, { dateIso: JOUR }, envoyer);

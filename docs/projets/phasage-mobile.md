@@ -82,10 +82,10 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | En-tête compact téléphone + menu « ⋯ » | en ligne | automatique | Capture 390 px : 1re tâche visible sans défiler ; chaque bouton de l'ancien en-tête atteignable dans le menu ; capture ordinateur identique | #815 |
-| 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | en cours | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | — |
-| 3 | Feuille du bas « mise à jour rapide » d'une tâche | à faire | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | — |
-| 4 | Chemin collant, retour, recherche de tâche, filtre pièce | à faire | automatique | Captures de navigation lot › ouvrage › tâche et recherche | — |
-| 5 | Fenêtres du Phasage en plein écran + bouton flottant | à faire | automatique | Capture clavier ouvert : « Enregistrer » visible | — |
+| 2 | Carte de tâche : largeur, heures libellées, ouvriers, avancement | en ligne | automatique | Capture 390 px sans débordement horizontal ; script `verif-` qui contrôle l'absence de débordement | #821 |
+| 3 | Feuille du bas « mise à jour rapide » d'une tâche | en ligne | automatique | Au doigt (émulation téléphone) : avancement passé à 50 % puis relu identique après rechargement | #827 |
+| 4 | Chemin collant, retour, recherche de tâche, filtre pièce | en ligne | automatique | Captures de navigation lot › ouvrage › tâche et recherche | #829 |
+| 5 | Fenêtres du Phasage en plein écran + bouton flottant | en ligne | automatique | Capture clavier ouvert : « Enregistrer » visible | #832 |
 
 ## Journal des décisions
 
@@ -100,6 +100,30 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
   (navigation). Réécriture de la branche de travail refusée par la
   configuration : chaque tâche suivante part sur une nouvelle branche
   `claude/phasage-mobile-tN-…` créée depuis main. Plan inchangé.
+- 17/12/2026 — Tâche 2 en ligne (#821). Points relevés, reportés à la
+  tâche 3 : (a) un avancement jamais saisi s'affiche « 0 % », comme sur
+  ordinateur ; la tâche 3 vérifie si la donnée distingue « non saisi » de
+  « 0 » et, si oui, l'affiche « — » dans la feuille ; sinon le point reste en
+  suspens pour la synthèse finale (pas de nouvelle règle inventée) ; (b) le
+  panneau de saisie au survol s'ouvre encore au toucher : remplacé par la
+  feuille du bas à la tâche 3.
+- 17/12/2026 — Tâche 3 en ligne (#827). « Non saisi » contre « 0 % » : la
+  donnée ne les distingue pas (toute tâche naît à 0 ; vraie base, lecture
+  seule : 3 600 tâches, 1 703 à 0, aucune vide). Rien changé ; point en
+  suspens pour la synthèse finale. Le suivi par quantités est éteint dans
+  l'application (`SUIVI_QUANTITE_ACTIF = false`) : la feuille le gère déjà
+  pour le jour où il sera rallumé.
+- 17/12/2026 — Tâche 4 en ligne (#829). Bouton « retour » du téléphone non
+  branché : l'application n'utilise l'historique du navigateur nulle part ;
+  l'ajouter au seul Phasage créerait des retours sans effet après avoir
+  quitté la page. Le comportement reste celui d'avant. La bulle « Mes
+  tâches » qui cache le bas des cartes est traitée à la tâche 5.
+- 17/12/2026 — Tâche 5 en ligne (#832). Laissées volontairement hors tâche :
+  le détail d'un indicateur (fenêtre partagée avec 5 autres pages, déjà en
+  feuille du bas) et « Préparer le chantier » (hors périmètre). Projet
+  terminé.
+- 17/12/2026 — François, sur « non saisi » contre « 0 % » : « non, laisse
+  0 % ». Décision close : un avancement jamais saisi reste affiché 0 %.
 
 ## Comptes rendus
 
@@ -120,3 +144,124 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 - Aucun chiffre financier touché : pas de tableau avant / après nécessaire.
 - Déploiement Production terminé ; l'application s'ouvre ; le nouveau menu est
   présent dans la version en ligne.
+
+
+### Tâche 2 — Carte de tâche lisible (en ligne, #821, 17/12/2026)
+
+- Sur téléphone, la carte tient dans l'écran : la colonne Tâches mesurait
+  693 px dans un écran de 390 px (ligne d'en-tête qui ne passait pas à la
+  ligne) ; elle mesure maintenant 390 px.
+- Heures écrites en clair (« 3,8 h faites / 2,9 h prévues »), mêmes calculs
+  et même rouge qu'avant ; « — h prévues » en gris quand rien n'est prévu ;
+  « hors devis » pour une tâche hors devis.
+- Avancement en grand à droite, ouvriers en pastilles de 28 px qui ne se
+  chevauchent plus (« +N » au-delà de 3), boutons compte rendu et modifier
+  de 44 px, aucun texte sous 13 px.
+- Ordinateur inchangé (captures identiques hors indicateur « En ligne »).
+- Contrôles : 18/18 verts ; nouveau filet `verif-phasage-mobile-carte`.
+- Captures : `docs/projets/captures/phasage-mobile-t2/` — exemple issu des
+  tests, données fictives.
+- Aucun chiffre financier touché.
+- Déploiement Production terminé ; l'application s'ouvre ; la nouvelle carte
+  est présente dans la version en ligne.
+
+### Tâche 3 — Mise à jour rapide au doigt (en ligne, #827, 17/12/2026)
+
+- Sur téléphone, toucher une tâche ouvre une feuille du bas : boutons
+  0 / 25 / 50 / 75 / 100 % et case « Autre », date « réalisé le », heures
+  réelles (non modifiables s'il y a des pointages, écrit en clair), ouvriers
+  à cocher, « Comptes rendus (N) », « Modifier tout », « Fermer ».
+- Enregistrement par les mêmes fonctions que le panneau au survol de
+  l'ordinateur : une seule sauvegarde du phasage, identique.
+- Le panneau au survol n'apparaît plus dans les cartes sur téléphone ;
+  ordinateur inchangé (captures identiques à l'ouverture, au survol, au clic).
+- Contrôles : 18/18 verts ; nouveau filet `verif-phasage-mobile-saisie`.
+- Captures : `docs/projets/captures/phasage-mobile-t3/` — exemple issu des
+  tests, données fictives (appui sur 50 % → carte à 50 %, y compris après
+  rechargement, sur la base simulée).
+- Aucun chiffre financier touché.
+- Déploiement Production terminé ; l'application s'ouvre ; la feuille est
+  présente dans la version en ligne.
+
+### Tâche 4 — Se repérer et retrouver une tâche (en ligne, #829, 17/12/2026)
+
+- Barre de chemin collante sur téléphone (« Lots › Plomberie › Alimentation
+  PER »), chaque niveau touchable, flèche retour de 44 px ; elle remplace
+  les petits boutons « ‹ Lots » / « ‹ Ouvrages ».
+- Recherche d'une tâche par son nom (accents et majuscules ignorés), avec
+  « lot › ouvrage » pour chaque résultat et « Aucune tâche trouvée » quand
+  rien ne correspond ; toucher un résultat ouvre l'ouvrage et la mise à jour
+  rapide de la tâche. Recherche sur les données déjà affichées, sans calcul.
+- « % : 100 » devient « Répartition : 100 % » (ou « 95 % ≠ 100 % » en
+  rouge) ; bouton « Pièces : toutes » qui regroupe le filtre par pièce,
+  « Grouper », « Pièces · N » et « Choisir plusieurs ».
+- Sans chantier choisi : « Touchez « Choisir un chantier » en haut pour
+  commencer. »
+- Ordinateur inchangé. Contrôles : 18/18 verts ; nouveau filet
+  `verif-phasage-mobile-navigation`.
+- Captures : `docs/projets/captures/phasage-mobile-t4/` — exemple issu des
+  tests, données fictives.
+- Aucun chiffre financier touché. Déploiement Production terminé ;
+  l'application s'ouvre ; la recherche est présente dans la version en ligne.
+
+### Tâche 5 — Fenêtres en plein écran et bulle (en ligne, #832, 17/12/2026)
+
+- 14 fenêtres du Phasage passent en plein écran sur téléphone : titre et
+  croix toujours en haut, boutons collés en bas, au-dessus du clavier
+  (édition de tâche, d'ouvrage, suivi direction, répartition %, comptes
+  rendus, matériaux et commandes, commandes du chantier, heures par mois,
+  marge par lot, import de devis, conflit de sauvegarde, rangs, groupes
+  types, affectation d'équipe, hors devis, pièces et duplication).
+- Un espace en bas des listes : la dernière carte n'est plus cachée par la
+  bulle « Mes tâches ».
+- Ordinateur inchangé. Contrôles : 18/18 verts ; nouveau filet
+  `verif-phasage-mobile-fenetres`.
+- Captures : `docs/projets/captures/phasage-mobile-t5/` — exemple issu des
+  tests, données fictives. Clavier simulé (écran réduit), pas un vrai
+  téléphone.
+- Aucun chiffre financier touché. Déploiement Production terminé ;
+  l'application s'ouvre ; les nouvelles fenêtres sont dans la version en
+  ligne.
+
+## Synthèse finale (17/12/2026)
+
+**Ce qui a changé pour les conducteurs** (sur téléphone uniquement ; rien ne
+change sur ordinateur) :
+- l'en-tête tient sur une ligne ; les actions rares sont dans le menu « ⋯ » ;
+- les cartes de tâche tiennent dans l'écran, les heures sont écrites en
+  clair (« 3,8 h faites / 2,9 h prévues »), les ouvriers sont lisibles ;
+- toucher une tâche ouvre une mise à jour rapide : 0 / 25 / 50 / 75 / 100 %,
+  date, ouvriers, comptes rendus ;
+- un chemin « Lots › Lot › Ouvrage » toujours visible, une recherche de
+  tâche par son nom, le filtre par pièce au doigt ;
+- les fenêtres de modification s'ouvrent en plein écran, bouton de
+  validation toujours visible, même clavier ouvert.
+
+**Ouvriers et direction** : pas de changement (l'écran ouvrier « Mes
+phases » est hors périmètre ; aucun chiffre ne bouge).
+
+**Chiffres avant / après** : aucun calcul touché, aucune migration. Mesure
+d'écran (exemple issu des tests, données fictives, 390 px) : en-tête
+~350 px → 57 px ; liste des tâches 693 px de large → 390 px (plus de
+débordement).
+
+**Points en suspens** :
+- un avancement jamais saisi s'affiche « 0 % » : décision de François du
+  17/12/2026, on garde 0 % (point clos) ;
+- le bouton retour du téléphone garde son fonctionnement habituel
+  (l'application n'utilise l'historique nulle part) ;
+- le comportement « clavier ouvert » est vérifié par simulation, pas sur un
+  vrai téléphone ;
+- non retouchés : détail d'un indicateur (partagé avec 5 pages) et
+  « Préparer le chantier ».
+
+**Entrées ajoutées dans `src/Renovation/journalMaj.js`** :
+- « Phasage sur téléphone : un en-tête sur une seule ligne et un menu « ⋯ » » ;
+- « Phasage sur téléphone : des cartes de tâche lisibles, qui tiennent dans
+  l'écran » ;
+- « Phasage sur téléphone : mettre à jour une tâche au doigt, en quelques
+  secondes » ;
+- « Phasage sur téléphone : se repérer d'un coup d'œil et retrouver une
+  tâche par son nom » ;
+- « Phasage sur téléphone : fenêtres en plein écran, bouton « OK » toujours
+  visible même clavier ouvert ».

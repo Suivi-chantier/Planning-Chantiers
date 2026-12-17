@@ -5,8 +5,8 @@ import BandeauAReplanifier from "./BandeauAReplanifier";
 import { PanneauLignesALier, cellulesDepuisCarte } from "./LiaisonLignePlanning";
 import { tauxLiaisonPlanning, etatLiaisonLigne } from "./liaisonPlanningV1";
 import { useArgentPlanningSemaine } from "./useArgentPlanningSemaine";
-import { EXPLICATION_ARGENT_PREVU, fmtEur } from "./argentPlanningSemaineV1";
-import { EXPLICATION_PRODUCTION_JOUR, EXPLICATION_PRODUCTION_SEMAINE } from "./productionJourneeV1";
+import { EXPLICATION_ARGENT_PREVU, fmtEur, reelSemainePlanningV1, sousTraitanceJourPlanningV1 } from "./argentPlanningSemaineV1";
+import { EXPLICATION_PRODUCTION_JOUR } from "./productionJourneeV1";
 import PlanningBaselinePanel from "./PlanningBaselinePanel";
 import PlanningEngineSimulationPanel from "./PlanningEngineSimulationPanel";
 import { creerAllocationUid } from "./planningBaselineModelV1.js";
@@ -157,16 +157,12 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
     <>
       {pastilleArgent("Prévu", textePrevu(argent.prevu?.parJour?.[jour]), "#8b5cf6")}
       {pastilleArgent("Réel", texteReelJour(jour), "#16a34a")}
+      {argent.joursPasses.includes(jour) && pastilleArgent("Sous-traitance", sousTraitanceJourPlanningV1(argent.reel.sousTraitanceParJour?.[jour]), "#64748b")}
     </>
   );
-  const reelSemaine = (() => {
-    if (argent.joursPasses.length === 0) return null;
-    if (!argent.reel.charge) return { texte: "…", titre: "Chargement de l'argent produit…" };
-    if (argent.reel.erreur || !argent.reel.semaine) return { texte: "inconnu", titre: "Lecture des comptes rendus ou des relevés impossible." };
-    const s = argent.reel.semaine;
-    const texte = s.nbChantiers === 0 ? "aucun relevé" : fmtEur(s.totalConnu) + (s.nbInconnus > 0 ? " +" : "");
-    return { texte, titre: [s.texteBornes, s.texteInconnus, EXPLICATION_PRODUCTION_SEMAINE].filter(Boolean).join("\n\n") };
-  })();
+  // Projet « production sous-traitée à part », tâche 4a : mêmes textes que la
+  // case « Argent produit · semaine » de la Validation (total + ligne « dont »).
+  const reelSemaine = reelSemainePlanningV1({ joursPasses: argent.joursPasses, reel: argent.reel });
 
   // ── Total d'heures par ouvrier sur la semaine, calculé depuis les tâches
   //    structurées (taches[].duree, distribuées sur taches[].ouvriers).
@@ -692,7 +688,7 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                   resumeSemaine.surcharge > 0 ? `ouvrier${resumeSemaine.surcharge > 1 ? "s" : ""} au-delà de ${capSemaine}h` : `personne au-delà de ${capSemaine}h`)}
                 {tuile("prevu", Euro, "#c4b5fd", "Argent prévu · semaine", prevuSemaine.texte, "tâches planifiées × prix au devis", prevuSemaine.titre)}
                 {tuile("reel", Euro, "#4ade80", "Argent produit · semaine", reelSemaine ? reelSemaine.texte : "—",
-                  reelSemaine ? "comptes rendus validés" : "aucun jour passé dans la semaine", reelSemaine?.titre)}
+                  reelSemaine ? (reelSemaine.dont ? ["comptes rendus validés", reelSemaine.dont] : "comptes rendus validés") : "aucun jour passé dans la semaine", reelSemaine?.titre)}
               </div>
             </MobileHero>
           </div>
