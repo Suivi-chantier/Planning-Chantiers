@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "CRM Clients : clôturer un dossier avec son motif, et retrouver les dossiers clos ou abandonnés dans les « Archives »",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Un dossier se termine maintenant par une clôture faite à la main, avec un motif : projet terminé (bien loué ou revendu), client qui renonce, projet abandonné, ou autre avec une précision. Le dossier quitte la frise et part dans une nouvelle vue « Archives » du CRM Clients, où l'on retrouve tous les dossiers clos ou abandonnés avec leur motif, leur date de clôture et leur acte. Rien n'est supprimé, et un dossier clôturé par erreur peut être rouvert.",
+    comment: "Sur la fiche dossier, ou dans « Faire le point » depuis une carte de la frise, le bouton « Clôturer le dossier » demande le motif (obligatoire) ; « Projet terminé » met le dossier « Clos », les autres motifs le mettent « Abandonné ». Un récapitulatif s'affiche avant de confirmer ; la date de clôture est celle du jour. Un dossier décalé peut aussi être clôturé. Dans la barre des vues du CRM, « Archives » (en dernier) liste les dossiers clos et abandonnés : client, référence, motif, date de clôture (« date de clôture non renseignée » pour les anciens dossiers repris sans date), phase atteinte avec sa mini-jauge, « ⬇ Acte » quand l'acte authentique est rangé, « Fiche → » et « Rouvrir… ». On peut chercher un client ou un motif, et filtrer par motif et par année de clôture. Les dossiers clôturés avant cette mise à jour gardent leur motif d'origine, classé « Clôture antérieure (motif libre) ». « Rouvrir le dossier » demande un motif : le dossier reprend le statut qu'il avait avant la clôture et revient dans la frise ; le motif de réouverture est noté dans l'activité du client. Sur la fiche client, les missions archivées restent repliées en bas de l'onglet Suivi, avec leur motif.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "CRM Clients : décaler un dossier quand le client doit retravailler son projet, et le reprendre plus tard",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Quand un financement ne passe pas et que le client doit retravailler son dossier pendant des semaines ou des mois, le conseiller peut maintenant « décaler » le dossier à une date de reprise. Le dossier ne pollue plus la liste des choses à traiter, mais il n'est pas oublié : à la date prévue, un rappel rouge le fait remonter.",

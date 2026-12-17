@@ -18,11 +18,11 @@ let n = 0;
 const ok = (libelle, fn) => { fn(); n++; console.log(`  ✓ ${libelle}`); };
 const AUJ = "2026-12-03";
 
-ok("le CRM s'ouvre sur Frise & cartes (projet crm-frise-cartes, tâche 3), puis Avancement, Synthèse, Actions & planning dans leur ordre d'avant ; les libellés ne changent pas", () => {
+ok("le CRM s'ouvre sur Frise & cartes (projet crm-frise-cartes, tâche 3), puis Avancement, Synthèse, Actions & planning dans leur ordre d'avant, Archives en dernier (crm-frise-4-phases, tâche 4) ; les libellés ne changent pas", () => {
   assert.equal(P.VUE_PAR_DEFAUT, "frise");
   assert.equal(P.vueInitiale({}), "frise");
-  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.cle), ["frise", "avancement", "synthese", "planning"]);
-  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.libelle), ["Frise & cartes", "Avancement", "Synthèse", "Actions & planning"]);
+  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.cle), ["frise", "avancement", "synthese", "planning", "archive"]);
+  assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.libelle), ["Frise & cartes", "Avancement", "Synthèse", "Actions & planning", "Archives"]);
   // Aucune vue perdue : la barre montre exactement les vues du CRM, chacune une fois.
   assert.deepEqual(P.vuesOrdonnees(V.VUES_CRM).map((v) => v.cle).sort(), V.VUES_CRM.map((v) => v.cle).sort());
   assert.deepEqual([...P.VUES_ORDRE].sort(), V.VUES_CRM.map((v) => v.cle).sort());

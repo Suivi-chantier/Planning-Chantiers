@@ -36,6 +36,8 @@ export default function CrmBarreOutils({ T, vues, vue, onVue, compteurs = {}, fi
   planning = null, nombre, onReinit, filtresActifs }) {
   const [ouvert, setOuvert] = useState(false);
   const enPlanning = vue === "planning";
+  // « Archives » (tâche 4, crm-frise-4-phases) a ses propres filtres (motif, année) : la barre n'y montre que les vues.
+  const enArchive = vue === "archive";
   const nbRanges = nombreFiltresRanges(vue, { ...(enPlanning ? planning?.filtres : filtres), seuil }, colonnes, SEUIL_INACTIVITE_DEFAUT);
   const segment = (actif) => ({
     border: `1px solid ${actif ? T.accent : T.border}`, background: actif ? T.accent : "transparent", color: actif ? (T.onAccent || "#fff") : T.textSub,
@@ -61,7 +63,7 @@ export default function CrmBarreOutils({ T, vues, vue, onVue, compteurs = {}, fi
           ))}
         </div>
 
-        {!enPlanning && (
+        {!enPlanning && !enArchive && (
           <>
             <input className="inv-inp crm-recherche" style={{ textAlign: "left", minWidth: 180, flex: "1 1 200px", maxWidth: 300 }}
               placeholder={vue === "synthese" ? "Rechercher un client…" : "Rechercher un client ou un dossier…"} value={filtres.q} onChange={maj("q")} aria-label="Rechercher" />
@@ -86,14 +88,14 @@ export default function CrmBarreOutils({ T, vues, vue, onVue, compteurs = {}, fi
           </select>
         )}
 
-        <button type="button" className="inv-btn inv-btn-out inv-btn-sm" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)}>
+        {!enArchive && <button type="button" className="inv-btn inv-btn-out inv-btn-sm" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)}>
           <Icon as={Filter} size={12} />Filtres{nbRanges ? ` (${nbRanges})` : ""}
-        </button>
-        {filtresActifs && <button type="button" className="inv-btn inv-btn-sm" onClick={onReinit}><Icon as={X} size={12} />Réinitialiser</button>}
+        </button>}
+        {filtresActifs && !enArchive && <button type="button" className="inv-btn inv-btn-sm" onClick={onReinit}><Icon as={X} size={12} />Réinitialiser</button>}
         <span style={{ marginLeft: "auto", fontSize: 12.5, color: T.textMuted }}>{nombre}</span>
       </div>
 
-      {ouvert && (
+      {ouvert && !enArchive && (
         <div className="crm-panneau" data-panneau-filtres="oui">
           {vue === "synthese" && (
             <>
