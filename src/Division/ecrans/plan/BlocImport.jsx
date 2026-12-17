@@ -11,6 +11,9 @@
 //      plans → liste G1, G2… et relance sur le plan choisi ; correspondance
 //      des calques (ex. A-AREA = pièce) → relance avec `correspondance`
 //      (reprise de l'import du plan courant, lue dans sa clé d'options) ;
+//      relevé iMapper reconnu (signature de ses calques, profilImapper.mjs) et
+//      rien de saisi → correspondance iMapper appliquée d'office, annoncée,
+//      préremplie et modifiable ; une correspondance saisie garde la priorité ;
 //   5. version de plan origine IMPORT avec l'état produit par le moteur.
 // Écritures : src/Division/donnees/ uniquement (tables division_*, chemin
 // division/ du stockage des documents de chantier).
@@ -21,7 +24,7 @@ import { Icon } from "../../../ui";
 import { supabase } from "../../../supabase";
 import { enregistrerFichierSource } from "../../donnees/planDonnees.js";
 import { enregistrerTentativeImport, enregistrerVersionImport } from "../../donnees/importDonnees.js";
-import { UNITES_PROPOSEES, optionsImport, optionsDeCle, calquesDuRapport, cleOptions, choixPlanNecessaire, groupesPlans, uniteDemandee, texteErreur, resumeVersionImport } from "./importPlan.js";
+import { UNITES_PROPOSEES, optionsImport, optionsDeCle, calquesDuRapport, cleOptions, choixPlanNecessaire, groupesPlans, uniteDemandee, texteErreur, resumeVersionImport, separerCorrespondance, texteProfilImapper } from "./importPlan.js";
 import { lancerImportDxf } from "./lancerImport.js";
 import { TablePlans } from "./RapportImport.jsx";
 import CorrespondanceCalques from "./CorrespondanceCalques.jsx";
@@ -63,7 +66,9 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
   const [etat, setEtat] = useState({ etape: "repos" }); // repos | depot | calcul | enregistrement | unite | choixPlan | erreur | fini
   const [unite, setUnite] = useState("");
   const [options, setOptions] = useState(() => optionsDeCle(importCourant?.cle_options));
-  const [correspondance, setCorrespondance] = useState(() => optionsDeCle(importCourant?.cle_options).correspondance);
+  // Correspondance SAISIE par l'utilisateur (prioritaire) et correspondance iMapper appliquée d'office.
+  const [correspondance, setCorrespondance] = useState(() => separerCorrespondance(optionsDeCle(importCourant?.cle_options).correspondance).saisie);
+  const [correspondanceAuto, setCorrespondanceAuto] = useState(() => separerCorrespondance(optionsDeCle(importCourant?.cle_options).correspondance).auto);
   const [rapportLu, setRapportLu] = useState(null);   // rapport de la dernière lecture (calques du fichier)
   const [voirCalques, setVoirCalques] = useState(false);
   const entree = useRef(null);
@@ -73,11 +78,12 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
   useEffect(() => {
     if (fichier) return;
     const o = optionsDeCle(importCourant?.cle_options);
-    setOptions(o); setCorrespondance(o.correspondance);
+    const c = separerCorrespondance(o.correspondance);
+    setOptions({ ...o, correspondance: c.saisie }); setCorrespondance(c.saisie); setCorrespondanceAuto(c.auto);
   }, [importCourant?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // DXF de la visite terrain proposé : présélectionné, rien n'est lancé sans clic.
   useEffect(() => { if (fichierPropose) choisirFichier(fichierPropose); }, [fichierPropose]); // eslint-disable-line react-hooks/exhaustive-deps
-  const choisirFichier = (f) => { setFichier(f || null); setSource(null); setUnite(""); setRapportLu(null); setOptions(optionsImport({ correspondance })); setEtat({ etape: "repos" }); };
+  const choisirFichier = (f) => { setFichier(f || null); setSource(null); setUnite(""); setRapportLu(null); setCorrespondanceAuto(null); setOptions(optionsImport({ correspondance })); setEtat({ etape: "repos" }); };
   const rapport = rapportLu || importCourant?.rapport || null;
   const calques = calquesDuRapport(rapport);
   const sansPiece = rapport && !(rapport.elements_by_type?.ROOM);
@@ -96,8 +102,9 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
 
   const lancer = async (opts) => {
     if (!fichier) return;
-    const o = optionsImport(opts);
-    setOptions(o);
+    // profilAuto : relevé iMapper reconnu sans correspondance saisie → réglage iMapper (executerImport).
+    const o = { ...optionsImport(opts), profilAuto: true };
+    setOptions(optionsImport(opts));
     const debut = Date.now();
     let src = source, infoFichier = null;
     if (!src) {
@@ -112,9 +119,12 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
     let octets;
     try { octets = await fichier.arrayBuffer(); } catch (e) { setEtat({ etape: "erreur", message: `Lecture du fichier impossible : ${e?.message || e}` }); return; }
     const resultat = await lancerImportDxf(octets, o);
+    const auto = resultat?.profil?.correspondance || null;
+    setCorrespondanceAuto(auto);
     if (resultat?.ok) { setRapportLu(resultat.import.rapport); setCorrespondance(o.correspondance); }
     setEtat({ etape: "enregistrement", debut });
-    const t = await enregistrerTentativeImport(supabase, { etudeId: etude.id, fichierSourceId: src.id, cleOptions: cleOptions(o), resultat });
+    // Clé d'options = correspondance réellement appliquée (saisie, ou iMapper d'office).
+    const t = await enregistrerTentativeImport(supabase, { etudeId: etude.id, fichierSourceId: src.id, cleOptions: cleOptions({ ...o, correspondance: o.correspondance || auto }), resultat });
     if (t.erreur || !t.import) { setEtat({ etape: "erreur", message: `Import calculé mais non enregistré : ${t.erreur || "réponse vide"}` }); return; }
     if (!resultat?.ok) {
       if (uniteDemandee(resultat?.erreur)) { setEtat({ etape: "unite", erreur: resultat.erreur, infoFichier }); return; }
@@ -138,7 +148,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
         {fichier && etat.etape === "repos" && <button onClick={() => lancer({ correspondance })} style={s.boutonPrincipal()} data-plan-v2-lancer="">Lancer l'import</button>}
         {calques.length > 0 && !occupe && (
           <button onClick={() => setVoirCalques(!voirCalques)} style={s.boutonDiscret} data-plan-v2-voir-correspondance="">
-            {voirCalques ? "Masquer" : "Correspondance des calques"}{correspondance ? ` (${Object.keys(correspondance).length} déclaré${Object.keys(correspondance).length > 1 ? "s" : ""})` : ""}
+            {voirCalques ? "Masquer" : "Correspondance des calques"}{correspondance || correspondanceAuto ? ` (${Object.keys(correspondance || correspondanceAuto).length} déclaré${Object.keys(correspondance || correspondanceAuto).length > 1 ? "s" : ""}${correspondance ? "" : " automatiquement"})` : ""}
           </button>
         )}
       </div>
@@ -146,8 +156,17 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
         {versionCourante ? " Un nouvel import crée une nouvelle version du plan ; les versions précédentes restent conservées." : ""}</div>
 
       {calques.length > 0 && !occupe && (voirCalques || (sansPiece && etat.etape !== "choixPlan")) && (
-        <CorrespondanceCalques s={s} T={T} calques={calques} valeur={correspondance} onChange={setCorrespondance} enCours={occupe}
+        <CorrespondanceCalques s={s} T={T} calques={calques} valeur={correspondance || correspondanceAuto} auto={!correspondance && !!correspondanceAuto} onChange={setCorrespondance} enCours={occupe}
           peutRelancer={!!fichier} onRelancer={() => lancer({ ...options, correspondance })}/>
+      )}
+      {!correspondance && correspondanceAuto && !occupe && (
+        <div style={{ fontSize: 13, marginTop: 8, padding: "8px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }} data-plan-v2-imapper-reconnu="">
+          <b>{texteProfilImapper(correspondanceAuto)}</b>
+          <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>
+            iMapper range toujours ses pièces et ses murs sur les mêmes calques : rien à régler. Le classement reste à vérifier sur le plan
+            (murs porteurs : inconnus tant qu'ils ne sont pas renseignés). Pour changer ce réglage, ouvrez « Correspondance des calques ».
+          </div>
+        </div>
       )}
       {correspondance && !occupe && (
         <div style={{ fontSize: 12, color: T.textSub, marginTop: 8 }} data-plan-v2-correspondance-active="">

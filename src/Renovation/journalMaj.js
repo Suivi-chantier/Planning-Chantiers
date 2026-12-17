@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Profero Plan : les calques des fichiers iMapper sont réglés tout seuls",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Jusqu'ici, après l'import d'un fichier DXF iMapper, presque tous les calques restaient « non classé » et il fallait indiquer à la main lequel contient les pièces et lequel contient les murs avant de relancer. iMapper range toujours ses éléments sur les mêmes calques : Profero Plan reconnaît maintenant un fichier iMapper à l'ensemble de ses calques et règle tout seul la correspondance dès le premier import. Les pièces sont lues sur le calque A-AREA-ONE-POLYLINE (un seul calque de contours, pour ne jamais compter une pièce en double) et les murs sur le calque A-WALL. Les calques de cotes, d'étiquettes et de points de scan restent de simples annotations. Ce réglage ne dit rien du caractère porteur des murs : il reste « inconnu » tant qu'il n'est pas renseigné. Les fichiers qui ne viennent pas d'iMapper sont traités comme avant.",
+    comment: "Dans Profero Plan, ouvrez une étude, puis le niveau, et importez le fichier DXF iMapper comme d'habitude. Un encadré annonce « Relevé iMapper reconnu : calques réglés automatiquement (pièces : A-AREA-ONE-POLYLINE, murs : A-WALL) » et les pièces apparaissent directement sur le plan. Le bouton « Correspondance des calques » reste disponible : le tableau est prérempli avec ce réglage, vous pouvez le modifier puis relancer l'import ; votre choix passe alors avant le réglage automatique. Pour un fichier déjà importé sans pièce, il suffit de le réimporter.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Espace sous-traitant : même présentation que la Rénovation, avec le logo du groupe Profero",
     pages: [],
     quoi: "L'espace des sous-traitants (sur téléphone) avait un fond bleu nuit uni qui ne ressemblait pas au reste de l'application. Il prend maintenant la présentation des pages Rénovation : un bandeau sombre en haut avec le logo du groupe Profero, le nom de l'entreprise sous-traitante et le « Bonjour » de la personne connectée, puis des cartes blanches sur fond clair, des pastilles de statut en couleur (Planifié en bleu, En cours en jaune, Terminé en vert, Archivé en gris) et les boutons jaunes Profero. Rien ne change dans ce que le sous-traitant voit ou peut faire : mêmes chantiers, mêmes informations, même saisie de l'avancement, mêmes envois de comptes rendus, photos, factures et documents.",

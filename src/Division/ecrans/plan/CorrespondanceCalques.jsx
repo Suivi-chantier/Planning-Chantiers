@@ -4,8 +4,10 @@
 // sont classés « identifiés » avec le type choisi ; les autres gardent le
 // classement automatique du moteur. Profero Plan la saisissait en JSON ; ici,
 // un choix par calque, à partir des calques lus dans le fichier (rapport du
-// moteur). Comme dans l'original, aucune suggestion automatique : une autre
-// correspondance = un nouvel import (clé d'options différente).
+// moteur). Seul réglage d'office : un relevé iMapper reconnu à la signature de
+// ses calques (profilImapper.mjs, aucune IA) reçoit la correspondance iMapper,
+// présentée ici préremplie (`auto`) et modifiable. Une autre correspondance =
+// un nouvel import (clé d'options différente).
 // ─────────────────────────────────────────────────────────────────────────────
 import React from "react";
 import { TYPES_CORRESPONDANCE } from "./importPlan.js";
@@ -21,7 +23,7 @@ function texteClassements(c) {
   }).join(", ");
 }
 
-export default function CorrespondanceCalques({ s, T, calques, valeur, onChange, onRelancer, peutRelancer, enCours }) {
+export default function CorrespondanceCalques({ s, T, calques, valeur, onChange, onRelancer, peutRelancer, enCours, auto = false }) {
   const corr = valeur || {};
   const choisir = (calque, type) => {
     const n = { ...corr };
@@ -32,6 +34,12 @@ export default function CorrespondanceCalques({ s, T, calques, valeur, onChange,
   return (
     <div data-plan-v2-correspondance={declares} style={{ marginTop: 8, padding: "8px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
       <div style={{ fontWeight: 700, fontSize: 14 }}>Correspondance des calques</div>
+      {auto && (
+        <div style={{ fontSize: 13, margin: "4px 0 0" }} data-plan-v2-correspondance-auto="">
+          Relevé iMapper : les choix ci-dessous ont été préremplis d'après les calques iMapper. Modifiez-les puis relancez si besoin ;
+          remettre tous les calques sur « automatique » réapplique le réglage iMapper.
+        </div>
+      )}
       <div style={{ fontSize: 13, color: T.textSub, margin: "4px 0 8px" }}>
         Si l'import ne reconnaît pas les pièces ou les murs, indiquez ce que contient chaque calque du fichier (ex. « A-AREA » = Pièce),
         puis relancez. Laissez « automatique » pour garder le classement du moteur. N'indiquez qu'un seul calque pour un même contour :
