@@ -108,13 +108,10 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
     setPlans(plansRef.current);
   };
   const ouvrirPlan = (n) => { setNiveauOuvert(n); setVuePlan("plan"); setOnglet("plan"); };
-  // Barre d'avancement (« Étape suivante », étapes) : onglet, sous-onglet du plan et niveau où agir.
-  // `demande` (bouton d'un blocage) : action à faire à l'arrivée (placer l'entrée, voir les pièces qui se recouvrent).
+  // Barre d'avancement (« Étape suivante », étapes, bouton d'un blocage) : onglet, sous-onglet du plan, niveau où agir et `demande` à l'arrivée.
   const allerA = ({ onglet: o, vuePlan: v = null, niveauId = null, demande: d = null }) => {
     const n = (niveaux.current || []).find((x) => x.id === niveauId); if (n) setNiveauOuvert(n); if (v) setVuePlan(v); setOnglet(o);
-    if (d) setDemande({ ...d, niveauId: n?.id ?? niveauOuvert?.id ?? null, n: Date.now() });
-  };
-
+    if (d) setDemande({ ...d, niveauId: n?.id ?? niveauOuvert?.id ?? null, n: Date.now() }); };
   // « Importer le plan de la visite » : ouvre l'onglet Plan du niveau avec le DXF présélectionné.
   const importerPlanVisite = useCallback((niveauId, fichier) => {
     const n = (niveaux.current || []).find((x) => x.id === niveauId);

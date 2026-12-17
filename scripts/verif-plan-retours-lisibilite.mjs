@@ -119,7 +119,7 @@ const c3 = H.compteHauteurs({ nbPieces: 3, sansHauteurPropre: 2, niveau: NIVEAU 
 ok(c1.length === 1 && c1[0].texte === "6 pièces à la hauteur du niveau (2,67 m)", `« ${c1[0].texte} »`);
 ok(c2[0].texte === "3 pièces : hauteur non mesurée" && c2[0].cle === "non_mesuree", `niveau sans hauteur : « ${c2[0].texte} »`);
 ok(c3.map((x) => x.texte).join(" · ") === "2 pièces à la hauteur du niveau (2,67 m) · 1 pièce avec sa propre hauteur", `« ${c3.map((x) => x.texte).join(" · ")} »`);
-ok(!/Pièces sans hauteur sous plafond/.test(RP) && /compteHauteurs\(\{ nbPieces: r\.pieces\.length, sansHauteurPropre: rv\.rooms_without_ceiling_height\.length, niveau \}\)/.test(RP)
+ok(!/Pièces sans hauteur sous plafond/.test(RP.replace(/\/\/[^\n]*/g, "")) && /compteHauteurs\(\{ nbPieces: r\.pieces\.length, sansHauteurPropre: rv\.rooms_without_ceiling_height\.length, niveau \}\)/.test(RP)
   && /compteHauteurs\(/.test(SRC("contraintes/RevueGuidee.jsx")), "plus de « Pièces sans hauteur sous plafond N » (colonne de droite et revue par thème)");
 
 // ── 4. Sélection synchronisée ────────────────────────────────────────────────
