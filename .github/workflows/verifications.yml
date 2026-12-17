@@ -1160,6 +1160,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-phases.mjs
 
+      # --- Pôle Énergie : étiquette fluide à imprimer (projet pole-energie, tâche 2.2)
+      - name: 'Pôle Énergie — étiquette fluide : seulement depuis une fiche de mise en service signée, contenu figé et jamais le brouillon, une étiquette par unité extérieure au format 105 × 74 mm, fluide R-32, mention gaz fluorés, charges usine, complémentaire et totale, t éq. CO₂ par le PRP du parc (non recopié), champ manquant « non renseigné » (jamais vide ni 0) ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-etiquette-fluide.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
@@ -1467,6 +1472,11 @@ jobs:
       - name: 'Pôle Énergie — parc d''équipements clim : 1 kg de R32 = 0,675 t éq. CO₂ donc aucun contrôle, seuils 5, 50 et 500 t (annuel, semestriel, trimestriel), fluide inconnu ou charge non renseignée « t éq. CO₂ non calculable » (jamais 0), nouvelle table créée seule avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, page « Parc » visible seulement dans l''espace Énergie (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-parc.mjs
+
+      # --- Pôle Énergie : les unités d'une fiche signée entrent dans le parc (projet pole-energie, tâche 1.2)
+      - name: 'Pôle Énergie — alimentation du parc : signer une fiche de mise en service crée un équipement par unité depuis le contenu signé, une seule fois, charge du circuit sur l''unité extérieure (« à répartir » s''il y en a plusieurs, « portée par l''unité extérieure » pour les intérieures), fiche refaite → anciens équipements retirés du parc, un brouillon n''alimente rien, déclencheur ordinaire sans règle d''accès ajoutée, retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-parc-alimentation.mjs
 
       # --- Pôle Énergie : outillage fluides avec étalonnage (projet pole-energie, tâche 3.2)
       - name: 'Pôle Énergie — outillage fluides dans le Matériel : étalonnage à jour, à refaire bientôt à 11 mois, expiré le jour de l''échéance, « date d''étalonnage non renseignée » (jamais « à jour »), mise en service bloquée sans détecteur de fuites étalonné à jour avec la raison en clair, cinq colonnes ajoutées à materiel sans toucher aux règles d''accès ni aux outils existants (base embarquée, données fictives)'

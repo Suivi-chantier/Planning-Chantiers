@@ -86,9 +86,10 @@ François lui-même après la simulation.
 | 1 | Responsables par famille : réglage `relances_cycle_vie.responsables` (Devis / Facturation / Phasage → identifiant d'utilisateur), écran Réglages → Relances avec trois listes, `relancesCycleVie.mjs` adresse les relances devis / acompte au responsable de la famille, message « relance impossible » si personne n'est réglé ou compte inactif ; tâche planifiée et fiche chantier suivent ; `verif-*` branché ; entrée `journalMaj.js` | en ligne | Auto (pas de migration : réglage dans `planning_config`) | Contrôles verts ; la fiche chantier affiche « Relance devis → Loris Bessonneau » | [n°820](https://github.com/Suivi-chantier/Planning-Chantiers/pull/820) (fusionnée le 17/12) |
 | 2 | Relances facturation : types `acompte_non_facture` (référence « Devis signé »), `solde_non_emis` (référence « Réception + PV »), `solde_non_regle` (référence émission de la facture de solde), mêmes règles de délai / semaine / anti-doublon, e-mails dédiés ; étapes visibles sur la fiche chantier | en ligne | Auto | Simulation sur les vrais chantiers (aucun envoi) recopiée dans le compte rendu | [n°828](https://github.com/Suivi-chantier/Planning-Chantiers/pull/828) (fusionnée le 17/12) |
 | 3 | Relance phasage : type `phasage`, référence = date de début du chantier moins le délai réglé, terminée quand « Phasage créé » est validé ; « relance impossible : date de début inconnue » visible | en ligne | Auto | Simulation sur les vrais chantiers recopiée dans le compte rendu | [n°836](https://github.com/Suivi-chantier/Planning-Chantiers/pull/836) (fusionnée le 17/12) |
-| 4 | Notification téléphone : nouveau type de notification « Relance cycle de vie », ciblage par personne dans le moteur `send-push`, envoi groupé (une notification par personne et par jour, qui liste les chantiers), même anti-doublon que l'e-mail | en cours | Auto (migration additive éventuelle vérifiée) | La notification apparaît dans la cloche du destinataire ; aucun doublon avec l'e-mail | — |
-| 6 | Étape « Facture de solde » : voir aussi les factures ProGBat rattachées à l'échéance « solde » (aujourd'hui seules les factures saisies à la main comptent), même règle pour la fiche et la relance ; à faire AVANT la tâche 5 | à faire | Auto | Simulation sur les vrais chantiers : un solde émis dans ProGBat compte comme émis sur la fiche et dans la relance | — |
-| 5 | Simulation 7 jours par personne (aucun envoi), puis allumage par François | à faire | **Arrêt** : François allume l'interrupteur | Tableau par personne dans le compte rendu | — |
+| 4 | Notification téléphone : nouveau type de notification « Relance cycle de vie », ciblage par personne dans le moteur `send-push`, envoi groupé (une notification par personne et par jour, qui liste les chantiers), même anti-doublon que l'e-mail | en ligne | Auto (migration additive éventuelle vérifiée) | La notification apparaît dans la cloche du destinataire ; aucun doublon avec l'e-mail | [n°840](https://github.com/Suivi-chantier/Planning-Chantiers/pull/840) (fusionnée le 17/12) |
+| 6 | Étape « Facture de solde » : voir aussi les factures ProGBat rattachées à l'échéance « solde » (aujourd'hui seules les factures saisies à la main comptent), même règle pour la fiche et la relance ; à faire AVANT la tâche 5 | en ligne | Auto | Simulation sur les vrais chantiers : un solde émis dans ProGBat compte comme émis sur la fiche et dans la relance | [n°842](https://github.com/Suivi-chantier/Planning-Chantiers/pull/842) (fusionnée le 17/12) |
+| 7 | Relance phasage : quand le phasage n'a aucune date, date de début = premier jour où le chantier est posé au planning (cases remplies de `planning_cells`), date du phasage prioritaire, même calcul fiche et tâche planifiée ; à faire AVANT la tâche 5 | en ligne | Auto | Simulation avant / après sur les vrais chantiers | [n°841](https://github.com/Suivi-chantier/Planning-Chantiers/pull/841) (fusionnée le 17/12) |
+| 5 | Simulation 7 jours par personne (aucun envoi), puis allumage par François | en attente de François | **Arrêt** : François allume l'interrupteur | Tableau par personne dans le compte rendu | — |
 
 ## Journal des décisions
 
@@ -175,6 +176,48 @@ posées dans la conversation, en attente).**
 Défaut existant signalé (non corrigé) : la fiche rattache parfois à un
 chantier le phasage d'un autre chantier au nom ressemblant.
 
+**17/12/2026 — Réponses de François sur la relance phasage.** « Oui relance
+chaque semaine, exclus étude et terminés, prends le planning. » Les deux
+premiers points étaient déjà le comportement en ligne. Le troisième devient
+la tâche 7 (ajoutée au plan, menée avant la tâche 5).
+
+**17/12/2026 — Travail en parallèle, à la demande de François.** « Lance
+toutes les tâches qui peuvent être lancées en simultané. » Les tâches 6 et 7,
+indépendantes, ont été menées en même temps (une branche et un espace de
+travail chacune) pendant la fin de la tâche 4. La tâche 5 reste la dernière :
+elle dépend de toutes les autres. Un conflit entre 6 et 7 (contrôle de la
+tâche 4 sur la position de son entrée dans le journal des mises à jour) a été
+résolu en ne gardant que la vérification de présence.
+
+**17/12/2026 — Tâche 4 : fonctions serveur redéployées.** La notification R1
+demandait de redéployer `send-push` (v10 → v11), `notifications-boite`
+(v5 → v6) et `notifications-pilotage` (v3 → v4). Avant le déploiement, chaque
+fichier en service a été comparé au code de `main` d'avant la fusion :
+identique, aucun code hors dépôt écrasé. Après : code en service identique à
+`main`. Aucune notification envoyée pendant l'opération.
+
+**17/12/2026 — Chantier « dépôt » passé en Terminé, à la demande de
+François.** « DÉPOT n'est pas un vrai chantier, change son statut. » Une
+ligne modifiée dans `chantiers` (statut en cours → terminé) ; historique et
+jours de planning conservés ; pas archivé (il aurait disparu de partout).
+Retour arrière : le remettre « En cours » depuis sa fiche.
+
+**17/12/2026 — Correction d'une information donnée à François.** Après la
+tâche 6, il lui a été dit que les « étapes des factures de situation » avaient
+le même défaut que le solde. C'est faux : le cycle de vie n'a pas d'étape
+pour les situations (seule « Facture de solde » lit une facture). Corrigé dans
+la conversation. Point réel à rappeler avant l'allumage : sur 152 factures
+ProGBat, 134 ne sont rattachées à aucune échéance ; un solde émis dans ProGBat
+mais non rattaché reste « non émis » pour l'étape et la relance.
+
+**17/12/2026 — Tâche 5 : arrêt pour François (allumage).** Simulation
+terminée (compte rendu ci-dessous). Question posée : « Vous allumez les
+relances dans Réglages → Relances (après avoir cliqué Enregistrer pour les
+responsables) ? » Points soumis avant l'allumage : écart de 4 jours possible
+entre deux relances Devis / Facturation (la garde des 7 jours n'existe que
+pour le phasage) ; une relance d'acompte de 2025 probablement annulée par
+avoir à vérifier dans ProGBat ; un devis non signé à confirmer par Loris.
+
 ## Comptes rendus
 
 ### Tâche 1 — Responsables par famille (en ligne le 17/12/2026)
@@ -237,3 +280,62 @@ Migration `relances_cycle_vie_type_phasage` appliquée et enregistrée
   au phasage), 57 terminées, 25 sans objet. Tous types confondus, 8 e-mails
   partiraient aujourd'hui (1 Loris, 2 Camille, 5 François). Détail par
   chantier dans la conversation du 17/12.
+
+### Tâche 4 — Notification sur téléphone (en ligne le 17/12/2026)
+
+Demande de fusion n°840, fusionnée après 18 contrôles verts. Migration
+`notification_relances_cycle_vie` appliquée (type R1 ajouté à la liste des
+types de notification ; 461 notifications existantes toutes acceptées, essai
+en transaction annulée concluant). Trois fonctions serveur redéployées (voir
+journal). Déploiement de l'application terminé, elle s'ouvre.
+
+- Type de notification R1 « Relances du cycle de vie », envoyé à UNE
+  personne (le responsable réglé), jamais à un ouvrier ; interrupteur
+  général, préférence personnelle et plage de silence respectés.
+- Une notification par personne et par passage de la tâche planifiée, qui
+  liste les chantiers relancés ; uniquement pour les e-mails réellement
+  partis. Notification en échec = e-mail conservé.
+- Vérification `verif-relances-notification.mjs` (données fictives).
+
+### Tâche 7 — Phasage : date du planning (en ligne le 17/12/2026)
+
+Demande de fusion n°841, fusionnée après 17 contrôles verts. Pas de
+migration. Simulation sur les vrais chantiers (requête sur la base, aucun
+envoi) : relances phasage à envoyer 5 → 8, impossibles 7 → 4 (3 chantiers
+datés grâce au planning). Après le passage du chantier « dépôt » en Terminé :
+7 à envoyer. Détail par chantier dans la conversation du 17/12.
+
+### Tâche 6 — « Facture de solde » voit les factures ProGBat (en ligne le 17/12/2026)
+
+Demande de fusion n°842, fusionnée après 18 contrôles verts (conflit avec la
+tâche 7 résolu). Pas de migration. Une seule fonction fabrique les échéances
+vues par les étapes : pour l'échéance solde, une facture ProGBat rattachée
+suffit. Facturation non lue = « non lue », jamais « non émise ». Aucun montant
+affiché ne change. Simulation sur les vrais chantiers : 1 chantier sur 94 voit
+son étape passer à « émise » ; 0 e-mail de relance en plus ou en moins.
+
+### Tâche 5 — Simulation sur 5 jours ouvrés (17/12 → 23/12/2026), arrêt pour François
+
+Données réelles lues en base le 17/12/2026, aucun envoi, aucune écriture ;
+code en ligne (tâches 1 à 4, 6 et 7). Hypothèses : interrupteur allumé, délai
+7 jours, Devis = Loris, Facturation = Camille, Phasage = François. Journal des
+relances simulé jour après jour (anti-doublon).
+
+| Jour | Loris (Devis) | Camille (Facturation) | François (Phasage) |
+|---|---|---|---|
+| jeu. 17/12 | 1 e-mail / 1 notif. | 2 / 1 | 9 / 1 |
+| ven. 18/12 | 0 | 0 | 0 |
+| lun. 21/12 | 0 | 2 / 1 | 0 |
+| mar. 22/12 | 0 | 0 | 0 |
+| mer. 23/12 | 0 | 0 | 0 |
+| Total | 1 / 1 | 4 / 2 | 9 / 1 |
+
+- Au plus une notification groupée par personne et par jour ; personne ne
+  dépasse 3 notifications par jour en moyenne.
+- Phasage : 9 au lieu des 7 attendus : deux chantiers ont été posés au
+  planning le 17/12 à la mi-journée (vraie donnée nouvelle), ils deviennent
+  datés. Impossibles restants : 2 phasage (ni date au phasage ni planning),
+  1 solde (réception validée sans date).
+- La tâche planifiée passe à 06h15 UTC, soit 07h15 à Paris en hiver : allumée
+  le 17/12 après ce passage, le premier envoi réel aurait lieu le 18/12.
+- Détail par chantier dans la conversation du 17/12.
