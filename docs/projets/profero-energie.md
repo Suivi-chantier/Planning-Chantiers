@@ -78,7 +78,7 @@ Règle par défaut de `CLAUDE.md`.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Colonne « chantier clim » sur les chantiers + case à cocher dans la fiche chantier | en ligne | Migration purement additive (automatique) ; mise en ligne si contrôles verts | La case s'enregistre et se relit ; aucun chantier existant n'est marqué | n° 796 |
-| 2 | Branche « énergie » ouverte au seul admin (règle dans `src/espacesPortail.mjs`, comme Profero Plan) ; carte du portail cliquable pour l'admin | en attente de François | **Arrêt obligatoire** (droits d'accès) : présenter le changement à François avant mise en ligne | L'admin ouvre Énergie ; un conducteur voit toujours « Bientôt disponible » | n° 797 (contrôles verts, non fusionnée) |
+| 2 | Branche « énergie » ouverte au seul admin (règle dans `src/espacesPortail.mjs`, comme Profero Plan) ; carte du portail cliquable pour l'admin | en ligne | **Arrêt obligatoire** (droits d'accès) : présenter le changement à François avant mise en ligne | L'admin ouvre Énergie ; un conducteur voit toujours « Bientôt disponible » | n° 797 (fusionnée le 17/12/2026) |
 | 3 | Espace Énergie = les outils de Rénovation, filtrés sur les chantiers clim ; Rénovation exclut les chantiers clim ; logo et couleur orange | à faire | Tableau avant / après sur les vrais chantiers (chiffres par chantier identiques) ; totaux de Rénovation comparés | Chaque chantier présent dans un seul espace ; écart nul par chantier | |
 | 4 | Table des fiches de mise en service (avec `profero_collaborateurs_seulement`) + écran de saisie depuis un chantier clim | à faire | Migration purement additive (automatique) | Une fiche se crée, s'enregistre et se relit sur un chantier clim | |
 | 5 | Signature client, verrouillage, PDF à la charte Profero | à faire | Contrôles verts | Fiche signée non modifiable ; PDF conforme au modèle | |
@@ -115,6 +115,11 @@ Règle par défaut de `CLAUDE.md`.
   de bord filtre l'équipe sur la branche : lui passer « energie » l'aurait
   vidé). Bandeau « Espace Énergie en construction » tant que la tâche 3 n'a
   pas séparé les chantiers clim.
+
+- **17/12/2026** — Réponse de François à la question de la tâche 2 :
+  « Oui, mets en ligne ». Demande de fusion n° 797 fusionnée (18 contrôles
+  verts), déploiement Vercel terminé, application en ligne (200) ; le bandeau
+  « Espace Énergie en construction » est bien présent dans la version servie.
 
 ## Comptes rendus
 
@@ -155,7 +160,7 @@ Règle par défaut de `CLAUDE.md`.
   vu comme « non clim » — à traiter (afficher l'impossibilité plutôt que le
   ranger dans Rénovation).
 
-### Tâche 2 — espace Énergie ouvert au seul admin (16/12/2026) — en attente de François
+### Tâche 2 — espace Énergie ouvert au seul admin (16/12/2026) — en ligne le 17/12/2026
 
 - **Ce qui change** : sur le portail, la carte « Profero Énergie » affiche
   « Accéder → » en orange pour l'administrateur et ouvre l'espace Énergie.

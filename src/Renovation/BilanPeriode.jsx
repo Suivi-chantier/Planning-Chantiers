@@ -365,7 +365,7 @@ async function telechargerPdf(html, nomFichier) {
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
-export default function PageBilanPeriode({ chantiers = [], T, branch = "renovation" }) {
+export default function PageBilanPeriode({ chantiers = [], T, branch = "renovation", chantiersHorsEspace = null }) {
   const acc = getBranchAccent(branch);
   const isMobile = useIsMobile();
   const [onglet, setOnglet] = useState("bilan");
@@ -579,7 +579,7 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
     return (
       <div data-bilan-detail-onglet style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
         <div style={{ flexShrink: 0, padding: isMobile ? "12px 12px 0" : "14px 28px 0", background: T.bg }}>{onglets}</div>
-        <PageBilanSemaine chantiers={chantiers} T={T} branch={branch}/>
+        <PageBilanSemaine chantiers={chantiers} chantiersHorsEspace={chantiersHorsEspace} T={T} branch={branch}/>
       </div>
     );
   }

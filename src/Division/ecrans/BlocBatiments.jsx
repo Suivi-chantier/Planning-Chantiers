@@ -26,7 +26,7 @@ import FormNiveau from "./etude/FormNiveau.jsx";
 
 const NIVEAU_VIDE = { libelle: "", etage: "", hsp: "", altitude: "", epaisseur: "" };
 
-export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, plans = null, statuts = null, rafraichir = 0, niveauOuvertId = null, onOuvrirPlan = null, onNiveauxCharges = null, niveauxVisite = [] }) {
+export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, plans = null, statuts = null, rafraichir = 0, niveauOuvertId = null, onOuvrirPlan = null, onNiveauxCharges = null, niveauxVisite = [], onHauteursPieces = null }) {
   const s = stylesPlanV2(T, acc);
   const [donnees, setDonnees] = useState({ charge: false, batiments: [], niveaux: [], etageDisponible: false, erreurBat: null, erreurNiv: null });
   const [nouveauBat, setNouveauBat] = useState(null);               // texte du libellé, null = fermé
@@ -79,12 +79,15 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
     });
   };
 
+  // Lien « Hauteurs par pièce » : niveau existant qui a un plan (onglet Plan › Contraintes).
+  const niveauEdite = edition?.niveauId ? donnees.niveaux.find((n) => n.id === edition.niveauId) : null;
+  const versHauteurs = niveauEdite && onHauteursPieces && plans?.charge && plans.parNiveau?.[niveauEdite.id] ? () => onHauteursPieces(niveauEdite) : null;
   const formOuvert = (batimentId, niveauId) => edition && edition.batimentId === batimentId && edition.niveauId === niveauId;
   const form = (libelleBouton) => (
     <FormNiveau s={s} T={T} acc={acc} initial={edition.initial} enCours={envoi.enCours} erreurs={envoi.erreurs}
       onAnnuler={() => setEdition(null)} onValider={enregistrerNiveau} libelleBouton={libelleBouton} etageDisponible={donnees.etageDisponible}
       autresEtages={niveauxDuBatiment(donnees.niveaux, edition.batimentId).filter((n) => n.id !== edition.niveauId).map((n) => n.etage)}
-      niveauxVisite={niveauxVisite}/>
+      niveauxVisite={niveauxVisite} onHauteursPieces={versHauteurs}/>
   );
 
   return (

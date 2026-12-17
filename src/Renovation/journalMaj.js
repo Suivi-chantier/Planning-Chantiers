@@ -33,10 +33,26 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : les chantiers clim ont leur propre espace",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Un chantier coché « Chantier clim — Profero Énergie » sur sa fiche est maintenant suivi uniquement dans l'espace Profero Énergie : on y retrouve les mêmes pages que dans Rénovation (planning, chantiers, commandes, équipe, bilans, alertes…), mais seulement avec les chantiers clim. Dans Profero Rénovation, ces chantiers n'apparaissent plus. Chaque chantier est dans un seul des deux espaces, jamais compté deux fois. Les chiffres d'un chantier (marge, heures, commandes) ne changent pas : ce sont les mêmes calculs. Il n'y a pas de total commun aux deux espaces : les totaux de Rénovation ne comptent plus les chantiers clim. Les ouvriers restent les mêmes et leur espace sur téléphone ne change pas.",
+    comment: "Ouvrez la fiche d'un chantier (page Chantiers), cochez ou décochez la case « Chantier clim — Profero Énergie » : le chantier passe d'un espace à l'autre. La fiche affiche alors où il est désormais suivi, avec un bouton pour revenir à la liste et un bouton pour le remettre dans l'espace ouvert en cas d'erreur. L'espace Énergie s'ouvre depuis le portail (bouton « Portail », carte « Profero Énergie »), pour l'instant par l'administrateur seulement. Tant qu'aucun chantier n'est coché, l'espace Énergie l'écrit clairement : « Aucun chantier clim pour l'instant ». Si l'application doit lire la copie de secours des chantiers (base momentanément indisponible), l'information clim n'y figure pas : un bandeau le signale, et les chantiers restent affichés dans Rénovation.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Une notification quand un sous-traitant dépose une facture",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Quand un sous-traitant dépose une facture depuis son espace, les administrateurs sont prévenus tout de suite, sans avoir à surveiller la liste « À attribuer ». La notification dit qui a envoyé la facture et pour quel chantier : « Nouvelle facture de <sous-traitant> — <chantier> ». Elle ne donne pas de montant : la facture n'est pas encore lue à son arrivée. Seuls les administrateurs la reçoivent, car eux seuls voient l'onglet « À attribuer ».",
     comment: "La notification arrive dans la cloche de l'application et, pour ceux qui ont activé les notifications dans « Mon profil », sur le téléphone (avec la plage de silence habituelle : la nuit et le week-end, elle part au prochain créneau). En la touchant, on arrive directement sur Rapprochement factures, onglet « À attribuer », où l'on lit et attribue la facture comme d'habitude. Chacun peut la couper dans « Mon profil » › Notifications (« Facture déposée par un sous-traitant ») ; dans Réglages › Notifications, le type peut être coupé pour tout le monde. Une photo ou un document déposé par le sous-traitant ne déclenche pas de notification, une facture refusée (fichier abîmé, déjà reçue) non plus.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "Profero Plan : une hauteur sous plafond par pièce, saisie dans un seul tableau",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Dans un même niveau, les pièces n'ont pas toujours la même hauteur sous plafond. Jusqu'ici, la hauteur propre d'une pièce ne se saisissait qu'en ouvrant la fiche de chaque pièce. Un tableau « Hauteurs par pièce » liste maintenant toutes les pièces du niveau, avec leur surface et leur hauteur : la hauteur propre de la pièce quand elle est saisie (avec son état : « Confirmée », ou « à confirmer »), sinon « hauteur du niveau (2,50 m) » par exemple, et « non mesurée » quand ni la pièce ni le niveau n'ont de hauteur. Aucune valeur par défaut n'est présentée comme mesurée. Une hauteur à confirmer n'est pas utilisée par la découpe : la ligne le dit, et indique la hauteur que la découpe prend à la place (celle du niveau). Le formulaire d'un niveau rappelle, sous la hauteur sous plafond, qu'on peut régler des hauteurs différentes selon les pièces, avec un lien direct vers ce tableau.",
+    comment: "Dans Profero Plan, ouvrez une étude, onglet « Plan », sous-onglet « Contraintes » : le tableau « Hauteurs par pièce » se trouve sous le plan. Tapez la hauteur d'une pièce (par exemple 2,62) puis « Enregistrer » ou Entrée : c'est exactement la même saisie que dans la fiche de la pièce, enregistrée comme « Confirmée » et annulable avec « Annuler » (ou Ctrl+Z). La liste à côté permet de changer son état, comme dans la fiche. Videz le champ puis « Enregistrer » pour que la pièce reprenne la hauteur du niveau. Pour un plafond en pente (combles), dessinez un « Rampant » sur le plan, sur ordinateur. Depuis l'onglet « Niveaux », le bouton « Modifier » d'un niveau qui a un plan propose le lien « Réglez-les dans l'onglet Plan ». Sur téléphone, chaque pièce tient sur sa propre ligne, avec un champ assez grand pour le doigt. Étude archivée ou ancienne version du plan affichée : le tableau se consulte sans saisie.",
   },
   {
     date: "2026-12-17",

@@ -36,6 +36,7 @@ import {
   ETAT_RELEVE_ABSENT,
 } from "./alertesV1.js";
 import { formaterEurosV1 } from "./pointsAttentionV1.js";
+import { retirerLignesHorsEspace } from "../energieChantiers.js";
 import { AlertTriangle, Eye, Info, ChevronDown, ChevronUp, ChevronRight, Bell } from "lucide-react";
 
 // Chantiers jamais affichés. C'est une DONNÉE de l'entreprise (DÉPOT est le
@@ -118,7 +119,7 @@ function CarteAlerte({ alerte, T, onOuvrirChantier, isMobile = false }) {
   );
 }
 
-export default function PageAlertes({ T, branch = "renovation", onOuvrirChantier = null, referentielChantiers = null }) {
+export default function PageAlertes({ T, branch = "renovation", onOuvrirChantier = null, referentielChantiers = null, chantiersHorsEspace = null }) {
   const acc = getBranchAccent(branch);
   const isMobile = useIsMobile();
   const [lignes, setLignes] = useState(null); // null = pas encore lu
@@ -154,13 +155,15 @@ export default function PageAlertes({ T, branch = "renovation", onOuvrirChantier
     if (lignes === null) return null;
     // Même chaîne que le serveur (alertesEcranV1) : préparation des semaines,
     // filtre estChantierActif(), détection alertesMargesV2(, classement alertesV1(.
+    // Espace ouvert (Profero Énergie, tâche 3) : les relevés des chantiers de
+    // l'autre espace sont retirés AVANT le calcul (aucun calcul ne change).
     return calculerAlertesEcranV1({
-      lignes, semaines,
+      lignes: retirerLignesHorsEspace(lignes, chantiersHorsEspace), semaines,
       seuilsMarges: reglagesMarges.seuilsMarges,
       referentielChantiers,
       exclusions: CHANTIERS_EXCLUS,
     }).resultat;
-  }, [lignes, semaines.join(","), reglagesMarges, referentielChantiers]);
+  }, [lignes, semaines.join(","), reglagesMarges, referentielChantiers, chantiersHorsEspace]);
 
   const etat = resultat ? etatAlertesV1(resultat) : null;
   const parNiveau = n => (resultat?.alertes || []).filter(a => a.niveau === n);

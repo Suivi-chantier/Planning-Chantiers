@@ -291,8 +291,8 @@ test("12. modules purs, façade, registre, référentiel, bloc sans accès direc
   assert.match(bloc, /onOuvrirChantier && chantierId \? \(\) => onOuvrirChantier\(chantierId\) : null/, "fiche chantier seulement si autorisée");
   const registre = sansCommentaires(lire("src/Renovation/blocsDuJour/registre.jsx"));
   assert.match(registre, /tournee_chantiers:\s*\{[^\n]*Composant: BlocTourneeChantiers \}/);
-  assert.match(sansCommentaires(lire("src/App.jsx")), /<PageDashboard chantiers=\{chantiersExploitation\} referentielChantiers=\{chantiers\} /);
-  assert.match(sansCommentaires(lire("src/App.jsx")), /<PageAlertes T=\{T\} referentielChantiers=\{chantiers\} /);
+  assert.match(sansCommentaires(lire("src/App.jsx")), /<PageDashboard chantiers=\{chantiersExploitation\} referentielChantiers=\{chantiersEspace\} /);
+  assert.match(sansCommentaires(lire("src/App.jsx")), /<PageAlertes T=\{T\} referentielChantiers=\{chantiersEspace\} /);
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Page Alertes : les alertes de la semaine s'affichent de nouveau"/);
 });
 

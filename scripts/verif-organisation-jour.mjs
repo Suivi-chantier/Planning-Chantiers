@@ -716,9 +716,10 @@ test("27. tableau de bord : bandeau et blocs AU-DESSUS des widgets actuels, tous
   assert.match(bandeauSrc, /Ordre habituel aujourd'hui : menu et tableau de bord sans l'organisation du jour, jusqu'à demain\./, "mention du mode");
   assert.match(app, /<PageDashboard [^>]*pageAutorisee=\{\(id\)=>canAccess\(role,id\)\} onOuvrirPage=\{setPage\} onOuvrirChantier=\{canAccess\(role,"operations"\)&&canAccess\(role,"chantiers"\) \? ouvrirFicheChantier : null\}\/>/, "liens : pages autorisées du rôle ; fiche chantier comme depuis Opérations (tâche 8)");
   // Tâche 10 : le tableau de bord reçoit aussi la liste complète des chantiers (référentiel de la page Alertes).
-  assert.match(app, /<PageDashboard chantiers=\{chantiersExploitation\} referentielChantiers=\{chantiers\} /, "tâche 10 : même référentiel que la page Alertes");
-  assert.match(app, /<PageAlertes T=\{T\} referentielChantiers=\{chantiers\} /);
-  assert.match(dash, /dateIso: orgJour\.date, referentielChantiers \};/, "tâche 10 : référentiel transmis aux blocs");
+  // Profero Énergie, tâche 3 : liste complète DE L'ESPACE ouvert, la même pour les deux.
+  assert.match(app, /<PageDashboard chantiers=\{chantiersExploitation\} referentielChantiers=\{chantiersEspace\} /, "tâche 10 : même référentiel que la page Alertes");
+  assert.match(app, /<PageAlertes T=\{T\} referentielChantiers=\{chantiersEspace\} /);
+  assert.match(dash, /dateIso: orgJour\.date, referentielChantiers, chantiersHorsEspace \};/, "tâche 10 : référentiel transmis aux blocs");
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Tableau de bord : le bloc « Tournée des chantiers »/);
   assert.match(app, /<PageOperations [^\n]*onOpenChantier=\{canAccess\(role,"chantiers"\) \? ouvrirFicheChantier : null\}/, "Opérations : même mécanisme d'ouverture de la fiche");
   assert.match(registre, /onOuvrirChantier=\{onOuvrirChantier\}/, "registre : ouverture de la fiche transmise aux blocs");

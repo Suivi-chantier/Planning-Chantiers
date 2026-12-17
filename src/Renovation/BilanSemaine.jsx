@@ -31,6 +31,7 @@ import { bilanSemaineEmailV1 } from "./bilanSemaineEmailV1.js";
 // Explication d'une ligne de compte rendu : la remarque, ou le motif du formulaire bêta + précision.
 import { explicationLigne } from "./motifsCompteRendu";
 import { chargerReglagesMarges, useReglagesMarges } from "./reglagesMarges";
+import { retirerLignesHorsEspace } from "../energieChantiers.js";
 import {
   ChartBar, ArrowRight, Check, Clock, FileDown, MessageSquare, RefreshCw, X,
   ChevronLeft, ChevronRight, ChevronDown, Banknote, HardHat, Receipt, Percent,
@@ -145,7 +146,7 @@ const fusionnerTachesBilan = (taches) => {
 };
 
 // ─── CONTENU DU BILAN ─────────────────────────────────────────────────────────
-function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWeek, T }) {
+function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWeek, T, chantiersHorsEspace = null }) {
   const [creatingDraft, setCreatingDraft] = useState(false);
   const [draftStatus, setDraftStatus]     = useState(null);
   // cells (planning_cells) de la semaine BILAN, chargées ici pour la semaine
@@ -718,13 +719,16 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
     Object.entries(margesSemaine).forEach(([cId, m]) => {
       if (m.couts > 0.5 || (m.points != null && m.points !== 0)) ids.add(cId);
     });
+    // Espace ouvert (Profero Énergie, tâche 3) : un chantier de l'autre
+    // espace n'entre pas au bilan (ni dans ses totaux), même s'il a coûté.
+    (chantiersHorsEspace || []).forEach(id => ids.delete(String(id)));
     return [...ids].sort((a, b) => {
       const na = parChantier[a]?.nom || chantiers.find(c => c.id === a)?.nom || a;
       const nb = parChantier[b]?.nom || chantiers.find(c => c.id === b)?.nom || b;
       return String(na).localeCompare(String(nb));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chantierIdsKey, finData, margesSemaine]);
+  }, [chantierIdsKey, finData, margesSemaine, chantiersHorsEspace]);
 
   // Présentation (icône + couleur) des indicateurs pour la modale de
   // ventilation — le contenu vient des Donnee du module.
@@ -3096,7 +3100,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
 // La modale recevait rapports/cells en props déjà filtrés par Équipe (avec ses
 // filtres ouvrier/chantier !). La page charge TOUS les rapports de la semaine
 // sélectionnée — le contenu du bilan couvre donc toujours la semaine entière.
-export default function PageBilanSemaine({ chantiers = [], T, branch = "renovation" }) {
+export default function PageBilanSemaine({ chantiers = [], T, branch = "renovation", chantiersHorsEspace = null }) {
   const acc = getBranchAccent(branch);
   const initial = (() => { const { year, week } = getCurrentWeek(); return getWeekId(year, week); })();
   const [weekSel, setWeekSel] = useState(initial);
@@ -3116,6 +3120,10 @@ export default function PageBilanSemaine({ chantiers = [], T, branch = "renovati
       });
     return () => { cancelled = true; };
   }, [weekSel]);
+
+  // Espace ouvert (Profero Énergie, tâche 3) : comptes rendus des chantiers
+  // de l'autre espace retirés (liste inchangée s'il n'y en a aucun).
+  const rapportsEspace = useMemo(() => retirerLignesHorsEspace(rapports, chantiersHorsEspace), [rapports, chantiersHorsEspace]);
 
   // Semaine précédente / suivante — même convention que le reste de l'app
   // (52 semaines par an, cf. listes de semaines d'Équipe et PhasageV2).
@@ -3142,7 +3150,7 @@ export default function PageBilanSemaine({ chantiers = [], T, branch = "renovati
           </div>
         </div>
       ) : (
-        <BilanSemaineContent key={weekSel} rapports={rapports} chantiers={chantiers}
+        <BilanSemaineContent key={weekSel} rapports={rapportsEspace} chantiers={chantiers} chantiersHorsEspace={chantiersHorsEspace}
           weekId={weekSel} onPrevWeek={() => shiftWeek(-1)} onNextWeek={() => shiftWeek(1)} T={T}/>
       )}
     </div>
