@@ -33,6 +33,11 @@
 //     strictement identiques sans chantier sous-traité ; bandeau (PDF,
 //     notification) non modifié ; relevé de fin sans `warnings` → inconnu ;
 //     mention « sous-traité » sur la ligne du chantier.
+//   - tâche 3b — PDF du Bilan (direction et détaillé) et notification
+//     « Synthèse de la semaine » (D3) : même séparation (separerProductionBilanV1),
+//     mêmes textes que l'écran (tuilesBandeauBilanV1, texteDont), € / h de nos
+//     équipes ; PDF et notification identiques au caractère près sans chantier
+//     sous-traité ; le cron lit `warnings` ; relevé sans `warnings` → inconnue.
 //
 //   node scripts/verif-production-sous-traitee.mjs
 import assert from "node:assert/strict";
@@ -434,6 +439,89 @@ egal(natureProductionReleveV1(null), null, "pas de relevé → nature inconnue")
   ok(/etatBlocBilanSemaineV1\(\{[^)]*separation \}\)/.test(bloc), "3a : bloc — séparation transmise");
   ok(/COLONNES_RELEVES_ALERTES_V2/.test(lire("src/Renovation/bilanSemaineDonnees.js")) && /warnings/.test(lire("src/Renovation/pointsAttentionDonneesV1.mjs")),
     "3a : relevés complets du dernier jour lus avec warnings");
+}
+
+// ── 13. Tâche 3b : PDF du Bilan et notification « Synthèse de la semaine » ──
+// Exemple issu des tests, données fictives.
+{
+  const B3 = await import("../src/Renovation/bilanPeriodeV3.mjs");
+  const S3 = await import("../src/Renovation/bilanSemaineChiffresV1.mjs");
+  const { documentBilanV3 } = await import("../src/Renovation/bilanPdfV3.mjs");
+  const D = await import("../src/Renovation/notificationsDirectionV1.mjs");
+  const { separerProductionBilanV1, EXPLICATION_EUR_PAR_HEURE_NOS_EQUIPES } = await import("../src/Renovation/productionSousTraiteeV1.mjs");
+  const r = (id, d, prod, h, w = []) => ({ chantier_id: id, chantier_nom: id, date_releve: d, avancement: 50, vendu_ht: 20000,
+    heures_vendues: 200, heures_reelles: h, production_cumulee: prod, marge_avancement: 0, marge_probable: 0, marge_terminaison: 0, warnings: w });
+  const releves = [
+    r("A", "2026-01-02", 1000, 10), r("A", "2026-01-09", 3000.40, 30),
+    r("B", "2026-01-02", 500, 5), r("B", "2026-01-09", 1500.15, 15),
+    r("S", "2026-01-02", 2000, 0, MARQUE), r("S", "2026-01-09", 6000.30, 0, MARQUE),
+  ];
+  const donneesD3 = rels => ({
+    weekId: "2026-W02", releves: rels,
+    chantiers: [{ id: "A", nom: "A" }, { id: "B", nom: "B" }, { id: "S", nom: "SOUS-TRAITÉ" }],
+    pointages: [{ chantier_id: "A", date: "2026-01-02", heures: 7 }, { chantier_id: "A", date: "2026-01-09", heures: 7 }, { chantier_id: "B", date: "2026-01-08", heures: 7 }],
+    rapports: [], commandes: [],
+    journal: [{ chantier_id: "S", date_realisation: "2026-01-08", source: "manuel", avancement_avant: 10, avancement_apres: 30 }],
+  });
+
+  // D3 : même séparation que l'écran (même module, mêmes relevés, même synthèse).
+  const s = D.syntheseSemaineD3V1(donneesD3(releves));
+  egal(s.retenus, 3, "3b : D3 — trois chantiers retenus (S par son avancement)");
+  egal(JSON.stringify(s.separation), JSON.stringify(separerProductionBilanV1({ synthese: s.synthese, releves, dateFin: s.bornes.dateFin })),
+    "3b : D3 — séparation = separerProductionBilanV1 de l'écran");
+  egal(s.separation.sousTraitance.montant, 4000.3, "3b : D3 — sous-traitance = S");
+  egal(s.separation.eurParHeureNosEquipes, 100.02, "3b : D3 — € / h de nos équipes (3 000,55 € ÷ 30 h)");
+  const n = D.contenuPushD3V1(s);
+  const nt = n.texte.replace(/\s/g, " ");
+  ok(nt.startsWith("Production de la période 7 001 € (dont nos équipes 3 001 € · dont sous-traitance 4 000 €) · "), `3b : D3 — total + ligne « dont » du module (${nt})`);
+  ok(nt.includes(" validées (100 €/h produits par nos équipes), 3 chantiers."), "3b : D3 — € / h de nos équipes");
+  ok(n.texte.includes(s.separation.texteDont), "3b : D3 — texte « dont » = texteDont du module, mot pour mot");
+  ok(n.texte.length <= 1000, "3b : D3 — texte dans la limite de send-push");
+
+  // D3 sans chantier sous-traité : texte identique à avant (aucune parenthèse ajoutée).
+  const sansS = releves.filter(x => x.chantier_id !== "S");
+  const s0 = D.syntheseSemaineD3V1({ ...donneesD3(sansS), chantiers: [{ id: "A", nom: "A" }, { id: "B", nom: "B" }], journal: [] });
+  const t0 = D.contenuPushD3V1(s0).texte.replace(/\s/g, " ");
+  egal(s0.separation.afficher, false, "3b : D3 — sans sous-traité, pas de ligne « dont »");
+  egal(t0, "Production de la période 3 001 € · marge de la période 0 € (0 % de la production) · 30 h validées, 2 chantiers. Détail dans le Bilan semaine.",
+    "3b : D3 — sans sous-traité, texte d'avant au caractère près");
+
+  // D3 : relevé de fin lu sans `warnings` → sous-traitance inconnue, jamais 0 €.
+  const sansW = releves.map(x => { const { warnings, ...y } = x; return y; });
+  const tInc = D.contenuPushD3V1(D.syntheseSemaineD3V1(donneesD3(sansW))).texte;
+  ok(/dont sous-traitance inconnue/.test(tInc) && !/dont sous-traitance 0\s€/.test(tInc), "3b : D3 — sans warnings : « inconnue », jamais 0 €");
+
+  // PDF : mêmes textes que l'écran (tuiles), dans le héros, le bandeau et la note.
+  const tuiles = Object.fromEntries(S3.tuilesBandeauBilanV1(s.bandeau, s.separation).map(x => [x.cle, x]));
+  const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const d = { periode: s.periode, bornes: s.bornes, bandeau: s.bandeau, synthese: s.synthese, alertes: [] };
+  for (const detaillee of [false, true]) {
+    const v = detaillee ? "détaillé" : "direction";
+    const html = documentBilanV3({ ...d, separation: s.separation }, { detaillee });
+    const heros = html.slice(html.indexOf('<div class="hero-kpi">'), html.indexOf('<div class="bandeau">'));
+    ok(heros.includes(`<div class="dont">${esc(s.separation.texteDont)}</div>`), `3b : PDF ${v} — « Généré cette semaine » + ligne « dont »`);
+    const band = html.slice(html.indexOf('<div class="bandeau">'), html.indexOf("<table"));
+    ok(band.includes(`<div class="s">${esc(tuiles.production.sous[0])}</div>`), `3b : PDF ${v} — bandeau, ligne « dont » de l'écran`);
+    ok(band.includes(`<div class="s">${esc(tuiles.heures.sous[0])}</div>`) && tuiles.heures.sous[0].startsWith("100 €/h produits par nos équipes"),
+      `3b : PDF ${v} — € / h de nos équipes, texte de l'écran`);
+    ok(!band.includes("233"), `3b : PDF ${v} — plus l'ancien € / h gonflé`);
+    ok(band.includes(esc(EXPLICATION_PRODUCTION_SOUS_TRAITEE)) && band.includes(esc(EXPLICATION_EUR_PAR_HEURE_NOS_EQUIPES)) && band.includes("SOUS-TRAITÉ 4"),
+      `3b : PDF ${v} — explication unique et chantiers sous-traités en note`);
+    // Sans chantier sous-traité (ou séparation absente) : PDF identique au caractère près.
+    const b0 = B3.bandeauV3({ synthese: s0.synthese });
+    const d0 = { ...d, bandeau: b0, synthese: s0.synthese };
+    egal(documentBilanV3({ ...d0, separation: s0.separation }, { detaillee }), documentBilanV3(d0, { detaillee }), `3b : PDF ${v} — sans sous-traité, identique`);
+    egal(documentBilanV3({ ...d, separation: null }, { detaillee }), documentBilanV3(d, { detaillee }), `3b : PDF ${v} — séparation absente, identique`);
+    ok(!documentBilanV3(d, { detaillee }).includes('class="dont"'), `3b : PDF ${v} — sans séparation, pas de ligne`);
+  }
+
+  // Branchements (lecture des sources).
+  const sansCom = f => lire(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n");
+  ok(/separation: calcul\.separation/.test(sansCom("src/Renovation/BilanPeriode.jsx")), "3b : export PDF — séparation de l'écran transmise");
+  const pdf = sansCom("src/Renovation/bilanPdfV3.mjs");
+  ok(/tuilesBandeauBilanV1\(b, st\)/.test(pdf) && !/separerProduction|bandeauV3\(/.test(pdf), "3b : PDF — textes des tuiles, aucun recalcul");
+  ok(/separerProductionBilanV1\(\{ synthese, releves, dateFin: bornes\.dateFin \}\)/.test(sansCom("src/Renovation/notificationsDirectionV1.mjs")), "3b : D3 — même module");
+  ok(/\+ "warnings";/.test(sansCom("api/_cron/cron-notifications-direction.js")), "3b : cron D3 — colonne warnings lue");
 }
 
 console.log(`OK — production sous-traitée à part : ${nb} contrôles (exemple issu des tests, données fictives).`);

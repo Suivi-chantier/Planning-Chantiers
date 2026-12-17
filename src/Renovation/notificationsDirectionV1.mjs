@@ -45,6 +45,7 @@ import {
   periodeSemaineV3, semaineIsoV3, ajouterJoursV3, bornesComparaisonV3, indexerRelevesV3,
   activiteChantiersV3, preselectionChantiersV3, syntheseChantiersV3, bandeauV3,
 } from "./bilanPeriodeV3.mjs";
+import { separerProductionBilanV1 } from "./productionSousTraiteeV1.mjs";
 
 export const NOTIFICATIONS_DIRECTION_VERSION = "v1";
 
@@ -230,13 +231,18 @@ export function syntheseSemaineD3V1({ weekId, chantiers = [], releves = [], poin
   const releveDuJour = liste(releves).some((r) => jour(r.date_releve) === (bornes.dernierJourTravaille || bornes.dateFin));
   const nbDisponibles = synthese.filter((s) => s.disponible).length;
   const releveDisponible = !bornes.sansJourTravaille && releveDuJour && nbDisponibles > 0;
-  return { ok: true, periode, bornes, retenus: retenus.length, nbDisponibles, releveDisponible, bandeau, synthese };
+  // Production sous-traitée à part (projet production-sous-traitee-a-part,
+  // tâche 3b) : la même séparation que l'écran du Bilan, par le même module,
+  // sur les mêmes relevés (le cron lit la colonne `warnings`).
+  const separation = separerProductionBilanV1({ synthese, releves, dateFin: bornes.dateFin });
+  return { ok: true, periode, bornes, retenus: retenus.length, nbDisponibles, releveDisponible, bandeau, synthese, separation };
 }
 
 // Formats de l'écran du Bilan (BilanPeriode.jsx : fmtEur, fmtEurSigne, fmtH, fmtPctSur).
 const fmtEur = (v) => (v == null ? "—" : `${Math.round(v).toLocaleString("fr-FR")} €`);
 const fmtEurSigne = (v) => (v == null ? "—" : `${v > 0.5 ? "+" : v < -0.5 ? "−" : ""}${Math.round(Math.abs(v)).toLocaleString("fr-FR")} €`);
 const fmtH = (v) => (v == null ? "—" : `${(Math.round(v * 10) / 10).toLocaleString("fr-FR")} h`);
+const fmtEurH = (v) => (v == null ? "—" : `${Math.round(v).toLocaleString("fr-FR")} €/h`);
 const fmtPctSur = (v) => {
   if (v == null) return "—";
   const r = Math.round(v);
@@ -253,10 +259,16 @@ export function contenuPushD3V1(s) {
       texte: "Relevé pas encore disponible : aucun chiffre pour cette semaine. Ouvrez le Bilan semaine plus tard." };
   }
   const b = s.bandeau;
+  // Sous-traitance (tâche 3b) : quand l'écran du Bilan affiche la ligne
+  // « dont », la notification reprend le même texte (texteDont du module) et
+  // le € / h de nos équipes ; sinon, texte identique à avant.
+  const st = s.separation && s.separation.afficher ? s.separation : null;
+  const dont = st ? ` (${st.texteDont})` : "";
+  const eurH = st ? ` (${fmtEurH(st.eurParHeureNosEquipes)} produits par nos équipes)` : "";
   return {
     ...base,
     titre: `Synthèse de la semaine ${n}`,
-    texte: `Production de la période ${fmtEur(b.production)} · marge de la période ${fmtEurSigne(b.margePeriode)} (${fmtPctSur(b.margePeriodePct)} de la production) · ${fmtH(b.heuresValidees)} validées, ${s.retenus} chantier${s.retenus > 1 ? "s" : ""}. Détail dans le Bilan semaine.`,
+    texte: `Production de la période ${fmtEur(b.production)}${dont} · marge de la période ${fmtEurSigne(b.margePeriode)} (${fmtPctSur(b.margePeriodePct)} de la production) · ${fmtH(b.heuresValidees)} validées${eurH}, ${s.retenus} chantier${s.retenus > 1 ? "s" : ""}. Détail dans le Bilan semaine.`,
   };
 }
 

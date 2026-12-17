@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "PDF du Bilan et notification du lundi : la production des sous-traitants à part, le € par heure de nos équipes seulement",
+    pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }],
+    quoi: "Le PDF du Bilan (version direction et version détaillée) et la notification « Synthèse de la semaine » du lundi matin montrent maintenant les mêmes chiffres que l'écran du Bilan : la production totale reste le chiffre principal, avec dessous « dont nos équipes … € · dont sous-traitance … € », et le € produit par heure ne compte plus que nos équipes (les sous-traitants ne pointent pas d'heures, leur production gonflait ce ratio).",
+    comment: "Rien à faire. Dans le PDF, la ligne « dont » apparaît sous « Généré cette semaine » et sous « Production de la période », la case « Heures validées » indique « … €/h produits par nos équipes », et une note sous les chiffres explique le calcul et liste les chantiers sous-traités. La notification du lundi ajoute la même ligne « dont » et le € par heure de nos équipes. Sans chantier sous-traité sur la semaine, PDF et notification restent exactement comme avant. Les Bilans déjà exportés et archivés ne changent pas.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Bilan de semaine : la production des sous-traitants à part, et le € par heure de nos équipes seulement",
     pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }, { id: "dashboard", label: "Tableau de bord" }],
     quoi: "Quand un chantier sous-traité a avancé sur la période, le Bilan de semaine (en semaine, au mois ou sur des dates libres) et le bloc « Bilan de la semaine passée » du tableau de bord gardent la production totale en gros chiffre, et ajoutent dessous « dont nos équipes … € · dont sous-traitance … € ». Le € produits par heure ne compte plus que nos équipes : la production d'un sous-traitant n'a pas d'heures en face et gonflait ce chiffre (semaine 51 : 56 €/h pour nos équipes au lieu de 129 €/h). Dans le tableau des chantiers, la ligne d'un chantier sous-traité porte la mention « sous-traité ».",
