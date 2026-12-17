@@ -138,7 +138,7 @@ export function PanneauLateral({ T, titre, onFermer, children, largeur = 760, so
   }, [onFermer]);
   return (
     <div className="inv-fenetre-fond inv-fenetre-sur-barre" role="dialog" aria-modal="true" aria-label={titre} style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "flex-end", background: "rgba(15,23,42,.25)" }} onClick={onFermer}>
-      <div className="inv-fenetre" onClick={(e) => e.stopPropagation()} style={{ width: `min(${largeur}px,100%)`, height: "100%", overflowY: "auto", background: T.bg || T.surface || "#fff", color: T.text,
+      <div className="inv-fenetre" onClick={(e) => e.stopPropagation()} style={{ width: `min(${largeur}px,100%)`, height: "100%", overflowY: "auto", overflowX: "hidden", boxSizing: "border-box", background: T.bg || T.surface || "#fff", color: T.text,
         borderLeft: `1px solid ${T.border}`, padding: 16, display: "flex", flexDirection: "column", gap: 10, boxShadow: "-12px 0 32px rgba(15,23,42,.15)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <div style={{ minWidth: 0 }}>

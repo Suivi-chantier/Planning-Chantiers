@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "correctif",
+    titre: "CRM Clients : le panneau « Faire le point » s'affiche en entier",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Depuis une carte, « Faire le point » ouvrait un panneau coupé sur la gauche : le nom du client, le début du chemin d'étapes et les libellés du formulaire étaient cachés. Le panneau s'affiche maintenant en entier.",
+    comment: "Le chemin d'étapes défile de côté à l'intérieur du panneau au lieu de l'élargir ; le panneau est un peu plus large (860 px sur grand écran) et ne défile plus jamais de côté. Dans une étape ouverte, le bouton qui la referme s'appelle désormais « Replier », pour ne plus le confondre avec « Fermer » qui ferme le panneau.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : les chantiers clim ont leur propre espace",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Un chantier coché « Chantier clim — Profero Énergie » sur sa fiche est maintenant suivi uniquement dans l'espace Profero Énergie : on y retrouve les mêmes pages que dans Rénovation (planning, chantiers, commandes, équipe, bilans, alertes…), mais seulement avec les chantiers clim. Dans Profero Rénovation, ces chantiers n'apparaissent plus. Chaque chantier est dans un seul des deux espaces, jamais compté deux fois. Les chiffres d'un chantier (marge, heures, commandes) ne changent pas : ce sont les mêmes calculs. Il n'y a pas de total commun aux deux espaces : les totaux de Rénovation ne comptent plus les chantiers clim. Les ouvriers restent les mêmes et leur espace sur téléphone ne change pas.",
+    comment: "Ouvrez la fiche d'un chantier (page Chantiers), cochez ou décochez la case « Chantier clim — Profero Énergie » : le chantier passe d'un espace à l'autre. La fiche affiche alors où il est désormais suivi, avec un bouton pour revenir à la liste et un bouton pour le remettre dans l'espace ouvert en cas d'erreur. L'espace Énergie s'ouvre depuis le portail (bouton « Portail », carte « Profero Énergie »), pour l'instant par l'administrateur seulement. Tant qu'aucun chantier n'est coché, l'espace Énergie l'écrit clairement : « Aucun chantier clim pour l'instant ». Si l'application doit lire la copie de secours des chantiers (base momentanément indisponible), l'information clim n'y figure pas : un bandeau le signale, et les chantiers restent affichés dans Rénovation.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Une notification quand un sous-traitant dépose une facture",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],

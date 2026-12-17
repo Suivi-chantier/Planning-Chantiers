@@ -16,8 +16,9 @@
 //   4. routage : authState « energie » protégé par aAccesProferoEnergie,
 //      sinon retour au portail ; le portail n'ouvre qu'un espace autorisé ;
 //   5. coquille : même MainApp que Rénovation (pages et droits des pages de
-//      Rénovation), logo et couleur d'Énergie, bandeau « en construction »,
-//      bouton « Portail » ; aucun filtrage des chantiers clim (tâche 3) ;
+//      Rénovation), logo et couleur d'Énergie, bouton « Portail » ; le bandeau
+//      « en construction » de la tâche 2 est retiré (tâche 3 : les chantiers
+//      clim sont séparés, contrôlé par scripts/verif-energie-espaces.mjs) ;
 //   6. aucun droit de la base ni de access.js touché ; entrée du journal.
 
 import assert from "node:assert/strict";
@@ -143,17 +144,17 @@ test("5. logo et couleur d'Énergie dans le menu, la barre du haut et la barre d
   assert.match(nav, /energie:\s+\{ h: LOGO_ENERGIE_H, v: LOGO_ENERGIE_V, alt: "Profero Énergie" \}/);
   assert.match(nav, /const logo = LOGOS_MENU\[branch\] \|\| LOGOS_MENU\.renovation;/);
 });
-test("5. bandeau visible « Espace Énergie en construction » (impossibilité visible)", () => {
-  assert.match(main, /\{espaceEnergie && \(\s*<div data-energie-bandeau role="status"/);
-  assert.ok(main.includes("Espace Énergie en construction : les chantiers affichés sont encore ceux de Rénovation."));
+test("5. bandeau « Espace Énergie en construction » retiré (tâche 3 : il serait faux)", () => {
+  assert.ok(!APP.includes("Espace Énergie en construction"), "plus de bandeau « en construction »");
+  assert.match(main, /\{bandeauEspace && \(\s*<div data-energie-bandeau role="status"/, "bandeau de l'espace (tâche 3)");
 });
 test("5. bouton « Portail » : présent dès plusieurs espaces (cas de l'admin)", () => {
   assert.match(main, /const peutChangerBranche=branchesEffectives\(profil\)\.length>1;/);
   assert.ok(EP.branchesEffectives({ role: "admin", branches: ["renovation"] }).length > 1);
 });
-test("5. aucun filtrage des chantiers clim dans cette tâche (tâche 3)", () => {
-  assert.doesNotMatch(main, /est_clim/);
+test("5. le tri des chantiers clim vit dans son module, pas dans la règle d'accès (tâche 3)", () => {
   assert.doesNotMatch(lire("src/espacesPortail.mjs"), /est_clim/);
+  assert.match(main, /chantiersDeLEspace\(chantiers,espace\)/);
 });
 
 // ─── 6. Droits de la base et journal ────────────────────────────────────────
