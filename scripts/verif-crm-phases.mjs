@@ -12,7 +12,9 @@
 //   5. dossier clos / abandonné hors frise ; mission non signée hors frise ; données contradictoires = phase indéterminée ;
 //   6. jalon coché à la main = fait ; mini-jauge : jalon en cours nommé ;
 //   7. retour à la recherche : les preuves de l'ancien projet ne comptent plus ;
-//   8. module pur (ni Supabase, ni horloge), façade .js, branché sur le bloc Jalons de la fiche et sur la frise (tâche 3), workflow.
+//   8. décisions de Matthieu du 17/12/2026 : l'ancienne étape client ne prouve pas le compromis ; Travaux, Mise en
+//      location et Bien loué jamais déduits de l'acte ; Visites datées de la première visite ;
+//   9. module pur (ni Supabase, ni horloge), façade .js, branché sur le bloc Jalons de la fiche et sur la frise (tâche 3), workflow.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -152,6 +154,43 @@ test("retour à la recherche : les preuves de l'ancien projet ne comptent plus ;
   // Ancienne étape client 8 (« Signature du compromis », en cours) ne prouve pas le compromis.
   const p8 = P.jalonsDuDossier(donnees({ ...PHASE1, recherche: T, opportunites: T, acquisition: "en_cours" }, { dossier: { reprise: { client_etape: "8 Signature du compromis" } } }));
   assert.equal(p8.compromis_signe.etat, "non_renseigne");
+});
+
+// Réponses de Matthieu du 17/12/2026 aux questions de la tâche 1 (intégrées à la tâche 3). Données fictives.
+test("décisions du 17/12 : ancienne étape client ≠ compromis ; Suivi jamais déduit de l'acte ; Visites = date de la première visite", () => {
+  // 1. « NON, … le dossier n'a pas abouti, manque de financement » : l'ancienne étape client 9 à 13 ne prouve rien.
+  for (const ancienne of ["9 Réalisation du dossier bancaire", "10 Obtention du financement", "12 Validation des conditions suspensives d'achat", "13 Signature Notaire", "Finalisé"]) {
+    const r = P.jaugePhase(donnees({ ...PHASE1, recherche: T, opportunites: T, financement: "bloquee", acquisition: "en_cours" }, { dossier: { reprise: { client_etape: ancienne } } }));
+    assert.equal(r.jalons.compromis_signe.etat, "non_renseigne", `${ancienne} : compromis non prouvé`);
+    assert.ok(!/ancienne étape/.test(r.jalons.compromis_signe.source), "source jamais l'ancienne étape");
+    assert.equal(r.phase.cle, "recherche", `${ancienne} : le dossier reste en Recherche`);
+  }
+  assert.ok(!P.JALONS_CRM.some((j) => j.sources.some((x) => /ancienne étape/.test(x))), "aucune source « ancienne étape client »");
+  assert.ok(!/lireEtapeClient|client_etape/.test(sansCommentaires(lire("src/Invest/crm/phasesCrm.mjs"))), "l'ancienne étape n'est plus lue");
+  // 2. « Il faut dissocier la signature notaire de la possible date de mise en location » : acte signé, acquisition et
+  //    Suivi terminés, sans autre donnée → Travaux / Mise en location / Bien loué jamais « fait ».
+  const tout = { ...PHASE1, recherche: T, opportunites: T, financement: T, acquisition: T, suivi: T };
+  const acte = { pieces: [{ categorie: "acte_authentique", statut: "recue", recu_le: "2026-11-01" }], acquisitions: [{ compromis_signe_le: "2026-08-01", acte_signe_le: "2026-11-01", cles_remises_le: "2026-11-01" }] };
+  const s = P.jaugePhase(donnees(tout, acte));
+  assert.equal(s.phase.cle, "suivi");
+  for (const k of ["travaux", "mise_en_location", "bien_loue"]) assert.notEqual(s.jalons[k].etat, "fait", `${k} jamais déduit de l'acte`);
+  assert.equal(s.jalons.bien_loue.etat, "non_renseigne");
+  assert.equal(s.jalons.mise_en_location.etat, "non_renseigne");
+  // Seule leur propre donnée datée les prouve.
+  const loue = P.jalonsDuDossier(donnees(tout, { ...acte, acquisitions: [{ ...acte.acquisitions[0], mise_location_le: "2026-12-05" }] }));
+  assert.equal(loue.bien_loue.etat, "fait"); assert.equal(loue.bien_loue.date, "2026-12-05");
+  assert.equal(loue.mise_en_location.etat, "non_renseigne", "bien loué ne coche pas la mise en location");
+  const transmis = P.jalonsDuDossier(donnees(tout, { ...acte, dossier: { suivi_offre2: { transmission: { date: "2026-11-20" } } } }));
+  assert.equal(transmis.mise_en_location.etat, "fait"); assert.equal(transmis.mise_en_location.date, "2026-11-20");
+  const sansDate = P.jalonsDuDossier(donnees(tout, { ...acte, dossier: { suivi_offre2: { transmission: { destinataire: "Gestion" } } } }));
+  assert.equal(sansDate.mise_en_location.etat, "non_renseigne", "transmission sans date : rien");
+  const finTravaux = P.jalonsDuDossier(donnees(tout, { ...acte, acquisitions: [{ ...acte.acquisitions[0], travaux_fin_le: "2026-12-01" }] }));
+  assert.equal(finTravaux.travaux.etat, "fait"); assert.equal(finTravaux.travaux.date, "2026-12-01");
+  // 3. Visites : fait dès qu'un bien est « visité », date = la PREMIÈRE ; sinon cochable à la main.
+  const v = P.jalonsDuDossier(donnees({ ...PHASE1, recherche: "en_cours" }, { propositions: [
+    { statut: "visité", date_proposition: "2026-10-20" }, { statut: "visité", date_proposition: "2026-09-03" }, { statut: "proposé", date_proposition: "2026-08-01" }] }));
+  assert.equal(v.visites.etat, "fait"); assert.equal(v.visites.date, "2026-09-03");
+  // 4. « ok » : étape non applicable = sans objet (test ci-dessus, inchangé).
 });
 
 test("module pur, façade .js, branché sur le bloc Jalons de la fiche et sur la frise du CRM (tâche 3), une étape rapides-* du workflow", () => {

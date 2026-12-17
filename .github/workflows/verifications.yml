@@ -1156,7 +1156,7 @@ jobs:
         run: node scripts/verif-invest-signature-notaire.mjs
 
       # --- CRM Clients : les 4 phases et les 15 jalons (projet crm-frise-4-phases, tâche 1)
-      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, branché sur le bloc Jalons de la fiche et sur la frise du CRM ; données fictives'
+      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, ancienne étape client jamais preuve du compromis, Travaux / Mise en location / Bien loué jamais déduits de l''acte, Visites datées de la première visite, branché sur le bloc Jalons de la fiche et sur la frise du CRM ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-phases.mjs
 

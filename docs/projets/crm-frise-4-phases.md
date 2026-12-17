@@ -162,6 +162,26 @@ d'accès (honoraires réservés à la direction).
   pour lui : la mission). Sur téléphone, les colonnes passent en liste.
   Questions ouvertes à Matthieu (tâche 1) : choix par défaut gardés.
 
+- 17/12/2026 — Réponses de Matthieu aux questions de la tâche 1, intégrées
+  dans la tâche 3 :
+  1. Compromis signé et ancienne étape client 9 à 13 : « NON, en effet,
+     Loris et Léo et Léa le dossier n'a pas abouti, manque de financement. »
+     → l'ancienne étape client (reprise du 30/09) ne prouve plus aucun jalon.
+     Bessonneau et LEO et LEA reviennent en Recherche, sans qu'aucune donnée
+     soit modifiée (le geste « retour à la recherche » reste au conseiller).
+  2. Phase Suivi : « L'acquisition peut être faite sans forcément que la mise
+     en location soit actée. Il faut dissocier la signature notaire de la
+     possible date de mise en location. » → vérifié : Travaux, Mise en
+     location et Bien loué ne sont jamais déduits de l'acte, de l'acquisition
+     ni de l'étape Suivi terminée ; seulement de leur propre date (fin des
+     travaux, date de transmission saisie à la main, date de mise en location
+     de l'onglet Acquisition), sinon cochés à la main. Règle déjà en place,
+     désormais figée par `verif-crm-phases`.
+  3. Visites : Matthieu hésite ; décision de la session principale : on garde
+     les deux (fait dès qu'un bien est noté « visité », sinon à cocher). Date
+     retenue corrigée : la première visite (c'était la plus récente).
+  4. « Sans objet » pour une étape non applicable : « ok ».
+
 ## Comptes rendus
 
 ### Tâche 1 — 17/12/2026 (sous-agent)
@@ -392,21 +412,25 @@ Dossiers de test (à part) :
 | Colonne | Vrais dossiers (19) |
 |---|---|
 | 1 Mission & stratégie | 4 (POILVILAIN, Bossard, Martin Laurent, Marcheix) |
-| 2 Recherche | 10 (ALEX et DELPHINE, NORNIELLA, RABINEAU, LUCIENNE, LEGAULT, MARTIN Thibault, LANDAIS, ANITEI, Marius and co, MARET) |
-| 3 Achat | 4 (LEO et LEA, Bessonneau, SANYAS, MAËLYS et LUCAS) |
+| 2 Recherche | 12 (ALEX et DELPHINE, NORNIELLA, LEO et LEA, Bessonneau, RABINEAU, LUCIENNE, LEGAULT, MARTIN Thibault, LANDAIS, ANITEI, Marius and co, MARET) |
+| 3 Achat | 2 (SANYAS, MAËLYS et LUCAS) |
 | 4 Suivi | 1 (PELLETREAU) |
 | Phase indéterminée | 0 |
 | Hors frise | 0 |
 | Phase non lisible | 0 |
 
   Dossiers de test (à part) : RECETTE-T2A en Mission & stratégie, TEST
-  FRANÇOIS en « Hors frise » (mission non signée). Identique à la
-  correspondance de la tâche 1. Le nombre « à traiter » par colonne n'a pas
-  été recalculé hors de l'application.
+  FRANÇOIS en « Hors frise » (mission non signée). Avec les réponses de
+  Matthieu du 17/12 (journal des décisions) : LEO et LEA (jalon en cours
+  « Projet présenté », non renseigné) et Bessonneau (« Offre acceptée », non
+  renseigné) passent d'Achat à Recherche ; les 17 autres sont dans la même
+  phase qu'à la tâche 1. Le nombre « à traiter » par colonne n'a pas été
+  recalculé hors de l'application.
 - Vérifications : `verif-crm-frise-cartes` réécrite pour les 4 phases (14
   contrôles, lot `rapides-*`, nom d'étape mis à jour) ; `verif-crm-phases`
   (interdiction de brancher la frise levée : seuls la frise et le bloc
-  Jalons lisent les phases), `verif-crm-carte-faire-le-point`,
+  Jalons lisent les phases ; nouveau contrôle des réponses de Matthieu :
+  10/10), `verif-crm-carte-faire-le-point`,
   `verif-crm-frise-par-defaut` (téléphone : colonnes en liste) adaptées.
   En local : ces quatre + `verif-crm-faire-le-point`,
   `verif-mobile-invest-fenetres`, `verif-regroupement-verifications`,

@@ -16,13 +16,13 @@
 // - Jalon « fin d'étape » (Documents reçus, Analyse faite, Stratégie validée) : l'étape du parcours du même nom
 //   terminée = fait ; non applicable = sans objet ; tout autre statut = à faire ; ligne absente = non renseigné.
 // - Jalon « intermédiaire » (tous les autres) : preuves précises (onglets Acquisition / Financement, document, bien,
-//   tâche modèle cochée et datée, ancienne étape client) ; l'étape qui le contient terminée = fait ; l'étape qui le
+//   tâche modèle cochée et datée) ; l'étape qui le contient terminée = fait ; l'étape qui le
 //   contient « à venir » = à faire ; étape en cours sans preuve = non renseigné (à cocher).
 // - Tâches : seules les tâches modèles dont l'intitulé NOMME le jalon comptent, et seulement si elles sont « faite »
 //   avec une date (completed_at). Une tâche cochée sans date vient de la reprise en masse : elle ne prouve rien (cas
 //   réel : « Archiver l'acte » coché sur un dossier encore en Recherche).
 // - Projet tombé : si la Recherche n'est plus terminée (retour à la recherche), les preuves d'un projet précédent
-//   (tâches, ancienne étape client, offre du bien) ne comptent plus pour Offre acceptée, Compromis et la phase Achat.
+//   (tâches, offre du bien) ne comptent plus pour Offre acceptée, Compromis et la phase Achat.
 //   Une acquisition abandonnée (`abandon_le`) ne compte jamais.
 // - Compromis signé : rangé en phase Recherche, alors que l'étape du parcours qui le porte est « Acquisition »
 //   (après Financement). Les étapes ne sont pas réécrites : seule la lecture change.
@@ -34,7 +34,7 @@
 // sortie « à faire » suivie d'une sortie atteinte = données contradictoires → « phase indéterminée ».
 // La phase Suivi ne se quitte que par la clôture manuelle avec motif (statut du dossier), pas par un jalon.
 
-import { ETAPES_PARCOURS, STATUTS_DOSSIER, lireEtapeClient } from "../dossiers/parcours.mjs";
+import { ETAPES_PARCOURS, STATUTS_DOSSIER } from "../dossiers/parcours.mjs";
 import { lireTravaux, lireTransmission, statutCondition, offreAcceptee, statutBien } from "../dossiers/offre2Vue.mjs";
 import { CATEGORIE_ACTE } from "../dossiers/signatureNotaire.mjs";
 
@@ -68,7 +68,7 @@ export const PHASES_CRM = Object.freeze([
       { cle: "visites", libelle: "Visites", sources: ["bien de la recherche « visité »", "étape Recherche terminée"] },
       { cle: "projet_presente", libelle: "Projet présenté", sources: ["bien montré au client (espace client)", "tâche « Envoyer le dossier de présentation » faite et datée", "étape Opportunités terminée"] },
       { cle: "offre_acceptee", libelle: "Offre acceptée", sources: ["onglet Acquisition : offre acceptée le", "bien retenu dont l'offre d'achat est « Acceptée »", "étape Acquisition terminée"] },
-      { cle: "compromis_signe", libelle: "Compromis signé", sources: ["onglet Acquisition : compromis signé le", "tâche « Archiver le compromis dans le Drive » ou « Suivre la signature du compromis » faite et datée", "ancienne étape client 9 à 13 (reprise du 30/09/2026)", "étape Acquisition terminée"] },
+      { cle: "compromis_signe", libelle: "Compromis signé", sources: ["onglet Acquisition : compromis signé le", "tâche « Archiver le compromis dans le Drive » ou « Suivre la signature du compromis » faite et datée", "étape Acquisition terminée"] },
     ]),
     sortie: Object.freeze({ type: "jalon", jalon: "compromis_signe", libelle: "Compromis signé" }),
   }),
@@ -116,14 +116,20 @@ export const TACHES_JALONS = Object.freeze({
   compromis_signe: ["Archiver le compromis dans le Drive", "Suivre la signature du compromis"],
   dossier_bancaire: ["Constituer le dossier bancaire"],
 });
-// Ancienne étape client (invest_clients.etape, gardée dans invest_dossiers.reprise.client_etape) : la position 8 est
-// « Signature du compromis » (en cours) ; 9 et au-delà viennent après le compromis.
-export const POSITION_CLIENT_APRES_COMPROMIS = 9;
+// Ancienne étape client (invest_clients.etape, gardée dans invest_dossiers.reprise.client_etape) : NE PROUVE AUCUN
+// JALON. Décision de Matthieu du 17/12/2026 (« NON, en effet, Loris et Léo et Léa le dossier n'a pas abouti, manque
+// de financement ») : les positions 9 à 13 de la reprise du 30/09/2026 ne prouvent pas le compromis signé.
+//
+// Phase Suivi (décision de Matthieu du 17/12/2026 : « Il faut dissocier la signature notaire de la possible date de
+// mise en location ») : Travaux, Mise en location et Bien loué ne sont JAMAIS déduits de l'acte signé, de l'acquisition
+// terminée ni de l'étape Suivi terminée — seulement de leur propre donnée (fin des travaux, date de transmission saisie
+// à la main dans « Transmission », date de mise en location de l'onglet Acquisition), sinon cochés à la main.
 
 // ── Lecture des données ─────────────────────────────────────────────────────
 const jour = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 const liste = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
 const plusRecente = (dates) => dates.filter(Boolean).sort().at(-1) ?? null;
+const plusAncienne = (dates) => dates.filter(Boolean).sort()[0] ?? null;
 
 const fait = (source, date = null) => ({ etat: "fait", source, date: date ?? null });
 const aFaire = (source) => ({ etat: "a_faire", source, date: null });
@@ -194,7 +200,8 @@ const LECTEURS = {
   visites(ctx) {
     const props = liste(ctx.donnees.propositions);
     const visitees = props.filter((p) => statutBien(p.statut) === "visite");
-    if (visitees.length) return fait("bien de la recherche « visité »", plusRecente(visitees.map((p) => jour(p.date_proposition))));
+    // Date retenue : celle de la PREMIÈRE visite (le jalon est atteint dès le premier bien visité).
+    if (visitees.length) return fait("bien de la recherche « visité »", plusAncienne(visitees.map((p) => jour(p.date_proposition))));
     return repliEtape(ctx, "recherche");
   },
   projet_presente(ctx) {
@@ -218,10 +225,6 @@ const LECTEURS = {
     if (ctx.projetCourantPossible) {
       const t = tacheDatee(ctx, "compromis_signe");
       if (t) return t;
-      const pos = lireEtapeClient(ctx.dossier.reprise?.client_etape);
-      if (pos?.position >= POSITION_CLIENT_APRES_COMPROMIS || pos?.finalise) {
-        return fait(`ancienne étape client « ${ctx.dossier.reprise.client_etape} » (reprise du 30/09/2026, sans date)`);
-      }
     }
     return repliEtape(ctx, "acquisition");
   },
