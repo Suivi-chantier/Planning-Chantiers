@@ -101,7 +101,7 @@ d'accès (honoraires réservés à la direction).
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
-| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en attente de François | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
+| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en ligne | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | à faire | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | — |
 | 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
@@ -182,10 +182,10 @@ venir = à faire, en cours = non renseigné)
 | 1 | Documents reçus | en ligne |
 | 1 | Analyse faite | en ligne |
 | 1 | Stratégie validée | en ligne |
-| 2 | Visites | en attente de François |
-| 2 | Projet présenté | en attente de François |
-| 2 | Offre acceptée | en attente de François |
-| 2 | Compromis signé | en attente de François |
+| 2 | Visites | en ligne |
+| 2 | Projet présenté | en ligne |
+| 2 | Offre acceptée | en ligne |
+| 2 | Compromis signé | en ligne |
 | 3 | Dossier bancaire | onglet Financement (dossier prêt / transmis) ; tâche « Constituer le dossier bancaire » faite et datée ; étape Financement |
 | 3 | Offre de prêt | onglet Financement (banque « offre reçue » / « offre acceptée ») ; étape Financement |
 | 3 | Conditions levées | onglet Acquisition (toutes conditions levées, ou acte signé) ; étape Acquisition |
@@ -341,4 +341,6 @@ Dossiers de test (à part) :
 - Question à Matthieu : « Je garde ces droits (identiques aux autres tables
   du CRM, sans suppression) et je mets en ligne ? » Sinon : suppression de
   la table vide et nouvelle proposition.
+- Réponse de Matthieu (17/12/2026) : « Oui, garde ces droits et mets en
+  ligne ». Droits conservés tels quels, #837 fusionnée.
 
