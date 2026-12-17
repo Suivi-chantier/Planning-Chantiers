@@ -103,6 +103,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-assistant-noms.mjs
 
+      - name: 'Profero Plan — écran de recherche « Bien ou opération » (recherche sans accents ni casse, filtres combinés, « Non renseigné », compteur, études récentes, archivés masqués)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-recherche.mjs
+
       # --- verify-division-ecran-releve.yml
       - name: 'Écran du relevé technique (fiches A–F par la couche de données, bilan, équipements, comparaison aux métrés du relevé réel)'
         if: ${{ !cancelled() }}
@@ -1089,8 +1093,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-avancement-source-unique.mjs
 
-      # --- CRM : vue « Frise & cartes » (projet crm-frise-cartes, tâche 1)
-      - name: 'CRM Clients — vue « Frise & cartes » (frise des 7 grandes étapes du parcours, chaque étape dans exactement une, somme des étapes = nombre de cartes, étape introuvable dans « Étape non renseignée » ; cartes les plus urgentes d''abord : bloqué, en retard du plus ancien, sans date ou sans action, sans étape en cours, dans les temps ; mêmes signaux que l''Avancement, construites sur ses lignes ; budget et numéro absents dits ; dossiers clos exclus ; composant sans accès base ; données fictives)'
+      # --- CRM : vue « Frise & cartes » (projet crm-frise-cartes, tâche 1 ; 4 phases : projet crm-frise-4-phases, tâche 3)
+      - name: 'CRM Clients — vue « Frise & cartes » en 4 phases (Mission & stratégie, Recherche, Achat, Suivi, dans l''ordre ; phase calculée par les jalons, comme la fiche) : tout dossier en cours dans exactement une colonne ou un cas explicite (Phase indéterminée, Hors frise, Phase non lisible), lecture des jalons impossible = aucune phase inventée ; carte = mêmes prochaine action, échéance, retard et qui agit que l''Avancement, mini-jauge avec jalon en cours, « non renseigné » jamais lu fait ; cartes les plus urgentes d''abord ; lectures groupées (une par table, jamais par dossier) ; dossiers clos exclus ; composant sans accès base ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-frise-cartes.mjs
 
@@ -1100,7 +1104,7 @@ jobs:
         run: node scripts/verif-crm-carte-faire-le-point.mjs
 
       # --- CRM : « Frise & cartes » vue d'arrivée + téléphone (projet crm-frise-cartes, tâche 3)
-      - name: 'CRM Clients — « Frise & cartes » s''ouvre par défaut et en premier dans la barre (dernier choix de vue du conseiller retenu dans le navigateur, valeur inconnue → la frise, une vue demandée par un lien l''emporte, liens existants intacts) ; téléphone : frise qui défile, cartes en une colonne, boutons de 40 px, panneau « Faire le point » pleine largeur ; données fictives)'
+      - name: 'CRM Clients — « Frise & cartes » s''ouvre par défaut et en premier dans la barre (dernier choix de vue du conseiller retenu dans le navigateur, valeur inconnue → la frise, une vue demandée par un lien l''emporte, liens existants intacts) ; téléphone : colonnes des phases en liste, cartes en une colonne, boutons de 40 px, panneau « Faire le point » pleine largeur ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-frise-par-defaut.mjs
 
@@ -1146,13 +1150,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-retour-recherche.mjs
 
+      # --- CRM : décaler un dossier (projet crm-frise-4-phases, tâche 3b)
+      - name: 'CRM Clients — « Décaler le dossier » / « Reprendre le dossier » : date de reprise obligatoire et future, motif obligatoire (« Autre » avec précision) ; carte grisée dans sa phase, en fin de colonne, hors « à traiter » avant la date, rappel rouge compté à traiter à partir de la date, reste décalée jusqu''à la reprise manuelle ; dossier suspendu sans date = « non renseignée » ; option « Reprendre la recherche plus tard » du retour à la recherche (échéance = date de reprise, décalage écrit en dernier) ; migration purement additive ; motif jamais exposé au portail ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-decalage.mjs
+
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-signature-notaire.mjs
 
       # --- CRM Clients : les 4 phases et les 15 jalons (projet crm-frise-4-phases, tâche 1)
-      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, rien branché dans l''écran ; données fictives'
+      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, ancienne étape client jamais preuve du compromis, Travaux / Mise en location / Bien loué jamais déduits de l''acte, Visites datées de la première visite, branché sur le bloc Jalons de la fiche et sur la frise du CRM ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-phases.mjs
 
@@ -1267,6 +1276,11 @@ jobs:
       - name: 'Registre — tables, policies, ajout seul, règles de diffusion (données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-opportunites-registre.mjs
+
+      # --- CRM : jalons cochés à la main (projet crm-frise-4-phases, tâche 2)
+      - name: 'CRM Clients — jalons cochés à la main : migration additive (table des jalons, accès CRM + collaborateurs seulement, aucune suppression, aucune reprise), date future refusée, jalon déjà prouvé par les données non cochable, cocher le dernier jalon d''une phase fait passer à la phase suivante, décocher garde la trace ; base embarquée, données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-jalons-coches.mjs
 
   base-embarquee-3:
     name: 'Vérifications base embarquée — Invest opportunités (3/7)'

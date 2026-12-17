@@ -9,7 +9,11 @@
 //   2. Recherche → « en cours », prochaine action « Relancer la recherche », sans échéance, Profero qui agit ;
 //   3. tâches encore ouvertes des étapes remises à venir → « non concerné » (tacheEtat.mjs) ;
 //   4. acquisition (le bien) choisie → abandonnée, avec la date du jour et le motif (colonnes existantes
-//      abandon_le / abandon_motif de invest_dossier_acquisitions : le bien reste dans l'historique).
+//      abandon_le / abandon_motif de invest_dossier_acquisitions : le bien reste dans l'historique) ;
+//   5. option « Reprendre la recherche plus tard, le … » (projet crm-frise-4-phases, tâche 3b) : le dossier est
+//      décalé (decalageDossier.mjs, preparerDecalage) jusqu'à cette date, et la Recherche rouverte prend cette
+//      date pour échéance (au lieu de « sans échéance »). Le décalage est écrit EN DERNIER : si une écriture
+//      précédente échoue, le dossier n'est pas mis en pause alors que ses étapes sont à moitié reprises.
 // Rien n'est jamais supprimé. Une écriture qui échoue au milieu est dite précisément
 // (messageEchecRetourRecherche).
 //
@@ -24,6 +28,15 @@
 import { ETAPES_PARCOURS, CLES_ETAPES, STATUTS_ETAPE } from "./parcours.mjs";
 import { preparerRetourAVenir, commentaireAvecMotif, transitionAutorisee } from "./transitions.mjs";
 import { preparerGesteTache, STATUTS_TACHE_OUVERTE } from "../crm/tacheEtat.mjs";
+import { preparerDecalage, LIBELLE_GESTE_DECALER } from "../crm/decalageDossier.mjs";
+
+export const LIBELLE_OPTION_PLUS_TARD = "Reprendre la recherche plus tard, le …";
+/** Motif du décalage déduit du motif du retour : financement refusé → « Financement à retravailler ». */
+export function motifDecalageDuRetour(cleRetour, motifTexte) {
+  return cleRetour === "financement_refuse"
+    ? { cle: "financement", precision: "" }
+    : { cle: "autre", precision: `Projet tombé : ${motifTexte}` };
+}
 
 export const LIBELLE_GESTE_RETOUR_RECHERCHE = "Le projet ne se fait pas → retour à la recherche";
 export const LIBELLE_COMMENTAIRE_RECHERCHE = "Retour à la recherche";
@@ -94,13 +107,15 @@ export function nomAcquisition(a) {
  * @param {object[]} p.lignes        lignes invest_dossier_etapes du dossier (toutes)
  * @param {object[]} p.taches        tâches invest_mission_actions du dossier (id, action_title, status, etape, dossier_id)
  * @param {object[]} p.acquisitions  lignes invest_dossier_acquisitions du dossier
- * @param {object}   p.saisie        { motif, precision, acquisition_id } (acquisition_id = id ou SANS_BIEN)
+ * @param {object}   p.saisie        { motif, precision, acquisition_id, plusTard, dateReprise } (acquisition_id = id ou SANS_BIEN ;
+ *                                    plusTard + dateReprise AAAA-MM-JJ future = option « reprendre la recherche plus tard »)
+ * @param {object}   p.dossier       ligne invest_dossiers (id, statut, colonnes de décalage) — exigée seulement avec plusTard
  * @param {string}   p.monId         collaborateur qui fait le geste (balle Profero), peut être vide
  * @param {string}   p.aujourdhui    AAAA-MM-JJ
  * @param {string}   p.maintenantIso instant ISO (tâches, acquisition)
  * @returns {{ erreurs: string[], ecritures: object[], ignorees: object[], recap: object|null }}
  */
-export function preparerRetourRecherche({ lignes = [], taches = [], acquisitions = [], saisie = {}, monId = "", aujourdhui = "", maintenantIso = "" } = {}) {
+export function preparerRetourRecherche({ lignes = [], taches = [], acquisitions = [], saisie = {}, dossier = null, monId = "", aujourdhui = "", maintenantIso = "" } = {}) {
   const echec = (erreurs) => ({ erreurs, ecritures: [], ignorees: [], recap: null });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(texte(aujourdhui))) return echec(["Date du jour manquante."]);
   if (!texte(maintenantIso) || Number.isNaN(Date.parse(maintenantIso))) return echec(["Heure de l'enregistrement manquante."]);
@@ -122,6 +137,17 @@ export function preparerRetourRecherche({ lignes = [], taches = [], acquisitions
       if (!acquisition) erreurs.push("Ce bien ne peut plus être marqué abandonné : rechargez l'écran.");
     }
   } else if (choix && choix !== SANS_BIEN) erreurs.push("Ce bien ne peut plus être marqué abandonné : rechargez l'écran.");
+
+  // Option « reprendre plus tard » : date future obligatoire, décalage préparé par le même service que le geste seul.
+  let decalage = null;
+  if (saisie.plusTard) {
+    if (!dossier?.id) erreurs.push("Dossier non lu : le décalage ne peut pas être préparé.");
+    else if (!motif.erreurs.length) {
+      const d = preparerDecalage(dossier, motifDecalageDuRetour(texte(saisie.motif), motif.texte), saisie.dateReprise, aujourdhui, { monId, maintenantIso });
+      if (d.erreurs.length) erreurs.push(...d.erreurs);
+      else decalage = d;
+    }
+  }
   if (erreurs.length) return echec([...new Set(erreurs)]);
 
   const motifTexte = motif.texte;
@@ -154,7 +180,7 @@ export function preparerRetourRecherche({ lignes = [], taches = [], acquisitions
     return echec([`Recherche : passage « ${STATUTS_ETAPE[recherche.statut] ?? recherche.statut} » → « En cours » interdit.`]);
   }
   const patchRecherche = {
-    prochaine_action: PROCHAINE_ACTION_RECHERCHE, prochaine_action_id: null, echeance: null,
+    prochaine_action: PROCHAINE_ACTION_RECHERCHE, prochaine_action_id: null, echeance: decalage ? decalage.recap.dateReprise : null,
     balle: "profero", balle_utilisateur_id: texte(monId) || null, balle_tiers_libelle: null,
     commentaire: commentaireAvecMotif(recherche.commentaire, LIBELLE_COMMENTAIRE_RECHERCHE, motifAvecBien, aujourdhui),
   };
@@ -183,15 +209,21 @@ export function preparerRetourRecherche({ lignes = [], taches = [], acquisitions
     });
   }
 
+  // 5. Décalage du dossier (option), en dernier.
+  if (decalage) {
+    ecritures.push({ type: "dossier_decale", id: dossier.id, statutLu: dossier.statut, dateReprise: decalage.recap.dateReprise, patch: decalage.patch });
+  }
+
   const recap = {
     motif: motifTexte,
+    decalage: decalage ? { dateReprise: decalage.recap.dateReprise, motif: decalage.recap.motif } : null,
     etapes: remises.map((l) => ({ etape: l.etape, libelle: libelleEtape(l.etape), avant: STATUTS_ETAPE[l.statut] ?? l.statut })),
     taches: ouvertes.length,
     bien: acquisition ? nomAcquisition(acquisition) : null,
     sansBienRaison: acquisition ? null : (abandonnables.length ? "aucun bien choisi" : "aucune acquisition en cours enregistrée dans l'onglet Acquisition"),
     recherche: { avant: STATUTS_ETAPE[recherche.statut] ?? recherche.statut },
     ignorees: ignorees.map((x) => `${libelleEtape(x.etape)} (${x.raison})`),
-    phrase: phraseRecap(remises.length, ouvertes.length, acquisition ? nomAcquisition(acquisition) : null),
+    phrase: phraseRecap(remises.length, ouvertes.length, acquisition ? nomAcquisition(acquisition) : null, decalage ? decalage.recap.dateReprise : null),
   };
   return { erreurs: [], ecritures, ignorees, recap };
 }
@@ -199,12 +231,13 @@ export function preparerRetourRecherche({ lignes = [], taches = [], acquisitions
 const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
 
 /** « X étapes remises à venir, Y tâches passées non concerné, bien « … » marqué abandonné, Recherche rouverte ». */
-export function phraseRecap(nEtapes, nTaches, bien) {
+export function phraseRecap(nEtapes, nTaches, bien, dateReprise = null) {
   return [
     pluriel(nEtapes, "étape remise à venir", "étapes remises à venir"),
     pluriel(nTaches, "tâche passée « non concerné »", "tâches passées « non concerné »"),
     bien ? `bien « ${bien} » marqué abandonné` : "aucun bien marqué abandonné",
-    "Recherche rouverte",
+    dateReprise ? `Recherche rouverte (échéance ${dateFr(dateReprise)})` : "Recherche rouverte",
+    ...(dateReprise ? [`dossier décalé jusqu'au ${dateFr(dateReprise)}`] : []),
   ].join(", ");
 }
 
@@ -212,9 +245,10 @@ export function phraseRecap(nEtapes, nTaches, bien) {
 export function libelleEcriture(e) {
   if (!e) return "";
   if (e.type === "etape_a_venir") return `étape ${libelleEtape(e.etape)} remise à venir`;
-  if (e.type === "recherche") return "Recherche rouverte (« Relancer la recherche », sans échéance)";
+  if (e.type === "recherche") return e.patch?.echeance ? `Recherche rouverte (« Relancer la recherche », échéance ${dateFr(e.patch.echeance)})` : "Recherche rouverte (« Relancer la recherche », sans échéance)";
   if (e.type === "taches_non_concerne") return pluriel(e.ids.length, "tâche passée « non concerné »", "tâches passées « non concerné »");
   if (e.type === "acquisition_abandon") return `bien « ${e.libelle} » marqué abandonné`;
+  if (e.type === "dossier_decale") return `dossier décalé jusqu'au ${dateFr(e.dateReprise)}`;
   return String(e.type);
 }
 
@@ -230,7 +264,8 @@ export function messageEchecRetourRecherche(ecritures = [], index = 0, raison = 
   const restantes = ecritures.slice(index).map(libelleEcriture);
   const fait = faites.length ? `Déjà fait : ${faites.join(" ; ")}.` : "Rien n'a été modifié.";
   return `Retour à la recherche interrompu : ${libelleEcriture(ecritures[index])} impossible (${r}). ${fait} `
-    + `Pas fait : ${restantes.join(" ; ")}. Rien n'a été supprimé ; terminez les points restants à la main (étapes, tâches, onglet Acquisition).`;
+    + `Pas fait : ${restantes.join(" ; ")}. Rien n'a été supprimé ; terminez les points restants à la main (étapes, tâches, onglet Acquisition`
+    + `${ecritures.slice(index).some((x) => x.type === "dossier_decale") ? `, « ${LIBELLE_GESTE_DECALER} » sur la fiche` : ""}).`;
 }
 
 /** Message de réussite. */

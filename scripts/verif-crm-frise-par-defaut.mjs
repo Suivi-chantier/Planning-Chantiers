@@ -11,7 +11,7 @@
 //   - « Frise & cartes » en premier dans VUES_CRM et dans la barre, les autres dans leur ordre d'avant ;
 //   - le composant lit le choix retenu à l'arrivée et l'écrit à chaque changement de vue fait par le conseiller
 //     (jamais quand c'est un lien qui impose la vue) ; le module, lui, ne touche pas au stockage ;
-//   - téléphone : frise qui défile à l'horizontale (tuiles de largeur fixe), cartes en une colonne, boutons de carte
+//   - téléphone : les colonnes de phases passent en liste (tâche 3 de crm-frise-4-phases), cartes en une colonne, boutons de carte
 //     de 40 px qui passent à la ligne, panneau « Faire le point » sur toute la largeur ;
 //   - étape branchée dans le workflow.
 import assert from "node:assert/strict";
@@ -110,19 +110,23 @@ test("stockage : clé dédiée ; lu à l'arrivée, écrit à chaque changement d
   assert.ok(!/VUE_PAR_DEFAUT/.test(V2), "la vue d'arrivée ne se décide que dans vueInitiale");
 });
 
-test("téléphone : la frise défile à l'horizontale, tuiles de largeur fixe (texte jamais écrasé)", () => {
+// Projet crm-frise-4-phases, tâche 3 : la frise devient 4 colonnes (une par phase). Sur téléphone, les colonnes passent
+// en liste, l'une sous l'autre (plus de défilement horizontal) ; sur bureau, 4 colonnes bornées (minmax(0,1fr)).
+test("téléphone : les 4 colonnes de phases passent en liste (aucun défilement de côté) ; bureau : 4 colonnes bornées", () => {
   const m = blocMedia(COMP, "@media (max-width:767px){");
   assert.ok(m, "bloc téléphone (767 px, seuil de useIsMobile) présent dans CrmFriseCartes");
   assert.match(lire("src/hooks.js"), /const requete = "\(max-width: 767px\)";/);
-  assert.match(m, /\.crm-frise\{[^}]*flex-wrap:nowrap[^}]*overflow-x:auto/);
-  assert.match(m, /\.crm-frise-tuile\{[^}]*flex:0 0 150px;min-width:150px/);
-  assert.match(COMP, /className="crm-frise"/);
-  assert.match(COMP, /className="crm-frise-tuile"/);
+  assert.match(m, /\.crm-colonnes\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(m, /\.crm-cas\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(COMP, /\.crm-colonnes\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.ok(!/overflow-x:auto|nowrap/.test(COMP.slice(COMP.indexOf("const CSS"), COMP.indexOf("`;", COMP.indexOf("const CSS")))), "aucun défilement horizontal");
+  assert.match(COMP, /className="crm-colonnes"/);
+  assert.match(COMP, /className="crm-colonne"/);
 });
 
 test("téléphone : cartes en une colonne ; boutons de carte de 40 px au moins, qui passent à la ligne", () => {
   const m = blocMedia(COMP, "@media (max-width:767px){");
-  assert.match(m, /\.crm-cartes\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(COMP, /\.crm-colonne\{display:grid;grid-template-columns:minmax\(0,1fr\)/, "cartes d'une colonne : une seule colonne");
   assert.match(m, /\.crm-carte-actions\{flex-wrap:wrap\}/);
   const h = m.match(/\.crm-carte-actions \.inv-btn\{[^}]*min-height:(\d+)px/);
   assert.ok(h && Number(h[1]) >= 40, "hauteur tactile ≥ 40 px");

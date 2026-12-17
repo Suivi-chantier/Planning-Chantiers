@@ -16,7 +16,8 @@
 import { executer, message } from "../donnees/commun.js";
 import { cheminReleveDuBien } from "../../Invest/releveLaserVisite.mjs";
 
-const COLS_BIEN_LISTE = "id, reference_interne, adresse, code_postal, ville, archive_le";
+// statut = avis du conseiller (projet statuts-biens-avis) et conseiller_profero : filtres de l'écran de recherche (tâche 3 des premiers retours).
+const COLS_BIEN_LISTE = "id, reference_interne, adresse, code_postal, ville, archive_le, statut, conseiller_profero";
 const COLS_BIEN_VISITE = "id, reference_interne, adresse, code_postal, ville, archive_le, visite_data";
 
 /** Biens non archivés lisibles par l'utilisateur → { biens, erreur }. */
@@ -45,6 +46,16 @@ export async function operationsDuBien(client, bienId) {
   if (!bienId) return { operationIds: [], erreur: null };
   const { data, erreur } = await executer(client.from("operations").select("id").eq("invest_bien_id", String(bienId)));
   return { operationIds: (data || []).map((o) => o.id).filter(Boolean), erreur };
+}
+
+/**
+ * Liens opération → bien de toutes les opérations issues d'un bien
+ * (operations.invest_bien_id), pour compter sur une opération les études
+ * faites sur son bien avant l'achat → { liens: [{ id, invest_bien_id }], erreur }.
+ */
+export async function liensBiensOperations(client) {
+  const { data, erreur } = await executer(client.from("operations").select("id, invest_bien_id").not("invest_bien_id", "is", null).limit(2000));
+  return { liens: data || [], erreur };
 }
 
 /**
