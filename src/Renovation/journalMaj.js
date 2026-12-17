@@ -41,6 +41,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : fiche de mise en service clim (saisie)",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Chaque pose de climatisation peut désormais être consignée dans une fiche de mise en service, directement sur la fiche du chantier clim : date d'intervention, matériel posé (unités intérieures et extérieures avec marque, modèle, numéro de série et pièce desservie), fluide frigorigène (type, charge usine, complément et charge totale calculée), essai d'étanchéité à l'azote, tirage au vide, mesures de fonctionnement en froid et en chaud, technicien et ses attestations. On peut faire plusieurs fiches pour un même chantier. La fiche reste en brouillon : la signature du client et le PDF arrivent dans une prochaine mise à jour.",
+    comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim : le bloc « Mise en service clim » apparaît sous la case « Chantier clim ». Cliquez « Nouvelle fiche de mise en service », remplissez, puis « Enregistrer le brouillon ». Les fiches déjà saisies sont listées et se rouvrent avec « Ouvrir ». Le technicien se choisit dans la liste habituelle des ouvriers. La charge totale ne se calcule que lorsque la charge usine et le complément sont saisis (saisir « 0 » s'il n'y a pas de complément) : sinon elle reste affichée « non renseignée ». En bas de la fiche, « À compléter avant signature » liste ce qui manque encore. Le numéro d'attestation de capacité de l'entreprise est à saisir à la main tant qu'il n'est pas enregistré dans la configuration (signalé « à renseigner »).",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : les chantiers clim ont leur propre espace",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "Un chantier coché « Chantier clim — Profero Énergie » sur sa fiche est maintenant suivi uniquement dans l'espace Profero Énergie : on y retrouve les mêmes pages que dans Rénovation (planning, chantiers, commandes, équipe, bilans, alertes…), mais seulement avec les chantiers clim. Dans Profero Rénovation, ces chantiers n'apparaissent plus. Chaque chantier est dans un seul des deux espaces, jamais compté deux fois. Les chiffres d'un chantier (marge, heures, commandes) ne changent pas : ce sont les mêmes calculs. Il n'y a pas de total commun aux deux espaces : les totaux de Rénovation ne comptent plus les chantiers clim. Les ouvriers restent les mêmes et leur espace sur téléphone ne change pas.",

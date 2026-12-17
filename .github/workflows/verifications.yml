@@ -1373,6 +1373,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-division-conformite.mjs
 
+      # --- Profero Énergie : fiche de mise en service clim (projet profero-energie, tâche 4)
+      - name: 'Profero Énergie — fiche de mise en service clim : charge totale « non renseignée » tant que charge usine et complément ne sont pas saisis (jamais 0), liste « À compléter avant signature », nouvelle table créée seule avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, retour arrière, bloc affiché seulement sur un chantier clim (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-mise-en-service.mjs
+
   construction:
     name: 'Construction de l''application'
     runs-on: ubuntu-latest
