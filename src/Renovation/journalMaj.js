@@ -32,6 +32,22 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "CRM Clients : décaler un dossier quand le client doit retravailler son projet, et le reprendre plus tard",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Quand un financement ne passe pas et que le client doit retravailler son dossier pendant des semaines ou des mois, le conseiller peut maintenant « décaler » le dossier à une date de reprise. Le dossier ne pollue plus la liste des choses à traiter, mais il n'est pas oublié : à la date prévue, un rappel rouge le fait remonter.",
+    comment: "Sur la fiche dossier, ou dans « Faire le point » depuis une carte de la frise, le bouton « Décaler le dossier » demande un motif (Financement à retravailler, Client indisponible, ou Autre avec une précision) et une date de reprise dans le futur ; un récapitulatif s'affiche avant de confirmer. La carte reste dans sa phase, grisée, en bas de la colonne, avec « Décalé · reprise le JJ/MM/AAAA », et ne compte plus dans « à traiter ». À partir de la date de reprise, la carte affiche en rouge « Reprise prévue dépassée depuis X j » et compte de nouveau dans « à traiter » ; le dossier reste décalé tant que le conseiller n'a pas cliqué « Reprendre le dossier ». « Changer la date » permet de repousser la reprise. Le geste « Le projet ne se fait pas → retour à la recherche » propose aussi la case « Reprendre la recherche plus tard, le … » : la recherche est rouverte avec cette date pour échéance et le dossier est décalé, en une seule confirmation. Un dossier déjà « suspendu » avant cette mise à jour s'affiche « Décalé · date de reprise non renseignée ». Le client continue de voir « accompagnement en pause » sur son portail (jamais le motif) ; la date de reprise n'y apparaît pas encore.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "CRM Clients : la frise montre les 4 phases du parcours client, avec la mini-jauge des jalons sur chaque carte",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "La vue « Frise & cartes » range désormais les dossiers en 4 colonnes, une par phase : Mission & stratégie, Recherche, Achat, Suivi. On voit d'un coup d'œil combien de clients sont dans chaque phase et combien demandent une action. La phase est celle du bloc « Jalons » de la fiche dossier : un dossier change de colonne quand le dernier jalon de sa phase est atteint, jamais au jugé.",
+    comment: "Chaque colonne indique son nombre de dossiers et « X à traiter » ; les cartes les plus urgentes sont en haut (bloqué, en retard, sans date ou sans action, puis dans les temps). Sur la carte : le client, la mini-jauge de la phase (●●○○) avec le jalon en cours et son état — « non renseigné » s'il reste à cocher —, la prochaine action et sa date (en rouge si elle est en retard), le conseiller et qui doit agir (Profero, client, banque, notaire). « Faire le point » ouvre l'étape en cours sur place, comme avant ; « Fiche → » ouvre la fiche client. Un dossier dont la phase ne peut pas être établie apparaît à part (« Phase indéterminée » ou « Hors frise » si la mission n'est pas signée) ; si les jalons ne peuvent pas être lus, la frise le dit au lieu d'inventer une phase. Les dossiers clos n'y figurent pas. Sur téléphone, les colonnes s'affichent l'une sous l'autre. Les autres vues (Avancement, Synthèse, Actions & planning) et le filtre « Mes dossiers » ne changent pas. Règles précisées par Matthieu : l'ancienne étape de la fiche client (reprise du 30/09) ne vaut plus preuve du compromis signé ; la mise en location et le bien loué ne se déduisent jamais de l'acte signé (seulement de leur propre date, ou cochés à la main) ; « Visites » est fait dès le premier bien noté « visité ».",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Planning semaine : l'argent prévu dans la fenêtre d'une case",
     pages: [{ id: "planning", label: "Planning semaine" }],
@@ -93,6 +109,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "Depuis une fiche de mise en service clim signée, un clic produit l'étiquette fluide à coller sur l'équipement : fluide (par exemple R-32), mention « Contient des gaz à effet de serre fluorés », charge usine, charge complémentaire et charge totale en kg, équivalent CO₂ en tonnes (même calcul que le parc d'équipements), date de mise en service, entreprise et n° d'attestation de capacité, technicien et n° d'attestation d'aptitude. Tout vient de la fiche telle qu'elle a été signée : l'étiquette ne peut pas dire autre chose que la fiche.",
     comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim puis sa fiche de mise en service signée : bouton « Imprimer l'étiquette fluide ». Le PDF compte une étiquette par unité extérieure (c'est là qu'elle se colle, près des vannes de charge), au format 105 × 74 mm : une étiquette par page, pour une imprimante d'étiquettes ou une planche A4 de 8 étiquettes. Une information absente de la fiche s'imprime « non renseigné », jamais vide ni 0. Si la fiche compte plusieurs unités extérieures, elle ne donne qu'une charge pour l'ensemble : la charge de chaque unité s'imprime alors « non renseigné », avec le total de la fiche entre parenthèses. Pour un fluide naturel (R290), la mention devient « ne contient pas de gaz à effet de serre fluorés ».",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "CRM Clients : bloc « Jalons » sur la fiche dossier, avec la phase du client et les jalons à cocher",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Chaque dossier affiche sa phase (1 Mission & stratégie, 2 Recherche, 3 Achat, 4 Suivi) et sa mini-jauge (●●○○) avec le jalon en cours nommé. Chaque jalon dit d'où vient son état : fait (avec sa source et sa date), à faire, non renseigné ou sans objet. Quand aucune donnée ne prouve un jalon (par exemple les visites ou l'offre de prêt), le conseiller peut le cocher lui-même : le dossier change de phase seulement quand le dernier jalon de sa phase est coché, jamais « au jugé ».",
+    comment: "Ouvrez la fiche du dossier dans CRM Clients : le bloc « Jalons » montre la phase en cours ; « Les 4 phases » affiche tous les jalons. Sur un jalon non prouvé, « Cocher » → choisissez « Fait » (avec la date, jamais dans le futur) ou « Sans objet », un commentaire si besoin, puis « Enregistrer ». Un jalon déjà prouvé par les données (étape terminée, document, onglet) ne se coche pas : il s'affiche fait avec sa source. « Décocher » annule un cochage ; la trace (qui, quand) est conservée. La frise CRM passera aux 4 phases dans une prochaine mise à jour.",
   },
   {
     date: "2026-12-17",
