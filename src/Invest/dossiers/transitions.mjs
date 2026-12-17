@@ -16,7 +16,7 @@ export const BALLES_AVEC_TIERS = Object.freeze(["banque", "notaire", "tiers"]);
 
 // Enchaînements de statut autorisés (identiques au contrôle serveur).
 // « → a_venir » (projet issue-projet-client, tâche 1 ; migration
-// 20261217120000_invest_etapes_retour_a_venir.sql) : retour d'une étape à
+// 20261217120000_invest_etapes_remise_a_venir.sql) : retour d'une étape à
 // « À venir », TOUJOURS avec un motif (voir preparerRetourAVenir). Aucun geste
 // du catalogue ni « Faire le point » ne le propose.
 export const TRANSITIONS = Object.freeze({

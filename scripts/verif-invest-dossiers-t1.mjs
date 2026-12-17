@@ -49,7 +49,7 @@ const MIGRATION_OFFRES = lire("supabase/migrations/20261001100000_invest_mission
 const ROLLBACK_OFFRES = lire("sql/202610_invest_missions_offres_rollback.sql");
 const MIGRATION_PROSPECTS = lire("supabase/migrations/20261001130000_invest_prospects_fermeture.sql");
 const ROLLBACK_PROSPECTS = lire("sql/202610_invest_prospects_fermeture_rollback.sql");
-const MIGRATION_RETOUR = lire("supabase/migrations/20261217120000_invest_etapes_retour_a_venir.sql");
+const MIGRATION_RETOUR = lire("supabase/migrations/20261217120000_invest_etapes_remise_a_venir.sql");
 
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"

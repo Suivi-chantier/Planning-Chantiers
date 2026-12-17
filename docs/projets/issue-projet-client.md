@@ -117,7 +117,7 @@ obligatoires de `CLAUDE.md` maintenus.
 ### Tâche 1 — 17/12/2026 (sous-agent)
 
 - Demande de fusion #814, branche `claude/issue-projet-t1-1797500789`.
-  Migration `20261217120000_invest_etapes_retour_a_venir.sql` **non
+  Migration `20261217120000_invest_etapes_remise_a_venir.sql` **non
   appliquée** (la session principale l'applique après contrôles verts).
 - Définitions réelles en base relues : identiques à la migration 2a ; la
   migration en part. Essai dans une transaction annulée (rôle service_role,

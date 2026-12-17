@@ -29,7 +29,7 @@ import { STATUTS_ETAPE } from "../src/Invest/dossiers/parcours.mjs";
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
 const sansCommentaires = (sql) => sql.split("\n").map((l) => l.replace(/--.*$/, "")).join("\n");
-const NOUVELLE = sansCommentaires(lire("supabase/migrations/20261217120000_invest_etapes_retour_a_venir.sql"));
+const NOUVELLE = sansCommentaires(lire("supabase/migrations/20261217120000_invest_etapes_remise_a_venir.sql"));
 const PRECEDENTE = sansCommentaires(lire("supabase/migrations/20260930210000_invest_dossiers_tranche2a.sql"));
 
 const cas = [];
