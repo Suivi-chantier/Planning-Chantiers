@@ -49,6 +49,16 @@ export async function operationsDuBien(client, bienId) {
 }
 
 /**
+ * Liens opération → bien de toutes les opérations issues d'un bien
+ * (operations.invest_bien_id), pour compter sur une opération les études
+ * faites sur son bien avant l'achat → { liens: [{ id, invest_bien_id }], erreur }.
+ */
+export async function liensBiensOperations(client) {
+  const { data, erreur } = await executer(client.from("operations").select("id, invest_bien_id").not("invest_bien_id", "is", null).limit(2000));
+  return { liens: data || [], erreur };
+}
+
+/**
  * Télécharge un fichier du relevé laser d'un bien → { fichier (File), erreur }.
  * Refusé si le chemin n'est pas un fichier de relevé de CE bien.
  */
