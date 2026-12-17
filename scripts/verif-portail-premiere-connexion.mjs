@@ -195,8 +195,12 @@ test("8. chaque écran d'erreur du lien : titre, explication, une issue ; franç
   const FN = lire("supabase/functions/portail-inviter-client/index.ts"), INV = lire("supabase/functions/portail-inviter-client/invitation.mjs");
   assert.equal((FN.match(/dureeValidite: DUREE_LIEN_INVITATION/g) || []).length, 2, "fonction Edge : essai avant création et vrai e-mail");
   assert.match(INV, /dureeValidite: DUREE_LIEN_INVITATION \}\)/, "aperçu du bureau");
+  assert.equal((INV.match(/réponse sous 24 h ouvrées/g) || []).length, 1, "invitation : la seule mention de 24 h est l'engagement de réponse aux messages");
   for (const f of [FN, INV, lire("src/Portail/PortailClient.jsx"), lire("src/Portail/PortailEcran.jsx"), lire("src/Portail/connexionVue.mjs")]) {
-    assert.ok(!/24 heures|24 ?h\b|86 ?400/.test(f.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), "aucune copie de la durée hors de la constante");
+    // « réponse sous 24 h ouvrées » est l'engagement de réponse aux MESSAGES (tâche 4k du projet lancement-portail-client,
+    // décision de Matthieu du 17/12/2026), sans rapport avec la durée du lien : seule cette phrase exacte est tolérée.
+    const sansEngagement = f.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "").replace(/réponse sous 24 h ouvrées/g, "");
+    assert.ok(!/24 heures|24 ?h\b|86 ?400/.test(sansEngagement), "aucune copie de la durée hors de la constante");
   }
 });
 test("9. issue : conseiller ou contact@groupe-profero.com (décision de Matthieu), rien ne part tout seul", () => {

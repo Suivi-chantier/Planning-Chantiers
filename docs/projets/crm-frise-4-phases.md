@@ -100,10 +100,11 @@ d'accès (honoraires réservés à la direction).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en cours | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
-| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | à faire | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | — |
-| 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | à faire | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | — |
-| 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
+| 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
+| 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en ligne | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
+| 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en ligne | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | #857 |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en ligne (portail : en attente de François) | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
+| 4 | Archive séparée + clôture manuelle avec motif | en cours | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | #860 (non fusionnée) |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
 | 6 | Honoraires attendus par phase, réservés à la direction | à faire | **arrêt : droits d'accès** | verif : « non renseigné » si montant absent ; invisible hors direction | — |
 | 7 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
@@ -142,6 +143,57 @@ d'accès (honoraires réservés à la direction).
   renseigné pour les 7 dossiers en Recherche : coché à la main, ou fait dès
   qu'un bien est noté « visité » dans la recherche (déjà retenu comme
   source) ?
+- 17/12/2026 — Tâche 2 : table `invest_dossier_jalons` (migration additive
+  20261217123355, appliquée et vérifiée). Décocher ne supprime pas la ligne :
+  elle passe à l'état « annule » avec qui et quand (règle « rien n'est
+  supprimé » ; le journal des événements n'est pas inscriptible depuis
+  l'écran sans fonction SECURITY DEFINER, exclue). La table n'accorde aucun
+  droit de suppression (plus strict que les autres tables invest_dossier_*,
+  policies identiques à leur modèle). Un jalon déjà prouvé par les données
+  (fait ou sans objet) ne se coche pas. Le bloc « Jalons » est affiché sur la
+  fiche dossier (les deux fiches), pas encore sur la frise (tâche 3).
+
+- 17/12/2026 — Tâche 3 : la frise remplace les 7 grandes étapes par 4 colonnes
+  (une par phase). Les cas « Phase indéterminée », « Hors frise » et « Phase
+  non lisible » sont affichés à part, sous les colonnes, seulement s'ils
+  comptent un dossier. Le clic sur une tuile pour filtrer disparaît : chaque
+  colonne montre déjà ses cartes. Les données des jalons sont lues par CrmV2
+  (8 requêtes groupées, seulement quand la frise est affichée) ; le bloc
+  « Jalons » de la fiche passe par le même chargement (une requête de plus
+  pour lui : la mission). Sur téléphone, les colonnes passent en liste.
+  Questions ouvertes à Matthieu (tâche 1) : choix par défaut gardés.
+
+- 17/12/2026 — Réponses de Matthieu aux questions de la tâche 1, intégrées
+  dans la tâche 3 :
+  1. Compromis signé et ancienne étape client 9 à 13 : « NON, en effet,
+     Loris et Léo et Léa le dossier n'a pas abouti, manque de financement. »
+     → l'ancienne étape client (reprise du 30/09) ne prouve plus aucun jalon.
+     Bessonneau et LEO et LEA reviennent en Recherche, sans qu'aucune donnée
+     soit modifiée (le geste « retour à la recherche » reste au conseiller).
+  2. Phase Suivi : « L'acquisition peut être faite sans forcément que la mise
+     en location soit actée. Il faut dissocier la signature notaire de la
+     possible date de mise en location. » → vérifié : Travaux, Mise en
+     location et Bien loué ne sont jamais déduits de l'acte, de l'acquisition
+     ni de l'étape Suivi terminée ; seulement de leur propre date (fin des
+     travaux, date de transmission saisie à la main, date de mise en location
+     de l'onglet Acquisition), sinon cochés à la main. Règle déjà en place,
+     désormais figée par `verif-crm-phases`.
+  3. Visites : Matthieu hésite ; décision de la session principale : on garde
+     les deux (fait dès qu'un bien est noté « visité », sinon à cocher). Date
+     retenue corrigée : la première visite (c'était la plus récente).
+  4. « Sans objet » pour une étape non applicable : « ok ».
+
+- 17/12/2026 — Réponse de Matthieu à la question portail de la tâche 3b :
+  « Oui, ajoute la date de reprise au portail ». Accord pour ajouter la seule
+  `date_reprise_prevue` (sans le motif) à la vue `portail_dossier` et à
+  `portail_apercu_client` ; ce sera fait par une tâche séparée (3c) après la
+  tâche 4.
+- 17/12/2026 — Tâche 4 : archive = vue « Archives » dans la page CRM Clients
+  (nouvelle entrée de `VUES_CRM`, en dernier), pas de page séparée : aucun
+  droit modifié. Statuts existants seulement (« Projet terminé » → clos, autres
+  motifs → abandonné). Réouverture : statut d'avant lu dans le journal du
+  dossier (sinon « actif ») ; son motif est noté dans l'activité du client
+  (`invest_notes`), faute de colonne dédiée (aucune migration).
 
 ## Comptes rendus
 
@@ -169,18 +221,18 @@ venir = à faire, en cours = non renseigné)
 
 | Phase | Jalon | Source |
 |---|---|---|
-| 1 | Mission signée | lettre de mission « signée » ; sinon étape Signature terminée |
-| 1 | Documents reçus | étape Documents (terminée = fait, sinon à faire) |
-| 1 | Analyse faite | étape Analyse (idem) |
-| 1 | Stratégie validée | étape Stratégie (idem) |
-| 2 | Visites | bien de la recherche « visité » ; étape Recherche |
-| 2 | Projet présenté | bien montré au client (espace client) ; tâche « Envoyer le dossier de présentation » faite et datée ; étape Opportunités |
-| 2 | Offre acceptée | onglet Acquisition (offre acceptée le) ; bien retenu du client dont l'offre d'achat est « Acceptée » ; étape Acquisition |
-| 2 | Compromis signé | onglet Acquisition (compromis signé le) ; tâche « Archiver le compromis dans le Drive » ou « Suivre la signature du compromis » faite et datée ; ancienne étape client 9 à 13 (reprise du 30/09/2026) ; étape Acquisition |
-| 3 | Dossier bancaire | onglet Financement (dossier prêt / transmis) ; tâche « Constituer le dossier bancaire » faite et datée ; étape Financement |
-| 3 | Offre de prêt | onglet Financement (banque « offre reçue » / « offre acceptée ») ; étape Financement |
-| 3 | Conditions levées | onglet Acquisition (toutes conditions levées, ou acte signé) ; étape Acquisition |
-| 3 | Acte signé | document « Acte authentique » (geste Signature chez le notaire) ; onglet Acquisition (acte signé le) ; étape Acquisition |
+| 1 | Mission signée | en ligne |
+| 1 | Documents reçus | en ligne |
+| 1 | Analyse faite | en ligne |
+| 1 | Stratégie validée | en ligne |
+| 2 | Visites | en ligne |
+| 2 | Projet présenté | en ligne |
+| 2 | Offre acceptée | en ligne |
+| 2 | Compromis signé | en ligne |
+| 3 | Dossier bancaire | en ligne |
+| 3 | Offre de prêt | en ligne |
+| 3 | Conditions levées | en ligne |
+| 3 | Acte signé | en ligne |
 | 4 | Travaux | onglet Acquisition (fin des travaux) ; « Pas de travaux » = sans objet ; sinon à cocher |
 | 4 | Mise en location | dossier transmis pour mise en location / gestion (date) ; sinon à cocher |
 | 4 | Bien loué | onglet Acquisition (mise en location le) ; sinon à cocher |
@@ -255,3 +307,331 @@ Dossiers de test (à part) :
   (compromis prouvé) ; PELLETREAU, sans étape en cours aujourd'hui, en
   Suivi (acquisition terminée).
 - Questions pour Matthieu : journal des décisions, 17/12/2026 (1 à 3).
+
+### Tâche 1 — mise en ligne (session principale, 17/12/2026)
+
+- #834 fusionnée (18 contrôles verts), déploiement terminé, application
+  ouverte. Rien de visible.
+- Questions posées à Matthieu (en attente, ne bloquent pas la tâche 2) :
+  1. Ancienne étape client 9 à 13 (reprise du 30/09) = preuve du compromis
+     signé ? (retenu : oui)
+  2. « Mise en location » = dossier transmis à la gestion ; « Bien loué » =
+     date de mise en location de l'onglet Acquisition ?
+  3. « Visites » : coché à la main, ou fait dès qu'un bien est noté
+     « visité » dans la recherche ? (les deux pris en compte)
+  4. État « sans objet » (étape non applicable) ajouté : validé ?
+
+
+### Tâche 2 — 17/12/2026 (sous-agent)
+
+- Demande de fusion #837, branche `claude/crm-4-phases-t2-1797510292`.
+- **Migration** `supabase/migrations/20261217123355_invest_dossier_jalons.sql`
+  (version attribuée par la base : 20261217123355, nom `invest_dossier_jalons`),
+  purement additive : une table `invest_dossier_jalons` (une ligne au plus par
+  mission et par jalon ; jalon = une des 15 clés ; état fait / sans objet /
+  annulé ; date obligatoire si « fait » ; commentaire ; qui a coché, qui a
+  décoché et quand). Policies sur le modèle exact des tables
+  `invest_dossier_*` (`invest_dossier_jalons_crm` : `invest_peut_voir('crm')`)
+  + RESTRICTIVE `profero_collaborateurs_seulement`. Aucune fonction SECURITY
+  DEFINER, aucune policy existante touchée, `src/access.js` inchangé. Droits :
+  lecture, création, modification pour les comptes connectés ; **pas de
+  suppression** ; rien pour anon.
+  - Avant : SQL relu en entier (création seule) ; table absente en base.
+  - Essai réel dans une transaction annulée (bloc qui se termine en erreur
+    volontaire) : RLS active, 2 policies (CRM permissive + restrictive),
+    anon sans lecture, aucune suppression possible, aucune fonction SECURITY
+    DEFINER créée ; un collaborateur (jeton d'un admin) coche « Visites » sur
+    INV-2026-0026 (TEST FRANÇOIS) = 1 ligne ; « fait » sans date refusé ;
+    doublon refusé ; décochage = 1 ligne mise à jour ; suppression refusée ;
+    un jeton client voit 0 ligne. Après l'essai : table toujours absente.
+  - Après application : migration enregistrée (20261217123355), RLS active,
+    policies `invest_dossier_jalons_crm` (PERMISSIVE, ALL, authenticated) et
+    `profero_collaborateurs_seulement` (RESTRICTIVE, ALL, authenticated),
+    0 ligne (aucune reprise).
+- **Module pur** `src/Invest/crm/jalonsCoches.mjs` (+ façade) :
+  `preparerJalon(dossier, jalon, etat, date, aujourdhui, options)` →
+  `{ ligne, existante, operation, erreurs }` ; `vueJalons(donnees, lignes)`
+  (phase, mini-jauge ●●○○, jalon en cours, 4 phases et 15 jalons).
+  `jalonsDuDossier` lit désormais les lignes de la table (« annule »
+  ignoré, « sans objet » à la main pris en compte ; un jalon prouvé par les
+  données garde sa source même si une ligne existe).
+- **Décochage** : la ligne n'est jamais supprimée ; elle passe à « annule »
+  avec la date et l'auteur ; recocher réutilise la même ligne.
+- **Écran** : bloc « Jalons » sur la fiche dossier (fiche Offre 2 et fiche
+  historique), sous « Acte signé ». Phase + mini-jauge + jalon en cours ;
+  « Les 4 phases » déplie tout ; chaque jalon : état, source, date ;
+  « Cocher » (fait + date non future, ou sans objet ; commentaire
+  facultatif) pour les jalons non prouvés ; « Décocher » pour un cochage à la
+  main. Message « Le dossier passe en phase … » quand le cochage change la
+  phase. Lecture d'une source impossible = dite, et aucune case proposée.
+- Vérification `scripts/verif-crm-jalons-coches.mjs` (lot `base-embarquee-2`,
+  8/8 en local) ; `verif-crm-phases` (9/9, test 8 adapté : seul le bloc
+  Jalons utilise les phases), `verif-regroupement-verifications`,
+  `verif-crm-etape-depliee`, `verif-crm-carte-faire-le-point` verts en local.
+- Entrée ajoutée dans `src/Renovation/journalMaj.js` (CRM Clients).
+
+### Tâche 2 — arrêt pour accord (session principale, 17/12/2026)
+
+- #837 : 18 contrôles verts, NON fusionnée.
+- Arrêt obligatoire (droits d'accès) : la migration de la nouvelle table
+  `invest_dossier_jalons` (déjà appliquée, vide) pose, en plus de
+  `profero_collaborateurs_seulement`, la policy `invest_dossier_jalons_crm`
+  (accès réservé aux personnes ayant la page CRM, copie exacte du modèle des
+  autres tables `invest_dossier_*`) et des droits lecture / ajout /
+  modification, sans suppression. Seule la pose de
+  `profero_collaborateurs_seulement` est dispensée d'accord : la session
+  aurait dû s'arrêter avant d'appliquer. Rien n'est encore visible.
+- Question à Matthieu : « Je garde ces droits (identiques aux autres tables
+  du CRM, sans suppression) et je mets en ligne ? » Sinon : suppression de
+  la table vide et nouvelle proposition.
+- Réponse de Matthieu (17/12/2026) : « Oui, garde ces droits et mets en
+  ligne ». Droits conservés tels quels, #837 fusionnée.
+
+### Tâche 3 — 17/12/2026 (sous-agent)
+
+- Demande de fusion #857, branche `claude/crm-4-phases-t3-1797518141`.
+  Aucune migration, aucune écriture en base, aucun droit modifié
+  (`src/access.js` inchangé : la vue est dans la page CRM existante).
+- **Ce que voit le conseiller** : dans « Frise & cartes », 4 colonnes
+  (Mission & stratégie · Recherche · Achat · Suivi), chacune avec son nombre
+  de dossiers, un trait de couleur par dossier et « X à traiter » / « rien
+  d'urgent ». Dessous, les cartes de la phase, les plus urgentes d'abord
+  (même tri qu'avant). Carte : client, référence · budget, badge d'urgence,
+  mini-jauge (●●○○, un point par jalon, plein seulement si fait ou sans
+  objet) + « Jalon en cours : X (état) », « non renseigné » en orange ;
+  prochaine action ; date (en rouge si en retard) ; conseiller (« conseiller
+  non renseigné » s'il manque) ; qui agit ; étape en cours ; blocage.
+  Boutons inchangés : « Faire le point » (panneau 860 px sur place),
+  « Appeler », « Fiche → ». Lecture des jalons impossible : bandeau rouge, et
+  tous les dossiers dans « Phase non lisible ». Pendant la première lecture :
+  « Lecture des jalons des dossiers… » (aucune phase affichée).
+- **Mêmes sources** : action, échéance, retard, qui agit, conseiller viennent
+  de `lignesAvancement` / `ouEnEstOn` ; la phase et la jauge de `jaugePhase`
+  (même module que le bloc « Jalons »). Module `friseCartes.mjs` adapté (pur,
+  façade inchangée) ; nouveau module pur `sourcesPhases.mjs` (+ façade) qui
+  répartit les lignes lues par dossier ; chargement `phasesChargement.js`.
+- **Requêtes** : 8 requêtes groupées pour tous les dossiers en cours
+  (missions, tâches nommant un jalon, documents « Acte authentique », biens
+  proposés par client, acquisitions, financement, banques, jalons cochés),
+  filtrées sur la liste des dossiers, lancées seulement quand la frise est
+  affichée et relues après chaque « Actualiser » ou enregistrement. Les étapes
+  sont celles déjà chargées par le CRM.
+- **Dossiers clos** : 5 dossiers clos (INV-2026-0001, 0003, 0006, 0016,
+  0017) ne sont pas dans la frise ; ils en étaient déjà exclus (filtre
+  « dossier en cours » de `lignesAvancement`, inchangé). Archive : tâche 4.
+- **Vrais dossiers** (lecture seule du 17/12/2026, module branché rejoué sur
+  les 21 dossiers non clos) :
+
+| Colonne | Vrais dossiers (19) |
+|---|---|
+| 1 Mission & stratégie | 4 (POILVILAIN, Bossard, Martin Laurent, Marcheix) |
+| 2 Recherche | 12 (ALEX et DELPHINE, NORNIELLA, LEO et LEA, Bessonneau, RABINEAU, LUCIENNE, LEGAULT, MARTIN Thibault, LANDAIS, ANITEI, Marius and co, MARET) |
+| 3 Achat | 2 (SANYAS, MAËLYS et LUCAS) |
+| 4 Suivi | 1 (PELLETREAU) |
+| Phase indéterminée | 0 |
+| Hors frise | 0 |
+| Phase non lisible | 0 |
+
+  Dossiers de test (à part) : RECETTE-T2A en Mission & stratégie, TEST
+  FRANÇOIS en « Hors frise » (mission non signée). Avec les réponses de
+  Matthieu du 17/12 (journal des décisions) : LEO et LEA (jalon en cours
+  « Projet présenté », non renseigné) et Bessonneau (« Offre acceptée », non
+  renseigné) passent d'Achat à Recherche ; les 17 autres sont dans la même
+  phase qu'à la tâche 1. Le nombre « à traiter » par colonne n'a pas été
+  recalculé hors de l'application.
+- Vérifications : `verif-crm-frise-cartes` réécrite pour les 4 phases (14
+  contrôles, lot `rapides-*`, nom d'étape mis à jour) ; `verif-crm-phases`
+  (interdiction de brancher la frise levée : seuls la frise et le bloc
+  Jalons lisent les phases ; nouveau contrôle des réponses de Matthieu :
+  10/10), `verif-crm-carte-faire-le-point`,
+  `verif-crm-frise-par-defaut` (téléphone : colonnes en liste) adaptées.
+  En local : ces quatre + `verif-crm-faire-le-point`,
+  `verif-mobile-invest-fenetres`, `verif-regroupement-verifications`,
+  `verif-crm-etape-depliee`, `verif-invest-crm-v2` verts.
+  `verif-crm-jalons-coches` non lancé en local (PGlite non installé) : il
+  tourne sur GitHub.
+- Entrée ajoutée en tête de `src/Renovation/journalMaj.js` (CRM Clients).
+
+### Tâche 3 — mise en ligne (session principale, 17/12/2026)
+
+- #857 fusionnée (18 contrôles verts), déploiement terminé, application
+  ouverte. Comptage réel : Mission & stratégie 4, Recherche 12, Achat 2,
+  Suivi 1 (19 vrais dossiers).
+
+### Nouvelle demande — décalage d'un dossier (17/12/2026)
+
+- Demande de Matthieu : « Nous pouvons également ajouter le concept de
+  décalage d'un dossier. Par exemple, nous avons travaillé sur un dossier, le
+  financement ne passe pas car les clients doivent retravailler leur dossier
+  et cela prend plusieurs semaines ou mois, alors nous décalons le dossier de
+  recherche dans un futur. »
+- Réponses de Matthieu : carte dans sa phase, grisée (« Décalé · reprise le
+  … »), hors « à traiter » ; à la date, rappel « reprise prévue dépassée »
+  mais le dossier reste décalé jusqu'au clic « Reprendre » ; option dans le
+  geste « Le projet ne se fait pas » ; le client voit « en pause » + date de
+  reprise sur son portail (sans le motif).
+- Réponse « Visites » : « Ok, garde les deux pour les visites ».
+- Ajoutée en tâche 3b, avant l'archive (même moment du parcours que la tâche
+  « retour à la recherche » déjà en ligne).
+
+
+### Tâche 3b — 17/12/2026 (sous-agent)
+
+- Demande de fusion #858, branche `claude/crm-4-phases-t4-1797519622`. Nettoyage : quatre copies de la ligne 3b s'étaient
+  glissées dans le tableau « Source retenue pour chaque jalon » (tâche 1) ;
+  retirées, le tableau des tâches garde la seule ligne 3b.
+- **Base, avant** (lecture) : aucune colonne de date de reprise ni de motif sur
+  `invest_dossiers` ; statut « suspendu » déjà permis par la contrainte
+  `invest_dossiers_statut_check`. Déclencheurs relus
+  (`invest_dossiers_avant_ecriture`, `invest_offre_regles`,
+  `invest_dossiers_journal`…) : aucun ne bloque actif / ouvert → suspendu →
+  actif / ouvert ; le changement de statut est tracé dans le journal du
+  dossier (« Statut du dossier : … → Suspendu »). Dossiers par statut : actif
+  16, ouvert 4, clos 5, **suspendu 1** (INV-2026-0007 RABINEAU, repris le
+  30/09/2026, sans date). Il s'affiche « Décalé · date de reprise non
+  renseignée », grisé, hors « à traiter » (aucune date inventée, aucune donnée
+  modifiée).
+- **Migration** `supabase/migrations/20261217150458_invest_dossiers_decalage.sql`
+  (version enregistrée en base : 20261217150458, nom
+  `invest_dossiers_decalage`), purement additive : 7 colonnes facultatives sur
+  `invest_dossiers` — `date_reprise_prevue date`, `motif_decalage text`
+  (≤ 500 caractères), `decale_le timestamptz`, `decale_par_id uuid`
+  (→ utilisateurs, on delete set null), `statut_avant_decalage text`
+  (ouvert / actif), `repris_le timestamptz`, `repris_par_id uuid` — et deux
+  contraintes portant sur ces seules colonnes. Aucune policy, aucun droit,
+  aucune vue, aucune fonction, aucune contrainte « date obligatoire si
+  suspendu » (RABINEAU la violerait). Retour arrière :
+  `sql/202612_invest_dossiers_decalage_rollback.sql`.
+  - Avant : SQL relu (création seule) ; colonnes absentes en base.
+  - Essai dans une transaction annulée (rôle service_role) sur INV-2026-0026
+    (TEST FRANÇOIS) : décalage ouvert → suspendu accepté ; reprise →
+    « ouvert » acceptée, date et motif gardés ; motif de 501 caractères
+    refusé ; statut d'avant « clos » refusé ; 2 événements de journal écrits.
+    Second essai annulé : Financement → à venir, Recherche rouverte avec
+    échéance 01/03/2027, dossier décalé, écriture gardée par le statut lu
+    (0 ligne si le statut a changé), reprise. Après : colonnes absentes,
+    dossier de test inchangé (ouvert, étapes « à venir »).
+  - Après application : migration enregistrée (20261217150458) ; 26 dossiers,
+    0 colonne de décalage remplie.
+- **Module pur** `src/Invest/crm/decalageDossier.mjs` (+ façade) :
+  `preparerDecalage(dossier, motif, dateReprise, aujourdhui, { monId,
+  maintenantIso })` (date obligatoire et future, motif obligatoire, « Autre »
+  avec précision ; déjà décalé = changement de date) ; `preparerReprise`
+  (statut d'avant, « actif » par défaut ; date et motif **gardés** sur la
+  ligne, `repris_le` posé : historique du dernier décalage + journal du
+  dossier) ; `etatDecalage` (seule source : `lignesAvancement` la recopie dans
+  chaque ligne, la frise et la fiche la lisent). Une date n'est lue que si elle
+  appartient au décalage en cours (`decale_le` postérieur à `repris_le`).
+- **Choix « à traiter »** : avant la date, hors « à traiter », carte grisée en
+  fin de colonne (la plus proche reprise d'abord). Le jour de la date et
+  après, badge rouge « Reprise prévue aujourd'hui » / « Reprise prévue
+  dépassée depuis X j », la carte **compte dans « à traiter »** et remonte avec
+  les retards (sinon personne ne la voit), mais reste grisée et décalée
+  jusqu'au clic « Reprendre le dossier ».
+- **Écrans** : bloc « Décaler le dossier » / bandeau « Décalé · reprise le … »
+  + « Reprendre le dossier » / « Changer la date », sur les deux fiches
+  dossier et en tête du panneau « Faire le point » de la carte. Récapitulatif
+  puis « Confirmer » ; une seule écriture, gardée par le statut lu ; échec =
+  « Décaler le dossier : impossible (…). Rien n'a été modifié. ». Retour à la
+  recherche : case « Reprendre la recherche plus tard, le … » + date ; si
+  cochée, la Recherche rouverte a cette date pour échéance et le décalage est
+  écrit **en dernier** (motif : « Financement à retravailler » si financement
+  refusé, sinon « Autre : Projet tombé : … ») ; message d'échec partiel
+  complété (« … « Décaler le dossier » sur la fiche »).
+- **Portail client : non fait (arrêt obligatoire, droits).** Le portail lit
+  les dossiers par la vue `portail_dossier` (security_barrier, colonnes
+  listées une à une : id, reference, libelle, type_mission, statut,
+  date_ouverture, lettre_mission_statut, lettre_mission_signee_le), reprise
+  par les fonctions `portail_apercu_client` et `portail_recap_donnees`. Le
+  client voit déjà « Votre accompagnement est en pause pour le moment… » pour
+  un dossier suspendu (`src/Portail/ouEnEst.mjs`). Pour la date, il faudrait :
+  ajouter `date_reprise_prevue` (jamais `motif_decalage`) à la vue
+  `portail_dossier` (create or replace view, même filtre), l'ajouter dans
+  `portail_apercu_client` (fonction SECURITY DEFINER, aperçu « Voir comme le
+  client »), puis l'afficher dans `ouEnEst.mjs` (« reprise prévue le
+  JJ/MM/AAAA », seulement si renseignée) avec test d'étanchéité deux clients.
+  Question pour Matthieu : « J'ajoute la seule date de reprise (sans le motif)
+  à la vue du portail client ? »
+- Vérifications : `scripts/verif-crm-decalage.mjs` (8 contrôles, lot
+  `rapides-3`). En local : verif-crm-decalage 8/8, verif-crm-frise-cartes,
+  verif-crm-phases 10/10, verif-invest-retour-recherche 10/10 (inchangée),
+  verif-crm-carte-faire-le-point, verif-regroupement-verifications, et les
+  autres verif lisant les fichiers touchés : vertes (celles qui exigent
+  PGlite tournent sur GitHub).
+- Entrée en tête de `src/Renovation/journalMaj.js` (nouveauté, CRM Clients).
+- `src/access.js` inchangé (pas de nouvelle page).
+
+### Tâche 3b — mise en ligne (session principale, 17/12/2026)
+
+- #858 fusionnée (18 contrôles verts), déploiement terminé, application
+  ouverte. Migration additive `20261217150458_invest_dossiers_decalage`
+  appliquée et vérifiée par la tâche.
+- Partie portail NON faite (arrêt obligatoire, droits) : afficher la date
+  de reprise au client demande d'ajouter `date_reprise_prevue` à la vue
+  `portail_dossier` et à `portail_apercu_client` (SECURITY DEFINER).
+  Question posée à Matthieu : « J'ajoute la seule date de reprise (sans le
+  motif) à ce que le portail client peut lire ? »
+- Un seul dossier déjà suspendu : INV-2026-0007 RABINEAU, sans date
+  (affiché « date de reprise non renseignée », hors « à traiter »).
+
+
+### Tâche 4 — 17/12/2026 (sous-agent)
+
+- Demande de fusion #860, branche `claude/crm-4-phases-t5-1797521108`. Aucune
+  migration, aucune policy, aucun droit, aucune fonction ; `src/access.js`
+  inchangé (vue dans la page CRM existante : même visibilité que le CRM).
+- **Base, avant** (lecture) : contrainte `invest_dossiers_motif_cloture`
+  (clos / abandonné exigent un motif), `invest_dossiers_dates` (clôture ≥
+  ouverture) ; `invest_dossiers_avant_ecriture` pose `date_cloture` si vide au
+  passage clos / abandonné et la **vide** au retour vers un statut en cours
+  (le motif reste) ; `invest_dossiers_journal` trace « Statut du dossier : … →
+  Abandonné (motif) » avec le statut d'avant ; `invest_offre_regles` ne gêne
+  pas (offre / restitution / cadrage non touchés). Réouverture permise par la
+  base : bouton proposé.
+- **Essai en transaction annulée** sur INV-2026-0026 (TEST / FRANÇOIS), rôle
+  `authenticated` avec le jeton d'un admin (collaborateur CRM) : clôture
+  « Client renonce » = 1 ligne (abandonne, 17/12/2026) ; garde « statut lu
+  périmé » = 0 ligne ; statut d'avant lu dans le journal = ouvert ;
+  réouverture = 1 ligne (ouvert, date vidée, motif gardé) ; note d'activité
+  écrite ; motif vide refusé ; étapes 11/11 inchangées. Premier essai
+  (service_role) : sans motif refusé par la contrainte. Après : dossier de
+  test « ouvert », sans date ni motif, aucune note d'essai.
+- **Module pur** `src/Invest/crm/clotureDossier.mjs` (+ façade) :
+  `preparerCloture(dossier, motif, aujourdhui)` → `{ statut, motif_cloture,
+  date_cloture }` ; `preparerReouverture(dossier, motif, statutAvant)` ;
+  `statutAvantCloture(evenements)` ; `lignesArchive` (phase atteinte =
+  `jaugePhase` calculée comme pour un dossier en cours ; acte =
+  `acteSigneVue`, même source que la fiche) ; `filtrerArchive`,
+  `optionsArchive`, `categorieMotif` (ancien motif libre = « Clôture
+  antérieure (motif libre) », gardé tel quel).
+- **Écrans** : `ClotureDossier.jsx` (fiche dossier ×2, panneau « Faire le
+  point », ligne de l'archive) ; `CrmArchive.jsx` (vue « Archives » : client,
+  conseiller, référence, statut, motif, date, phase atteinte, « ⬇ Acte »,
+  « Rouvrir… », « Fiche → » ; recherche, filtres motif / année ; données des
+  jalons par la même lecture groupée que la frise, colonnes `chemin`,
+  `nom_fichier` ajoutées à la lecture des documents « Acte authentique »).
+  Barre du CRM : en « Archives », seules les vues (filtres propres à
+  l'archive). Fiche client : « Missions archivées (closes ou abandonnées) »,
+  repliées, « date de clôture non renseignée » si absente. Le « Autres
+  actions » (•••) de la carte n'existe pas : le geste est dans le panneau
+  « Faire le point », à côté de « Décaler le dossier ».
+- **Frise** : inchangée, elle ne prend que les dossiers en cours (`enCours`
+  de `lignesAvancement`) ; vérifié par `verif-crm-archive` (compteur =
+  dossiers en cours, dossier clôturé sorti de la frise).
+- **Archive réelle** (lecture du 17/12/2026) : 5 dossiers, tous « Clos »,
+  0 « Abandonné » ; motif : 5 « Clôture antérieure (motif libre) » (3
+  « Reprise : statut client « Terminé » » : ERCEAU, FOURMOND, TOM et CAMILLE ;
+  1 « Fin de mission Invest : acte signé… » : CHAILLOU ; 1 recette
+  INV-2026-0001 RECETTE-T1, dossier de test) ; dates : 2 au 30/09/2026, 3
+  « date de clôture non renseignée » ; 0 acte rangé. Soit 4 vrais dossiers
+  + 1 de test.
+- Vérifications : `scripts/verif-crm-archive.mjs` (6 contrôles, lot
+  `rapides-3`) ; adaptées sans affaiblissement : `verif-crm-frise-par-defaut`,
+  `verif-invest-crm-presentation`, `verif-invest-crm-v2` (5 vues),
+  `verif-crm-phases` (l'archive lit la phase par le même module),
+  `verif-crm-carte-faire-le-point` (même rappel pour 3 vues). En local :
+  ces scripts + `verif-crm-frise-cartes`, `verif-crm-decalage`,
+  `verif-regroupement-verifications`, `verif-invest-signature-notaire` et 25
+  autres verif lisant les fichiers touchés : verts ; `verif-crm-jalons-coches`
+  et `verif-invest-dossiers-t1` (PGlite) tournent sur GitHub.
+- Entrée en tête de `src/Renovation/journalMaj.js` (nouveauté, CRM Clients).

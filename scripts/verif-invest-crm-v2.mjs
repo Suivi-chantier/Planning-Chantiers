@@ -169,8 +169,8 @@ test("8. page Client : missions en cours, terminées, à faire (5 max), synthès
   assert.equal(vide.patrimoine.vide, true); assert.equal(vide.missionsEnCours.length, 0); assert.equal(vide.entete.conseiller, null);
 });
 
-test("9. navigation : 4 vues CRM (Frise & cartes en premier et par défaut depuis la tâche 3 du projet crm-frise-cartes), 3 onglets Client (simplification-crm, tâche 2) ; pas de frise V20.4 dans la V2", () => {
-  assert.deepEqual(V.VUES_CRM.map((v) => v.libelle), ["Frise & cartes", "Synthèse", "Avancement", "Actions & planning"]);
+test("9. navigation : 5 vues CRM (Frise & cartes en premier et par défaut depuis la tâche 3 du projet crm-frise-cartes ; Archives depuis la tâche 4 de crm-frise-4-phases), 3 onglets Client (simplification-crm, tâche 2) ; pas de frise V20.4 dans la V2", () => {
+  assert.deepEqual(V.VUES_CRM.map((v) => v.libelle), ["Frise & cartes", "Synthèse", "Avancement", "Actions & planning", "Archives"]);
   assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Suivi", "Patrimoine & documents", "Activité"]);
   assert.ok(!/Frise d'avancement|renderCrmTimeline/.test(CRMV2 + FICHE));
 });

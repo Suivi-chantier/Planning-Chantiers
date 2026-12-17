@@ -1,4 +1,4 @@
--- Retour arrière de supabase/migrations/20261217233000_energie_habilitations.sql
+-- Retour arrière de supabase/migrations/20261217233100_energie_habilitations.sql
 -- (Pôle Énergie, tâche 3.1). À n'utiliser que si aucune donnée réelle n'a été
 -- saisie : la table et ses lignes sont supprimées. Les fichiers du bucket
 -- doivent avoir été retirés avant (Supabase refuse de supprimer un bucket non

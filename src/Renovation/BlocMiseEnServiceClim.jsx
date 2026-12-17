@@ -40,6 +40,7 @@ import { empreinteCourte } from "./securiteVersion.js";
 import { chargerClients, libelleClient } from "./clientsDonnees.js";
 import { clientEffectifId } from "./progbatAutomatisation.js";
 import SignatureFicheSecurite from "./SignatureFicheSecurite.jsx";
+import PhotosMiseEnServiceClim from "./PhotosMiseEnServiceClim.jsx";
 
 export const TITRE_BLOC_MISE_EN_SERVICE = "Mise en service clim";
 
@@ -329,6 +330,9 @@ export default function BlocMiseEnServiceClim({ chantier, operation = null, peut
               N° d'attestation de capacité de l'entreprise : {A_RENSEIGNER} (aucune valeur enregistrée en configuration).
             </div>
           )}
+
+          <div style={sousTitre(T)}>Photos obligatoires (4)</div>
+          <PhotosMiseEnServiceClim ficheId={edition.id} photos={f.photos} onChange={(liste) => maj(["photos"], liste)} ro={ro} T={T} acc={acc}/>
 
           {!signee && (
           <div data-a-completer role="status" style={{ marginTop: 14, padding: "8px 10px", borderRadius: RADIUS.md, border: `1px solid ${T?.border}`,

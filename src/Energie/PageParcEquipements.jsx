@@ -8,12 +8,16 @@
 //
 // Page propre à l'espace Énergie (src/Energie/pagesEnergie.mjs) : jamais
 // affichée dans Rénovation. L'entrée automatique des unités d'une fiche de
-// mise en service signée est la tâche 1.2 ; les interventions, la tâche 1.3.
+// mise en service signée est la tâche 1.2. Tâche 1.3a : bouton
+// « Interventions » sur chaque ligne (historique de l'équipement et
+// « Nouvelle intervention ») ; le prochain contrôle d'étanchéité part du
+// dernier contrôle VALIDÉ (interventions.mjs, même calcul que la page
+// « Interventions »).
 //
 // Calculs : parcEquipements.mjs (module pur, date du jour passée en
 // paramètre). Lecture / écriture : parcEquipementsDonnees.js.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Snowflake, Plus, AlertTriangle, Pencil } from "lucide-react";
+import { Snowflake, Plus, AlertTriangle, Pencil, Wrench } from "lucide-react";
 import { Icon } from "../ui";
 import { FONT, RADIUS, getBranchAccent } from "../constants";
 import {
@@ -22,6 +26,9 @@ import {
 } from "./parcEquipements.js";
 import { chargerEquipements, creerEquipement, enregistrerEquipement } from "./parcEquipementsDonnees.js";
 import { chargerClients, libelleClient } from "../Renovation/clientsDonnees.js";
+import { historiqueEquipement, datesDernierControleValide, dernierControleEtancheite } from "./interventions.js";
+import { chargerInterventions } from "./interventionsDonnees.js";
+import { HistoriqueInterventions, FormulaireIntervention } from "./BlocInterventions.jsx";
 import { dateDuJour } from "../Renovation/dateDuJour.js";
 
 export const TITRE_PAGE_PARC = "Parc d'équipements";
@@ -55,11 +62,16 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
   const [edition, setEdition] = useState(null);      // { id|null, updatedAt, saisie, ligne }
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);      // { type, texte }
+  const [interventions, setInterventions] = useState({ liste: null, erreur: null });
+  const [ouvert, setOuvert] = useState(null);        // { id, nouvelle } : panneau « Interventions » d'un équipement
+  const peutValider = !!profil && String(profil.role || "").toLowerCase() !== "ouvrier";
 
   const recharger = useCallback(async () => {
     const r = await chargerEquipements();
     setListe(r.liste);
     setErreurLecture(r.erreur);
+    const i = await chargerInterventions();
+    setInterventions({ liste: i.liste, erreur: i.erreur });
   }, []);
 
   useEffect(() => {
@@ -67,7 +79,8 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
     chargerClients().then(({ clients: l, erreur }) => setClients({ liste: l || [], erreur }));
   }, [recharger]);
 
-  const visibles = useMemo(() => filtrerEquipements(liste || [], filtres, aujourdhui), [liste, filtres, aujourdhui]);
+  const datesDernierControle = useMemo(() => datesDernierControleValide(interventions.liste || []), [interventions.liste]);
+  const visibles = useMemo(() => filtrerEquipements(liste || [], filtres, aujourdhui, { datesDernierControle }), [liste, filtres, aujourdhui, datesDernierControle]);
   const aRepartir = useMemo(() => equipementsChargeARepartir(liste || []), [liste]);
   const nomChantier = (id) => (chantiers || []).find((c) => String(c.id) === String(id))?.nom || id;
 
@@ -180,9 +193,12 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
                 </thead>
                 <tbody>
                   {visibles.map((e) => {
-                    const syn = syntheseEquipement(e, aujourdhui, liste || []);
+                    const syn = syntheseEquipement(e, aujourdhui, liste || [], { datesDernierControle });
+                    const dernier = dernierControleEtancheite(interventions.liste || [], e.id);
+                    const panneau = ouvert?.id === e.id;
                     return (
-                      <tr key={e.id} style={{ borderBottom: `1px solid ${T?.border}`, opacity: syn.retire ? 0.6 : 1 }}>
+                      <React.Fragment key={e.id}>
+                      <tr style={{ borderBottom: `1px solid ${T?.border}`, opacity: syn.retire ? 0.6 : 1 }}>
                         <td style={{ padding: "8px 6px", fontWeight: 600 }}>{e.client_nom || NON_RENSEIGNE}{e.chantier_id ? <div style={{ fontSize: FONT.xs.size, color: T?.textMuted }}>Chantier : {nomChantier(e.chantier_id)}</div> : null}</td>
                         <td style={{ padding: "8px 6px" }}>{e.adresse || NON_RENSEIGNE}</td>
                         <td style={{ padding: "8px 6px" }}>
@@ -197,6 +213,9 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
                         <td style={{ padding: "8px 6px" }}>
                           <div>{syn.retire ? "—" : syn.frequence.libelle}</div>
                           <div style={{ fontSize: FONT.xs.size, color: COULEUR_ETAT[syn.controle.etat] || T?.textMuted, fontWeight: syn.controle.etat === "du" ? 700 : 400 }}>{syn.controle.texte}</div>
+                          {!syn.retire && interventions.liste && (dernier.valide || dernier.enAttente.length > 0) && (
+                            <div data-dernier-controle style={{ fontSize: FONT.xs.size, color: dernier.valide?.resultat_etancheite === "fuite" ? "#ef4444" : T?.textMuted }}>{dernier.texte}</div>
+                          )}
                         </td>
                         <td style={{ padding: "8px 6px", color: COULEUR_ETAT[syn.garantie.etat] || T?.text }}>{syn.garantie.texte}</td>
                         <td style={{ padding: "8px 6px" }}>
@@ -204,8 +223,37 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
                             border: `1px solid ${T?.border}`, background: "transparent", color: T?.text, cursor: "pointer", fontFamily: "inherit" }}>
                             <Icon as={Pencil} size={13} /> Modifier
                           </button>
+                          <button data-action="interventions" onClick={() => setOuvert(panneau ? null : { id: e.id, nouvelle: false })} title="Interventions" style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "5px 9px", borderRadius: RADIUS.md, marginTop: 4,
+                            border: `1px solid ${panneau ? acc.accent : T?.border}`, background: "transparent", color: T?.text, cursor: "pointer", fontFamily: "inherit" }}>
+                            <Icon as={Wrench} size={13} /> Interventions
+                          </button>
                         </td>
                       </tr>
+                      {panneau && (
+                        <tr data-panneau-interventions={e.id}>
+                          <td colSpan={9} style={{ padding: "4px 6px 14px", background: T?.card }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                              <b style={{ fontSize: FONT.sm.size }}>Historique des interventions</b>
+                              {!ouvert.nouvelle && !syn.retire && (
+                                <button onClick={() => setOuvert({ id: e.id, nouvelle: true })} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "6px 11px", borderRadius: RADIUS.md,
+                                  border: "none", background: acc.accent, color: "#fff", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+                                  <Icon as={Plus} size={14} color="#fff" /> Nouvelle intervention
+                                </button>
+                              )}
+                            </div>
+                            {interventions.erreur && <p style={{ color: "#ef4444", fontSize: FONT.sm.size }}>Interventions illisibles pour l'instant ({interventions.erreur}) : l'historique n'est pas vide, il n'a pas pu être lu.</p>}
+                            {ouvert.nouvelle && (
+                              <FormulaireIntervention equipement={e} T={T} auteur={auteur} aujourdhui={aujourdhui} peutValider={peutValider}
+                                onAnnuler={() => setOuvert({ id: e.id, nouvelle: false })}
+                                onFini={(_l, opt) => { if (!opt?.garderOuvert) setOuvert({ id: e.id, nouvelle: false }); setMessage({ type: "ok", texte: "Intervention enregistrée." }); recharger(); }} />
+                            )}
+                            {interventions.liste && (
+                              <HistoriqueInterventions historique={historiqueEquipement(interventions.liste, e.id)} T={T} auteur={auteur} peutValider={peutValider} onChange={() => recharger()} />
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>

@@ -20,9 +20,15 @@
 // vide ni 0), en évidence pour l'attestation de capacité de l'entreprise ;
 // essai d'étanchéité non OK = alerte rouge en tête et dans sa section ;
 // signature du technicien absente = « non signée par le technicien ».
+//
+// Pôle Énergie, tâche 2.1 : section « Photos » — les 4 photos du contenu
+// figé, avec leur vignette quand le rendu a pu la lire (paramètre vignettes,
+// { chemin: data URL }), sinon « vignette indisponible » ; date du fichier et
+// de dépôt. Fiche signée avant les photos obligatoires (forme v1) : la
+// section le dit, sans rien inventer.
 // ─────────────────────────────────────────────────────────────────────────────
 import {
-  NON_RENSEIGNE, FORMAT_CONTENU_SIGNE, TYPES_FLUIDE, RESULTATS_ETANCHEITE, chargeTotale, alerteEtancheite, lireNombre,
+  NON_RENSEIGNE, FORMATS_CONTENU_SIGNE_LUS, PHOTOS_MISE_EN_SERVICE, photosNormalisees, TYPES_FLUIDE, RESULTATS_ETANCHEITE, chargeTotale, alerteEtancheite, lireNombre,
 } from "./miseEnServiceClim.mjs";
 import { dateFr, dateHeureFr, echapperHtml } from "./securitePdf.mjs";
 import {
@@ -32,7 +38,7 @@ import {
 
 /** Ordre des sections du PDF. */
 export const SECTIONS_PDF_MES = Object.freeze([
-  "identification", "materiel", "fluide", "etancheite", "tirage_vide", "mesures", "technicien", "entreprise", "signatures", "empreinte",
+  "identification", "materiel", "fluide", "etancheite", "tirage_vide", "mesures", "photos", "technicien", "entreprise", "signatures", "empreinte",
 ]);
 
 const texte = (v) => (v === null || v === undefined ? "" : String(v)).trim();
@@ -42,6 +48,28 @@ const nombre = (v, unite) => {
   return n === null ? NON_RENSEIGNE : `${String(n).replace(".", ",")}${unite ? ` ${unite}` : ""}`;
 };
 const imagePng = (v) => (typeof v === "string" && v.startsWith("data:image/png;base64,") ? v : null);
+const imageVignette = (v) => (typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(v) ? v : null);
+
+/** Texte de la section photos d'une fiche signée avant les photos obligatoires. */
+export const PHOTOS_NON_EXIGEES = "photos non exigées lors de la signature de cette fiche (antérieure aux 4 photos obligatoires)";
+
+function photosModele(c, vignettes) {
+  if (!Array.isArray(c.photos)) return { titre: "Photos", nonExigees: true, cartes: [] };
+  const liste = photosNormalisees(c.photos);
+  return {
+    titre: "Photos", nonExigees: false,
+    cartes: PHOTOS_MISE_EN_SERVICE.map((emp) => {
+      const p = liste.find((x) => x.emplacement === emp.id);
+      if (!p) return { libelle: emp.label, manquante: true };
+      return {
+        libelle: emp.label, manquante: false, nom: p.nom || null,
+        priseLe: p.prise_le ? dateHeureFr(p.prise_le) : "date inconnue",
+        deposeeLe: p.deposee_le ? dateHeureFr(p.deposee_le) : "date inconnue",
+        vignette: imageVignette(vignettes?.[p.path]),
+      };
+    }),
+  };
+}
 
 /** Alerte imprimée quand l'essai d'étanchéité est « non OK » (la signature reste possible). */
 export const ALERTE_ETANCHEITE_PDF = "Essai d'étanchéité NON OK : cette fiche a été signée malgré un essai d'étanchéité non concluant.";
@@ -64,13 +92,14 @@ function signatureModele(sig, libelle, { facultative = false } = {}) {
  * Modèle du PDF d'une fiche signée.
  * @param {object} p
  * @param {object} p.ligne  ligne chantier_mises_en_service_clim (statut 'signee')
+ * @param {object?} p.vignettes { chemin de la photo: data URL } (facultatif)
  * @returns {{ ok: true, modele } | { ok: false, erreur }}
  */
-export function modelePdfMiseEnService({ ligne }) {
+export function modelePdfMiseEnService({ ligne, vignettes = {} }) {
   if (!ligne) return { ok: false, erreur: "Fiche absente." };
   if (ligne.statut !== "signee") return { ok: false, erreur: "Le PDF se télécharge depuis une fiche signée." };
   const c = ligne.contenu_signe;
-  if (!c || typeof c !== "object" || c.format !== FORMAT_CONTENU_SIGNE) return { ok: false, erreur: "Contenu signé illisible (forme inconnue)." };
+  if (!c || typeof c !== "object" || !FORMATS_CONTENU_SIGNE_LUS.includes(c.format)) return { ok: false, erreur: "Contenu signé illisible (forme inconnue)." };
   const empreinte = texte(ligne.empreinte);
   if (!/^[0-9a-f]{64}$/.test(empreinte)) return { ok: false, erreur: "Empreinte du contenu signé illisible." };
 
@@ -136,6 +165,7 @@ export function modelePdfMiseEnService({ ligne }) {
         { libelle: "Durée", valeur: nombre(tv.duree_min, "min") },
       ] },
       { id: "mesures", titre: "Mesures de fonctionnement", froid: mode(me.froid), chaud: mode(me.chaud), observations: texte(me.observations) || null },
+      { id: "photos", ...photosModele(c, vignettes) },
       { id: "technicien", titre: "Technicien", lignes: [
         { libelle: "Technicien", valeur: ouNR(te.nom) },
         { libelle: "N° d'attestation d'aptitude", valeur: ouNR(te.attestation_aptitude) },
@@ -198,6 +228,12 @@ const STYLE = `
   .fiche-mes .signature .img { height: 80px; margin-top: 5px; border: 1px dashed ${BORDURE}; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .fiche-mes .signature .img img { max-height: 76px; max-width: 100%; }
   .fiche-mes .signature.manquante .etat { color: ${TEXTE_SECONDAIRE}; font-style: italic; margin-top: 4px; }
+  .fiche-mes .photos { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fiche-mes .photo { flex: 1 1 45%; min-width: 0; border: 1px solid ${BORDURE}; border-radius: 14px; padding: 8px 10px; background: #fff; page-break-inside: avoid; break-inside: avoid; }
+  .fiche-mes .photo .t { font-weight: 700; font-size: 10.5px; }
+  .fiche-mes .photo .img { height: 130px; margin: 5px 0; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: ${FOND_DOUX}; }
+  .fiche-mes .photo .img img { max-height: 130px; max-width: 100%; }
+  .fiche-mes .photo .d { font-size: 9px; color: ${TEXTE_SECONDAIRE}; }
   .fiche-mes .empreinte { font-family: monospace; font-size: 9px; word-break: break-all; }
   .fiche-mes .pied { margin-top: 14px; padding-top: 7px; border-top: 1px solid ${BORDURE}; display: flex; justify-content: space-between; gap: 10px; font-size: 8.5px; color: #9aa2b4; }
   .fiche-mes .pied b { letter-spacing: .16em; font-weight: 700; text-transform: uppercase; }
@@ -238,6 +274,13 @@ const rendus = {
     <div>${tableKv([{ libelle: "Froid — soufflage", valeur: s.froid.soufflage }, { libelle: "Froid — reprise", valeur: s.froid.reprise }])}</div>
     <div>${tableKv([{ libelle: "Chaud — soufflage", valeur: s.chaud.soufflage }, { libelle: "Chaud — reprise", valeur: s.chaud.reprise }])}</div>
   </div>${s.observations ? `<div class="observations">${e(s.observations)}</div>` : ""}</div>`,
+  photos: (s) => `${titreSection(s.titre, s.id)}${s.nonExigees
+    ? `<div class="carte nr" data-photos-non-exigees>${e(PHOTOS_NON_EXIGEES)}</div>`
+    : `<div class="photos">${s.cartes.map((c) => c.manquante
+      ? `<div class="photo"><div class="t">${e(c.libelle)}</div><div class="avert" data-photo-manquante>photo non jointe</div></div>`
+      : `<div class="photo" data-photo><div class="t">${e(c.libelle)}</div>
+        <div class="img">${c.vignette ? `<img class="vignette-photo" src="${e(c.vignette)}" alt="${e(c.libelle)}">` : `<span class="nr">vignette indisponible (photo conservée dans l'application)</span>`}</div>
+        <div class="d">Prise le ${e(c.priseLe)} (date du fichier) — déposée le ${e(c.deposeeLe)}${c.nom ? ` — ${e(c.nom)}` : ""}</div></div>`).join("")}</div>`}`,
   technicien: carteKv,
   entreprise: (s) => `${titreSection(s.titre, s.id)}<div class="carte">${s.capaciteManquante
     ? `<div class="avert" data-capacite-manquante>N° d'attestation de capacité de l'entreprise (fluides frigorigènes) : ${e(NON_RENSEIGNE)}</div>`

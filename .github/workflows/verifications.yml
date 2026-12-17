@@ -103,6 +103,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-assistant-noms.mjs
 
+      - name: 'Profero Plan — pièces qui se recouvrent corrigées dans l''application (contours calculés par le moteur, surfaces exactes, plus de recouvrement, version annulable, pièce contenue proposée en premier, résultat vide refusé, PDF « modifiée dans l''application », assistant, références inchangées)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-chevauchements-correction.mjs
+
+      - name: 'Profero Plan — écran de recherche « Bien ou opération » (recherche sans accents ni casse, filtres combinés, « Non renseigné », compteur, études récentes, archivés masqués)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-recherche.mjs
+
       # --- verify-division-ecran-releve.yml
       - name: 'Écran du relevé technique (fiches A–F par la couche de données, bilan, équipements, comparaison aux métrés du relevé réel)'
         if: ${{ !cancelled() }}
@@ -938,6 +946,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-fenetres.mjs
 
+      - name: 'Phasage sur téléphone : ouvrage dense, tâches à faire puis finies repliables, filtres À faire / Dépassées / Finies (mêmes heures, même rouge, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-ouvrage-dense.mjs
+
+      - name: 'Phasage sur téléphone : tout le chantier sur un écran (lots et ouvrages, recherche tâche / pièce / ouvrier, filtres ; ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-chantier-ecran.mjs
+
       # --- verify-mobile-fenetres.yml
       - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
         if: ${{ !cancelled() }}
@@ -1018,7 +1034,7 @@ jobs:
         run: node scripts/verif-portail-connexion.mjs
 
       # --- première connexion guidée de l'espace client (lancement du portail, tâche 4f)
-      - name: 'Première connexion guidée de l''espace client (ouverte une seule fois par téléphone et par compte, jamais dans l''aperçu « Voir comme le client » ; téléphone qui ne peut rien mémoriser : seulement juste après la création du mot de passe, jamais en boucle ; rien en base, aucun e-mail ; conseiller avec les mêmes règles que sa carte, jamais un bouton mort ; « Réponse sous 72 h ouvrées » ; gestes iPhone / Android / ordinateur, retirés quand l''espace est ouvert depuis l''icône ; fenêtre accessible : focus piégé, Échap ferme ; « Revoir la présentation » en bas de page ; données fictives)'
+      - name: 'Première connexion guidée de l''espace client (ouverte une seule fois par téléphone et par compte, jamais dans l''aperçu « Voir comme le client » ; téléphone qui ne peut rien mémoriser : seulement juste après la création du mot de passe, jamais en boucle ; rien en base, aucun e-mail ; conseiller avec les mêmes règles que sa carte, jamais un bouton mort ; « Réponse sous 24 h ouvrées » ; gestes iPhone / Android / ordinateur, retirés quand l''espace est ouvert depuis l''icône ; fenêtre accessible : focus piégé, Échap ferme ; « Revoir la présentation » en bas de page ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-accueil.mjs
 
@@ -1089,8 +1105,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-avancement-source-unique.mjs
 
-      # --- CRM : vue « Frise & cartes » (projet crm-frise-cartes, tâche 1)
-      - name: 'CRM Clients — vue « Frise & cartes » (frise des 7 grandes étapes du parcours, chaque étape dans exactement une, somme des étapes = nombre de cartes, étape introuvable dans « Étape non renseignée » ; cartes les plus urgentes d''abord : bloqué, en retard du plus ancien, sans date ou sans action, sans étape en cours, dans les temps ; mêmes signaux que l''Avancement, construites sur ses lignes ; budget et numéro absents dits ; dossiers clos exclus ; composant sans accès base ; données fictives)'
+      # --- CRM : vue « Frise & cartes » (projet crm-frise-cartes, tâche 1 ; 4 phases : projet crm-frise-4-phases, tâche 3)
+      - name: 'CRM Clients — vue « Frise & cartes » en 4 phases (Mission & stratégie, Recherche, Achat, Suivi, dans l''ordre ; phase calculée par les jalons, comme la fiche) : tout dossier en cours dans exactement une colonne ou un cas explicite (Phase indéterminée, Hors frise, Phase non lisible), lecture des jalons impossible = aucune phase inventée ; carte = mêmes prochaine action, échéance, retard et qui agit que l''Avancement, mini-jauge avec jalon en cours, « non renseigné » jamais lu fait ; cartes les plus urgentes d''abord ; lectures groupées (une par table, jamais par dossier) ; dossiers clos exclus ; composant sans accès base ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-frise-cartes.mjs
 
@@ -1100,7 +1116,7 @@ jobs:
         run: node scripts/verif-crm-carte-faire-le-point.mjs
 
       # --- CRM : « Frise & cartes » vue d'arrivée + téléphone (projet crm-frise-cartes, tâche 3)
-      - name: 'CRM Clients — « Frise & cartes » s''ouvre par défaut et en premier dans la barre (dernier choix de vue du conseiller retenu dans le navigateur, valeur inconnue → la frise, une vue demandée par un lien l''emporte, liens existants intacts) ; téléphone : frise qui défile, cartes en une colonne, boutons de 40 px, panneau « Faire le point » pleine largeur ; données fictives)'
+      - name: 'CRM Clients — « Frise & cartes » s''ouvre par défaut et en premier dans la barre (dernier choix de vue du conseiller retenu dans le navigateur, valeur inconnue → la frise, une vue demandée par un lien l''emporte, liens existants intacts) ; téléphone : colonnes des phases en liste, cartes en une colonne, boutons de 40 px, panneau « Faire le point » pleine largeur ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-frise-par-defaut.mjs
 
@@ -1146,13 +1162,23 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-retour-recherche.mjs
 
+      # --- CRM : décaler un dossier (projet crm-frise-4-phases, tâche 3b)
+      - name: 'CRM Clients — « Décaler le dossier » / « Reprendre le dossier » : date de reprise obligatoire et future, motif obligatoire (« Autre » avec précision) ; carte grisée dans sa phase, en fin de colonne, hors « à traiter » avant la date, rappel rouge compté à traiter à partir de la date, reste décalée jusqu''à la reprise manuelle ; dossier suspendu sans date = « non renseignée » ; option « Reprendre la recherche plus tard » du retour à la recherche (échéance = date de reprise, décalage écrit en dernier) ; migration purement additive ; motif jamais exposé au portail ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-decalage.mjs
+
+      # --- CRM : clôture manuelle avec motif et vue « Archives » (projet crm-frise-4-phases, tâche 4)
+      - name: 'CRM Clients — « Clôturer le dossier » / « Rouvrir le dossier » et vue « Archives » : motif obligatoire (« Autre » avec précision), « Clos » pour un projet terminé et « Abandonné » sinon, date de clôture posée, dossier décalé clôturable, réouverture avec motif au statut d''avant (journal), rien supprimé ; archive = dossiers clos et abandonnés seulement, date absente « non renseignée », filtres motif / année ; phase atteinte et acte par les mêmes modules que la frise et la fiche ; frise sans dossier archivé ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-archive.mjs
+
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-signature-notaire.mjs
 
       # --- CRM Clients : les 4 phases et les 15 jalons (projet crm-frise-4-phases, tâche 1)
-      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, rien branché dans l''écran ; données fictives'
+      - name: 'CRM Clients — 4 phases et 15 jalons : libellés du fichier projet, chaque étape du parcours dans une phase, compromis signé rangé en Recherche, jalon sans source « non renseigné » (jamais fait), dossier clos hors frise, données contradictoires = phase indéterminée, ancienne étape client jamais preuve du compromis, Travaux / Mise en location / Bien loué jamais déduits de l''acte, Visites datées de la première visite, branché sur le bloc Jalons de la fiche et sur la frise du CRM ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-phases.mjs
 
@@ -1267,6 +1293,11 @@ jobs:
       - name: 'Registre — tables, policies, ajout seul, règles de diffusion (données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-opportunites-registre.mjs
+
+      # --- CRM : jalons cochés à la main (projet crm-frise-4-phases, tâche 2)
+      - name: 'CRM Clients — jalons cochés à la main : migration additive (table des jalons, accès CRM + collaborateurs seulement, aucune suppression, aucune reprise), date future refusée, jalon déjà prouvé par les données non cochable, cocher le dernier jalon d''une phase fait passer à la phase suivante, décocher garde la trace ; base embarquée, données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-jalons-coches.mjs
 
   base-embarquee-3:
     name: 'Vérifications base embarquée — Invest opportunités (3/7)'
@@ -1474,6 +1505,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-parc.mjs
 
+      # --- Pôle Énergie : 4 photos et champs obligatoires avant signature de la fiche de mise en service (projet pole-energie, tâche 2.1)
+      - name: 'Pôle Énergie — fiche de mise en service : signature impossible sans valeur et durée du tirage au vide, pression azote, kg chargés (0 accepté s''il est saisi) et les 4 photos, refusée aussi par la base, photos figées dans le contenu signé et l''empreinte, vignettes dans le PDF, photos rangées dans le bucket existant securite-preuves sans aucune règle nouvelle (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-photos-mes.mjs
+
       # --- Pôle Énergie : les unités d'une fiche signée entrent dans le parc (projet pole-energie, tâche 1.2)
       - name: 'Pôle Énergie — alimentation du parc : signer une fiche de mise en service crée un équipement par unité depuis le contenu signé, une seule fois, charge du circuit sur l''unité extérieure (« à répartir » s''il y en a plusieurs, « portée par l''unité extérieure » pour les intérieures), fiche refaite → anciens équipements retirés du parc, un brouillon n''alimente rien, déclencheur ordinaire sans règle d''accès ajoutée, retour arrière (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
@@ -1483,6 +1519,11 @@ jobs:
       - name: 'Pôle Énergie — outillage fluides dans le Matériel : étalonnage à jour, à refaire bientôt à 11 mois, expiré le jour de l''échéance, « date d''étalonnage non renseignée » (jamais « à jour »), mise en service bloquée sans détecteur de fuites étalonné à jour avec la raison en clair, cinq colonnes ajoutées à materiel sans toucher aux règles d''accès ni aux outils existants (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-outillage.mjs
+
+      # --- Pôle Énergie : interventions rattachées au parc (projet pole-energie, tâche 1.3a)
+      - name: 'Pôle Énergie — interventions sur le parc : une intervention saisie est validée ou rejetée (motif) par le bureau puis figée, jamais supprimée, une intervention en attente ne compte ni dans les kg de fluide ni dans le prochain contrôle d''étanchéité (qui part du dernier contrôle validé, sinon de la mise en service), la mise en service signée devient la première intervention de chaque équipement, nouvelle table avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-interventions.mjs
 
   construction:
     name: 'Construction de l''application'
@@ -2187,7 +2228,7 @@ jobs:
       - name: 'Proposition « Sans réponse » (une relance et une notification par envoi, rien au 2e passage, rattrapage après panne, aucun responsable = 0 notification et bandeau visible, « Confier à un autre conseiller » réservé au responsable désigné, cible active Invest, mission + fiche + carte client + historique, jamais invest_dossier_etapes, retour arrière avec sauvegarde)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-sans-reponse.mjs
-      - name: 'Fil de messages client ↔ conseiller (« Réponse sous 72 h ouvrées », chaque client ne voit et n''écrit que son fil, message vide / trop long / piégé / e-mail / lien refusés, téléphone permis, même règle à l''écran et en base, 30 messages par heure, double envoi = un message, réponse du bureau signée du nom, refus hors droits, aucune écriture directe, aperçu identique sans rien marquer comme lu, retour arrière avec sauvegarde)'
+      - name: 'Fil de messages client ↔ conseiller (« Réponse sous 24 h ouvrées », chaque client ne voit et n''écrit que son fil, message vide / trop long / piégé / e-mail / lien refusés, téléphone permis, même règle à l''écran et en base, 30 messages par heure, double envoi = un message, réponse du bureau signée du nom, refus hors droits, aucune écriture directe, aperçu identique sans rien marquer comme lu, retour arrière avec sauvegarde)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-messages.mjs
       - name: 'Alerte au bureau à chaque message d''un client (une notification au conseiller, sinon au responsable d''équipe, sinon personne et c''est affiché ; une seule notification non lue par client en cas de rafale ; lue quand le bureau a lu ou répondu ; panne de notification = message enregistré quand même et trace visible ; déclencheurs sans SECURITY DEFINER ; heures ouvrées avec week-ends et jours fériés ; bandeau aux états distincts ; retour arrière avec sauvegarde)'

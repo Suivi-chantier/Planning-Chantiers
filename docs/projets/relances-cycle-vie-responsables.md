@@ -89,6 +89,7 @@ François lui-même après la simulation.
 | 4 | Notification téléphone : nouveau type de notification « Relance cycle de vie », ciblage par personne dans le moteur `send-push`, envoi groupé (une notification par personne et par jour, qui liste les chantiers), même anti-doublon que l'e-mail | en ligne | Auto (migration additive éventuelle vérifiée) | La notification apparaît dans la cloche du destinataire ; aucun doublon avec l'e-mail | [n°840](https://github.com/Suivi-chantier/Planning-Chantiers/pull/840) (fusionnée le 17/12) |
 | 6 | Étape « Facture de solde » : voir aussi les factures ProGBat rattachées à l'échéance « solde » (aujourd'hui seules les factures saisies à la main comptent), même règle pour la fiche et la relance ; à faire AVANT la tâche 5 | en ligne | Auto | Simulation sur les vrais chantiers : un solde émis dans ProGBat compte comme émis sur la fiche et dans la relance | [n°842](https://github.com/Suivi-chantier/Planning-Chantiers/pull/842) (fusionnée le 17/12) |
 | 7 | Relance phasage : quand le phasage n'a aucune date, date de début = premier jour où le chantier est posé au planning (cases remplies de `planning_cells`), date du phasage prioritaire, même calcul fiche et tâche planifiée ; à faire AVANT la tâche 5 | en ligne | Auto | Simulation avant / après sur les vrais chantiers | [n°841](https://github.com/Suivi-chantier/Planning-Chantiers/pull/841) (fusionnée le 17/12) |
+| 8 | Règle des 7 jours pour tous les types de relance : jamais deux relances du même chantier et du même type à moins de 7 jours (auparavant seulement pour le phasage) ; date « prochaine le … » affichée en conséquence | en ligne | Auto | Re-simulation sur les vrais chantiers : plus aucun doublon à moins de 7 jours | [n°852](https://github.com/Suivi-chantier/Planning-Chantiers/pull/852) (fusionnée le 17/12) |
 | 5 | Simulation 7 jours par personne (aucun envoi), puis allumage par François | en attente de François | **Arrêt** : François allume l'interrupteur | Tableau par personne dans le compte rendu | — |
 
 ## Journal des décisions
@@ -218,6 +219,10 @@ entre deux relances Devis / Facturation (la garde des 7 jours n'existe que
 pour le phasage) ; une relance d'acompte de 2025 probablement annulée par
 avoir à vérifier dans ProGBat ; un devis non signé à confirmer par Loris.
 
+**17/12/2026 — Règle des 7 jours partout, à la demande de François.** « Oui
+applique la règle des 7 jours partout. » Tâche 8 ajoutée et mise en ligne
+avant l'allumage.
+
 ## Comptes rendus
 
 ### Tâche 1 — Responsables par famille (en ligne le 17/12/2026)
@@ -339,3 +344,13 @@ relances simulé jour après jour (anti-doublon).
 - La tâche planifiée passe à 06h15 UTC, soit 07h15 à Paris en hiver : allumée
   le 17/12 après ce passage, le premier envoi réel aurait lieu le 18/12.
 - Détail par chantier dans la conversation du 17/12.
+
+### Tâche 8 — 7 jours minimum entre deux relances, pour tous les types (en ligne le 17/12/2026)
+
+Demande de fusion n°852, fusionnée après 17 contrôles verts (conflit dans le
+journal des mises à jour résolu en gardant les deux entrées). Pas de
+migration. Déploiement terminé, l'application s'ouvre. Re-simulation sur les
+vrais chantiers (mêmes données que la tâche 5, aucun envoi) : premier envoi
+le 17/12 → Camille 4 e-mails sur la période avant, 2 après (doublons du lundi
+supprimés) ; premier envoi le 18/12 → Loris 2 → 1, Camille 4 → 2. Premier
+jour inchangé : 1 Loris, 2 Camille, 9 François.

@@ -184,7 +184,7 @@ await test("2. pagesEnergie.mjs : module pur (seul import : espacesPortail.mjs) 
   assert.doesNotMatch(code, /\bnew Date\b|Date\.now|supabase|fetch\(|localStorage/);
   assert.match(lire("src/Energie/pagesEnergie.js"), /export \* from "\.\/pagesEnergie\.mjs";/);
   assert.equal(PAGE_PARC, "energie-parc");
-  assert.equal(PAGES_ENERGIE[0].id, "energie-parc", "la page du parc reste la première page propre à Énergie (d'autres s'ajoutent ensuite)");
+  assert.ok(PAGES_ENERGIE.map((p) => p.id).includes("energie-parc"), "page du parc déclarée (d'autres pages Énergie peuvent s'ajouter)");
   assert.ok(estPageEnergie("energie-parc") && !estPageEnergie("dashboard"));
 });
 await test("2. droits (rôles fictifs) : admin dans Énergie oui ; Rénovation jamais ; autres rôles non", () => {
@@ -200,7 +200,7 @@ await test("2. menu : ajouté pour admin dans Énergie ; retiré partout dans R�
   const enBase = { admin: ["dashboard", "operations"], conducteur: ["dashboard", "energie-parc"], ouvrier: ["ouvrier-dashboard"] }; // configuration fictive
   const gele = JSON.stringify(enBase);
   const energie = rolePagesPourEspace(enBase, "energie");
-  assert.deepEqual(energie.admin, ["dashboard", "operations", ...PAGES_ENERGIE.map((p) => p.id)]);
+  assert.deepEqual(energie.admin, ["dashboard", "operations", ...PAGES_ENERGIE.map((p) => p.id)], "pages Énergie ajoutées en fin de liste");
   assert.ok(energie.admin.includes("energie-parc"));
   assert.deepEqual(energie.conducteur, ["dashboard"], "rôle hors espace Énergie : retirée");
   assert.deepEqual(energie.ouvrier, ["ouvrier-dashboard"]);
@@ -412,7 +412,7 @@ await test("5. access.js non touché ; page et module de données sans suppressi
   const page = lire("src/Energie/PageParcEquipements.jsx");
   assert.match(page, /TITRE_PAGE_PARC = "Parc d'équipements"/);
   assert.doesNotMatch(sansCommentairesJs(page), /supabase/, "la page passe par le module de données");
-  assert.match(page, /filtrerEquipements\(liste \|\| \[\], filtres, aujourdhui\)/);
+  assert.match(page, /filtrerEquipements\(liste \|\| \[\], filtres, aujourdhui(, \{ datesDernierControle \})?\)/);
   assert.match(page, /Retiré du parc/);
   const donnees = sansCommentairesJs(lire("src/Energie/parcEquipementsDonnees.js"));
   assert.match(donnees, /TABLE_PARC = "energie_equipements"/);

@@ -5,13 +5,15 @@
 // 2. Le conseiller choisit le motif (obligatoire ; « Autre » exige une précision) et le bien abandonné.
 // 3. Récapitulatif, puis confirmation explicite.
 // 4. Écritures préparées par retourRecherche.mjs (pur), exécutées UNE PAR UNE dans l'ordre :
-//    étapes après la Recherche → « à venir », Recherche rouverte, tâches → « non concerné », bien abandonné.
+//    étapes après la Recherche → « à venir », Recherche rouverte, tâches → « non concerné », bien abandonné, et en
+//    dernier, si l'option « Reprendre la recherche plus tard, le … » est cochée (crm-frise-4-phases, tâche 3b),
+//    le dossier décalé jusqu'à cette date (la Recherche rouverte prend alors cette date pour échéance).
 //    Arrêt à la première écriture refusée : le message dit ce qui est fait et ce qui ne l'est pas, puis
 //    l'appelant recharge. Rien n'est jamais supprimé.
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import {
-  MOTIFS_RETOUR_RECHERCHE, SANS_BIEN, LIBELLE_GESTE_RETOUR_RECHERCHE, acquisitionsAbandonnables, nomAcquisition,
+  MOTIFS_RETOUR_RECHERCHE, SANS_BIEN, LIBELLE_GESTE_RETOUR_RECHERCHE, LIBELLE_OPTION_PLUS_TARD, acquisitionsAbandonnables, nomAcquisition,
   preparerRetourRecherche, messageEchecRetourRecherche, messageReussiteRetourRecherche,
 } from "./retourRecherche";
 
@@ -20,12 +22,17 @@ const TABLE_DE = {
   recherche: "invest_dossier_etapes",
   taches_non_concerne: "invest_mission_actions",
   acquisition_abandon: "invest_dossier_acquisitions",
+  dossier_decale: "invest_dossiers",
 };
+const dateFr = (iso) => String(iso ?? "").slice(0, 10).split("-").reverse().join("/");
+const lendemain = (iso) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 const REFUS = "modification refusée (droits insuffisants ou ligne introuvable)";
 
 /** Exécute UNE écriture préparée ; renvoie "" si elle est complète, sinon la raison. */
 async function executer(e) {
-  const requete = supabase.from(TABLE_DE[e.type]).update(e.patch);
+  let requete = supabase.from(TABLE_DE[e.type]).update(e.patch);
+  // Décalage : gardé par le statut lu à l'ouverture (le dossier a changé entre-temps = refus dit, rien écrit).
+  if (e.type === "dossier_decale") requete = requete.eq("statut", e.statutLu);
   const { data, error } = await (e.ids ? requete.in("id", e.ids) : requete.eq("id", e.id)).select("id");
   if (error) return error.message;
   const attendu = e.ids ? e.ids.length : 1;
@@ -35,24 +42,26 @@ async function executer(e) {
 }
 
 export default function RetourRecherche({ T, dossierId, monId = "", aujourdhui, onAnnuler, onTermine }) {
-  const [lecture, setLecture] = useState({ chargement: true, erreur: "", lignes: [], taches: [], acquisitions: [] });
-  const [saisie, setSaisie] = useState({ motif: "", precision: "", acquisition_id: "" });
+  const [lecture, setLecture] = useState({ chargement: true, erreur: "", lignes: [], taches: [], acquisitions: [], dossier: null });
+  const [saisie, setSaisie] = useState({ motif: "", precision: "", acquisition_id: "", plusTard: false, dateReprise: "" });
   const [preparation, setPreparation] = useState(null); // { ecritures, recap } affiché avant confirmation
   const [erreurs, setErreurs] = useState([]);
   const [enCours, setEnCours] = useState(false);
 
   const charger = useCallback(async () => {
     setLecture((l) => ({ ...l, chargement: true, erreur: "" }));
-    const [rE, rT, rA] = await Promise.all([
+    const [rE, rT, rA, rD] = await Promise.all([
       supabase.from("invest_dossier_etapes").select("*").eq("dossier_id", dossierId),
       supabase.from("invest_mission_actions").select("id,action_title,status,etape,dossier_id").eq("dossier_id", dossierId),
       supabase.from("invest_dossier_acquisitions").select("id,libelle,bien_id,offre_acceptee_le,compromis_signe_le,acte_signe_le,abandon_le,abandon_motif,created_at")
         .eq("dossier_id", dossierId).order("created_at", { ascending: true }),
+      supabase.from("invest_dossiers").select("id,statut,date_reprise_prevue,motif_decalage,decale_le,statut_avant_decalage,repris_le").eq("id", dossierId).maybeSingle(),
     ]);
-    const erreur = [rE.error && `étapes : ${rE.error.message}`, rT.error && `tâches : ${rT.error.message}`, rA.error && `acquisitions : ${rA.error.message}`]
+    const erreur = [rE.error && `étapes : ${rE.error.message}`, rT.error && `tâches : ${rT.error.message}`, rA.error && `acquisitions : ${rA.error.message}`,
+      rD.error && `dossier : ${rD.error.message}`]
       .filter(Boolean).join(" · ");
     const acquisitions = rA.data || [];
-    setLecture({ chargement: false, erreur, lignes: rE.data || [], taches: rT.data || [], acquisitions });
+    setLecture({ chargement: false, erreur, lignes: rE.data || [], taches: rT.data || [], acquisitions, dossier: rD.data || null });
     const possibles = acquisitionsAbandonnables(acquisitions);
     setSaisie((s) => ({ ...s, acquisition_id: possibles[0]?.id ?? SANS_BIEN }));
   }, [dossierId]);
@@ -65,7 +74,7 @@ export default function RetourRecherche({ T, dossierId, monId = "", aujourdhui, 
 
   const preparer = () => {
     const r = preparerRetourRecherche({
-      lignes: lecture.lignes, taches: lecture.taches, acquisitions: lecture.acquisitions, saisie, monId,
+      lignes: lecture.lignes, taches: lecture.taches, acquisitions: lecture.acquisitions, saisie, dossier: lecture.dossier, monId,
       aujourdhui, maintenantIso: new Date().toISOString(),
     });
     setErreurs(r.erreurs);
@@ -143,6 +152,18 @@ export default function RetourRecherche({ T, dossierId, monId = "", aujourdhui, 
         </div>
       )}
 
+      <label data-option-plus-tard="oui" style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", fontSize: 12.5, minWidth: 0 }}>
+        <input type="checkbox" checked={!!saisie.plusTard} onChange={(e) => maj("plusTard", e.target.checked)} disabled={enCours} />
+        {LIBELLE_OPTION_PLUS_TARD.replace(" …", "")}
+        {saisie.plusTard && <input className="inv-inp" type="date" min={aujourdhui ? lendemain(aujourdhui) : undefined} value={saisie.dateReprise}
+          onChange={(e) => maj("dateReprise", e.target.value)} disabled={enCours} aria-label="Date de reprise de la recherche" />}
+      </label>
+      {saisie.plusTard && (
+        <div style={{ fontSize: 12, color: T.textMuted }}>
+          Le dossier sera aussi décalé jusqu'à cette date : carte grisée dans la frise, rappel à la date, reprise par « Reprendre le dossier ».
+        </div>
+      )}
+
       {erreurs.length > 0 && <div role="alert" style={{ fontSize: 12, color: "#be123c" }}>{erreurs.join(" ")}</div>}
 
       {preparation ? (
@@ -154,9 +175,10 @@ export default function RetourRecherche({ T, dossierId, monId = "", aujourdhui, 
               {preparation.recap.etapes.map((e) => <li key={e.etape}>{e.libelle} : {e.avant} → À venir</li>)}
             </ul>
           )}
-          <div>Recherche : {preparation.recap.recherche.avant} → En cours · prochaine action « Relancer la recherche » · sans échéance · Profero agit.</div>
+          <div>Recherche : {preparation.recap.recherche.avant} → En cours · prochaine action « Relancer la recherche » · {preparation.recap.decalage ? `échéance ${dateFr(preparation.recap.decalage.dateReprise)}` : "sans échéance"} · Profero agit.</div>
           {preparation.recap.taches > 0 && <div>Tâches encore ouvertes de ces étapes : passées « non concerné » (aucune suppression).</div>}
           <div>{preparation.recap.bien ? `Bien « ${preparation.recap.bien} » : marqué abandonné aujourd'hui, avec le motif (gardé dans l'historique).` : `Aucun bien marqué abandonné : ${preparation.recap.sansBienRaison}.`}</div>
+          {preparation.recap.decalage && <div data-retour-decalage="oui">Dossier décalé jusqu'au {dateFr(preparation.recap.decalage.dateReprise)} (motif interne : {preparation.recap.decalage.motif}) : écrit en dernier ; carte grisée dans sa phase, rappel à la date, reprise manuelle.</div>}
           {preparation.recap.ignorees.length > 0 && <div style={{ fontWeight: 700 }}>Non concernées par ce geste : {preparation.recap.ignorees.join(" ; ")}.</div>}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
             <button className="inv-btn inv-btn-sm" style={{ background: "#dc2626", color: "#fff", borderColor: "#dc2626" }} onClick={confirmer} disabled={enCours}>

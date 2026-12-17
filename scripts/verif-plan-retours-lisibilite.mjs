@@ -129,7 +129,7 @@ const PK = SRC("plan/PlanKonva.jsx");
 ok(/selection=\{selection\.id\} onSelection=\{\(id\) => setSelection\(\{ id, source: "plan" \}\)\} surlignes=\{idsSurlignes\}/.test(VP)
   && /const controlee = typeof onSelection === "function";/.test(PK) && /\{!controlee && choisi && <FicheElement /.test(PK),
   "plan de l'onglet Plan : sélection partagée avec la colonne de droite ; ailleurs (Découpe, Usages, Relevé) fiche sous le plan comme avant");
-ok(/actives=\{actives\}/.test(VP) && /onChoisir=\{localiser\}/.test(VP) && /fiche=\{fiche\}/.test(VP) && /data-plan-v2-ligne/.test(RP) && /aria-current/.test(RP)
+ok(/actives=\{actives\}/.test(VP) && /onChoisir=\{localiser\}/.test(VP) && /fiche=\{(?:fiche|<>\{panneauCorrection\}\{fiche\}<\/>)\}/.test(VP) && /data-plan-v2-ligne/.test(RP) && /aria-current/.test(RP)
   && /scrollIntoView\?\.\(\{ block: "nearest" \}\)/.test(RP), "ligne de l'élément choisi surlignée et amenée en vue ; clic sur une ligne = sélection et centrage");
 ok(RP.indexOf("{fiche}") > 0 && RP.indexOf("{fiche}") < RP.indexOf("Pièces ({r.pieces.length})"), "fiche de l'élément sélectionné en haut de la colonne de droite");
 ok(/c === "murs" \|\| c === "ouvertures" \? c : id/.test(VP) && /cle="murs"/.test(RP), "un mur sélectionné surligne la ligne « Murs », une ouverture « Ouvertures »");
@@ -151,7 +151,7 @@ ok(bl && paires.length === 1 && bl.message === "1 paire(s) de pièces se chevauc
   "paires recalculées = celles de la préparation (même blocage, mêmes pièces)");
 const act = BA.actionsBlocages({ blocages: [bl.message, NO_ENTRANCE_MSG, "Un blocage sans action connue"], preparation: prep, plan: e2 });
 ok(act[0].texte === "Pièce à définir 3 et Pièce à définir 7 se recouvrent sur environ 18 m²" && act[0].action.libelle === "Voir les pièces qui se recouvrent"
-  && act[0].action.aide.startsWith("Corrigez le relevé dans iMapper puis réimportez, ou retirez la pièce en trop")
+  && act[0].action.aide.startsWith("Corrigez-les ici, sans retoucher iMapper ni le DXF")
   && JSON.stringify(act[0].action.demande.ids) === JSON.stringify([attendus[2][0], "obj-9999"]) && act[0].action.cible.vuePlan === "plan",
   `chevauchement : « ${act[0].texte} », bouton « ${act[0].action.libelle} » (pièces mises en évidence sur le plan)`);
 ok(act[1].texte === NO_ENTRANCE_MSG && act[1].action.libelle === "Placer l'entrée" && act[1].action.cible.vuePlan === "contraintes" && act[1].action.demande.choix === "ENTRANCE",

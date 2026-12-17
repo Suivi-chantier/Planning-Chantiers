@@ -327,7 +327,7 @@ if (PGlite) {
 // ─── 4. Branchement ─────────────────────────────────────────────────────────
 await test("4. page Parc : synthèse avec la liste, alerte « charge du circuit à répartir », origine fiche", () => {
   const page = lire("src/Energie/PageParcEquipements.jsx");
-  assert.match(page, /syntheseEquipement\(e, aujourdhui, liste \|\| \[\]\)/);
+  assert.match(page, /syntheseEquipement\(e, aujourdhui, liste \|\| \[\](, \{ datesDernierControle \})?\)/, "avec la liste (tâche 1.3a : et les dates du dernier contrôle validé)");
   assert.match(page, /equipementsChargeARepartir\(liste \|\| \[\]\)/);
   assert.match(page, /data-alerte="charge-a-repartir"/);
   assert.match(page, /Charge du circuit à répartir/);
