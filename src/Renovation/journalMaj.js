@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "correctif",
+    titre: "Profero Plan : le « +41 » des liens Localiser est aligné et cliquable",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Dans l'onglet Plan (réserves techniques, revue par thème), quand plus de 8 éléments sont concernés — par exemple 49 murs de nature inconnue — seuls « Localiser #1 … #8 » étaient cliquables, et le « +41 » flottait au-dessus de la ligne. Les 41 autres éléments ne pouvaient pas être retrouvés sur le plan.",
+    comment: "Le « +41 » est maintenant sur la même ligne que les liens et se touche comme un lien : il affiche tous les liens #9, #10… jusqu'au dernier. « Réduire » revient aux 8 premiers.",
+  },
+  {
+    date: "2026-12-17",
+    type: "correctif",
     titre: "Validation fin de journée sur téléphone : les boutons « Valider » réapparaissent",
     pages: [{ id: "validation", label: "Validation de fin de journée" }],
     quoi: "Sur téléphone, en ouvrant un compte rendu, les boutons « Valider » et « Valider et passer au suivant » étaient cachés derrière le menu du bas (Planning, Accueil, Opérations…) : seule la ligne « Compte rendu 5 sur 6 » restait visible, et on ne pouvait pas valider.",

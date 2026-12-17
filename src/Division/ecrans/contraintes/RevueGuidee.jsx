@@ -26,17 +26,25 @@ const texteTheme = (t, rv, etat, niveau) => (t.nom !== "Hauteurs" || !niveau ? t
 
 const COULEUR = Object.fromEntries(["blocking", "conditional", "unknown", "info"].map((g) => [g, VAR.etat[tonStatut(g)].bord]));
 
+// Liens « Localiser #1 … #8 » ; « +41 » est cliquable et affiche tous les
+// liens (« Réduire » revient aux 8 premiers). alignItems : baseline pour que
+// « +41 » reste sur la ligne des liens.
 function Refs({ refs, etat, localiser }) {
+  const [tout, setTout] = React.useState(false);
   const ok = (refs || []).filter((r) => etat.objects[r] || etat.constraints[r]);
   if (!ok.length) return null;
+  const lien = { ...lienStyle, fontSize: 12 };
   return (
-    <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
-      {ok.slice(0, 8).map((r, i) => (
-        <button key={r} type="button" title="Sélectionner et localiser sur le plan" style={{ ...lienStyle, fontSize: 12 }} onClick={() => localiser(r)}>
+    <span data-refs-localiser style={{ display: "inline-flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
+      {(tout ? ok : ok.slice(0, 8)).map((r, i) => (
+        <button key={r} type="button" title="Sélectionner et localiser sur le plan" style={lien} onClick={() => localiser(r)}>
           {i === 0 ? "Localiser " : ""}#{i + 1}
         </button>
       ))}
-      {ok.length > 8 && <span style={{ fontSize: 12 }}>+{ok.length - 8}</span>}
+      {ok.length > 8 && (
+        <button type="button" style={lien} title={tout ? "N'afficher que les 8 premiers" : `Afficher les ${ok.length - 8} autres`}
+          onClick={() => setTout((v) => !v)}>{tout ? "Réduire" : `+${ok.length - 8}`}</button>
+      )}
     </span>
   );
 }
