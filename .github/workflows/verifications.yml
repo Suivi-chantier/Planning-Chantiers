@@ -1120,6 +1120,10 @@ jobs:
       - name: 'Relances Facturation : facture d''acompte pas émise, facture de solde pas émise ou pas réglée (responsable Facturation, mêmes règles, aucune étape ajoutée ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-relances-facturation.mjs
+
+      - name: 'Relance Phasage : chantier qui approche sans « Phasage créé » (délai avant la date de début puis chaque semaine, responsable Phasage, date inconnue visible ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-relances-phasage.mjs
       # --- Dossier Invest : retour d'une étape à « À venir » (projet issue-projet-client, tâche 1)
       - name: 'Dossier Invest — retour d''une étape à « À venir » seulement avec un motif (matrice de la base = matrice de l''écran, seuls les passages vers « à venir » ajoutés, motif exigé et dates remises à vide, aucune fonction aux droits élevés, aucun bouton proposé pour l''instant ; données fictives)'
         if: ${{ !cancelled() }}

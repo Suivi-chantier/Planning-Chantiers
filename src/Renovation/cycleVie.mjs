@@ -101,7 +101,8 @@ export const CYCLE_VIE_PHASES = [
       { id: "plans_techniques", nom: "Plans techniques", nature: "document",
         hint: "Se valide en important les plans techniques (visibles aussi des ouvriers dans leur espace)." },
       { id: "phasage_cree", nom: "Phasage créé", nature: "auto", signal: "phasage_materiaux",
-        hint: "Automatique : validé quand le phasage existe ET contient les matériaux prévus (pas seulement des heures)." },
+        relances: ["phasage"],
+        hint: "Automatique : validé quand le phasage existe ET contient les matériaux prévus (pas seulement des heures). Relance au responsable Phasage (Réglages → Relances) : le délai réglé avant la date de début du chantier (première date prévue au phasage), puis chaque semaine jusqu'à la validation." },
       { id: "planning_previsionnel", nom: "Planning prévisionnel", nature: "document", accept: ".pdf,application/pdf",
         hint: "Se valide en important le planning prévisionnel (PDF)." },
       { id: "visite_conducteur_chef", nom: "Visite conducteur + chef de chantier", nature: "coche",
@@ -517,7 +518,11 @@ export function evaluerEtape(etape, ctx = {}) {
     }
     case "phasage_materiaux": {
       if (!ctx.phasage) return { fait: false, auto: true, raison: "Phasage non chargé." };
-      return { fait: !!ctx.phasage.fait, auto: true, raison: ctx.phasage.raison };
+      const res = { fait: !!ctx.phasage.fait, auto: true, raison: ctx.phasage.raison };
+      // Relance phasage : affichée à la suite, sans changer la validation.
+      const r = etape.relances && ctx.relances ? relanceActive(etape, ctx.relances) : null;
+      if (r) return { ...res, raison: `${res.raison} — ${r.decision.libelle || "Relance"} : ${texteRelance(r.decision)}`, relance: r.decision };
+      return res;
     }
     case "groupes_controles": {
       const groupes = Array.isArray(ctx.groupes) ? ctx.groupes.filter(g => g && g.id) : [];
