@@ -38,13 +38,17 @@
 // d'abonnement est supprimée ; succès → last_used_at mis à jour ; autre erreur
 // → ligne gardée, échec signalé (pushRegles.suiteReponseService).
 //
-// POST { mode: "personne", type: "P1"|"P2", utilisateur_id, titre, texte, lien,
+// POST { mode: "personne", type: "P1"|"P2"|"R1", utilisateur_id, titre, texte, lien,
 //   cle_regroupement, simulation? } — même secret serveur. Notification à UNE
 //   personne nommée (utilisateurs.id), projet Passerelles Invest ↔
 //   Rénovation, lot 2 (_partage/passerellesNotificationsV1.mjs). Mêmes règles
 //   que le mode serveur : interrupteur général, préférence, plage de silence,
 //   regroupement (index unique user_id, type, cle_regroupement). Utilisé par
 //   la tâche planifiée api/_cron/cron-passerelles-abandons.js (P2).
+//   Accepte aussi R1 (relances du cycle de vie, projet
+//   relances-cycle-vie-responsables tâche 4 ; api/_cron/cron-relances-cycle-vie.js) :
+//   type du catalogue à cible « personne », dont l'interrupteur de type
+//   (Réglages › Notifications) est en plus respecté (bloque_par « type_desactive »).
 //
 // POST { mode: "transmission_invest", operation_id } avec le jeton d'un
 //   collaborateur bureau (même identification que le mode test). Après une

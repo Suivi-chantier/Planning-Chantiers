@@ -1132,6 +1132,10 @@ jobs:
       - name: 'Relance Phasage : chantier qui approche sans « Phasage créé » (délai avant la date de début puis chaque semaine, responsable Phasage, date inconnue visible ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-relances-phasage.mjs
+
+      - name: 'Relances du cycle de vie sur téléphone : une notification groupée par responsable, seulement si l''e-mail est parti, rien si interrupteur éteint, e-mail conservé si la notification échoue, jamais d''ouvrier (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-relances-notification.mjs
       # --- Dossier Invest : retour d'une étape à « À venir » (projet issue-projet-client, tâche 1)
       - name: 'Dossier Invest — retour d''une étape à « À venir » seulement avec un motif (matrice de la base = matrice de l''écran, seuls les passages vers « à venir » ajoutés, motif exigé et dates remises à vide, aucune fonction aux droits élevés, aucun bouton proposé pour l''instant ; données fictives)'
         if: ${{ !cancelled() }}
