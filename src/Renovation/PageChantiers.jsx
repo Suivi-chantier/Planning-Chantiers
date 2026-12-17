@@ -52,7 +52,7 @@ import {
   chargerCycleVie, chargerEtapeSurChantiers, ecrireEtapeCycleVie, ecrirePhaseDeclaree,
   chargerRelances, chargerReglagesRelances, chargerComptesRelances,
 } from "./cycleVieDonnees";
-import { decisionRelance, referencesRelances, referencePhasage, responsableRelance, TYPES_RELANCE } from "./relancesCycleVie";
+import { decisionRelance, referencesRelances, referencePhasage, responsableRelance, TYPES_RELANCE, COLONNES_PLANNING_RELANCE_PHASAGE } from "./relancesCycleVie";
 // Lot 6 : le chargé d'affaires ne valide que les étapes Étude et Contrat.
 import { peutValiderPhase, peutDeclarerPhase, messageLectureSeule } from "./roleChargeAffaires";
 import { lienProgbat } from "./progbatLiens";
@@ -2750,7 +2750,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     let actif = true;
     (async () => {
       const freres = freresIdsSel ? freresIdsSel.split("|") : [];
-      const [cv, auto, rel, reg, fact, lien, ops, comptes] = await Promise.all([
+      const [cv, auto, rel, reg, fact, lien, ops, comptes, plCases] = await Promise.all([
         chargerCycleVie([cvCleChantier]),
         chargerEtapeSurChantiers("autorisation_recue", freres),
         chargerRelances([cvCleChantier]),
@@ -2766,6 +2766,9 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         // ne renvoie que son propre compte aux autres) : sert à vérifier le
         // responsable des relances (actif, adresse e-mail).
         profil?.role === "admin" ? chargerComptesRelances() : Promise.resolve({ utilisateurs: null, erreur: null }),
+        // Relance phasage : cases du planning hebdomadaire DE CE CHANTIER
+        // seulement (premier jour au planning si le phasage n'a aucune date).
+        supabase.from("planning_cells").select(COLONNES_PLANNING_RELANCE_PHASAGE).eq("chantier_id", cvCleChantier),
       ]);
       const factures = fact.error ? [] : (fact.data || []);
       const ids = factures.map(f => f.id).filter(Boolean);
@@ -2788,6 +2791,9 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         erreurFacturation: fact.error?.message || regl.error?.message || null,
         projet: projets.find(p => p.progbat_devis_id) || projets[0] || null,
         operations: ops || [],
+        // null = planning non lu (« relance impossible : planning non lu »,
+        // jamais « aucun jour au planning »).
+        cellulesPlanning: plCases?.error ? null : (plCases?.data || []),
       });
     })();
     return () => { actif = false; };
@@ -2897,16 +2903,19 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     reglements: cvD.reglements,
   }) : null;
   // Relance phasage : même phasage que l'étape « Phasage créé » (selectedPhasage),
-  // date de début = première date prévue de ce phasage.
+  // date de début = première date prévue de ce phasage, sinon premier jour
+  // posé au planning (cases du chantier lues ci-dessus, même règle que la
+  // tâche planifiée).
   const refsRelances = {
     ...referencesRelances({ etats: cvEtats, acompte: acompteCV, solde: soldeCV }),
-    phasage: referencePhasage({ chantier: selectedChantier, phasage: selectedPhasage || null }),
+    phasage: referencePhasage({ chantier: selectedChantier, phasage: selectedPhasage || null, cellulesPlanning: cvD.charge ? (cvD.cellulesPlanning ?? null) : null }),
   };
   const relancesCV = cvD.charge ? Object.fromEntries(TYPES_RELANCE.map(type => [type, decisionRelance({
     type, chantierId: cvCleChantier,
     reference: refsRelances[type].reference, termine: refsRelances[type].termine,
     impossible: refsRelances[type].impossible || null,
     sansObjet: refsRelances[type].sansObjet || null,
+    libelleReference: refsRelances[type].libelleReference || null,
     perdu: estChantierPerdu(selectedChantier),
     // Destinataire = responsable de la famille (Réglages → Relances), plus le
     // chargé d'affaires. Hors administrateur, la liste des comptes n'est pas
