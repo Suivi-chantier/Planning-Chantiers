@@ -622,3 +622,11 @@ adresse signée de 5 minutes). Tant qu'elle manque, l'espace sous-traitant affic
 « Bientôt disponible ».
 Retour arrière : `sql/202612_sous_traitant_contrat_rollback.sql`.
 Vérification : `node scripts/verif-contrat-sous-traitance.mjs`.
+
+`20261217220000_notification_relances_cycle_vie.sql` — projet « Relances du
+cycle de vie vers un responsable », tâche 4. Élargit le contrôle de type de
+`public.notifications` au type R1 « Relances du cycle de vie » (notification
+sur téléphone au responsable Devis / Facturation / Phasage, en plus de
+l'e-mail). Aucune ligne touchée, aucune table, aucune policy, aucun droit.
+Retour arrière : `sql/202612_notification_relances_cycle_vie_rollback.sql`.
+Vérification : `node scripts/verif-relances-notification.mjs`.
