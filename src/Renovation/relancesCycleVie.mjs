@@ -1,30 +1,44 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // relancesCycleVie — QUI relancer, QUAND, et pourquoi pas (Refonte Opérations,
-// lot 3). Deux relances par e-mail au chargé d'affaires du chantier :
-//   - « devis »   : devis envoyé et pas encore signé ;
-//   - « acompte » : facture d'acompte émise et pas encore réglée.
+// lot 3). Relances par e-mail au RESPONSABLE de la famille de l'étape
+// (Réglages → Relances ; projet « relances-cycle-vie-responsables ») :
+//   Famille Devis :
+//   - « devis »               : devis envoyé et pas encore signé ;
+//   Famille Facturation (tâche 2 du projet pour les trois dernières) :
+//   - « acompte »             : facture d'acompte émise et pas encore réglée ;
+//   - « acompte_non_facture » : devis signé, aucune facture d'acompte émise ;
+//   - « solde_non_emis »      : réception (PV) faite, facture de solde pas émise ;
+//   - « solde_non_regle »     : facture de solde émise et pas encore réglée.
 // Première relance au bout du délai réglé (7 jours par défaut, Réglages), puis
 // une par semaine jusqu'à la signature / l'encaissement.
 //
 // Module PUR : aucun accès Supabase, aucune horloge, aucun envoi. La date du
 // jour, les réglages, le journal des relances déjà envoyées et l'adresse du
-// chargé d'affaires arrivent en paramètre. Utilisé :
+// destinataire arrivent en paramètre. Utilisé :
 //   - par la tâche planifiée api/_cron/cron-relances-cycle-vie.js (envoi) ;
 //   - par la fiche chantier (étapes « Relance devis » / « Relance acompte ») ;
 //   - par la simulation du compte rendu (aucun envoi).
 // Façade front : relancesCycleVie.js.
 //
 // INTERRUPTEUR : réglage planning_config « relances_cycle_vie » = { actif,
-// delai_jours }. Absent, illisible ou actif ≠ true → ÉTEINT. Éteint, rien ne
+// delai_jours, responsables: { devis, facturation, phasage } (identifiants
+// d'utilisateurs), responsables_noms: { … } (noms au moment de
+// l'enregistrement, pour l'affichage aux non-administrateurs) }. Absent, illisible ou actif ≠ true → ÉTEINT. Éteint, rien ne
 // part (statut « desactivee »), mais l'écran dit toujours ce qui serait dû.
 //
 // ANTI-DOUBLON : une relance = (chantier, type, date de référence, période).
 // La période 0 est la première relance (référence + délai), la 1 une semaine
 // plus tard, etc. Une période déjà envoyée n'est jamais renvoyée ; une période
 // manquée (tâche non passée) n'est pas rattrapée : on envoie la période en cours.
+//
+// DESTINATAIRE : une personne fixe par famille (Devis, Facturation, Phasage),
+// réglée dans Réglages → Relances. Le module ne devine personne : pas de
+// responsable réglé, compte supprimé, inactif, ouvrier ou sans adresse réelle
+// → « relance impossible : … », affiché sur la fiche chantier.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { etatsCycleVie, etatAcompteChantier } from "./cycleVie.mjs";
+import { etatsCycleVie, etatAcompteChantier, etatSoldeChantier } from "./cycleVie.mjs";
+import { etatFacturation, lireEcheancierChantier, facturationParLigne } from "./facturationClient.mjs";
 import { chargeAffairesEffectif, estChantierPerdu } from "./statutsChantier.mjs";
 import { estChantierArchive } from "./chantierActif.mjs";
 
@@ -33,11 +47,70 @@ export const DELAI_RELANCE_DEFAUT = 7;
 export const INTERVALLE_RELANCE_JOURS = 7;
 export const DELAI_RELANCE_MIN = 1;
 export const DELAI_RELANCE_MAX = 60;
-export const TYPES_RELANCE = Object.freeze(["devis", "acompte"]);
+export const TYPES_RELANCE = Object.freeze(["devis", "acompte", "acompte_non_facture", "solde_non_emis", "solde_non_regle"]);
 
+/** Familles de relances : une personne responsable par famille. */
+export const FAMILLES_RELANCE = Object.freeze(["devis", "facturation", "phasage"]);
+export const LIBELLES_FAMILLES_RELANCE = Object.freeze({ devis: "Devis", facturation: "Facturation", phasage: "Phasage" });
+/** Famille de chaque type de relance (le responsable de la famille la reçoit). */
+export const FAMILLE_PAR_TYPE_RELANCE = Object.freeze({
+  devis: "devis", acompte: "facturation",
+  acompte_non_facture: "facturation", solde_non_emis: "facturation", solde_non_regle: "facturation",
+});
+/**
+ * Responsables PROPOSÉS par l'écran Réglages → Relances tant que rien n'est
+ * enregistré (choix de François, 17/12/2026). Simple pré-sélection à l'écran :
+ * les décisions n'utilisent que le réglage enregistré.
+ */
+export const RESPONSABLES_PROPOSES = Object.freeze({ devis: "Loris Bessonneau", facturation: "Camille Landais", phasage: "François Huet" });
+
+/**
+ * Libellés de chaque type :
+ *   objet     : fin de l'objet de l'e-mail (« Relance <objet> — chantier »)
+ *   etape     : nom affiché sur la fiche chantier
+ *   reference : ce qui fait partir le délai (sans article)
+ *   depuis    : idem avec article, pour une phrase (« … jours après <depuis> »)
+ *   jusqua    : ce qui arrête les relances, avec article
+ *   termine   : raison affichée quand les relances sont arrêtées
+ *   sansObjet : raison affichée tant que la référence n'existe pas
+ *   titre     : titre de l'e-mail
+ */
 export const LIBELLES_RELANCE = Object.freeze({
-  devis: Object.freeze({ objet: "devis non signé", etape: "Relance devis", reference: "envoi du devis", fin: "signature" }),
-  acompte: Object.freeze({ objet: "facture d'acompte non réglée", etape: "Relance acompte", reference: "émission de la facture d'acompte", fin: "encaissement" }),
+  devis: Object.freeze({
+    objet: "devis non signé", etape: "Relance devis", reference: "envoi du devis", fin: "signature",
+    depuis: "l'envoi du devis", jusqua: "la signature",
+    termine: "Relances arrêtées : signature constatée.",
+    sansObjet: "Pas de relance tant que le devis n'est pas envoyé (étape « Devis envoyé »).",
+    titre: "Devis envoyé, toujours pas signé",
+  }),
+  acompte: Object.freeze({
+    objet: "facture d'acompte non réglée", etape: "Relance acompte", reference: "émission de la facture d'acompte", fin: "encaissement",
+    depuis: "l'émission de la facture d'acompte", jusqua: "l'encaissement",
+    termine: "Relances arrêtées : encaissement constaté.",
+    sansObjet: "Pas de relance tant que la facture d'acompte n'est pas émise.",
+    titre: "Facture d'acompte émise, toujours pas réglée",
+  }),
+  acompte_non_facture: Object.freeze({
+    objet: "facture d'acompte non émise", etape: "Relance facture d'acompte", reference: "signature du devis", fin: "émission de la facture d'acompte",
+    depuis: "la signature du devis", jusqua: "l'émission de la facture d'acompte",
+    termine: "Relances arrêtées : facture d'acompte émise.",
+    sansObjet: "Pas de relance tant que le devis n'est pas signé (étape « Devis signé »).",
+    titre: "Devis signé, facture d'acompte pas encore émise",
+  }),
+  solde_non_emis: Object.freeze({
+    objet: "facture de solde non émise", etape: "Relance facture de solde", reference: "réception (PV)", fin: "émission de la facture de solde",
+    depuis: "la réception (date du PV)", jusqua: "l'émission de la facture de solde",
+    termine: "Relances arrêtées : facture de solde émise.",
+    sansObjet: "Pas de relance tant que la réception n'est pas validée (étape « Réception + PV »).",
+    titre: "Réception faite, facture de solde pas encore émise",
+  }),
+  solde_non_regle: Object.freeze({
+    objet: "facture de solde non réglée", etape: "Relance règlement du solde", reference: "émission de la facture de solde", fin: "règlement",
+    depuis: "l'émission de la facture de solde", jusqua: "son règlement",
+    termine: "Relances arrêtées : facture de solde réglée.",
+    sansObjet: "Pas de relance tant que la facture de solde n'est pas émise.",
+    titre: "Facture de solde émise, toujours pas réglée",
+  }),
 });
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -61,14 +134,80 @@ export function ajouterJours(iso, n) {
   return new Date(d + n * 86400000).toISOString().slice(0, 10);
 }
 
-/** Réglages tolérants : tout ce qui n'est pas explicitement actif est éteint. */
+const objet = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+const texte = (v) => {
+  if (typeof v !== "string" && typeof v !== "number") return null;
+  const s = String(v).trim();
+  return s || null;
+};
+
+/**
+ * Réglages tolérants : tout ce qui n'est pas explicitement actif est éteint ;
+ * un responsable absent ou illisible vaut null (= personne de réglé).
+ */
 export function lireReglagesRelances(valeur) {
-  const v = valeur && typeof valeur === "object" && !Array.isArray(valeur) ? valeur : {};
+  const v = objet(valeur);
   const d = Number.parseInt(v.delai_jours, 10);
+  const resp = objet(v.responsables);
+  const noms = objet(v.responsables_noms);
   return {
     actif: v.actif === true,
     delaiJours: Number.isFinite(d) ? Math.min(DELAI_RELANCE_MAX, Math.max(DELAI_RELANCE_MIN, d)) : DELAI_RELANCE_DEFAUT,
+    responsables: Object.fromEntries(FAMILLES_RELANCE.map((f) => [f, texte(resp[f])])),
+    nomsResponsables: Object.fromEntries(FAMILLES_RELANCE.map((f) => [f, texte(resp[f]) ? texte(noms[f]) : null])),
   };
+}
+
+/** Personnes proposables comme responsable : comptes actifs, hors rôle ouvrier. */
+export function utilisateursResponsables(utilisateurs) {
+  return (Array.isArray(utilisateurs) ? utilisateurs : [])
+    .filter((u) => u && u.id && u.actif !== false && u.role !== "ouvrier")
+    .sort((a, b) => String(a.nom || "").localeCompare(String(b.nom || ""), "fr"));
+}
+
+const normNom = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+
+/**
+ * Pré-sélection de l'écran quand rien n'est enregistré : cherche chaque nom
+ * de RESPONSABLES_PROPOSES parmi les personnes proposables (nom exact, sans
+ * tenir compte des accents ni des majuscules). Introuvable → null.
+ * → { devis: id|null, facturation: id|null, phasage: id|null }
+ */
+export function proposerResponsables(utilisateurs, noms = RESPONSABLES_PROPOSES) {
+  const liste = utilisateursResponsables(utilisateurs);
+  return Object.fromEntries(FAMILLES_RELANCE.map((f) => {
+    const u = liste.find((x) => normNom(x.nom) === normNom(noms?.[f]));
+    return [f, u ? String(u.id) : null];
+  }));
+}
+
+/**
+ * Responsable d'une famille (ou d'un type de relance), à partir du réglage.
+ *   famille | type : "devis" | "facturation" | "phasage" | type de relance
+ *   reglages       : lireReglagesRelances(…)
+ *   utilisateurs   : liste COMPLÈTE des comptes { id, nom, email, actif, role }
+ *                    (tâche planifiée, administrateur) ; null = non lue
+ *                    (non-administrateur : seul le nom enregistré s'affiche,
+ *                    l'adresse n'est pas vérifiée).
+ * → { famille, libelleFamille, id, nom, email, probleme }
+ *   email    : adresse réelle | null (introuvable) | undefined (non vérifiée)
+ *   probleme : null | "introuvable" | "inactif" | "ouvrier"
+ */
+export function responsableRelance({ famille = null, type = null, reglages = null, utilisateurs = null } = {}) {
+  const fam = famille || FAMILLE_PAR_TYPE_RELANCE[type] || null;
+  const libelleFamille = LIBELLES_FAMILLES_RELANCE[fam] || String(fam || "");
+  const r = reglages || lireReglagesRelances(null);
+  const id = r.responsables?.[fam] || null;
+  const nomEnregistre = r.nomsResponsables?.[fam] || null;
+  const base = { famille: fam, libelleFamille, id, nom: nomEnregistre, email: null, probleme: null };
+  if (!id) return base;
+  if (!Array.isArray(utilisateurs)) return { ...base, email: undefined };
+  const u = utilisateurs.find((x) => x && String(x.id) === String(id));
+  if (!u) return { ...base, probleme: "introuvable" };
+  const nom = u.nom || nomEnregistre;
+  if (u.actif === false) return { ...base, nom, probleme: "inactif" };
+  if (u.role === "ouvrier") return { ...base, nom, probleme: "ouvrier" };
+  return { ...base, nom, email: emailCompte(u) };
 }
 
 /** Lignes du journal envoyées pour ce chantier / type / référence. */
@@ -82,23 +221,29 @@ function envoyees(journal, { chantierId, type, reference }) {
 
 /**
  * Décision pour UNE relance d'UN chantier.
- *   type           : "devis" | "acompte"
+ *   type           : un des TYPES_RELANCE
  *   chantierId
- *   reference      : date d'envoi du devis / d'émission de la facture (AAAA-MM-JJ) ou null
- *   termine        : devis signé / acompte encaissé
+ *   reference      : date qui fait partir le délai (AAAA-MM-JJ) ou null
+ *   termine        : ce qui arrête les relances est constaté
+ *   impossible     : raison (texte) quand la relance ne peut pas être
+ *                    décidée proprement (étape validée sans date, échéance
+ *                    « solde » absente, facturation non lue…) : statut
+ *                    « impossible », jamais une date inventée ; null sinon
  *   perdu          : chantier marqué perdu (estChantierPerdu)
- *   chargeAffaires : { id, nom, email } — email `undefined` = non vérifié
- *                    (l'écran ne lit pas les adresses) ; null/"" = introuvable
+ *   responsable    : responsableRelance(…) — personne responsable de la
+ *                    famille ; email `undefined` = non vérifié (l'écran
+ *                    d'un non-administrateur ne lit pas les adresses)
  *   journal        : lignes de relances_cycle_vie (tous chantiers acceptés)
  *   reglages       : lireReglagesRelances(…)
  *   todayISO       : date du jour AAAA-MM-JJ (Paris)
- * → { statut, raison, periode, prochaineLe, nbEnvoyees, derniereLe, destinataire }
+ * → { statut, raison, periode, prochaineLe, nbEnvoyees, derniereLe, destinataire,
+ *     destinataireNom, famille, libelleFamille }
  *   statut : "terminee" | "perdu" | "sans_objet" | "impossible" | "en_attente"
  *          | "deja_envoyee" | "desactivee" | "a_envoyer"
  */
 export function decisionRelance({
-  type, chantierId, reference = null, termine = false, perdu = false,
-  chargeAffaires = null, journal = [], reglages = lireReglagesRelances(null), todayISO,
+  type, chantierId, reference = null, termine = false, perdu = false, impossible = null,
+  responsable = null, journal = [], reglages = lireReglagesRelances(null), todayISO,
 } = {}) {
   const lib = LIBELLES_RELANCE[type] || LIBELLES_RELANCE.devis;
   const ref = jour(reference);
@@ -106,21 +251,31 @@ export function decisionRelance({
     .sort((a, b) => String(a.envoye_le || "").localeCompare(String(b.envoye_le || "")));
   const nbEnvoyees = toutes.length;
   const derniereLe = nbEnvoyees ? jour(toutes[nbEnvoyees - 1].envoye_le) : null;
-  const base = { nbEnvoyees, derniereLe, periode: null, prochaineLe: null, destinataire: null };
+  const famille = FAMILLE_PAR_TYPE_RELANCE[type] || "devis";
+  const libFam = LIBELLES_FAMILLES_RELANCE[famille];
+  const destinataireNom = responsable?.id ? (responsable.nom || null) : null;
+  const base = { type, libelle: lib.etape, nbEnvoyees, derniereLe, periode: null, prochaineLe: null, destinataire: null, destinataireNom, famille, libelleFamille: libFam };
   const sortie = (statut, raison, extra = {}) => ({ ...base, statut, raison, ...extra });
 
-  if (termine) return sortie("terminee", `Relances arrêtées : ${lib.fin} constaté${type === "acompte" ? "" : "e"}.`);
+  if (termine) return sortie("terminee", lib.termine);
   if (perdu) return sortie("perdu", "Aucune relance : chantier marqué perdu.");
-  if (!ref) {
-    return sortie("sans_objet", type === "devis"
-      ? "Pas de relance tant que le devis n'est pas envoyé (étape « Devis envoyé »)."
-      : "Pas de relance tant que la facture d'acompte n'est pas émise.");
+  if (impossible) return sortie("impossible", String(impossible));
+  if (!ref) return sortie("sans_objet", lib.sansObjet);
+  if (!responsable || !responsable.id) {
+    return sortie("impossible", `relance impossible : aucun responsable ${libFam} réglé dans Réglages → Relances`);
   }
-  if (!chargeAffaires || !chargeAffaires.id) {
-    return sortie("impossible", "relance impossible : aucun chargé d'affaires");
+  const qui = responsable.nom || `le responsable ${libFam}`;
+  if (responsable.probleme === "introuvable") {
+    return sortie("impossible", `relance impossible : le compte du responsable ${libFam}${responsable.nom ? ` (${responsable.nom})` : ""} n'existe plus — à changer dans Réglages → Relances`);
   }
-  if (chargeAffaires.email !== undefined && !String(chargeAffaires.email || "").trim()) {
-    return sortie("impossible", `relance impossible : adresse e-mail du chargé d'affaires${chargeAffaires.nom ? ` (${chargeAffaires.nom})` : ""} introuvable ou compte inactif`);
+  if (responsable.probleme === "inactif") {
+    return sortie("impossible", `relance impossible : le compte de ${qui} (responsable ${libFam}) est inactif — à changer dans Réglages → Relances`);
+  }
+  if (responsable.probleme === "ouvrier") {
+    return sortie("impossible", `relance impossible : ${qui} (responsable ${libFam}) a le rôle ouvrier, qui ne reçoit pas de relance — à changer dans Réglages → Relances`);
+  }
+  if (responsable.email !== undefined && !String(responsable.email || "").trim()) {
+    return sortie("impossible", `relance impossible : adresse e-mail de ${qui} (responsable ${libFam}) introuvable`);
   }
   if (!ISO.test(String(todayISO || ""))) return sortie("impossible", "Date du jour inconnue : décision impossible.");
 
@@ -133,7 +288,7 @@ export function decisionRelance({
   }
   const periode = Math.floor(ecart / INTERVALLE_RELANCE_JOURS);
   const prochaineLe = ajouterJours(premiere, (periode + 1) * INTERVALLE_RELANCE_JOURS);
-  const destinataire = chargeAffaires.email ? String(chargeAffaires.email).trim() : null;
+  const destinataire = responsable.email ? String(responsable.email).trim() : null;
   const deja = envoyees(journal, { chantierId, type, reference: ref }).some((r) => Number(r.periode) === periode);
   if (deja) {
     return sortie("deja_envoyee", `Relance de la semaine déjà envoyée ; prochaine le ${jj(prochaineLe)}.`, { periode, prochaineLe, destinataire });
@@ -145,17 +300,34 @@ export function decisionRelance({
 }
 
 /**
- * Références des deux relances d'un chantier, À PARTIR DES MÊMES DONNÉES que
+ * Références des relances d'un chantier, À PARTIR DES MÊMES DONNÉES que
  * la fiche chantier (une seule règle, écran et tâche planifiée) :
  *   etats   : états du nouveau cycle (cycleVie.etatsCycleVie(…).etats)
  *   acompte : cycleVie.etatAcompteChantier(…)
+ *   solde   : cycleVie.etatSoldeChantier(…) (null = non chargé)
  * Devis   : référence = date d'import du devis envoyé (étape validée) ;
  *           terminé = « Devis signé » validé.
  * Acompte : référence = date d'émission de la facture d'acompte ;
  *           terminé = facture réglée, ou « Acompte encaissé » validé à la main.
+ * Acompte non facturé : référence = date de signature saisie sur « Devis
+ *           signé » (étape validée sans date → impossible) ; terminé = une
+ *           facture d'acompte est émise (etatAcompteChantier), ou « Acompte
+ *           encaissé » validé.
+ * Solde non émis : référence = date de réception saisie sur « Réception +
+ *           PV » (sans date → impossible) ; terminé = étape « Facture de
+ *           solde » validée (etatSoldeChantier → evaluerEtape).
+ * Solde non réglé : référence = date d'émission de la facture de solde ;
+ *           terminé = réglée (règle de l'acompte, etatReglementFacture).
  */
-export function referencesRelances({ etats = {}, acompte = null } = {}) {
+export function referencesRelances({ etats = {}, acompte = null, solde = null } = {}) {
   const envoi = etats?.devis_envoye;
+  const signe = etats?.devis_signe;
+  const pv = etats?.reception_pv;
+  const dateSignature = signe?.fait ? jour(signe?.donnees?.date) : null;
+  const dateReception = pv?.fait ? jour(pv?.donnees?.date) : null;
+  const acompteEncaisse = !!(acompte?.encaisse || etats?.acompte_encaisse?.fait === true);
+  const soldeNonLu = !solde || solde.charge === false;
+  const sansEcheance = !soldeNonLu && solde.echeance === false;
   return {
     devis: {
       reference: envoi?.fait ? jour(envoi.date) : null,
@@ -166,6 +338,29 @@ export function referencesRelances({ etats = {}, acompte = null } = {}) {
       termine: !!(acompte?.encaisse || etats?.acompte_encaisse?.fait === true),
       billId: acompte?.billId ?? null,
       numero: acompte?.numero ?? null,
+    },
+    acompte_non_facture: {
+      reference: dateSignature,
+      termine: !!acompte?.facture || acompteEncaisse,
+      impossible: signe?.fait && !dateSignature
+        ? "relance impossible : « Devis signé » est validé sans date de signature — la saisir sur l'étape pour que la relance puisse partir."
+        : null,
+    },
+    solde_non_emis: {
+      reference: dateReception,
+      termine: solde?.emise === true,
+      impossible: !pv?.fait ? null
+        : !dateReception ? "relance impossible : « Réception + PV » est validée sans date de réception — la saisir sur l'étape pour que la relance puisse partir."
+        : soldeNonLu ? "relance impossible : facturation du chantier non lue."
+        : sansEcheance ? "relance impossible : l'échéancier de facturation de ce chantier n'a pas d'échéance « solde »."
+        : null,
+    },
+    solde_non_regle: {
+      reference: solde?.emise ? solde.emiseLe || null : null,
+      termine: solde?.emise === true && solde?.regle === true,
+      impossible: solde?.emise && !solde.emiseLe ? "relance impossible : date d'émission de la facture de solde inconnue." : null,
+      billId: solde?.billId ?? null,
+      numero: solde?.numero ?? null,
     },
   };
 }
@@ -188,12 +383,21 @@ export function emailCompte(utilisateur) {
  *   factures, reglements      : chantier_factures_client / _reglements
  *   quoteParChantier          : { chantierId: quoteId ProGBat } (chiffrage rattaché)
  *   utilisateurs              : { id, email, actif }
+ *   echeancierDefaut          : lignes du réglage planning_config
+ *                               « echeancier_facturation » (null = défaut Profero)
+ * Facture de solde : MÊME calcul que la fiche — échéancier du chantier
+ * (surcharge du phasage, sinon réglage, sinon défaut), factures du bloc
+ * Facturation (source « manuel », comme la fiche), etatFacturation, puis
+ * l'étape « Facture de solde » (etatSoldeChantier).
+ * `chargeAffaires` reste fourni pour information : depuis le projet
+ * « relances-cycle-vie-responsables », il n'est PLUS le destinataire (c'est
+ * le responsable de la famille, voir planifierRelances).
  * → [{ chantierId, chantierNom, operationNom, perdu, chargeAffaires,
  *      devis: { reference, termine, quoteId }, acompte: { reference, termine, billId, numero } }]
  */
 export function construireDossiersRelances({
   chantiers = [], operations = [], lignesCycleVie = [], phasages = [],
-  factures = [], reglements = [], quoteParChantier = {}, utilisateurs = [],
+  factures = [], reglements = [], quoteParChantier = {}, utilisateurs = [], echeancierDefaut = null,
 } = {}) {
   const opParId = new Map((operations || []).map((o) => [o.id, o]));
   const userParId = new Map((utilisateurs || []).map((u) => [String(u.id), u]));
@@ -217,30 +421,50 @@ export function construireDossiersRelances({
     const { etats } = etatsCycleVie({ meta, lignes: lignesPar.get(String(c.id)) || [] });
     const fc = facturesPar.get(String(c.id)) || [];
     const ids = new Set(fc.map((f) => String(f.id)));
-    const acompte = etatAcompteChantier({ factures: fc, reglements: (reglements || []).filter((r) => ids.has(String(r.facture_id))) });
-    const refs = referencesRelances({ etats, acompte });
+    const reglementsCh = (reglements || []).filter((r) => ids.has(String(r.facture_id)));
+    const acompte = etatAcompteChantier({ factures: fc, reglements: reglementsCh });
+    const echeancier = Array.isArray(echeancierDefaut) && echeancierDefaut.length
+      ? lireEcheancierChantier(meta || {}, echeancierDefaut) : lireEcheancierChantier(meta || {});
+    const facturation = facturationParLigne(etatFacturation({
+      echeancier: echeancier.lignes, factures: fc.filter((f) => f.source === "manuel"), etatsEtapes: etats,
+    }));
+    const solde = etatSoldeChantier({ facturation, reglements: reglementsCh });
+    const refs = referencesRelances({ etats, acompte, solde });
+    const quoteId = quoteParChantier?.[c.id] ?? acompte.quoteId ?? null;
     const ca = chargeAffairesEffectif(c, op);
     return {
       chantierId: c.id, chantierNom: c.nom || c.id, operationNom: op?.nom || null,
       perdu: estChantierPerdu(c),
       chargeAffaires: ca.id ? { id: ca.id, nom: ca.nom, email: emailCompte(userParId.get(String(ca.id))) } : null,
-      devis: { ...refs.devis, quoteId: quoteParChantier?.[c.id] ?? acompte.quoteId ?? null },
+      devis: { ...refs.devis, quoteId },
       acompte: refs.acompte,
+      acompte_non_facture: { ...refs.acompte_non_facture, quoteId },
+      solde_non_emis: { ...refs.solde_non_emis, quoteId },
+      solde_non_regle: refs.solde_non_regle,
     };
   });
 }
 
 /**
  * Plan d'envoi de la tâche planifiée (et de la simulation).
- *   dossiers : [{ chantierId, chantierNom, operationNom, perdu, chargeAffaires,
- *                 devis: { reference, termine, quoteId },
- *                 acompte: { reference, termine, billId, numero } }]
- * → { aEnvoyer: [{ chantierId, type, reference, periode, destinataire, dossier }],
+ *   dossiers     : [{ chantierId, chantierNom, operationNom, perdu,
+ *                     devis: { reference, termine, quoteId },
+ *                     acompte: { reference, termine, billId, numero },
+ *                     acompte_non_facture / solde_non_emis / solde_non_regle :
+ *                       { reference, termine, impossible, … } }]
+ *                  (un type absent du dossier = référence inconnue : sans objet)
+ *   utilisateurs : liste COMPLÈTE des comptes { id, nom, email, actif, role } :
+ *                  chaque relance part au responsable de sa famille
+ *                  (absente = aucun compte connu = relances impossibles).
+ * → { aEnvoyer: [{ chantierId, type, reference, periode, destinataire,
+ *                  destinataireNom, famille, dossier }],
  *     parStatut: { statut: nombre }, decisions: [...] }
  * Réglages éteints → aEnvoyer est TOUJOURS vide.
  */
-export function planifierRelances({ dossiers = [], journal = [], reglages, todayISO } = {}) {
+export function planifierRelances({ dossiers = [], journal = [], reglages, todayISO, utilisateurs = [] } = {}) {
   const r = reglages || lireReglagesRelances(null);
+  const comptes = Array.isArray(utilisateurs) ? utilisateurs : [];
+  const responsables = Object.fromEntries(TYPES_RELANCE.map((type) => [type, responsableRelance({ type, reglages: r, utilisateurs: comptes })]));
   const decisions = [];
   const parStatut = {};
   const aEnvoyer = [];
@@ -249,12 +473,12 @@ export function planifierRelances({ dossiers = [], journal = [], reglages, today
       const source = d?.[type] || {};
       const dec = decisionRelance({
         type, chantierId: d.chantierId, reference: source.reference, termine: !!source.termine,
-        perdu: !!d.perdu, chargeAffaires: d.chargeAffaires, journal, reglages: r, todayISO,
+        impossible: source.impossible || null, perdu: !!d.perdu, responsable: responsables[type], journal, reglages: r, todayISO,
       });
       decisions.push({ chantierId: d.chantierId, type, ...dec });
       parStatut[dec.statut] = (parStatut[dec.statut] || 0) + 1;
-      if (dec.statut === "a_envoyer" && r.actif) {
-        aEnvoyer.push({ chantierId: d.chantierId, type, reference: jour(source.reference), periode: dec.periode, destinataire: dec.destinataire, dossier: d });
+      if (dec.statut === "a_envoyer" && r.actif && dec.destinataire) {
+        aEnvoyer.push({ chantierId: d.chantierId, type, reference: jour(source.reference), periode: dec.periode, destinataire: dec.destinataire, destinataireNom: dec.destinataireNom, famille: dec.famille, dossier: d });
       }
     });
   });
@@ -270,15 +494,24 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
  */
 export function contenuEmailRelance({ type, dossier, periode, lien, delaiJours = DELAI_RELANCE_DEFAUT, todayISO }) {
   const lib = LIBELLES_RELANCE[type] || LIBELLES_RELANCE.devis;
+  const libFam = LIBELLES_FAMILLES_RELANCE[FAMILLE_PAR_TYPE_RELANCE[type] || "devis"];
   const ref = jour(dossier?.[type]?.reference);
+  const ilYa = (n) => (n != null ? ` (il y a ${n} jours)` : "");
   const jours = ref && todayISO ? joursEntre(ref, todayISO) : null;
   const nom = dossier?.chantierNom || "Chantier";
   const op = dossier?.operationNom ? `${dossier.operationNom} › ` : "";
   const subject = `Relance ${lib.objet} — ${op}${nom}`;
-  const titre = type === "devis" ? "Devis envoyé, toujours pas signé" : "Facture d'acompte émise, toujours pas réglée";
-  const detail = type === "devis"
-    ? `Le devis du chantier <strong>${esc(op)}${esc(nom)}</strong> a été envoyé le <strong>${esc(jj(ref))}</strong>${jours != null ? ` (il y a ${jours} jours)` : ""} et n'est pas encore signé.`
-    : `La facture d'acompte${dossier?.acompte?.numero ? ` <strong>${esc(dossier.acompte.numero)}</strong>` : ""} du chantier <strong>${esc(op)}${esc(nom)}</strong> a été émise le <strong>${esc(jj(ref))}</strong>${jours != null ? ` (il y a ${jours} jours)` : ""} et n'est pas encore réglée.`;
+  const titre = lib.titre;
+  const ch = `<strong>${esc(op)}${esc(nom)}</strong>`;
+  const le = `<strong>${esc(jj(ref))}</strong>${ilYa(jours)}`;
+  const num = (n) => (n ? ` <strong>${esc(n)}</strong>` : "");
+  const detail = {
+    devis: `Le devis du chantier ${ch} a été envoyé le ${le} et n'est pas encore signé.`,
+    acompte: `La facture d'acompte${num(dossier?.acompte?.numero)} du chantier ${ch} a été émise le ${le} et n'est pas encore réglée.`,
+    acompte_non_facture: `Le devis du chantier ${ch} a été signé le ${le} et aucune facture d'acompte n'est encore émise.`,
+    solde_non_emis: `La réception du chantier ${ch} a eu lieu le ${le} (date du PV) et la facture de solde n'est pas encore émise.`,
+    solde_non_regle: `La facture de solde${num(dossier?.solde_non_regle?.numero)} du chantier ${ch} a été émise le ${le} et n'est pas encore réglée.`,
+  }[type] || `Chantier ${ch} : ${esc(lib.objet)} depuis le ${le}.`;
   const bouton = lien?.url
     ? `<p style="margin:18px 0"><a href="${esc(lien.url)}" style="background:#FFC200;color:#080a0d;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:700">${esc(lien.libelle || "Ouvrir dans ProGBat")}</a></p>
        <p style="margin:0;color:#888;font-size:12px">${esc(lien.raison ? `${lien.raison} ` : "")}Le lien n'ouvre la bonne fiche que si l'entreprise « PROFERO RENOVATION » est active dans ProGBat.</p>`
@@ -290,10 +523,37 @@ export function contenuEmailRelance({ type, dossier, periode, lien, delaiJours =
   </div>
   <div style="background:#fff;border:1px solid #e0e4ef;border-top:none;border-radius:0 0 10px 10px;padding:22px;font-size:14px;line-height:1.7">
     <p style="margin:0 0 10px">${detail}</p>
-    <p style="margin:0;color:#666">Vous recevez ce rappel en tant que chargé d'affaires du chantier : première relance ${esc(delaiJours)} jours après l'${esc(lib.reference)}, puis une par semaine jusqu'à la ${esc(lib.fin)}.</p>
+    <p style="margin:0;color:#666">Vous recevez ce rappel en tant que responsable ${esc(libFam)} (réglable dans Réglages → Relances) : première relance ${esc(delaiJours)} jours après ${esc(lib.depuis)}, puis une par semaine jusqu'à ${esc(lib.jusqua)}.</p>
     ${bouton}
   </div>
   <div style="text-align:center;margin-top:14px;font-size:11px;color:#999">E-mail automatique · Relances réglables dans Réglages → Relances</div>
 </div>`;
   return { subject, html };
+}
+
+/**
+ * Lien ProGBat de l'e-mail d'une relance. `lienProgbat` = la fonction du
+ * module progbatLiens (passée en paramètre : ce module reste sans dépendance).
+ *   devis               → le devis ;
+ *   acompte             → la facture d'acompte ;
+ *   acompte_non_facture → le devis (c'est de là qu'on crée la facture) ;
+ *   solde_non_emis      → le devis (idem) ;
+ *   solde_non_regle     → la facture de solde.
+ * Identifiant inconnu → liste des factures ProGBat, et l'e-mail le dit.
+ */
+export function lienRelance({ type, dossier, lienProgbat }) {
+  const d = dossier || {};
+  const devisOuListe = (quoteId, raison) => (quoteId ? lienProgbat("devis", quoteId)
+    : { ...lienProgbat("facture", null), raison });
+  switch (type) {
+    case "devis": return lienProgbat("devis", d.devis?.quoteId);
+    case "acompte": return lienProgbat("facture", d.acompte?.billId, { nom: d.acompte?.numero || "" });
+    case "acompte_non_facture":
+      return devisOuListe(d.acompte_non_facture?.quoteId, "Devis ProGBat du chantier inconnu : le lien ouvre la liste des factures.");
+    case "solde_non_emis":
+      return devisOuListe(d.solde_non_emis?.quoteId, "Devis ProGBat du chantier inconnu : le lien ouvre la liste des factures.");
+    case "solde_non_regle":
+      return lienProgbat("facture", d.solde_non_regle?.billId, { nom: d.solde_non_regle?.numero || "" });
+    default: return lienProgbat("facture", null);
+  }
 }

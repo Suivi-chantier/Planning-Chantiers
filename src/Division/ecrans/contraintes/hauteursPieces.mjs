@@ -65,15 +65,15 @@ export function lireHauteur(texte) {
 export const hauteurNiveau = (niveau) => niveauGenerateur(niveau, { version: null }).ceiling_height_m;
 
 /**
- * Lignes du bloc : une par pièce du plan (ordre et noms du résumé du plan).
+ * Lignes du bloc : une par pièce du plan (ordre et noms du résumé du plan ; `noms` : noms du PDF iMapper).
  * → [{ id, nom, surface, propre: { id, valeur, confirmation, verrouillee } | null,
  *      source: "propre" | "niveau" | "non_mesuree", texte, etat, aConfirmer,
  *      decoupe (texte de la hauteur prise par la découpe), verrouillee }]
  */
-export function lignesHauteurs(etat, niveau) {
+export function lignesHauteurs(etat, niveau, { noms = null } = {}) {
   const hNiveau = hauteurNiveau(niveau);
   const tNiveau = texteMetres(hNiveau);
-  return resumePlan(etat).pieces.map((p) => {
+  return resumePlan(etat, null, { noms }).pieces.map((p) => {
     const o = etat.objects[p.id] || {};
     const [cid, c] = contraintesDe(etat, p.id, TYPE_HSP)[0] || [];
     const propre = cid ? { id: cid, valeur: c.values?.height_m ?? null, confirmation: c.confirmation, verrouillee: !!c.locked } : null;

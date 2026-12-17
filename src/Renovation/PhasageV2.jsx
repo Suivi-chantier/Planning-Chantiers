@@ -26,7 +26,7 @@ import {
   Banknote, HardHat, Receipt, TrendingUp, TrendingDown, Percent, Clock, Target,
   FileText, User, Calendar, Link2, Car, ListOrdered, GripVertical, FolderPlus, Flag,
   ChevronUp, ChevronRight, Filter, CalendarClock, ClipboardCheck, Network, ArrowLeft,
-  MoreHorizontal,
+  MoreHorizontal, ChevronLeft, Search,
 } from "lucide-react";
 import { parseDevisExcel } from "../devisImport";
 import { ajustementPourImport } from "./ajustementsLigne.js";
@@ -58,7 +58,7 @@ import MateriauxOuvrage from "./MateriauxOuvrage";
 // État de contrôle d'un groupe (badge signalé, jamais bloquant).
 import { etatControleGroupe } from "./controles";
 import { confirmPerteMassive } from "../guards";
-import { useDirtyGuard, useIsMobile } from "../hooks";
+import { useDirtyGuard, useIsMobile, useEcranVisible } from "../hooks";
 import LibelleEditable from "./LibelleEditable";
 import { PiecesPanel, BarreSelectionPieces, DuplicationPieces, BadgePiece } from "./PiecesPhasage";
 import PreparationChantier from "./PreparationChantier";
@@ -67,6 +67,7 @@ import PreparationChantier from "./PreparationChantier";
 import { estSousTraite } from "./sousTraitance";
 import { appliquerAvancementSaisiDansListe, avancementAfficheOuvrage, aDesTachesManuelles } from "./avancementSousTraite";
 import { piecesDuPhasage, rattacherTaches, detacherPiece, filtrerParPiece, grouperParPiece, SANS_PIECE } from "./piecesPhasageV1";
+import { rechercherTachesPhasage } from "./rechercheTachesPhasage";
 import { libelleOuvrage, libelleOuvrageDevis, nomTache, nomTacheDevis, aLibellePerso, aNomPerso, textesTache, tacheCorrespond, patchLibelleOuvrage, patchNomTache } from "./libellesPhasageV1";
 // Méthode des rangs (Point 4a) : calculs PURS — chaînage par défaut déduit de
 // l'ordre des groupes + chrono_ordre, rangs, incohérences. Rien n'est stocké.
@@ -520,6 +521,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   // compact sur une ligne et menu « ⋯ » en feuille du bas (projet « Phasage
   // utilisable sur téléphone », tâche 1). Sur ordinateur, rien ne change.
   const isMobile = useIsMobile();
+  // Tâche 5 : zone visible de l'écran (clavier compris) pour les fenêtres
+  // plein écran du Phasage (classes p2-fenetre-*). Téléphone seulement.
+  useEcranVisible(isMobile);
   const [menuMobileOuvert, setMenuMobileOuvert] = useState(false);
   useEffect(() => {
     if (!menuMobileOuvert) return undefined;
@@ -529,6 +533,33 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   }, [menuMobileOuvert]);
   // Le menu se referme si on repasse sur ordinateur (rotation, fenêtre agrandie).
   useEffect(() => { if (!isMobile) setMenuMobileOuvert(false); }, [isMobile]);
+  // Téléphone (tâche 3) : identifiant de la tâche dont la feuille « mise à
+  // jour rapide » est ouverte (remplace le panneau au survol, inexistant au
+  // doigt). Refermée si on repasse sur ordinateur.
+  const [saisieMobileTacheId, setSaisieMobileTacheId] = useState(null);
+  useEffect(() => { if (!isMobile) setSaisieMobileTacheId(null); }, [isMobile]);
+  // Téléphone (tâche 4) : recherche d'une tâche par son nom (sur les données
+  // déjà chargées, aucune requête) et tâche à montrer après un résultat touché
+  // (défilée jusqu'à elle et soulignée quelques secondes).
+  const [rechercheMobile, setRechercheMobile] = useState("");
+  const [tacheTrouveeId, setTacheTrouveeId] = useState(null);
+  const [piecesMobileOuvert, setPiecesMobileOuvert] = useState(false);
+  useEffect(() => { if (!isMobile) { setRechercheMobile(""); setTacheTrouveeId(null); } }, [isMobile]);
+  useEffect(() => {
+    if (tacheTrouveeId == null) return undefined;
+    const image = requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-tache-id="${CSS.escape(String(tacheTrouveeId))}"]`);
+      if (el) el.scrollIntoView({ block: "center" });
+    });
+    const fin = setTimeout(() => setTacheTrouveeId(null), 4000);
+    return () => { cancelAnimationFrame(image); clearTimeout(fin); };
+  }, [tacheTrouveeId]);
+  useEffect(() => {
+    if (saisieMobileTacheId == null) return undefined;
+    const echap = (e) => { if (e.key === "Escape") setSaisieMobileTacheId(null); };
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [saisieMobileTacheId]);
   // Prévisionnel client : édité localement puis persisté (debounce) dans
   // plan_travaux.meta.previsionnel. Chargé une fois par chantier.
   const [prev, setPrev] = useState(null);
@@ -767,7 +798,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   }, [chantierId]);
 
   // Reset des sélections quand on change de chantier
-  useEffect(() => { setSelectedLotId(null); setSelectedOuvrageId(null); }, [chantierId]);
+  useEffect(() => { setSelectedLotId(null); setSelectedOuvrageId(null); setRechercheMobile(""); setTacheTrouveeId(null); }, [chantierId]);
 
   // Charge le registre de pointage du chantier (heures réelles + coût MO).
   useEffect(() => {
@@ -2069,6 +2100,210 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     color: "#e15a5a", cursor: "pointer",
     transition: "all .12s",
   };
+  // ── Téléphone : navigation Lots › Ouvrages › Tâches (projet « Phasage
+  // utilisable sur téléphone », tâche 4). Un seul panneau à la fois (classes
+  // show-* d'App.jsx) ; ces éléments n'existent que sur téléphone. Ils ne
+  // font que changer la sélection (setSelectedLotId / setSelectedOuvrageId),
+  // exactement comme les anciens petits boutons « ‹ Lots » / « ‹ Ouvrages ».
+  const niveauMobile = selectedOuvrageId && !sousTraite ? "taches" : selectedLotId ? "ouvrages" : "lots";
+  const rechercheMobileActive = isMobile && niveauMobile !== "taches" && !sousTraite && rechercheMobile.trim() !== "";
+  const allerAuxLots = () => { setSelectedLotId(null); setSelectedOuvrageId(null); };
+  const allerAuxOuvrages = () => setSelectedOuvrageId(null);
+  const remonterUnNiveau = () => (niveauMobile === "taches" ? allerAuxOuvrages() : allerAuxLots());
+  const btnMobile = {
+    minHeight: 44, padding: "0 14px", borderRadius: RADIUS.md,
+    border: `1px solid ${T.border}`, background: T.card, color: T.text,
+    fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer",
+    display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+  };
+  const barreCheminMobile = () => {
+    const nomLot = selectedLotId === "_orphans" ? "Sans lot" : (lots.find(l => l.id === selectedLotId)?.label || "Lot");
+    const nomOuvrage = selectedOuvrage ? (libelleOuvrage(selectedOuvrage) || "(sans libellé)") : "";
+    const etapes = [{ cle: "lots", label: "Lots", aller: allerAuxLots }];
+    if (niveauMobile !== "lots") etapes.push({ cle: "lot", label: nomLot, aller: allerAuxOuvrages });
+    if (niveauMobile === "taches") etapes.push({ cle: "ouvrage", label: nomOuvrage, aller: null });
+    return (
+      <nav className="p2-chemin-mobile" aria-label="Chemin dans le phasage" style={{
+        position: "sticky", top: 0, zIndex: 5, flexShrink: 0,
+        display: "flex", alignItems: "center", gap: 2, minHeight: 52, padding: "4px 8px 4px 4px",
+        background: T.surface, borderBottom: `1px solid ${T.border}`,
+      }}>
+        {niveauMobile !== "lots" && (
+          <button type="button" data-chemin-mobile="retour" onClick={remonterUnNiveau}
+            aria-label={niveauMobile === "taches" ? "Remonter aux ouvrages" : "Remonter aux lots"}
+            title={niveauMobile === "taches" ? "Remonter aux ouvrages" : "Remonter aux lots"}
+            style={{ flexShrink: 0, width: 44, height: 44, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
+              background: "transparent", border: "none", borderRadius: RADIUS.md, color: T.text, cursor: "pointer" }}>
+            <Icon as={ChevronLeft} size={24}/>
+          </button>
+        )}
+        <ol style={{ display: "flex", alignItems: "center", flex: 1, minWidth: 0, listStyle: "none", margin: 0,
+          padding: niveauMobile === "lots" ? "0 0 0 10px" : 0 }}>
+          {etapes.map((e, i) => {
+            const courant = i === etapes.length - 1;
+            return (
+              <li key={e.cle} style={{ display: "flex", alignItems: "center", minWidth: 0, flex: e.cle === "lots" ? "0 0 auto" : "0 1 auto" }}>
+                {i > 0 && <span aria-hidden="true" style={{ fontSize: 15, color: T.textMuted, padding: "0 2px", flexShrink: 0 }}>›</span>}
+                {courant ? (
+                  <span data-chemin-mobile={e.cle} aria-current="page" title={e.label} style={{
+                    minHeight: 44, display: "inline-flex", alignItems: "center", minWidth: 0, padding: "0 4px",
+                    fontSize: 15, fontWeight: 800, color: T.text }}>
+                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.label}</span>
+                  </span>
+                ) : (
+                  <button type="button" data-chemin-mobile={e.cle} onClick={e.aller} title={e.label} style={{
+                    minHeight: 44, display: "inline-flex", alignItems: "center", minWidth: 0, padding: "0 6px",
+                    background: "transparent", border: "none", borderRadius: RADIUS.sm, cursor: "pointer",
+                    fontFamily: "inherit", fontSize: 15, fontWeight: 700, color: acc.accent, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.label}</span>
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    );
+  };
+  const blocRechercheMobile = () => (
+    <div className="p2-recherche-mobile" style={{ flexShrink: 0, padding: "8px 10px 4px" }}>
+      <label style={{ position: "relative", display: "flex", alignItems: "center" }}>
+        <Icon as={Search} size={18} color={T.textMuted} style={{ position: "absolute", left: 12, pointerEvents: "none" }}/>
+        <input type="search" value={rechercheMobile} onChange={e => setRechercheMobile(e.target.value)}
+          placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche par son nom"
+          enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
+          style={{ width: "100%", minHeight: 44, fontSize: 16, padding: "0 46px 0 38px", borderRadius: RADIUS.md,
+            border: `1px solid ${T.border}`, background: T.fieldBg || T.card, color: T.text, fontFamily: "inherit", outline: "none" }}/>
+        {rechercheMobile && (
+          <button type="button" onClick={() => setRechercheMobile("")} aria-label="Effacer la recherche" title="Effacer la recherche"
+            style={{ position: "absolute", right: 0, width: 44, height: 44, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
+              background: "transparent", border: "none", color: T.textMuted, cursor: "pointer" }}>
+            <Icon as={X} size={18}/>
+          </button>
+        )}
+      </label>
+    </div>
+  );
+  // Toucher un résultat : on ouvre son lot et son ouvrage, la tâche est
+  // défilée jusqu'à l'écran et soulignée, et sa feuille « mise à jour rapide »
+  // (tâche 3) s'ouvre. Si le filtre par pièce la cachait, il est remis à
+  // « Toutes les pièces » pour qu'elle soit bien visible.
+  const ouvrirResultatRecherche = (r) => {
+    setSelectedLotId(r.lotId);
+    setSelectedOuvrageId(r.ouvrageId);
+    if (pieceFiltre && filtrerParPiece([r.tache], pieceFiltre, pieces).length === 0) setPieceFiltre("");
+    setRechercheMobile("");
+    setTacheTrouveeId(r.tacheId);
+    setSaisieMobileTacheId(r.tacheId);
+  };
+  const resultatsRechercheMobile = () => {
+    const res = rechercherTachesPhasage(ouvrages, lots, rechercheMobile);
+    return (
+      <div className="p2-col-corps" data-recherche-mobile="resultats" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 10px 16px" }}>
+        {res.total === 0 ? (
+          <div role="status" data-recherche-mobile="aucune" style={{ padding: "28px 12px", textAlign: "center", fontSize: 15, color: T.textSub, lineHeight: 1.5 }}>
+            <div style={{ fontWeight: 800, color: T.text }}>Aucune tâche trouvée</div>
+            <div>pour « {rechercheMobile.trim()} » dans ce chantier.</div>
+          </div>
+        ) : (
+          <>
+            <div role="status" style={{ fontSize: 15, color: T.textSub, padding: "4px 2px 6px" }}>
+              {res.total} tâche{res.total > 1 ? "s" : ""} trouvée{res.total > 1 ? "s" : ""}
+            </div>
+            {res.liste.map(r => (
+              <button key={`${r.ouvrageId}:${r.tacheId}`} type="button" data-recherche-mobile="resultat" onClick={() => ouvrirResultatRecherche(r)}
+                style={{ display: "block", width: "100%", minHeight: 56, margin: "0 0 8px", padding: "10px 12px", textAlign: "left",
+                  borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.card, color: T.text,
+                  fontFamily: "inherit", cursor: "pointer" }}>
+                <span style={{ display: "block", fontSize: 15, fontWeight: 800, lineHeight: 1.3 }}>{r.nom}</span>
+                <span style={{ display: "block", fontSize: 15, color: T.textSub, lineHeight: 1.3, marginTop: 2 }}>{r.lot} › {r.ouvrage}</span>
+              </button>
+            ))}
+            {res.total > res.liste.length && (
+              <div style={{ fontSize: 15, color: T.textSub, padding: "4px 2px" }}>
+                … et {res.total - res.liste.length} autre{res.total - res.liste.length > 1 ? "s" : ""} : précisez la recherche.
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  };
+  // En-tête de la colonne Tâches sur téléphone : mêmes commandes et mêmes
+  // actions que l'en-tête ordinateur (+ Tâche, répartition des %, Pièces,
+  // filtre par pièce, regroupement, choix multiple), en cibles de 44 px et
+  // textes de 15-16 px ; le bouton % dit ce qu'il mesure.
+  const enteteTachesMobile = () => {
+    if (!selectedOuvrage) return null;
+    const er = etatRepartition(selectedOuvrage);
+    const totalTxt = String(er.total).replace(".", ",");
+    // Réglages des pièces dépliés : à la demande, ou tant qu'un choix
+    // multiple est en cours (son bouton « Fin de sélection » reste visible).
+    const panneauPieces = piecesMobileOuvert || !!selectionTaches;
+    return (
+      <div data-entete-taches-mobile="" style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8,
+        textTransform: "none", letterSpacing: "normal", fontSize: 15, fontWeight: 700, color: T.text }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Icon as={ClipboardList} size={16}/> Tâches{taches.length > 0 ? ` · ${taches.length}` : ""}
+          </span>
+          <button type="button" onClick={() => createTache(selectedOuvrage.id)}
+            style={{ ...btnMobile, marginLeft: "auto", border: "none", background: acc.accent, color: acc.onAccent, fontWeight: 800 }}>
+            <Icon as={Plus} size={16}/> Tâche
+          </button>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          {er.applicable && (
+            <button type="button" data-repartition-mobile="" onClick={() => setRepartitionOuvrageId(selectedOuvrage.id)}
+              title={er.ok ? "Répartition des heures prévues de l'ouvrage entre ses tâches : 100 %"
+                : `Les % des tâches font ${totalTxt} % au lieu de 100 % : toucher pour corriger`}
+              style={{ ...btnMobile, ...(er.ok ? {} : { color: "#e15a5a", borderColor: "#e15a5a", fontWeight: 800 }) }}>
+              {er.ok ? "Répartition : 100 %" : `Répartition : ${totalTxt} % ≠ 100 %`}
+            </button>
+          )}
+          {pieces.length === 0 ? (
+            <button type="button" onClick={() => setPiecesOuvert(true)} style={btnMobile} title="Pièces du chantier">
+              Pièces
+            </button>
+          ) : (
+            // Filtre par pièce : toujours affiché (un filtre actif reste visible),
+            // ses réglages se déplient au toucher pour laisser la place aux tâches.
+            <button type="button" data-pieces-mobile="bouton" onClick={() => setPiecesMobileOuvert(v => !v)}
+              aria-expanded={panneauPieces} title="Filtrer ou regrouper les tâches par pièce"
+              style={{ ...btnMobile, flex: "1 1 150px", minWidth: 0, justifyContent: "space-between",
+                ...(pieceFiltre ? { borderColor: acc.accent, color: acc.accent } : {}) }}>
+              <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {pieceFiltre ? `Pièce : ${pieceFiltre === SANS_PIECE ? "sans pièce" : (nomPiece.get(pieceFiltre) || "?")}` : "Pièces : toutes"}
+              </span>
+              <Icon as={panneauPieces ? ChevronUp : ChevronDown} size={16} style={{ flexShrink: 0 }}/>
+            </button>
+          )}
+        </div>
+        {pieces.length > 0 && panneauPieces && (
+          <div data-pieces-mobile="reglages" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <select value={pieceFiltre} onChange={e => setPieceFiltre(e.target.value)} aria-label="Filtrer par pièce" title="Filtrer par pièce"
+              style={{ flex: "1 1 100%", minWidth: 0, minHeight: 44, fontSize: 16, padding: "0 10px", borderRadius: RADIUS.md,
+                border: `1px solid ${pieceFiltre ? acc.accent : T.border}`, background: T.fieldBg || T.card, color: T.text, fontFamily: "inherit" }}>
+              <option value="">Toutes les pièces</option>
+              {pieces.map(p => <option key={p.id} value={p.id}>{p.nom}</option>)}
+              <option value={SANS_PIECE}>Sans pièce</option>
+            </select>
+            <label title="Regrouper les tâches par pièce" style={{ ...btnMobile, gap: 8, fontWeight: 600 }}>
+              <input type="checkbox" checked={grouperPieces} onChange={e => setGrouperPieces(e.target.checked)}
+                style={{ width: 20, height: 20, margin: 0 }}/> Grouper
+            </label>
+            <button type="button" onClick={() => setPiecesOuvert(true)} style={btnMobile} title="Pièces du chantier">
+              Pièces · {pieces.length}
+            </button>
+            <button type="button" onClick={() => setSelectionTaches(sel => (sel ? null : new Set()))} style={btnMobile}
+              title="Cocher plusieurs tâches pour les rattacher à une pièce">
+              {selectionTaches ? "Fin de sélection" : "Choisir plusieurs"}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
   const inp = {
     padding: "6px 10px", borderRadius: RADIUS.md,
     border: `1px solid ${T.border}`, background: T.fieldBg || T.card,
@@ -2822,17 +3057,17 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           Bandeau bloquant. Aucune réécriture automatique, aucun « forcer » :
           la seule issue est de recharger la version récente. */}
       {conflitInfo && !bandeauReduit && (
-        <div className="fenetre-mobile-fond" style={{
+        <div className="fenetre-mobile-fond p2-fenetre-fond" style={{
           position: "fixed", inset: 0, zIndex: 950,
           background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)",
           display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
         }}>
-          <div className="fenetre-mobile" style={{
+          <div className="fenetre-mobile p2-fenetre p2-fenetre-padde" style={{
             width: "min(520px, 100%)", background: T.modal || T.surface,
             border: `1px solid ${T.border}`, borderRadius: RADIUS.xl,
             boxShadow: "0 24px 60px rgba(0,0,0,0.45)", padding: 20,
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+            <div className="p2-fenetre-entete" style={{ display: "flex", alignItems: "center", gap: 9 }}>
               <Icon as={AlertTriangle} size={19} style={{ color: "#e15a5a" }}/>
               <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: T.text }}>
                 Sauvegarde suspendue
@@ -2845,7 +3080,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             <div style={{ marginTop: 8, fontSize: FONT.sm.size, color: T.textSub, lineHeight: 1.55 }}>
               Cela peut notamment arriver lorsqu'un matériau suggéré vient d'être accepté.
             </div>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 18, flexWrap: "wrap" }}>
+            <div className="p2-fenetre-actions" style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 18, flexWrap: "wrap" }}>
               <button onClick={() => setBandeauReduit(true)} style={{
                 padding: "9px 16px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`,
                 background: "transparent", color: T.textSub, fontFamily: "inherit",
@@ -2905,6 +3140,55 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           .p2-root div:has(> .p2-hero-choix) { flex-wrap: wrap; }
           .p2-root .p2-hero-choix { min-width: 0 !important; flex: 1 1 100%; }
           .p2-root .p2-hero-choix select { padding-left: 32px !important; padding-right: 32px !important; }
+          /* Carte de tâche (projet « Phasage sur téléphone », tâche 2).
+             La grille « 1fr » d'App.jsx prenait la largeur MINIMALE de son
+             contenu (en-tête des tâches non repliable) : la colonne Tâches
+             mesurait ~700 px dans un écran de 390. minmax(0, 1fr) la tient
+             dans l'écran ; l'en-tête passe à la ligne. */
+          .p2-root .p2-cols { grid-template-columns: minmax(0, 1fr) !important; }
+          .p2-root .p2-cols > .p2-pane { min-width: 0; }
+          .p2-root .p2-pane-taches > .p2-col-entete-taches { flex-wrap: wrap; row-gap: 6px; }
+          .p2-root .p2-carte-mobile { padding: 12px; margin: 8px 0; }
+          .p2-root .p2-carte-mobile:hover { transform: none; }
+          .p2-root .p2-carte-mobile .p2-carte-piece > span { font-size: 13px !important; max-width: 100% !important; }
+          /* Tâche 4 : tâche ouverte depuis la recherche, soulignée quelques secondes. */
+          .p2-root .p2-recherche-mobile input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+          .p2-root .p2-carte-mobile[data-tache-trouvee="oui"] { outline: 3px solid ${acc.accent}; outline-offset: 2px; }
+          /* Tâche 5 : la bulle ronde « Mes tâches » (48 px, posée à 82 px du
+             bas, au-dessus de la barre du bas) cachait la dernière carte.
+             Espace libre en fin de chaque colonne : la dernière carte remonte
+             au-dessus de la bulle. Rien ne bouge sur les autres pages. */
+          .p2-root .p2-col-corps::after { content: ""; display: block; height: 88px; }
+          /* Tâche 5 : fenêtres du Phasage en plein écran. Zone visible de
+             l'écran (clavier compris, variables écrites par useEcranVisible) ;
+             en-tête (titre + Fermer) collé en haut, barre d'actions collée en
+             bas, le contenu défile entre les deux. Ces classes complètent
+             fenetre-mobile / fenetre-mobile-fond (règle commune d'App.jsx). */
+          .p2-fenetre-fond, .p2-ecran-visible { top: var(--ecran-visible-haut, 0px) !important; bottom: auto !important;
+            height: var(--ecran-visible-hauteur, 100dvh) !important; }
+          .p2-ecran-visible > .fenetre-mobile { max-height: min(88dvh, var(--ecran-visible-hauteur, 100dvh)) !important; }
+          .p2-fenetre-fond { align-items: stretch !important; justify-content: stretch !important; padding: 0 !important; }
+          .p2-fenetre { width: 100% !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important;
+            margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; box-sizing: border-box !important;
+            display: flex !important; flex-direction: column !important; overflow-y: auto !important; overflow-x: hidden !important;
+            overscroll-behavior: contain; }
+          .p2-fenetre > * { flex-shrink: 0; min-width: 0; }
+          .p2-fenetre > .p2-fenetre-corps { flex: 1 0 auto; }
+          .p2-fenetre-entete { position: sticky !important; top: 0 !important; z-index: 3; background: inherit; }
+          .p2-fenetre-actions { position: sticky !important; bottom: 0 !important; z-index: 3; background: inherit; margin-top: auto !important;
+            flex-wrap: wrap; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; }
+          .p2-fenetre-actions button { min-height: 44px !important; }
+          .p2-fenetre-fermer { min-width: 44px !important; min-height: 44px !important; display: inline-flex !important;
+            align-items: center; justify-content: center; }
+          .p2-fenetre input:not([type="checkbox"]):not([type="radio"]), .p2-fenetre select, .p2-fenetre textarea { font-size: 16px !important; min-width: 0; }
+          /* Fenêtres dont la boîte porte elle-même la marge intérieure : la
+             marge passe sur ses enfants, pour que l'en-tête et la barre
+             d'actions collent au bord de l'écran. */
+          .p2-fenetre.p2-fenetre-padde { padding: 0 !important; }
+          .p2-fenetre-padde > * { padding-left: 16px !important; padding-right: 16px !important; }
+          .p2-fenetre-padde > :first-child { padding-top: 16px !important; }
+          .p2-fenetre-padde > .p2-fenetre-entete { padding-bottom: 10px !important; margin-bottom: 0 !important; }
+          .p2-fenetre-padde > .p2-fenetre-actions { padding-top: 12px !important; border-top: 1px solid rgba(127, 127, 127, 0.25); }
         }
         ${cssLisibiliteMobile("p2-root")}
         .p2-bubble {
@@ -3656,9 +3940,15 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.text, marginBottom: 6 }}>
               Choisis un chantier
             </div>
+            {isMobile ? (
+              <div data-chantier-vide="mobile" style={{ fontSize: 15, color: T.textSub, lineHeight: 1.6 }}>
+                Touchez « Choisir un chantier » en haut pour commencer.
+              </div>
+            ) : (
             <div style={{ fontSize: FONT.sm.size, color: T.textSub, lineHeight: 1.6 }}>
               Sélectionne un chantier en haut à droite pour afficher ses lots, ouvrages et tâches.
             </div>
+            )}
           </div>
         </div>
       ) : loadingPhasage ? (
@@ -3718,12 +4008,18 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         />
         </>
       ) : (
+        <>
+        {/* Téléphone (tâche 4) : chemin collant Lots › lot › ouvrage, retour
+            d'un niveau, recherche d'une tâche par son nom. Ordinateur : rien. */}
+        {isMobile && barreCheminMobile()}
+        {isMobile && niveauMobile !== "taches" && !sousTraite && blocRechercheMobile()}
+        {rechercheMobileActive && resultatsRechercheMobile()}
         <div className={`p2-cols ${selectedOuvrageId && !sousTraite ? "show-taches" : selectedLotId ? "show-ouvrages" : "show-lots"}`}
-          style={{ flex: 1, display: "grid", gridTemplateColumns: sousTraite ? "260px minmax(0, 1fr)" : "260px minmax(0, 1fr) minmax(0, 1.2fr)", minHeight: 0 }}>
+          style={{ flex: 1, display: rechercheMobileActive ? "none" : "grid", gridTemplateColumns: sousTraite ? "260px minmax(0, 1fr)" : "260px minmax(0, 1fr) minmax(0, 1.2fr)", minHeight: 0 }}>
           {/* ── Colonne 1 : Lots ── */}
           <div className="p2-pane p2-pane-lots" style={{ display: "flex", flexDirection: "column", borderRight: `1px solid ${T.border}`, minHeight: 0 }}>
-            <div style={colHeader}><Icon as={Boxes} size={12}/> Lots</div>
-            <div style={colBody}>
+            {!isMobile && <div style={colHeader}><Icon as={Boxes} size={12}/> Lots</div>}
+            <div className="p2-col-corps" style={colBody}>
               {/* On masque les lots vides (aucun ouvrage, donc aucune tâche).
                   On garde le lot actuellement sélectionné même vide, pour
                   pouvoir y ajouter un premier ouvrage sans qu'il disparaisse.
@@ -3845,10 +4141,16 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           {/* ── Colonne 2 : Ouvrages ── */}
           <div className="p2-pane p2-pane-ouvrages" style={{ display: "flex", flexDirection: "column", borderRight: `1px solid ${T.border}`, minHeight: 0 }}>
             <div style={colHeader}>
+              {/* « ‹ Lots » / « ‹ Ouvrages » : classe mobile-only, donc jamais
+                  visibles sur ordinateur ; sur téléphone, la barre de chemin
+                  (tâche 4) les remplace. Gardés hors téléphone pour que le
+                  rendu ordinateur reste identique au pixel près. */}
+              {!isMobile && (
               <button className="mobile-only" onClick={() => { setSelectedLotId(null); setSelectedOuvrageId(null); }}
                 style={{ alignItems: "center", gap: 4, background: "transparent", border: `1px solid ${T.border}`, color: T.textSub, borderRadius: RADIUS.sm, padding: "3px 9px", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
                 ‹ Lots
               </button>
+              )}
               <Icon as={Hammer} size={12}/> Ouvrages
               {selectedLotId && (
                 <>
@@ -3864,7 +4166,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                 </>
               )}
             </div>
-            <div style={colBody}>
+            <div className="p2-col-corps" style={colBody}>
               {!selectedLotId
                 ? emptyColMsg("Sélectionne un lot à gauche")
                 : ouvragesLot.length === 0
@@ -3989,11 +4291,14 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
 
           {/* ── Colonne 3 : Tâches (absente pour un chantier sous-traité) ── */}
           {!sousTraite && <div className="p2-pane p2-pane-taches" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
-            <div style={colHeader}>
+            <div className="p2-col-entete-taches" style={colHeader}>
+              {isMobile ? enteteTachesMobile() : (<>
+              {!isMobile && (
               <button className="mobile-only" onClick={() => setSelectedOuvrageId(null)}
                 style={{ alignItems: "center", gap: 4, background: "transparent", border: `1px solid ${T.border}`, color: T.textSub, borderRadius: RADIUS.sm, padding: "3px 9px", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
                 ‹ Ouvrages
               </button>
+              )}
               <Icon as={ClipboardList} size={12}/> Tâches
               {selectedOuvrage && (
                 <>
@@ -4038,21 +4343,143 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   </>)}
                 </>
               )}
+              </>)}
             </div>
-            <div style={colBody}>
+            <div className="p2-col-corps" style={colBody}>
               {!selectedOuvrage
                 ? emptyColMsg("Sélectionne un ouvrage")
                 : taches.length === 0
                   ? emptyColMsg("Aucune tâche — clique « + Tâche »")
                   : (() => {
                     const tacheColor = lots.find(l => l.id === selectedOuvrage.lot_id)?.couleur || acc.accent;
+                    // Téléphone (projet « Phasage sur téléphone », tâche 2) :
+                    // tête de carte dans la largeur de l'écran. Mêmes données,
+                    // mêmes sources et mêmes couleurs que la ligne ordinateur
+                    // ci-dessous ; seuls la disposition et les libellés changent.
+                    const heureCourte = (h) => fmtH(Math.round((parseFloat(h) || 0) * 10) / 10);
+                    const enteteTacheMobile = (t, av) => {
+                      const crs = rapportsPourTache(t);
+                      const n = crs.length;
+                      const noms = Array.isArray(t.ouvriers) ? t.ouvriers : [];
+                      const d = t.date_prevue ? new Date(t.date_prevue) : null;
+                      const dateValide = d && !isNaN(d.getTime());
+                      const bouton = {
+                        background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+                        color: T.text, borderRadius: RADIUS.sm, minWidth: 44, height: 44, padding: "0 10px",
+                        cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center",
+                        gap: 5, fontFamily: "inherit", fontSize: 14, fontWeight: 800, flexShrink: 0,
+                      };
+                      return (
+                        <div data-carte-mobile="tete" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+                          <div style={{ display: "flex", alignItems: "flex-start", gap: 10, minWidth: 0 }}>
+                            {selectionTaches && (
+                              <input type="checkbox" checked={selectionTaches.has(String(t.id))}
+                                onClick={e => e.stopPropagation()} onChange={() => basculerSelection(t.id)}
+                                aria-label="Choisir cette tâche" style={{ marginTop: 4, flexShrink: 0 }}/>
+                            )}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <LibelleEditable T={T} taille={15} lignes={2} tailleDevis={13}
+                                affiche={nomTache(t)} devis={nomTacheDevis(t)} perso={aNomPerso(t)}
+                                onSave={v => updateTache(selectedOuvrage.id, t.id, patchNomTache(t, v))}/>
+                              {t.piece_id && nomPiece.get(t.piece_id) && (
+                                <div className="p2-carte-piece" style={{ marginTop: 4, display: "flex", minWidth: 0 }}>
+                                  <BadgePiece nom={nomPiece.get(t.piece_id)} T={T}/>
+                                </div>
+                              )}
+                            </div>
+                            <InfoBulle contenu={avancementTacheDetail(t, selectedOuvrage)} T={T} style={{ flexShrink: 0 }}>
+                              <span data-carte-mobile="avancement" aria-label={`Avancement ${av} %`}
+                                style={{ fontSize: 22, lineHeight: "28px", fontWeight: 800, color: av >= 100 ? "#22c55e" : T.text, whiteSpace: "nowrap" }}>
+                                {av} %
+                              </span>
+                            </InfoBulle>
+                          </div>
+                          {ligneHeuresMobile(t)}
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
+                            {dateValide && (
+                              <span title={`Planifié le ${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`}
+                                style={{
+                                  display: "inline-flex", alignItems: "center", gap: 4, height: 28,
+                                  fontSize: 13, fontWeight: 700, padding: "0 8px", borderRadius: RADIUS.sm,
+                                  background: "rgba(91,138,245,0.16)", color: "#5b8af5",
+                                  border: "1px solid rgba(91,138,245,0.35)", whiteSpace: "nowrap",
+                                }}>
+                                📅 {d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+                              </span>
+                            )}
+                            {noms.length > 0 && (
+                              <div data-carte-mobile="ouvriers" title={noms.join(", ")} aria-label={`Ouvriers : ${noms.join(", ")}`}
+                                style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                {noms.slice(0, 3).map(nom => (
+                                  <span key={nom} style={{
+                                    width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+                                    background: `color-mix(in srgb, ${tacheColor} 60%, transparent)`,
+                                    border: `1.5px solid ${T.surface}`,
+                                    color: T.text, fontSize: 13, fontWeight: 800,
+                                    display: "inline-flex", alignItems: "center", justifyContent: "center",
+                                  }}>{initiales(nom)}</span>
+                                ))}
+                                {noms.length > 3 && (
+                                  <span style={{ fontSize: 13, fontWeight: 800, color: T.textSub }}>+{noms.length - 3}</span>
+                                )}
+                              </div>
+                            )}
+                            <div style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 8 }}>
+                              {n > 0 && (
+                                <button
+                                  className="p2-cr-btn"
+                                  onClick={e => { e.stopPropagation(); setRapportsModal({ tacheNom: nomTache(t), tacheId: t.id, rapports: crs }); }}
+                                  title={`${n} compte${n > 1 ? "s" : ""} rendu${n > 1 ? "s" : ""} lié${n > 1 ? "s" : ""} à cette tâche`}
+                                  aria-label={`${n} compte${n > 1 ? "s" : ""} rendu${n > 1 ? "s" : ""} lié${n > 1 ? "s" : ""} à cette tâche`}
+                                  style={bouton}>
+                                  <Icon as={FileText} size={18}/>{n > 1 && <span>{n}</span>}
+                                </button>
+                              )}
+                              <button
+                                className="p2-edit-btn"
+                                onClick={e => { e.stopPropagation(); setEditingTache({ ouvrageId: selectedOuvrage.id, tacheId: t.id }); }}
+                                title="Modifier la tâche" aria-label="Modifier la tâche"
+                                style={{ ...bouton, padding: 0, width: 44 }}>
+                                <Icon as={Pencil} size={18}/>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    };
+                    // Ligne des heures téléphone : partagée par la carte et la
+                    // feuille « mise à jour rapide » (même rendu, mêmes sources ;
+                    // la feuille l'écrit seulement en 15 px).
+                    const ligneHeuresMobile = (t, taille = 14) => {
+                      const hr = tacheHeuresReelles(t);
+                      const hv = tacheHeuresVendues(t);
+                      return tacheHorsDevis(t) ? (
+                        <span data-carte-mobile="heures" style={{ fontSize: taille, color: "#2563eb", fontWeight: 700 }}>
+                          {hr > 0 ? `${heureCourte(hr)} h faites · ` : ""}hors devis
+                        </span>
+                      ) : (hr > 0 || hv > 0) ? (() => {
+                        const col = couleurDepassement(hr, hv);
+                        return (
+                          <InfoBulle contenu={hv > 0 ? `Réalisé ${fmtH(hr)}h sur ${fmtH(hv)}h prévues (${Math.round(hr/hv*100)}%)` : `${fmtH(hr)}h réelles`} T={T}>
+                            <span data-carte-mobile="heures" style={{ fontSize: taille, color: col || T.textSub, fontWeight: col ? 700 : 500 }}>
+                              {heureCourte(hr)} h faites / {hv > 0 ? `${heureCourte(hv)} h prévues` : "— h prévues"}
+                            </span>
+                          </InfoBulle>
+                        );
+                      })() : null;
+                    };
                     const rendreTache = (t) => {
                       const av = Math.max(0, Math.min(100, parseInt(t.avancement) || 0));
                       const bubbleColor = av >= 100 ? "#22c55e" : tacheColor;
                       return (
-                        <div key={t.id} className="p2-bubble"
+                        <div key={t.id} className={isMobile ? "p2-bubble p2-carte-mobile" : "p2-bubble"}
+                          data-tache-id={isMobile ? String(t.id) : undefined}
+                          data-tache-trouvee={isMobile && tacheTrouveeId != null && String(tacheTrouveeId) === String(t.id) ? "oui" : undefined}
                           style={{ "--bubble-color": bubbleColor, "--av": `${av}%`, display: "flex", flexDirection: "column", gap: 0 }}
-                          onClick={() => (selectionTaches ? basculerSelection(t.id) : setEditingTache({ ouvrageId: selectedOuvrage.id, tacheId: t.id }))}>
+                          onClick={() => (selectionTaches ? basculerSelection(t.id)
+                            : isMobile ? setSaisieMobileTacheId(t.id)
+                            : setEditingTache({ ouvrageId: selectedOuvrage.id, tacheId: t.id }))}>
+                          {isMobile ? enteteTacheMobile(t, av) : (
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
@@ -4172,7 +4599,11 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                             <Icon as={Pencil} size={12}/>
                           </button>
                           </div>
-                          {/* ── Panneau d'accès rapide (déplié au hover) ── */}
+                          )}
+                          {/* ── Panneau d'accès rapide (déplié au hover) — ordinateur
+                               seulement : sur téléphone, la feuille « mise à
+                               jour rapide » le remplace (tâche 3). ── */}
+                          {!isMobile && (
                           <div className="p2-tache-expand" onClick={e => e.stopPropagation()}>
                             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
                               <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: .5, textTransform: "uppercase", color: T.textMuted, minWidth: 70 }}>
@@ -4237,15 +4668,173 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                               })}
                             </div>
                           </div>
+                          )}
                         </div>
                       );
                     };
-                    return blocTachesParPiece(taches, rendreTache);
+                    // ── Téléphone (tâche 3) : feuille du bas « mise à jour
+                    // rapide ». Mêmes champs et MÊMES fonctions d'écriture que le
+                    // panneau au survol ci-dessus (majAvancementTache, updateTache,
+                    // toggleOuvrier, choisirDateAvancement via champDateAvancement) ;
+                    // aucune règle nouvelle. La tâche est relue dans l'ouvrage à
+                    // chaque rendu : la feuille montre toujours la valeur écrite.
+                    const feuilleSaisieMobile = () => {
+                      if (!isMobile || saisieMobileTacheId == null) return null;
+                      const o = selectedOuvrage;
+                      const t = (o.taches || []).find(x => String(x.id) === String(saisieMobileTacheId));
+                      if (!t) return null;
+                      const fermer = () => setSaisieMobileTacheId(null);
+                      const av = Math.max(0, Math.min(100, parseInt(t.avancement) || 0));
+                      const sq = suiviQte(t, o);
+                      const enQuantite = sq.mode === MODE_QUANTITE && sq.allumee;
+                      const pointee = tachePointages(t).length > 0;
+                      const crs = rapportsPourTache(t);
+                      const n = crs.length;
+                      const titre = (txt) => (
+                        <div style={{ fontSize: 15, fontWeight: 800, color: T.textSub, margin: "16px 0 8px" }}>{txt}</div>
+                      );
+                      const gros = (actif = false) => ({
+                        minHeight: 48, minWidth: 48, padding: "0 12px", borderRadius: RADIUS.md,
+                        border: `1.5px solid ${actif ? tacheColor : T.border}`,
+                        background: actif ? `color-mix(in srgb, ${tacheColor} 35%, transparent)` : "rgba(255,255,255,0.04)",
+                        color: T.text, fontFamily: "inherit", fontSize: 16, fontWeight: 800, cursor: "pointer",
+                        display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+                      });
+                      const champ = {
+                        minHeight: 48, padding: "0 12px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`,
+                        background: T.fieldBg || T.card, color: T.text, fontSize: 16, fontFamily: "inherit",
+                        outline: "none", boxSizing: "border-box",
+                      };
+                      return createPortal(
+                        <div className="fenetre-mobile-fond p2-saisie-mobile-fond p2-ecran-visible" onClick={fermer}
+                          style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.55)",
+                            display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+                          <div className="fenetre-mobile p2-saisie-mobile" data-saisie-mobile="feuille"
+                            role="dialog" aria-modal="true" aria-label={`Mise à jour rapide : ${nomTache(t)}`}
+                            onClick={e => e.stopPropagation()}
+                            style={{ width: "100%", maxHeight: "88dvh", overflowY: "auto", background: T.modal || T.surface,
+                              borderRadius: "16px 16px 0 0", border: `1px solid ${T.border}`, borderBottom: "none",
+                              borderTop: `4px solid ${av >= 100 ? "#22c55e" : tacheColor}`,
+                              padding: "0 16px calc(16px + env(safe-area-inset-bottom, 0px))", fontSize: 15, color: T.text }}>
+                            {/* En-tête collant : le bouton Fermer reste visible quand la feuille défile. */}
+                            <div style={{ position: "sticky", top: 0, zIndex: 1, background: T.modal || T.surface,
+                              display: "flex", alignItems: "flex-start", gap: 8, padding: "12px 0 8px" }}>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.3, overflowWrap: "anywhere" }}>{nomTache(t)}</div>
+                                <div style={{ marginTop: 4 }}>{ligneHeuresMobile(t, 15)}</div>
+                              </div>
+                              <span data-saisie-mobile="avancement" style={{ fontSize: 22, lineHeight: "44px", fontWeight: 800,
+                                color: av >= 100 ? "#22c55e" : T.text, whiteSpace: "nowrap" }}>{av} %</span>
+                              <button type="button" onClick={fermer} aria-label="Fermer" data-saisie-mobile="fermer"
+                                style={{ flexShrink: 0, width: 44, height: 44, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                                  background: "transparent", border: "none", color: T.textSub, cursor: "pointer", padding: 0 }}>
+                                <Icon as={X} size={22}/>
+                              </button>
+                            </div>
+
+                            {titre("Avancement")}
+                            {enQuantite ? (
+                              <div title="Avancement calculé depuis les quantités posées (cumul / quantité prévue)"
+                                data-saisie-mobile="quantite" style={{ fontSize: 16, fontWeight: 700 }}>
+                                {libelleQuantite(sq.cumul, sq.quantite, sq.unite)} · {sq.avancement} %
+                                <div style={{ fontSize: 15, fontWeight: 500, color: T.textSub, marginTop: 4 }}>
+                                  Calculé depuis les quantités des comptes rendus — modifiable dans « Modifier tout ».
+                                </div>
+                              </div>
+                            ) : (<>
+                              <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8 }}>
+                                {[0, 25, 50, 75, 100].map(p => (
+                                  <button key={p} type="button" data-saisie-mobile={`pct-${p}`}
+                                    aria-pressed={av === p ? "true" : "false"}
+                                    onClick={() => majAvancementTache(o.id, t, p)}
+                                    style={{ ...gros(av === p), padding: 0 }}>
+                                    {p} %
+                                  </button>
+                                ))}
+                              </div>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, color: T.textSub }}>
+                                  Autre
+                                  <InputNombre min="0" max="100" valeur={t.avancement ?? ""} inputMode="numeric"
+                                    entier onValeur={v => majAvancementTache(o.id, t, v)} vide={0}
+                                    placeholder="0" aria-label="Avancement en %"
+                                    style={{ ...champ, width: 80, textAlign: "right" }}/>
+                                  %
+                                </label>
+                                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, color: T.textSub, flex: "1 1 180px", minWidth: 0 }}>
+                                  réalisé le
+                                  {champDateAvancement(t, { ...champ, color: T.text, minWidth: 0, flex: 1 })}
+                                </label>
+                              </div>
+                            </>)}
+
+                            {titre("Heures réelles")}
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                              <InputNombre min="0" valeur={tacheHeuresReelles(t) || ""} inputMode="decimal"
+                                readOnly={pointee} aria-label="Heures réelles"
+                                onValeur={v => { if (pointee) return; updateTache(o.id, t.id, { heures_reelles: v }); }}
+                                placeholder="0"
+                                style={{ ...champ, width: 110, textAlign: "right",
+                                  opacity: pointee ? 0.65 : 1, cursor: pointee ? "not-allowed" : "text" }}/>
+                              <span style={{ fontSize: 15, color: T.textSub }}>h</span>
+                              {pointee && (
+                                <span style={{ fontSize: 15, color: T.textSub, flex: "1 1 100%" }}>
+                                  Heures issues du registre de pointage — non modifiables ici.
+                                </span>
+                              )}
+                            </div>
+
+                            {titre("Ouvriers")}
+                            {ouvriers.length === 0 ? (
+                              <span style={{ fontSize: 15, color: T.textMuted, fontStyle: "italic" }}>aucun configuré</span>
+                            ) : (
+                              <div data-saisie-mobile="ouvriers" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                                {ouvriers.map(nom => {
+                                  const sel = (t.ouvriers || []).includes(nom);
+                                  return (
+                                    <button key={nom} type="button" aria-pressed={sel ? "true" : "false"}
+                                      onClick={() => toggleOuvrier(o.id, t.id, nom)}
+                                      style={{ ...gros(sel), borderRadius: 99, fontWeight: sel ? 800 : 600, padding: "0 16px" }}>
+                                      {sel && <Icon as={Check} size={18}/>}{nom}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 20 }}>
+                              {n > 0 && (
+                                <button type="button" data-saisie-mobile="comptes-rendus"
+                                  onClick={() => { fermer(); setRapportsModal({ tacheNom: nomTache(t), tacheId: t.id, rapports: crs }); }}
+                                  style={{ ...gros(), width: "100%" }}>
+                                  <Icon as={FileText} size={18}/>Comptes rendus ({n})
+                                </button>
+                              )}
+                              <button type="button" data-saisie-mobile="modifier-tout"
+                                onClick={() => { fermer(); setEditingTache({ ouvrageId: o.id, tacheId: t.id }); }}
+                                style={{ ...gros(), width: "100%" }}>
+                                <Icon as={Pencil} size={18}/>Modifier tout
+                              </button>
+                              <button type="button" onClick={fermer}
+                                style={{ ...gros(), width: "100%", background: "transparent", color: T.textSub }}>
+                                Fermer
+                              </button>
+                            </div>
+                          </div>
+                        </div>,
+                        document.body
+                      );
+                    };
+                    return (<>
+                      {blocTachesParPiece(taches, rendreTache)}
+                      {feuilleSaisieMobile()}
+                    </>);
                   })()
               }
             </div>
           </div>}
         </div>
+        </>
       )}
 
       {/* ── Marge probable : lots, coefficients, neutralisation (étape 2) ── */}
@@ -4394,13 +4983,13 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         );
         const total = totalLignes(lignesAffichees);
         return (
-          <div className="fenetre-mobile-fond" onClick={() => setMatKpiModal(false)}
+          <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={() => setMatKpiModal(false)}
             style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
               display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-            <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
+            <div className="fenetre-mobile p2-fenetre" onClick={e => e.stopPropagation()}
               style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
                 width: "min(680px, 100%)", maxHeight: "85vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
-              <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
+              <div className="p2-fenetre-entete" style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
                 <Icon as={Receipt} size={18}/>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 800, fontSize: 15, color: T.text }}>Commandes du chantier</div>
@@ -4410,7 +4999,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                     {nbEngagements > 0 && <span> · {nbEngagements} ligne{nbEngagements > 1 ? "s" : ""} de bon de commande hors coût (comptées à l'arrivée du BL)</span>}
                   </div>
                 </div>
-                <button onClick={() => setMatKpiModal(false)} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>
+                <button className="p2-fenetre-fermer" aria-label="Fermer" onClick={() => setMatKpiModal(false)} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>
               </div>
               {lignes.length > 0 && (
                 <div style={{ position: "sticky", top: 0, zIndex: 1, padding: "10px 20px", background: T.surface, borderBottom: `1px solid ${T.border}` }}>
@@ -4456,7 +5045,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   );
                 })}
               </div>
-              <div style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", background: T.card }}>
+              <div className="p2-fenetre-actions" style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", background: T.card }}>
                 <span style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.textMuted }}>{q ? "Total (résultats filtrés)" : "Total"}</span>
                 <span style={{ fontSize: 16, fontWeight: 900, color: "#50c878" }}>{fmtEur(total)} € HT</span>
               </div>
@@ -4504,13 +5093,13 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       })()}
 
       {moisModal && (
-        <div className="fenetre-mobile-fond" onClick={() => setMoisModal(false)}
+        <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={() => setMoisModal(false)}
           style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
             display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-          <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
+          <div className="fenetre-mobile p2-fenetre" onClick={e => e.stopPropagation()}
             style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
               width: "min(560px, 100%)", maxHeight: "85vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
-            <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
+            <div className="p2-fenetre-entete" style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ width: 30, height: 30, borderRadius: RADIUS.md, flexShrink: 0,
                 background: "color-mix(in srgb, #5b9cf6 20%, transparent)", color: "#5b9cf6",
                 display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
@@ -4522,7 +5111,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   {chantier?.nom ? `${chantier.nom} · ` : ""}temps réel passé (tâches + trajets + indirect)
                 </div>
               </div>
-              <button onClick={() => setMoisModal(false)} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>
+              <button className="p2-fenetre-fermer" aria-label="Fermer" onClick={() => setMoisModal(false)} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>
             </div>
             <div style={{ padding: "8px 12px" }}>
               {repriseHeures > 0 && (
@@ -4570,7 +5159,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                 );
               })}
             </div>
-            <div style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", background: T.card }}>
+            <div className="p2-fenetre-actions" style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", background: T.card }}>
               <span style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.textMuted }}>Total{repriseHeures > 0 ? " (reprise incluse)" : " pointé"}</span>
               <span style={{ fontSize: 16, fontWeight: 900, color: "#5b9cf6" }}>{fmtH(heuresTotalTousMois + repriseHeures)} h</span>
             </div>
@@ -4593,20 +5182,20 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         const close = () => { setMatPanel(null); setRefForm({ materiau_id: "", libelle: "", quantite: "", prix: "", unite: "U" }); };
         const fmtEur = (n) => (parseFloat(n) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 });
         return (
-          <div className="fenetre-mobile-fond" onClick={close}
+          <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={close}
             style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
               display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-            <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
+            <div className="fenetre-mobile p2-fenetre" onClick={e => e.stopPropagation()}
               style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
                 width: "min(640px, 100%)", maxHeight: "88vh", overflow: "auto",
                 boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
-              <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
+              <div className="p2-fenetre-entete" style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
                 <Icon as={Receipt} size={18}/>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 800, fontSize: 15, color: T.text, overflow: "hidden", textOverflow: "ellipsis" }}>Matériaux & commandes</div>
                   <div style={{ fontSize: FONT.xs.size, color: T.textMuted }}>{isLot ? "Lot" : "Ouvrage"} · {titre}</div>
                 </div>
-                <button onClick={close} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>
+                <button className="p2-fenetre-fermer" aria-label="Fermer" onClick={close} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>
               </div>
 
               {/* ── Enveloppe matériaux du lot (même calcul que la page
@@ -4772,14 +5361,14 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           (cibleId != null && x.tache_id != null && String(x.tache_id) === String(cibleId)) ||
           (cibleNom && (x.planifie || x.nom || "").trim().toLowerCase() === cibleNom));
         return (
-          <div className="fenetre-mobile-fond" onClick={() => setRapportsModal(null)}
+          <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={() => setRapportsModal(null)}
             style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
               display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-            <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
+            <div className="fenetre-mobile p2-fenetre" onClick={e => e.stopPropagation()}
               style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
                 width: "min(600px, 100%)", maxHeight: "85vh", overflow: "auto",
                 boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
-              <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10, position: "sticky", top: 0, background: T.surface, zIndex: 1 }}>
+              <div className="p2-fenetre-entete" style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10, position: "sticky", top: 0, background: T.surface, zIndex: 1 }}>
                 <Icon as={FileText} size={18}/>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 800, fontSize: 15, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -4789,7 +5378,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                     {list.length} compte{list.length > 1 ? "s" : ""} rendu{list.length > 1 ? "s" : ""} lié{list.length > 1 ? "s" : ""}
                   </div>
                 </div>
-                <button onClick={() => setRapportsModal(null)}
+                <button className="p2-fenetre-fermer" aria-label="Fermer" onClick={() => setRapportsModal(null)}
                   style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}>
                   <Icon as={X} size={18}/>
                 </button>
@@ -5568,16 +6157,16 @@ function RangView({ ouvrages, groupes, acc, T, onClickTache, appliquerPredecesse
 
       {/* Aperçu du réordonnancement : rien ne bouge sans confirmation */}
       {apercu && (
-        <div className="fenetre-mobile-fond" onClick={() => setApercu(false)} style={{
+        <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={() => setApercu(false)} style={{
           position: "fixed", inset: 0, background: "rgba(0,0,0,0.72)", zIndex: 1000,
           display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(3px)",
         }}>
-          <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
+          <div className="fenetre-mobile p2-fenetre p2-fenetre-padde" onClick={e => e.stopPropagation()} style={{
             background: T.modal || T.surface, borderRadius: RADIUS.xl, padding: 22,
             width: "100%", maxWidth: 620, maxHeight: "82vh", overflow: "auto",
             border: `1px solid ${T.border}`, boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
           }}>
-            <div style={{ fontSize: FONT.lg.size, fontWeight: 800, color: T.text, marginBottom: 6 }}>
+            <div className="p2-fenetre-entete" style={{ fontSize: FONT.lg.size, fontWeight: 800, color: T.text, marginBottom: 6 }}>
               Réordonner selon les rangs
             </div>
             <div style={{ fontSize: FONT.xs.size + 1, color: T.textSub, lineHeight: 1.6, marginBottom: 14 }}>
@@ -5621,7 +6210,7 @@ function RangView({ ouvrages, groupes, acc, T, onClickTache, appliquerPredecesse
                 ⚠ Non réordonné{proposition.nonReordonnables.length > 1 ? "s" : ""} : {proposition.nonReordonnables.map(g => g.nom).join(", ")} — résous d'abord le cycle signalé dans les incohérences.
               </div>
             )}
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 6 }}>
+            <div className="p2-fenetre-actions" style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 6 }}>
               <button onClick={() => setApercu(false)} style={{
                 background: "transparent", border: `1px solid ${T.border}`,
                 borderRadius: RADIUS.md, padding: "9px 18px", color: T.textSub,
@@ -6684,15 +7273,15 @@ function ChronoView({ ouvrages, lots, groupes, jalons, acc, T, applyChrono, patc
 
       {/* Confirmation : le chantier a déjà des groupes — rien ne bouge sans choix explicite. */}
       {initConfirm && (
-        <div className="fenetre-mobile-fond" onClick={() => setInitConfirm(false)} style={{
+        <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={() => setInitConfirm(false)} style={{
           position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 1000,
           display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)",
         }}>
-          <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
+          <div className="fenetre-mobile p2-fenetre p2-fenetre-padde" onClick={e => e.stopPropagation()} style={{
             background: T.modal || T.surface, borderRadius: RADIUS.xl, padding: 24,
             width: "100%", maxWidth: 500, border: `1px solid ${T.border}`,
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+            <div className="p2-fenetre-entete" style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
               <div style={{ width: 40, height: 40, borderRadius: RADIUS.md, flexShrink: 0, background: acc.bg10, color: acc.accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <Icon as={Sparkles} size={20} />
               </div>
@@ -6705,7 +7294,7 @@ function ChronoView({ ouvrages, lots, groupes, jalons, acc, T, applyChrono, patc
                 : <> Tous les groupes types y sont déjà. Tu peux tout remplacer pour repartir du référentiel.</>}
               <br /><span style={{ color: "#e15a5a", fontSize: FONT.xs.size + 1 }}>« Tout remplacer » supprime les groupes et jalons actuels, reclasse les tâches par lot et perd l'ordre manuel.</span>
             </div>
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
+            <div className="p2-fenetre-actions" style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
               <button onClick={() => setInitConfirm(false)} style={{
                 background: "transparent", border: `1px solid ${T.border}`,
                 borderRadius: RADIUS.md, padding: "9px 16px", color: T.textSub,
@@ -6740,15 +7329,15 @@ function ChronoView({ ouvrages, lots, groupes, jalons, acc, T, applyChrono, patc
       {affectConfirm && (() => {
         const { groupeId, equipe, noms, nbAvecOuvriers } = affectConfirm;
         return (
-          <div className="fenetre-mobile-fond" onClick={() => setAffectConfirm(null)} style={{
+          <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={() => setAffectConfirm(null)} style={{
             position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 1000,
             display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)",
           }}>
-            <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
+            <div className="fenetre-mobile p2-fenetre p2-fenetre-padde" onClick={e => e.stopPropagation()} style={{
               background: T.modal || T.surface, borderRadius: RADIUS.xl, padding: 24,
               width: "100%", maxWidth: 500, border: `1px solid ${T.border}`,
             }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+              <div className="p2-fenetre-entete" style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
                 <div style={{ width: 40, height: 40, borderRadius: RADIUS.md, flexShrink: 0, background: `color-mix(in srgb, ${equipe.couleur || "#888"} 14%, transparent)`, color: equipe.couleur || T.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Icon as={HardHat} size={20} />
                 </div>
@@ -6759,7 +7348,7 @@ function ChronoView({ ouvrages, lots, groupes, jalons, acc, T, applyChrono, patc
                 <br />{nbAvecOuvriers} tâche{nbAvecOuvriers > 1 ? "s" : ""} de ce groupe {nbAvecOuvriers > 1 ? "ont" : "a"} déjà des ouvriers saisis.
                 Tu peux <strong style={{ color: T.text }}>ajouter l'équipe aux ouvriers existants</strong> (recommandé) ou les remplacer.
               </div>
-              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
+              <div className="p2-fenetre-actions" style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
                 <button onClick={() => setAffectConfirm(null)} style={{
                   background: "transparent", border: `1px solid ${T.border}`,
                   borderRadius: RADIUS.md, padding: "9px 16px", color: T.textSub,
@@ -7473,13 +8062,13 @@ function MargesLotsModal({ T, fin, chantierNom, onClose, onNeutraliser }) {
   const cell = { padding: "7px 8px", borderBottom: `1px solid ${T.border}`, fontSize: FONT.xs.size + 1, color: T.text, verticalAlign: "top" };
   const th = { ...cell, fontWeight: 800, color: T.textMuted, fontSize: 10, textTransform: "uppercase", letterSpacing: .5, textAlign: "left" };
   return (
-    <div className="fenetre-mobile-fond" onClick={onClose}
+    <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={onClose}
       style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
         display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
+      <div className="fenetre-mobile p2-fenetre" onClick={e => e.stopPropagation()}
         style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
           width: "min(980px, 100%)", maxHeight: "88vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
-        <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
+        <div className="p2-fenetre-entete" style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 800, fontSize: 15, color: T.text }}>Marge probable : {fin.margeProbable.valeurTexte}</div>
             <div style={{ fontSize: FONT.xs.size, color: T.textMuted }}>
@@ -7487,7 +8076,7 @@ function MargesLotsModal({ T, fin, chantierNom, onClose, onNeutraliser }) {
               {fin.repris ? " · chantier repris" : ""}
             </div>
           </div>
-          <button onClick={onClose} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>
+          <button className="p2-fenetre-fermer" aria-label="Fermer" onClick={onClose} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>
         </div>
         <div style={{ padding: "8px 20px 16px", overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -7636,6 +8225,9 @@ function KpiCibleEtPrime({ T, margeCible, margePct, prime, seuilPrime, prixHT })
 // qu'à 100 % ; deux corrections d'un clic. Les tâches hors devis, ajoutées en
 // cours de chantier et de reprise sont hors de ce total (non listées).
 function RepartitionPourcentages({ ouvrage, nomOuvrage, onEnregistrer, onClose, T, accent }) {
+  // Téléphone (tâche 5) : bouton Fermer dans l'en-tête, comme les autres
+  // fenêtres ; même action que « Annuler ». Ordinateur inchangé.
+  const isMobile = useIsMobile();
   const [lignes, setLignes] = useState(() => lignesRepartition(ouvrage));
   const v = verifierRepartition(lignes);
   const H = parseFloat(ouvrage?.heures_devis) || 0;
@@ -7643,19 +8235,29 @@ function RepartitionPourcentages({ ouvrage, nomOuvrage, onEnregistrer, onClose, 
   const btn = { padding: "7px 12px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: "transparent",
     color: T.text, fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer" };
   return (
-    <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 710,
+    <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 710,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)" }}>
-      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{ background: T.modal || T.surface, borderRadius: RADIUS.xl,
+      <div className="fenetre-mobile p2-fenetre" onClick={e => e.stopPropagation()} style={{ background: T.modal || T.surface, borderRadius: RADIUS.xl,
         border: `1px solid ${T.border}`, width: "100%", maxWidth: 560, boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
         display: "flex", flexDirection: "column", maxHeight: "90vh" }}>
-        <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}` }}>
+        <div className="p2-fenetre-entete" style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}` }}>
+          {isMobile ? (
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+              <div style={{ flex: 1, minWidth: 0, fontSize: FONT.md.size, fontWeight: 800, color: T.text }}>Répartition en % — {nomOuvrage}</div>
+              <button type="button" onClick={onClose} aria-label="Fermer" className="p2-fenetre-fermer"
+                style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", padding: 0, flexShrink: 0 }}>
+                <Icon as={X} size={20}/>
+              </button>
+            </div>
+          ) : (
           <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: T.text }}>Répartition en % — {nomOuvrage}</div>
+          )}
           <div style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 3 }}>
             Les heures prévues de l'ouvrage{H > 0 ? ` (${fmtP(H)} h)` : ""} se partagent entre ses tâches selon ces %. Le total doit faire exactement 100 %.
             Les tâches hors devis, ajoutées en cours de chantier ou de reprise n'en font pas partie.
           </div>
         </div>
-        <div style={{ padding: "14px 20px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+        <div className="p2-fenetre-corps" style={{ padding: "14px 20px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
           {lignes.map((l, i) => (
             <div key={l.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0, fontSize: FONT.sm.size, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={l.nom}>{l.nom}</div>
@@ -7671,7 +8273,7 @@ function RepartitionPourcentages({ ouvrage, nomOuvrage, onEnregistrer, onClose, 
             Total : {fmtP(v.total)} %{v.ok ? "" : v.ecart > 0 ? ` — il manque ${fmtP(v.ecart)} %` : ` — ${fmtP(-v.ecart)} % de trop`}
           </div>
         </div>
-        <div style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>
+        <div className="p2-fenetre-actions" style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" style={btn} disabled={v.ok} onClick={() => setLignes(ajusterDerniere)}
             title="La dernière tâche qui a un % absorbe l'écart">Ajuster la dernière tâche</button>
           <button type="button" style={btn} disabled={v.ok} onClick={() => setLignes(repartirEcart)}
@@ -7705,19 +8307,19 @@ function ModalField({ label, children }) {
 }
 function ItemEditModal({ title, color, T, accent, onClose, onDelete, children }) {
   return (
-    <div className="fenetre-mobile-fond" onClick={onClose} style={{
+    <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={onClose} style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 700,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       backdropFilter: "blur(4px)",
     }}>
-      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
+      <div className="fenetre-mobile p2-fenetre" onClick={e => e.stopPropagation()} style={{
         background: T.modal || T.surface, borderRadius: RADIUS.xl,
         border: `1px solid ${T.border}`, borderLeft: `5px solid ${color}`,
         width: "100%", maxWidth: 560,
         boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
         display: "flex", flexDirection: "column", maxHeight: "90vh",
       }}>
-        <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 12 }}>
+        <div className="p2-fenetre-entete" style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{
             width: 30, height: 30, borderRadius: RADIUS.md, flexShrink: 0,
             background: `color-mix(in srgb, ${color} 20%, transparent)`,
@@ -7726,15 +8328,15 @@ function ItemEditModal({ title, color, T, accent, onClose, onDelete, children })
             <Icon as={Pencil} size={14}/>
           </div>
           <div style={{ flex: 1, fontSize: FONT.md.size, fontWeight: 800, color: T.text, letterSpacing: -.2 }}>{title}</div>
-          <button onClick={onClose} title="Fermer" style={{
+          <button className="p2-fenetre-fermer" onClick={onClose} title="Fermer" style={{
             background: "transparent", border: "none", color: T.textMuted, cursor: "pointer",
             padding: 6, borderRadius: RADIUS.sm, display: "inline-flex", alignItems: "center",
           }}><Icon as={X} size={18}/></button>
         </div>
-        <div style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12, overflowY: "auto" }}>
+        <div className="p2-fenetre-corps" style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12, overflowY: "auto" }}>
           {children}
         </div>
-        <div style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: onDelete ? "space-between" : "flex-end", gap: 10 }}>
+        <div className="p2-fenetre-actions" style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: onDelete ? "space-between" : "flex-end", gap: 10 }}>
           {onDelete && (
             <button onClick={onDelete} style={{
               display: "inline-flex", alignItems: "center", gap: 6,
@@ -7804,18 +8406,18 @@ function ImportDevisModal({ state, lots, bibliotheque = [], T, accent, accentBor
   };
 
   return (
-    <div className="fenetre-mobile-fond" onClick={onClose} style={{
+    <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={onClose} style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 600,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       backdropFilter: "blur(4px)",
     }}>
-      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
+      <div className="fenetre-mobile p2-fenetre" onClick={e => e.stopPropagation()} style={{
         background: T.modal || T.surface, borderRadius: RADIUS.xl, border: `1px solid ${T.border}`,
         width: "100%", maxWidth: 980, maxHeight: "92vh",
         display: "flex", flexDirection: "column", boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
       }}>
         {/* Header */}
-        <div style={{ padding: "16px 22px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
+        <div className="p2-fenetre-entete" style={{ padding: "16px 22px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
           <div style={{ width: 34, height: 34, borderRadius: RADIUS.md, background: accentBg10, color: accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon as={FileSpreadsheet} size={17}/>
           </div>
@@ -7827,14 +8429,14 @@ function ImportDevisModal({ state, lots, bibliotheque = [], T, accent, accentBor
                 : `${items.length} ouvrage${items.length > 1 ? "s" : ""} détecté${items.length > 1 ? "s" : ""} · ${nbMatchCode} par code · ${nbMatchLbl} par similarité${nbMatchMan > 0 ? ` · ${nbMatchMan} manuel${nbMatchMan > 1 ? "s" : ""}` : ""}${nbMatchArchive > 0 ? ` · ${nbMatchArchive} sur ouvrage archivé` : ""}${state.erreurChiffrage ? ` · chiffrage du chantier illisible (${state.erreurChiffrage}) : ajustements non repris` : ""} · ${nbSel} sélectionné${nbSel > 1 ? "s" : ""}`}
             </div>
           </div>
-          <button onClick={onClose} title="Fermer" style={{
+          <button className="p2-fenetre-fermer" onClick={onClose} title="Fermer" style={{
             background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", padding: 6,
             borderRadius: RADIUS.sm, display: "inline-flex", alignItems: "center",
           }}><Icon as={X} size={18}/></button>
         </div>
 
         {/* Body */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "16px 22px" }}>
+        <div className="p2-fenetre-corps" style={{ flex: 1, overflowY: "auto", padding: "16px 22px" }}>
           {parsing ? (
             <div style={{ padding: 60, textAlign: "center", color: T.textMuted }}>Lecture du fichier…</div>
           ) : error ? (
@@ -7998,7 +8600,7 @@ function ImportDevisModal({ state, lots, bibliotheque = [], T, accent, accentBor
         </div>
 
         {/* Footer */}
-        <div style={{ padding: "14px 22px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexShrink: 0 }}>
+        <div className="p2-fenetre-actions" style={{ padding: "14px 22px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexShrink: 0 }}>
           <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted }}>
             {!parsing && !error && items.length > 0 && `${nbSel} ouvrage${nbSel > 1 ? "s" : ""} à importer`}
           </div>

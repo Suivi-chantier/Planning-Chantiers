@@ -1,9 +1,14 @@
 // api/_cron/cron-relances-cycle-vie.js — Relances e-mail du cycle de vie du
 // chantier (Refonte Opérations, lot 3) :
-//   - devis envoyé non signé ;
-//   - facture d'acompte émise non réglée.
-// E-mail au chargé d'affaires du chantier, première relance après le délai
-// réglé (7 jours par défaut), puis chaque semaine.
+//   - devis envoyé non signé (famille Devis) ;
+//   - facture d'acompte émise non réglée, devis signé sans facture d'acompte,
+//     réception faite sans facture de solde, facture de solde non réglée
+//     (famille Facturation).
+// E-mail au RESPONSABLE de la famille de l'étape (Devis pour le devis,
+// Facturation pour l'acompte), réglé dans Réglages → Relances ; première
+// relance après le délai réglé (7 jours par défaut), puis chaque semaine.
+// Pas de responsable réglé, compte inactif ou sans adresse : rien ne part
+// (statut « impossible », affiché sur la fiche chantier).
 //
 // INTERRUPTEUR : planning_config « relances_cycle_vie ». Absent ou éteint →
 // la tâche s'arrête AVANT toute lecture et n'envoie RIEN (livré éteint).
@@ -66,10 +71,15 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
     lireTout(supabase, "phasages", "id, chantier_id, plan_travaux, updated_at"),
     lireTout(supabase, "chantier_factures_client", "id, chantier_id, ligne_id, numero, statut, source, date_facture, date_encaissement, montant_ttc, created_at, progbat_bill_id, progbat_bill_code, progbat_quote_id, progbat_type, progbat_situation_number, progbat_document_date"),
     lireTout(supabase, "chantier_projets", "chantier_id, projet_id"),
-    lireTout(supabase, "utilisateurs", "id, email, actif"),
+    lireTout(supabase, "utilisateurs", "id, nom, email, actif, role"),
     lireTout(supabase, "relances_cycle_vie", "chantier_id, type, reference, periode, statut, envoye_le"),
   ]);
   const reglements = await lireTout(supabase, "chantier_factures_reglements", "id, facture_id, montant, annule");
+  // Échéancier par défaut (Réglages), comme la fiche : facture de solde.
+  const { data: cfgEch, error: errEch } = await supabase.from("planning_config")
+    .select("value").eq("key", "echeancier_facturation").maybeSingle();
+  if (errEch) throw new Error(`échéancier de facturation illisible : ${errEch.message}`);
+  const echeancierDefaut = Array.isArray(cfgEch?.value?.lignes) && cfgEch.value.lignes.length ? cfgEch.value.lignes : null;
   const projetIds = [...new Set(liensProjets.map((l) => l.projet_id).filter(Boolean))];
   const quoteParChantier = {};
   if (projetIds.length) {
@@ -80,9 +90,9 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
   }
 
   const dossiers = R.construireDossiersRelances({
-    chantiers, operations, lignesCycleVie, phasages, factures, reglements, quoteParChantier, utilisateurs,
+    chantiers, operations, lignesCycleVie, phasages, factures, reglements, quoteParChantier, utilisateurs, echeancierDefaut,
   });
-  const plan = R.planifierRelances({ dossiers, journal, reglages, todayISO: t.dateIso });
+  const plan = R.planifierRelances({ dossiers, journal, reglages, todayISO: t.dateIso, utilisateurs });
 
   // 3. Envoi : réservation → e-mail → statut.
   const resultat = { ok: true, actif: true, delai_jours: reglages.delaiJours, dues: plan.aEnvoyer.length, envoyees: 0, echecs: 0, deja_reservees: 0, reportees: 0, par_statut: plan.parStatut };
@@ -99,13 +109,16 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail) {
         .update({ statut: "en_cours", destinataire: r.destinataire, envoye_le: new Date().toISOString() })
         .match({ ...cle, statut: "echec" }).select("id");
       reservee = !rep.error && (rep.data || []).length > 0;
+    } else if (ins.error.code === "23514") {
+      // Type refusé par la contrainte de la base (migration des nouveaux types
+      // pas encore appliquée) : cette relance ne part pas, les autres oui.
+      resultat.type_refuse = (resultat.type_refuse || 0) + 1;
+      continue;
     } else throw new Error(`relances_cycle_vie : ${ins.error.message}`);
     if (!reservee) { resultat.deja_reservees++; continue; }
 
     const d = r.dossier;
-    const lien = r.type === "devis"
-      ? L.lienProgbat("devis", d.devis.quoteId)
-      : L.lienProgbat("facture", d.acompte.billId, { nom: d.acompte.numero || "" });
+    const lien = R.lienRelance({ type: r.type, dossier: d, lienProgbat: L.lienProgbat });
     const { subject, html } = R.contenuEmailRelance({ type: r.type, dossier: d, periode: r.periode, lien, delaiJours: reglages.delaiJours, todayISO: t.dateIso });
     let envoi;
     try { envoi = await envoyerMail(req, r.destinataire, subject, html); }

@@ -89,9 +89,10 @@ ok(NP.nomElement(ETAT, "obj-0027") === "Mur 27" && NP.nomElement(ETAT, attendus[
 const L = H.lignesHauteurs(ETAT, NIVEAU);
 ok(L.map((l) => l.nom).join() === R.pieces.map((p) => p.nom).join(), "tableau « Hauteurs par pièce » : mêmes noms (résumé du plan)");
 const SRC = (f) => lire(`${E}/${f}`);
-ok(/piecesEtiquetables\(affiches, objets\)/.test(SRC("plan/PlanKonva.jsx")) && /piecesEtiquetables\(affiches, objets\)/.test(SRC("contraintes/PlanSaisie.jsx"))
+// Tâche 2 : les noms « Pièce N » du PDF iMapper passent en plus (`, noms` : null sans PDF, rien ne change).
+ok(/piecesEtiquetables\(affiches, objets(, noms)?\)/.test(SRC("plan/PlanKonva.jsx")) && /piecesEtiquetables\(affiches, objets(, noms)?\)/.test(SRC("contraintes/PlanSaisie.jsx"))
   && !/nomPiece\(o\)/.test(SRC("plan/PlanKonva.jsx") + SRC("contraintes/PlanSaisie.jsx")), "étiquettes du plan et du plan des contraintes : noms partagés");
-ok(/nomElement\(etat, o\.id\)/.test(SRC("contraintes/FicheObjet.jsx")) && /nomElement\(etat, choisi\.id\)/.test(SRC("plan/VuePlan.jsx"))
+ok(/nomElement\(etat, o\.id(, \{ noms \})?\)/.test(SRC("contraintes/FicheObjet.jsx")) && /nomElement\(etat, choisi\.id(, \{ noms \})?\)/.test(SRC("plan/VuePlan.jsx"))
   && /nomElement\(etat, sid\)/.test(lire("src/Division/assistant/outils.mjs")) && !/calque \$\{o\.layer\}/.test(lire("src/Division/assistant/outils.mjs")),
   "fiches (Plan, Contraintes) et aperçu des actions de l'assistant : noms lisibles, plus de calque");
 const FE = SRC("plan/FicheElement.jsx");

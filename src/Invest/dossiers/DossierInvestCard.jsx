@@ -25,6 +25,10 @@ import {
   suggestions, journal, entete, libelleBalle, libelleEcheance, incoherenceStatutClient,
 } from "./dossierVue";
 import { gestesTache, preparerGesteTache, patchStatutTache, preparerTachesFaites, tachesNonCochees, GESTES_TACHE } from "../crm/tacheEtat";
+import { gesteRetourRechercheDisponible, LIBELLE_GESTE_RETOUR_RECHERCHE } from "./retourRecherche";
+import RetourRecherche from "./RetourRecherche";
+import { gesteSignatureNotaireDisponible, LIBELLE_GESTE_SIGNATURE } from "./signatureNotaire";
+import SignatureNotaire from "./SignatureNotaire";
 
 const COULEURS_STATUT = {
   a_venir: "#94a3b8", en_cours: "#2563eb", en_attente: "#d97706", bloquee: "#dc2626",
@@ -35,6 +39,8 @@ const POINT = Object.freeze({ cle: "point", libelle: "Faire le point" });
 const TABLE_ABSENTE = (e) => e && (e.code === "42P01" || e.code === "PGRST205");
 const aujourdhuiIso = () => new Date().toISOString().slice(0, 10);
 const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
+/** Nom du collaborateur qui fait le geste (auteur de la ligne de document), sinon son e-mail. */
+const libelleAuteur = (utilisateurs = [], id = "") => { const u = (utilisateurs || []).find((x) => x.id === id); return u ? (u.nom || u.email || "") : ""; };
 const dateHeureFr = (ts) => {
   if (!ts) return "";
   const d = new Date(ts);
@@ -228,7 +234,7 @@ export default function DossierInvestCard({ client, T, profil, onDossierChange, 
           taches={vue.taches[panneau]} utilisateurs={utilisateurs} monId={monId}
           journal={journal(evenements, etapes.find((e) => e.etape === panneau)?.id)}
           aujourdhui={aujourdhui}
-          suivante={etapeSuivante(etapes, panneau)} onSuivanteDemarree={setPanneau}
+          suivante={etapeSuivante(etapes, panneau)} onSuivanteDemarree={setPanneau} lignesDossier={etapes}
           onFermer={() => setPanneau(null)}
           onEnregistre={(txt) => { setMessage(txt); charger(); }}
         />
@@ -366,7 +372,10 @@ export function DemarrerMission({ T, client, utilisateurs = [], monId = "", onCr
 // `suivante` (projet completion-avancement, tâche 3) : résultat de etapeSuivante(lignes du dossier, cle), calculé par l'appelant
 // avec les lignes qu'il a déjà (aucune lecture ici). « Terminée » propose alors, par une case décochée, de démarrer cette étape.
 // `onSuivanteDemarree(cle)` (facultatif) : l'appelant ouvre l'étape suivante après un démarrage réussi.
-export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateurs, monId, journal: lignes, aujourdhui, onFermer, onEnregistre, extra = null, enLigne = false, gesteInitial = null, suivante = null, onSuivanteDemarree = null }) {
+// `lignesDossier` (facultatif, projet issue-projet-client, tâche 2) : lignes d'étapes du dossier si l'appelant les a.
+// Le geste « Le projet ne se fait pas → retour à la recherche » (Autres actions des étapes après la Recherche) n'est
+// alors proposé que si la Recherche existe ; sans elles, il le vérifie à l'ouverture (RetourRecherche lit le dossier).
+export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateurs, monId, journal: lignes, aujourdhui, onFermer, onEnregistre, extra = null, enLigne = false, gesteInitial = null, suivante = null, onSuivanteDemarree = null, lignesDossier = null }) {
   const ref = ETAPES_PARCOURS.find((e) => e.cle === cle);
   // Projet completion-avancement, tâche 1 : un seul formulaire « Faire le point » (geste = POINT) ;
   // les gestes rares (Non applicable, Rouvrir, Confirmer la reprise) restent derrière « Autres actions ».
@@ -387,6 +396,12 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
   const [demarrerSuivante, setDemarrerSuivante] = useState(false);
   const [saisieSuivante, setSaisieSuivante] = useState({});
   const [alerteSuivante, setAlerteSuivante] = useState(""); // étape terminée, suivante non démarrée
+  // Tâche 2 (issue-projet-client) : « Le projet ne se fait pas → retour à la recherche ».
+  const [retour, setRetour] = useState(false);
+  const [alerteRetour, setAlerteRetour] = useState(""); // écriture à moitié faite, dite précisément
+  // Tâche 3 (issue-projet-client) : « Signature chez le notaire » (étapes d'achat).
+  const [signature, setSignature] = useState(false);
+  const [alerteSignature, setAlerteSignature] = useState(""); // écriture à moitié faite, dite précisément
   const saisieDepart = (statut) => ({
     statut,
     balle: etape.balle || "profero",
@@ -396,7 +411,7 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
     echeance: etape.echeance ? String(etape.echeance).slice(0, 10) : "", motif: "", note: "",
   });
   const ouvrirPoint = (statut = etape.statut, champ = null) => {
-    setErreurs([]); setGeste(POINT); setFocus(champ); setOuvertures((n) => n + 1);
+    setRetour(false); setSignature(false); setErreurs([]); setGeste(POINT); setFocus(champ); setOuvertures((n) => n + 1);
     setTachesAFermer("laisser"); setSaisie(saisieDepart(statut)); setCochees([]); setAlerteTaches("");
     setDemarrerSuivante(false); setSaisieSuivante(saisieDemarrageSuivante(suivante?.ligne, monId)); setAlerteSuivante("");
   };
@@ -404,12 +419,13 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
   const ouvrirGeste = (g) => {
     const o = ouvertureDepuisGeste(etape, g.cle);
     if (o?.mode === "point") { ouvrirPoint(o.statut, o.focus); return; }
-    setErreurs([]); setGeste(g); setFocus(null); setTachesAFermer(null);
+    setRetour(false); setSignature(false); setErreurs([]); setGeste(g); setFocus(null); setTachesAFermer(null);
     setSaisie(saisieDepart(etape.statut));
   };
   useEffect(() => { setGeste(null); setSaisie({}); setErreurs([]); setTachesAFermer(null); setFocus(null);
     setCochees([]); setErreursTache({}); setAlerteTaches(""); setTacheOccupee(null);
-    setDemarrerSuivante(false); setSaisieSuivante({}); setAlerteSuivante("");
+    setDemarrerSuivante(false); setSaisieSuivante({}); setAlerteSuivante(""); setRetour(false); setAlerteRetour("");
+    setSignature(false); setAlerteSignature("");
     setAutres(["terminee", "non_applicable"].includes(etape?.statut)); }, [cle, etape?.id]);
   // Geste demandé à l'ouverture : seulement s'il est permis pour cette étape (mêmes règles que les boutons ci-dessous).
   useEffect(() => {
@@ -421,6 +437,8 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
 
   const choixStatut = clos ? [] : statutsPoint(etape);
   const rares = clos ? [] : gestesRares(etape);
+  const retourPossible = gesteRetourRechercheDisponible(cle, { clos, lignes: lignesDossier });
+  const signaturePossible = gesteSignatureNotaireDisponible(cle, { clos, lignes: lignesDossier });
   const maj = (k, v) => setSaisie((p) => ({ ...p, [k]: v }));
   const estPoint = geste?.cle === POINT.cle;
 
@@ -610,14 +628,36 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
 
         {extra}
 
-        {(choixStatut.length > 0 || rares.length > 0) && (
+        {(choixStatut.length > 0 || rares.length > 0 || retourPossible || signaturePossible) && (
           <div style={{ display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center" }}>
             {choixStatut.length > 0 && <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => ouvrirPoint()} disabled={enCours}>Faire le point</button>}
-            {rares.length > 0 && <button className="inv-btn inv-btn-sm" style={{ fontSize: 11 }} aria-expanded={autres} onClick={() => setAutres((v) => !v)} disabled={enCours}>Autres actions {autres ? "▴" : "▾"}</button>}
+            {(rares.length > 0 || retourPossible || signaturePossible) && <button className="inv-btn inv-btn-sm" style={{ fontSize: 11 }} aria-expanded={autres} onClick={() => setAutres((v) => !v)} disabled={enCours}>Autres actions {autres ? "▴" : "▾"}</button>}
             {autres && rares.map((g) => (
               <button key={g.cle} className={`inv-btn inv-btn-sm${geste?.cle === g.cle ? " inv-btn-blue" : ""}`} onClick={() => ouvrirGeste(g)} disabled={enCours}>{g.libelle}</button>
             ))}
+            {autres && retourPossible && (
+              <button data-geste-retour-recherche="oui" className="inv-btn inv-btn-sm" style={{ color: "#b91c1c", maxWidth: "100%", whiteSpace: "normal", textAlign: "left" }}
+                onClick={() => { setGeste(null); setErreurs([]); setAlerteRetour(""); setSignature(false); setRetour(true); }} disabled={enCours || retour}>{LIBELLE_GESTE_RETOUR_RECHERCHE}</button>
+            )}
+            {autres && signaturePossible && (
+              <button data-geste-signature-notaire="oui" className="inv-btn inv-btn-sm" style={{ color: "#15803d", maxWidth: "100%", whiteSpace: "normal", textAlign: "left" }}
+                onClick={() => { setGeste(null); setErreurs([]); setAlerteSignature(""); setRetour(false); setSignature(true); }} disabled={enCours || signature}>{LIBELLE_GESTE_SIGNATURE}</button>
+            )}
           </div>
+        )}
+
+        {alerteRetour && <div data-alerte-retour="oui" role="alert" style={{ fontSize: 12.5, color: "#be123c", fontWeight: 700, border: "1px solid #fecdd3", background: "#fff1f2", borderRadius: 8, padding: "8px 10px", overflowWrap: "anywhere" }}>{alerteRetour}</div>}
+        {retour && retourPossible && (
+          <RetourRecherche T={T} dossierId={etape.dossier_id || dossier.id} monId={monId} aujourdhui={aujourdhui}
+            onAnnuler={() => setRetour(false)}
+            onTermine={({ ok, message: txt }) => { setRetour(false); setAlerteRetour(ok ? "" : txt); onEnregistre(txt); }} />
+        )}
+
+        {alerteSignature && <div data-alerte-signature="oui" role="alert" style={{ fontSize: 12.5, color: "#be123c", fontWeight: 700, border: "1px solid #fecdd3", background: "#fff1f2", borderRadius: 8, padding: "8px 10px", overflowWrap: "anywhere" }}>{alerteSignature}</div>}
+        {signature && signaturePossible && (
+          <SignatureNotaire T={T} dossierId={etape.dossier_id || dossier.id} monId={monId} auteur={libelleAuteur(utilisateurs, monId)} aujourdhui={aujourdhui}
+            onAnnuler={() => setSignature(false)}
+            onTermine={({ ok, message: txt }) => { setSignature(false); setAlerteSignature(ok ? "" : txt); onEnregistre(txt); }} />
         )}
 
         {alerteSuivante && <div data-alerte-suivante="oui" role="alert" style={{ fontSize: 12.5, color: "#be123c", fontWeight: 700, border: "1px solid #fecdd3", background: "#fff1f2", borderRadius: 8, padding: "8px 10px" }}>{alerteSuivante}</div>}

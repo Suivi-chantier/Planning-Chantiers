@@ -19,14 +19,22 @@
 // placer l'entrée, voir les pièces qui se recouvrent) est transmise à la vue
 // concernée ; « Ce n'est pas une pièce » (fiche d'une pièce, onglet Plan) écrit
 // la même opération que « Reclasser… › Aucun de ces types » des Contraintes.
+// Tâche 2 : PDF iMapper du niveau (fiche relue dans le stockage privé,
+// pdfImapperDonnees.js), rapproché du plan par la surface (pdfImapperPlan.mjs) et
+// partagé par PdfPlanContexte : noms « Pièce N » partout, photos de la pièce
+// choisie ; bloc de contrôle sous l'import (BlocPdfImapper.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../../supabase";
 import { lireVersionCourante } from "../../donnees/planDonnees.js";
 import { lireImportEtFichier } from "../../donnees/importDonnees.js";
 import { executerActionPlan } from "../../donnees/editionPlanDonnees.js";
 import { opReclasser } from "../../contraintes/outilsSaisie.js";
 import { nomElement } from "../nomsPieces.js";
+import { lirePdfNiveau } from "../../donnees/pdfImapperDonnees.js";
+import { rapprocherPdfPlan } from "./pdfImapperPlan.js";
+import { PdfPlanContexte } from "./pdfPlanContexte.js";
+import BlocPdfImapper from "./BlocPdfImapper.jsx";
 import BlocImport from "./BlocImport.jsx";
 import VuePlan from "./VuePlan.jsx";
 import RapportImport from "./RapportImport.jsx";
@@ -43,7 +51,7 @@ const ONGLETS = [["plan", "Plan et import"], ["contraintes", "Contraintes"], ["d
 const TOUS = ONGLETS.map(([k]) => k);
 
 export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion, onNiveauModifie, onStatut, fichierPropose = null,
-  vue: vueImposee = null, onVue = null, onglets = TOUS, messageSansPlan = null, demande = null }) {
+  vue: vueImposee = null, onVue = null, onglets = TOUS, messageSansPlan = null, demande = null, pdfPropose = null }) {
   const [plan, setPlan] = useState({ charge: false, version: null, erreur: null });
   const [rapport, setRapport] = useState({ import: null, fichier: null, erreur: null });
   const [message, setMessage] = useState(null);
@@ -62,19 +70,31 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
     }
   }, [niveau.id]);
   useEffect(() => { setMessage(null); charger(); }, [charger]);
+  const [pdf, setPdf] = useState({ charge: false, fiche: null, erreur: null });
+  const [pdfAEnregistrer, setPdfAEnregistrer] = useState(null); // { fichier, existant, n }
+  useEffect(() => {
+    let actif = true;
+    setPdf({ charge: false, fiche: null, erreur: null });
+    lirePdfNiveau({ etudeId: etude.id, niveauId: niveau.id }).then((r) => { if (actif) setPdf({ charge: true, fiche: r.fiche, erreur: r.erreur }); });
+    return () => { actif = false; };
+  }, [etude.id, niveau.id]);
+  const joindrePdf = (p) => { if (p?.fichier) setPdfAEnregistrer({ ...p, n: Date.now() }); };
 
-  const importe = ({ version, etat, importLigne, fichier, message: m }) => {
+  const importe = ({ version, etat, importLigne, fichier, message: m, pdf: pdfJoint }) => {
     setPlan({ charge: true, version: { ...version, etat }, erreur: null });
     setRapport({ import: importLigne, fichier, erreur: null });
     setMessage(m);
     onVersion?.(niveau.id, version);
+    joindrePdf(pdfJoint);
   };
 
   const v = plan.version;
+  const rapprochement = useMemo(() => rapprocherPdfPlan(v?.etat, pdf.fiche), [v?.etat, pdf.fiche]);
+  const contexte = useMemo(() => ({ ...pdf, rapprochement }), [pdf, rapprochement]);
   const versionContraintes = (nv) => { setPlan({ charge: true, version: nv, erreur: null }); onVersion?.(niveau.id, nv); };
   const [retrait, setRetrait] = useState(false);
   const retirerPiece = async (id) => {
-    const nom = nomElement(v.etat, id);
+    const nom = nomElement(v.etat, id, { noms: rapprochement.avecPdf ? rapprochement.noms : null });
     if (!window.confirm(`« ${nom} » n'est pas une pièce ?\nElle sort de la liste des pièces. Annulable dans Plan › Contraintes, « Annuler ».`)) return;
     setRetrait(true);
     const r = await executerActionPlan(supabase, { etudeId: etude.id, niveauId: niveau.id, versionBase: v.version, action: "edition", operations: [opReclasser(id, "NONE")] });
@@ -84,6 +104,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
     setMessage(`« ${nom} » retirée des pièces (annulable dans Plan › Contraintes).`);
   };
   return (
+    <PdfPlanContexte.Provider value={contexte}>
     <div data-plan-v2-panneau={niveau.id}>
       {v && onglets.length > 1 && (
         <div role="tablist" style={{ ...s.barreOnglets, marginBottom: 12 }}>
@@ -104,7 +125,12 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
         <EcranContraintes T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule} onVersion={versionContraintes} demande={demande}/>
       ) : (<>
       {!lectureSeule && !plan.erreur && plan.charge && (
-        <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe} fichierPropose={fichierPropose}/>
+        <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe} fichierPropose={fichierPropose}
+          pdfPropose={pdfPropose} onPdf={joindrePdf}/>
+      )}
+      {(v || pdfAEnregistrer) && plan.charge && !plan.erreur && (
+        <BlocPdfImapper T={T} s={s} etude={etude} niveau={niveau} pdf={pdf} rapprochement={rapprochement} aEnregistrer={pdfAEnregistrer}
+          onFiche={(fiche) => setPdf({ charge: true, fiche, erreur: null })}/>
       )}
       {lectureSeule && <div style={{ fontSize: 13, color: T.textSub }}>Étude archivée : consultation seule.</div>}
       <div style={{ marginTop: 12 }}>
@@ -133,5 +159,6 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
       </div>
       </>)}
     </div>
+    </PdfPlanContexte.Provider>
   );
 }

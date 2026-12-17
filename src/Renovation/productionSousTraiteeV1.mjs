@@ -194,6 +194,23 @@ export function afficherLigneDontV1(separation) {
   return separation.sousTraitance.nbChantiers > 0 || separation.sousTraitance.montant == null;
 }
 
+/**
+ * Complément de la case « Argent produit · semaine » (tâche 2a pour la
+ * Validation, tâche 4a pour le Planning semaine) : LA ligne « dont » et LE
+ * texte d'info-bulle, communs aux deux écrans (même chiffre = même service +
+ * même explication). null quand la ligne ne s'affiche pas (afficherLigneDontV1).
+ * @returns {null|{ texteDont: string, info: string }}
+ */
+export function complementSemaineSousTraitanceV1(separation) {
+  if (!afficherLigneDontV1(separation)) return null;
+  return {
+    texteDont: separation.texteDont,
+    info: [separation.explication,
+      separation.texteSousTraitanceChantiers && `Chantiers sous-traités de la semaine : ${separation.texteSousTraitanceChantiers}.`]
+      .filter(Boolean).join("\n\n"),
+  };
+}
+
 // ── Tâche 2b : la journée (Validation fin de journée) ───────────────────────
 // Décision du 17/12/2026 : le chiffre du jour de nos équipes (« Argent
 // produit », comptes rendus validés) reste INCHANGÉ ; la sous-traitance du

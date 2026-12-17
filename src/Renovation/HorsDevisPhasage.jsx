@@ -195,11 +195,11 @@ export default function HorsDevisPhasage({ T, ouvrages = [], pointages = [], tau
   };
 
   return (
-    <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{ background: T.surface || T.card, color: T.text, borderRadius: 12, width: "100%", maxWidth: 920, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` }}>
-        <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div className="fenetre-mobile-fond p2-fenetre-fond" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div className="fenetre-mobile p2-fenetre" onClick={e => e.stopPropagation()} style={{ background: T.surface || T.card, color: T.text, borderRadius: 12, width: "100%", maxWidth: 920, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` }}>
+        <div className="p2-fenetre-entete" style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontWeight: 800, fontSize: 16 }}>Tâches hors devis du chantier</div>
-          <button type="button" onClick={onClose} style={{ ...bouton(false), border: "none" }}>Fermer</button>
+          <button type="button" className="p2-fenetre-fermer" onClick={onClose} style={{ ...bouton(false), border: "none" }}>Fermer</button>
         </div>
         <div style={{ padding: "10px 16px 0", display: "flex", gap: 6 }}>
           <button type="button" style={bouton(onglet === "unitaire")} onClick={() => setOnglet("unitaire")}>Une par une</button>

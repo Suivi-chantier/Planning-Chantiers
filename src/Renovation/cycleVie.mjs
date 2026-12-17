@@ -31,6 +31,13 @@
 //               (« Autorisation reçue ») — calcul à la lecture, aucune copie
 //  - relance  : "devis" | "acompte" — l'étape affiche les relances e-mail
 //               (module relancesCycleVie)
+//  - relances : liste ORDONNÉE de types de relance affichés sur l'étape (la
+//               première pas encore terminée est montrée) — ex. « Relance
+//               acompte » : facture d'acompte pas émise, puis pas réglée ;
+//               « Facture de solde » : solde pas émis, puis pas réglé. Aucune
+//               étape ajoutée pour ces relances (projet relances-cycle-vie-
+//               responsables, tâche 2) : les compteurs de progression, la
+//               phase déduite et la reprise de l'ancien cycle ne bougent pas.
 //  - accept   : types de fichiers proposés à l'import
 // Le champ `hint` est l'indice de validation en clair, affiché tel quel.
 //
@@ -65,7 +72,7 @@ export const CYCLE_VIE_PHASES = [
       { id: "devis_envoye", nom: "Devis envoyé", nature: "document", progbat: "devis",
         hint: "Se valide en important le devis envoyé au client. La date d'import sert de date d'envoi (point de départ des relances)." },
       { id: "relance_devis", nom: "Relance devis", nature: "auto", signal: "relance", relance: "devis",
-        hint: "Automatique : e-mail au chargé d'affaires après le délai réglé (7 jours par défaut), puis chaque semaine jusqu'à la signature." },
+        hint: "Automatique : e-mail au responsable Devis (Réglages → Relances) après le délai réglé (7 jours par défaut), puis chaque semaine jusqu'à la signature." },
     ],
   },
   {
@@ -79,7 +86,8 @@ export const CYCLE_VIE_PHASES = [
         champs: [{ id: "montant", nom: "Montant (€)", type: "nombre" }, { id: "date", nom: "Date d'encaissement", type: "date" }],
         hint: "Automatique : validé quand la facture d'acompte est réglée (règlements ProGBat synchronisés, ou encaissement saisi dans le bloc Facturation)." },
       { id: "relance_acompte", nom: "Relance acompte", nature: "auto", signal: "relance", relance: "acompte",
-        hint: "Automatique : e-mail au chargé d'affaires après le délai réglé suivant l'émission de la facture d'acompte, puis chaque semaine jusqu'à l'encaissement." },
+        relances: ["acompte_non_facture", "acompte"],
+        hint: "Automatique : e-mail au responsable Facturation (Réglages → Relances), d'abord tant que la facture d'acompte n'est pas émise (délai réglé après « Devis signé »), puis tant qu'elle n'est pas réglée (délai réglé après son émission) ; une relance par semaine." },
       { id: "autorisation_recue", nom: "Autorisation reçue (DP ou autre)", nature: "coche", partagee: true,
         hint: "Case à cocher. Étape partagée : validée sur un chantier, elle vaut pour les autres chantiers de la même opération (sauf s'ils sont dé-partagés)." },
     ],
@@ -127,7 +135,8 @@ export const CYCLE_VIE_PHASES = [
       { id: "levee_reserves", nom: "Levée des réserves", nature: "coche",
         hint: "Case à cocher une fois toutes les réserves de réception levées. Les réserves de réception ne sont pas saisies dans l'application (seules les réserves des contrôles de groupe le sont) : la case reste manuelle." },
       { id: "facture_solde", nom: "Facture de solde", nature: "auto", signal: "facture_client", ligneId: "solde", progbat: "facture_solde",
-        hint: "Automatique : validée quand la facture de solde est émise (échéance « solde » du bloc Facturation)." },
+        relances: ["solde_non_emis", "solde_non_regle"],
+        hint: "Automatique : validée quand la facture de solde est émise (échéance « solde » du bloc Facturation). Relances au responsable Facturation : solde pas émis après « Réception + PV », puis solde pas réglé après son émission." },
     ],
   },
 ];
@@ -272,6 +281,29 @@ const jour = (v) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
+ * Règlement d'UNE facture client — règle de l'étape « Acompte encaissé »,
+ * partagée avec la relance « solde pas réglé » (aucune règle parallèle) :
+ * encaissement saisi dans le bloc Facturation (statut « encaissee ») OU
+ * règlements ProGBat couvrant le montant (etatFactureProgbat : réglée).
+ * → { encaisse, detail }
+ */
+export function etatReglementFacture(facture, reglements = []) {
+  if (!facture) return { encaisse: false, detail: "aucune facture" };
+  if (facture.statut === "encaissee") {
+    return { encaisse: true, detail: `encaissée${facture.date_encaissement ? ` le ${jj(facture.date_encaissement)}` : ""}` };
+  }
+  if (facture.source !== "manuel" && facture.progbat_bill_id != null) {
+    const regl = grouperReglements(reglements).get(String(facture.id)) || [];
+    const e = etatFactureProgbat(facture, regl);
+    return {
+      encaisse: e.etat === ETAT_FACTURE.REGLEE || e.etat === ETAT_FACTURE.SUR_REGLEE,
+      detail: e.libelle ? e.libelle.toLowerCase() : "état de règlement inconnu",
+    };
+  }
+  return { encaisse: false, detail: "en attente d'encaissement" };
+}
+
+/**
  * Facture d'acompte du chantier et son règlement.
  *   factures   : lignes de chantier_factures_client du chantier (toutes sources)
  *   reglements : lignes de chantier_factures_reglements de ces factures
@@ -305,24 +337,46 @@ export function etatAcompteChantier({ factures = [], reglements = [] } = {}) {
   const emiseLe = jour(facture.date_facture) || jour(facture.progbat_document_date) || jour(facture.created_at);
   const nomF = `Facture d'acompte${numero ? ` ${numero}` : ""}${emiseLe ? ` émise le ${jj(emiseLe)}` : ""}`;
   const precision = choix === "premiere_progbat" ? " (première facture d'acompte ProGBat du chantier, non rattachée à l'échéance « acompte »)" : "";
-  let encaisse = false;
-  let detail = "";
-  if (facture.statut === "encaissee") {
-    encaisse = true;
-    detail = `encaissée${facture.date_encaissement ? ` le ${jj(facture.date_encaissement)}` : ""}`;
-  } else if (facture.source !== "manuel" && facture.progbat_bill_id != null) {
-    const regl = grouperReglements(reglements).get(String(facture.id)) || [];
-    const e = etatFactureProgbat(facture, regl);
-    encaisse = e.etat === ETAT_FACTURE.REGLEE || e.etat === ETAT_FACTURE.SUR_REGLEE;
-    detail = e.libelle ? e.libelle.toLowerCase() : "état de règlement inconnu";
-  } else {
-    detail = "en attente d'encaissement";
-  }
+  const { encaisse, detail } = etatReglementFacture(facture, reglements);
   return {
     facture, emiseLe, encaisse, numero, choix,
     billId: facture.progbat_bill_id ?? null,
     quoteId: facture.progbat_quote_id ?? null,
     raison: `${nomF}${precision} : ${detail}.`,
+  };
+}
+
+/**
+ * Facture de solde du chantier et son règlement (relances « solde pas émis »
+ * et « solde pas réglé »). AUCUNE détection propre : « émise » est le
+ * résultat de l'étape « Facture de solde » (evaluerEtape, signal
+ * facture_client, échéance « solde » du bloc Facturation) ; « réglée » suit
+ * la règle de l'acompte (etatReglementFacture) pour CHAQUE facture de
+ * l'échéance.
+ *   facturation : facturationParLigne(etatFacturation(…)) — le MÊME objet que
+ *                 la fiche donne à l'étape (ctx.facturation) ; null = non chargée
+ *   reglements  : lignes de chantier_factures_reglements
+ * → { charge, echeance, emise, emiseLe, regle, facture, numero, billId, raison }
+ *   charge = false : facturation non chargée ; echeance = false : pas
+ *   d'échéance « solde » dans l'échéancier du chantier.
+ */
+export function etatSoldeChantier({ facturation = null, reglements = [] } = {}) {
+  const etape = getEtape("facture_solde");
+  const vide = { emise: false, emiseLe: null, regle: false, facture: null, numero: null, billId: null };
+  if (!facturation) return { ...vide, charge: false, echeance: false, raison: "Facturation du chantier non chargée." };
+  const ligne = facturation[etape.ligneId] || null;
+  const ev = evaluerEtape(etape, { facturation });
+  if (!ligne) return { ...vide, charge: true, echeance: false, raison: ev.raison };
+  if (!ev.fait) return { ...vide, charge: true, echeance: true, raison: ev.raison };
+  const facture = ligne.facture || null;
+  const factures = Array.isArray(ligne.factures) && ligne.factures.length ? ligne.factures : (facture ? [facture] : []);
+  const emiseLe = facture ? (jour(facture.date_facture) || jour(facture.progbat_document_date) || jour(facture.created_at)) : null;
+  const regle = factures.length > 0 && factures.every(f => etatReglementFacture(f, reglements).encaisse);
+  return {
+    charge: true, echeance: true, emise: true, emiseLe, regle, facture,
+    numero: facture?.numero || facture?.progbat_bill_code || null,
+    billId: facture?.progbat_bill_id ?? null,
+    raison: ev.raison,
   };
 }
 
@@ -398,6 +452,33 @@ export function autorisationPartagee({ chantierId, etatPropre = null, autres = [
 // quelle. Un contexte absent n'est JAMAIS présenté comme un résultat : la
 // raison dit « non chargé » / « inconnu ».
 // ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Relance à montrer sur une étape : la première de etape.relances (ou
+ * etape.relance) qui n'est pas terminée, sinon la dernière (principale).
+ * → { decision, principale } | null (aucune décision : non chargé)
+ */
+function relanceActive(etape, relances) {
+  const types = Array.isArray(etape.relances) && etape.relances.length ? etape.relances : [etape.relance];
+  // Une décision absente est ignorée (appelant qui ne calcule que la
+  // relance principale) ; aucune décision → null (« non chargé »).
+  const ds = types.map(t => relances?.[t]).filter(Boolean);
+  if (!ds.length) return null;
+  const principale = ds[ds.length - 1];
+  if (principale.statut === "terminee") return { decision: principale, principale };
+  return { decision: ds.find(d => d.statut !== "terminee") || principale, principale };
+}
+
+/** Texte d'une décision de relance : destinataire, raison, relances déjà parties. */
+function texteRelance(d) {
+  const compte = d.nbEnvoyees ? ` ${d.nbEnvoyees} relance${d.nbEnvoyees > 1 ? "s" : ""} envoyée${d.nbEnvoyees > 1 ? "s" : ""}, dernière le ${jj(d.derniereLe)}.` : "";
+  // Destinataire affiché (« → Loris Bessonneau (responsable Devis) ») tant
+  // que la relance n'est pas terminée ; sans responsable, la raison dit
+  // déjà « relance impossible : … ».
+  const pour = d.destinataireNom && !["terminee", "perdu", "impossible"].includes(d.statut)
+    ? `→ ${d.destinataireNom} (responsable ${d.libelleFamille || d.famille || ""}). ` : "";
+  return `${pour}${d.raison}${compte}`;
+}
+
 const validationManuelle = (etat, suffixe = "") =>
   `Validée${etat?.date ? ` le ${jj(etat.date)}` : ""}${etat?.auteur ? ` par ${etat.auteur}` : ""}${suffixe}.`;
 
@@ -429,10 +510,10 @@ export function evaluerEtape(etape, ctx = {}) {
       return { fait: false, auto: true, raison: ctx.acompte.raison };
     }
     case "relance": {
-      const d = ctx.relances?.[etape.relance];
-      if (!d) return { fait: false, auto: true, raison: "État des relances non chargé." };
-      const compte = d.nbEnvoyees ? ` ${d.nbEnvoyees} relance${d.nbEnvoyees > 1 ? "s" : ""} envoyée${d.nbEnvoyees > 1 ? "s" : ""}, dernière le ${jj(d.derniereLe)}.` : "";
-      return { fait: d.statut === "terminee", auto: true, raison: `${d.raison}${compte}`, relance: d };
+      const r = relanceActive(etape, ctx.relances);
+      if (!r) return { fait: false, auto: true, raison: "État des relances non chargé." };
+      const titre = r.decision !== r.principale && r.decision.libelle ? `${r.decision.libelle} : ` : "";
+      return { fait: r.principale.statut === "terminee", auto: true, raison: `${titre}${texteRelance(r.decision)}`, relance: r.decision };
     }
     case "phasage_materiaux": {
       if (!ctx.phasage) return { fait: false, auto: true, raison: "Phasage non chargé." };
@@ -450,10 +531,14 @@ export function evaluerEtape(etape, ctx = {}) {
       // État d'une échéance de facturation (module facturationClient) : la
       // case est cochée dès que la facture est ÉMISE.
       const ligne = ctx.facturation ? ctx.facturation[etape.ligneId] : null;
-      if (!ligne) {
-        return { fait: false, auto: true, raison: ctx.facturation ? "Échéance absente de l'échéancier de ce chantier." : "Facturation du chantier non chargée." };
-      }
-      return { fait: ligne.statut === "emise" || ligne.statut === "encaissee", auto: true, raison: ligne.raison };
+      const res = !ligne
+        ? { fait: false, auto: true, raison: ctx.facturation ? "Échéance absente de l'échéancier de ce chantier." : "Facturation du chantier non chargée." }
+        : { fait: ligne.statut === "emise" || ligne.statut === "encaissee", auto: true, raison: ligne.raison };
+      // Relances de l'échéance (Facture de solde) : affichées à la suite,
+      // sans changer la validation de l'étape.
+      const r = etape.relances && ctx.relances ? relanceActive(etape, ctx.relances) : null;
+      if (r) return { ...res, raison: `${res.raison} — ${r.decision.libelle || "Relance"} : ${texteRelance(r.decision)}`, relance: r.decision };
+      return res;
     }
     case "fiche_securite":
       // Fiche lue par l'écran (ctx.ficheSecurite = { fiche, lecture }) en

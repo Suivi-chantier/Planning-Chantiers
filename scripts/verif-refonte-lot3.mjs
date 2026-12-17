@@ -257,19 +257,24 @@ await test("7b. Google Agenda : un seul fabricant de liens, utilisé par le Plan
 
 // ─── 8. Relances ────────────────────────────────────────────────────────────
 const JOUR = "2026-11-20";
+// Depuis le projet « relances-cycle-vie-responsables », le destinataire est le
+// responsable de la famille (Réglages → Relances), plus le chargé d'affaires.
 const CA = { id: "u1", nom: "Chargé A", email: "ca@exemple.fr" };
-const actif = lireReglagesRelances({ actif: true, delai_jours: 7 });
+const RESP_ACTIF = { devis: "u1", facturation: "u1", phasage: "u1" };
+const actif = lireReglagesRelances({ actif: true, delai_jours: 7, responsables: RESP_ACTIF });
 
 await test("8. réglages : absent ou illisible = éteint, 7 jours par défaut", () => {
   assert.equal(CLE_REGLAGES_RELANCES, "relances_cycle_vie");
-  assert.deepEqual(lireReglagesRelances(null), { actif: false, delaiJours: DELAI_RELANCE_DEFAUT });
-  assert.deepEqual(lireReglagesRelances({ actif: "true" }), { actif: false, delaiJours: 7 }, "seul true active");
+  const vide = lireReglagesRelances(null);
+  assert.deepEqual({ actif: vide.actif, delaiJours: vide.delaiJours }, { actif: false, delaiJours: DELAI_RELANCE_DEFAUT });
+  assert.deepEqual(vide.responsables, { devis: null, facturation: null, phasage: null }, "aucun responsable deviné");
+  assert.equal(lireReglagesRelances({ actif: "true" }).actif, false, "seul true active");
   assert.equal(lireReglagesRelances({ actif: true, delai_jours: 10 }).delaiJours, 10);
   assert.equal(lireReglagesRelances({ delai_jours: 0 }).delaiJours, 1);
 });
 
-await test("8b. décision : J+délai puis chaque semaine, arrêt à la signature, aucune pour un perdu ou sans chargé d'affaires", () => {
-  const base = { type: "devis", chantierId: "c", chargeAffaires: CA, journal: [], reglages: actif, todayISO: JOUR };
+await test("8b. décision : J+délai puis chaque semaine, arrêt à la signature, aucune pour un perdu ou sans responsable", () => {
+  const base = { type: "devis", chantierId: "c", responsable: CA, journal: [], reglages: actif, todayISO: JOUR };
   assert.equal(decisionRelance({ ...base, reference: null }).statut, "sans_objet");
   assert.equal(decisionRelance({ ...base, reference: "2026-11-15" }).statut, "en_attente");
   assert.match(decisionRelance({ ...base, reference: "2026-11-15" }).raison, /22\/11\/2026/);
@@ -281,10 +286,10 @@ await test("8b. décision : J+délai puis chaque semaine, arrêt à la signature
   assert.equal(decisionRelance({ ...base, reference: "2026-11-13", reglages: lireReglagesRelances({ actif: true, delai_jours: 10 }) }).statut, "en_attente", "délai réglable");
   assert.equal(decisionRelance({ ...base, reference: "2026-11-01", termine: true }).statut, "terminee");
   assert.equal(decisionRelance({ ...base, reference: "2026-11-01", perdu: true }).statut, "perdu");
-  const sansCa = decisionRelance({ ...base, reference: "2026-11-01", chargeAffaires: null });
+  const sansCa = decisionRelance({ ...base, reference: "2026-11-01", responsable: null });
   assert.equal(sansCa.statut, "impossible");
-  assert.equal(sansCa.raison, "relance impossible : aucun chargé d'affaires");
-  assert.equal(decisionRelance({ ...base, reference: "2026-11-01", chargeAffaires: { id: "u2", nom: "X", email: null } }).statut, "impossible");
+  assert.equal(sansCa.raison, "relance impossible : aucun responsable Devis réglé dans Réglages → Relances");
+  assert.equal(decisionRelance({ ...base, reference: "2026-11-01", responsable: { id: "u2", nom: "X", email: null } }).statut, "impossible");
   assert.equal(decisionRelance({ ...base, reference: "2026-11-13", reglages: lireReglagesRelances(null) }).statut, "desactivee");
   // Anti-doublon
   const journal = [{ chantier_id: "c", type: "devis", reference: "2026-11-13", periode: 0, statut: "envoyee", envoye_le: "2026-11-20T07:00:00Z" }];
@@ -306,8 +311,9 @@ await test("8b. décision : J+délai puis chaque semaine, arrêt à la signature
 await test("8c. éteint : le plan d'envoi est TOUJOURS vide ; l'e-mail porte le lien ProGBat", () => {
   const dossiers = [{ chantierId: "c", chantierNom: "T2", perdu: false, chargeAffaires: CA,
     devis: { reference: "2026-11-01", termine: false, quoteId: 524 }, acompte: { reference: null, termine: false } }];
-  assert.equal(planifierRelances({ dossiers, journal: [], reglages: lireReglagesRelances(null), todayISO: JOUR }).aEnvoyer.length, 0);
-  const plan = planifierRelances({ dossiers, journal: [], reglages: actif, todayISO: JOUR });
+  const utilisateurs = [{ id: "u1", nom: "Chargé A", email: "ca@exemple.fr", actif: true }];
+  assert.equal(planifierRelances({ dossiers, journal: [], reglages: lireReglagesRelances(null), todayISO: JOUR, utilisateurs }).aEnvoyer.length, 0);
+  const plan = planifierRelances({ dossiers, journal: [], reglages: actif, todayISO: JOUR, utilisateurs });
   assert.equal(plan.aEnvoyer.length, 1);
   const mail = contenuEmailRelance({ type: "devis", dossier: dossiers[0], periode: 1, lien: lienProgbat("devis", 524), todayISO: JOUR });
   assert.ok(mail.html.includes("https://app.progbat.com/v5#/v5/quotes/524"));
@@ -366,7 +372,7 @@ const TABLES = {
     { chantier_id: "c3", etape_id: "devis_envoye", etat: { fait: true, date: "2026-11-01T09:00:00Z" } },
   ],
   phasages: [], chantier_factures_client: [], chantier_factures_reglements: [], chantier_projets: [],
-  profero_projets: [], utilisateurs: [{ id: "u1", email: "ca@exemple.fr", actif: true }], relances_cycle_vie: [],
+  profero_projets: [], utilisateurs: [{ id: "u1", nom: "Chargé A", email: "ca@exemple.fr", actif: true, role: "admin" }], relances_cycle_vie: [],
 };
 
 await test("9. tâche planifiée ÉTEINTE : ne lit que l'interrupteur et n'envoie strictement rien", async () => {
@@ -381,27 +387,26 @@ await test("9. tâche planifiée ÉTEINTE : ne lit que l'interrupteur et n'envoi
   }
 });
 
-await test("9b. tâche planifiée ALLUMÉE : envoie la relance due au chargé d'affaires, une seule fois", async () => {
+await test("9b. tâche planifiée ALLUMÉE : envoie la relance due au responsable Devis, une seule fois", async () => {
   const { runRelancesCycleVie } = require("../api/_cron/cron-relances-cycle-vie.js");
-  const db = baseSimulee({ ...TABLES, planning_config: [{ key: "relances_cycle_vie", value: { actif: true, delai_jours: 7 } }] });
+  const db = baseSimulee({ ...TABLES, planning_config: [{ key: "relances_cycle_vie", value: { actif: true, delai_jours: 7, responsables: RESP_ACTIF } }] });
   const envoyes = [];
   const envoyer = async (req, to, subject) => { envoyes.push({ to, subject }); return { ok: true }; };
   const r = await runRelancesCycleVie({}, db, { dateIso: JOUR }, envoyer);
-  // c1 : envoyé le 10/11, chargé d'affaires de l'opération → relance (J+10).
-  // c2 : perdu → rien. c3 : aucun chargé d'affaires → impossible, rien.
-  assert.equal(envoyes.length, 1);
-  assert.equal(envoyes[0].to, "ca@exemple.fr");
-  assert.match(envoyes[0].subject, /Immeuble A › T2 - R\+2/);
-  assert.equal(r.envoyees, 1);
-  assert.equal(r.par_statut.perdu, 2, "devis et acompte du chantier perdu");
-  assert.ok(r.par_statut.impossible >= 1);
-  assert.equal(db.tables.relances_cycle_vie.length, 1);
-  assert.equal(db.tables.relances_cycle_vie[0].statut, "envoyee");
+  // c1 : envoyé le 10/11 → relance (J+10). c2 : perdu → rien.
+  // c3 : sans chargé d'affaires, mais le responsable Devis la reçoit (J+19).
+  assert.equal(envoyes.length, 2);
+  assert.ok(envoyes.every((e) => e.to === "ca@exemple.fr"), "au responsable Devis");
+  assert.ok(envoyes.some((e) => /Immeuble A › T2 - R\+2/.test(e.subject)));
+  assert.equal(r.envoyees, 2);
+  assert.equal(r.par_statut.perdu, 5, "les 5 relances (devis, acompte, acompte non facturé, solde non émis, solde non réglé) du chantier perdu");
+  assert.equal(db.tables.relances_cycle_vie.length, 2);
+  assert.ok(db.tables.relances_cycle_vie.every((l) => l.statut === "envoyee"));
   const r2 = await runRelancesCycleVie({}, db, { dateIso: JOUR }, envoyer);
-  assert.equal(envoyes.length, 1, "même jour : rien de plus");
+  assert.equal(envoyes.length, 2, "même jour : rien de plus");
   assert.equal(r2.envoyees, 0);
   await runRelancesCycleVie({}, db, { dateIso: "2026-11-24" }, envoyer);
-  assert.equal(envoyes.length, 2, "la semaine suivante : nouvelle relance");
+  assert.equal(envoyes.length, 4, "la semaine suivante : nouvelle relance pour chacun");
 });
 
 await test("9c. dossiers : mêmes règles que la fiche (chargé d'affaires de l'opération, ancien cycle repris)", () => {
