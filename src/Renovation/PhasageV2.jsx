@@ -25,6 +25,7 @@ import {
   Banknote, HardHat, Receipt, TrendingUp, TrendingDown, Percent, Clock, Target,
   FileText, User, Calendar, Link2, Car, ListOrdered, GripVertical, FolderPlus, Flag,
   ChevronUp, ChevronRight, Filter, CalendarClock, ClipboardCheck, Network, ArrowLeft,
+  MoreHorizontal,
 } from "lucide-react";
 import { parseDevisExcel } from "../devisImport";
 import { ajustementPourImport } from "./ajustementsLigne.js";
@@ -56,7 +57,7 @@ import MateriauxOuvrage from "./MateriauxOuvrage";
 // État de contrôle d'un groupe (badge signalé, jamais bloquant).
 import { etatControleGroupe } from "./controles";
 import { confirmPerteMassive } from "../guards";
-import { useDirtyGuard } from "../hooks";
+import { useDirtyGuard, useIsMobile } from "../hooks";
 import LibelleEditable from "./LibelleEditable";
 import { PiecesPanel, BarreSelectionPieces, DuplicationPieces, BadgePiece } from "./PiecesPhasage";
 import PreparationChantier from "./PreparationChantier";
@@ -514,6 +515,19 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   // Mode d'affichage : "list" (3 colonnes Lots/Ouvrages/Tâches) | "gantt" (timeline)
   //                     | "previsionnel" (calendrier client + export PDF)
   const [viewMode, setViewMode] = useState("list");
+  // Téléphone (< 768 px, même seuil que la feuille mobile d'App.jsx) : en-tête
+  // compact sur une ligne et menu « ⋯ » en feuille du bas (projet « Phasage
+  // utilisable sur téléphone », tâche 1). Sur ordinateur, rien ne change.
+  const isMobile = useIsMobile();
+  const [menuMobileOuvert, setMenuMobileOuvert] = useState(false);
+  useEffect(() => {
+    if (!menuMobileOuvert) return undefined;
+    const echap = (e) => { if (e.key === "Escape") setMenuMobileOuvert(false); };
+    window.addEventListener("keydown", echap);
+    return () => window.removeEventListener("keydown", echap);
+  }, [menuMobileOuvert]);
+  // Le menu se referme si on repasse sur ordinateur (rotation, fenêtre agrandie).
+  useEffect(() => { if (!isMobile) setMenuMobileOuvert(false); }, [isMobile]);
   // Prévisionnel client : édité localement puis persisté (debounce) dans
   // plan_travaux.meta.previsionnel. Chargé une fois par chantier.
   const [prev, setPrev] = useState(null);
@@ -2761,6 +2775,44 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     return () => window.removeEventListener("beforeunload", avantFermeture);
   }, [nonEnregistre]);
 
+  // ── Actions de l'en-tête : un seul gestionnaire par action, appelé par le
+  // bandeau ordinateur ET par le menu « ⋯ » du téléphone (aucune logique
+  // dupliquée entre les deux affichages).
+  const chantierOuvertEntete = chantierId ? chantiers.find(c => String(c.id) === String(chantierId)) : null;
+  // Retour à la fiche du chantier : absent si le rôle n'a pas la fiche chantier.
+  const peutOuvrirFicheChantier = !!(onOuvrirChantier && chantierId && chantierOuvertEntete);
+  // Retour à l'opération : absent sans opération ou sans la page Opérations.
+  const operationIdEntete = onOuvrirOperation && chantierId ? chantierOuvertEntete?.operation_id : null;
+  // Modification non enregistrée : on demande confirmation avant de quitter.
+  const quitterPhasageConfirme = () =>
+    !nonEnregistre || window.confirm("Une modification du phasage n'est pas encore enregistrée. Quitter quand même ?");
+  const allerFicheChantier = () => {
+    if (!quitterPhasageConfirme()) return;
+    onOuvrirChantier(chantierId);
+  };
+  const allerOperation = () => {
+    if (!quitterPhasageConfirme()) return;
+    onOuvrirOperation(operationIdEntete);
+  };
+  // PDF de la vue affichée (même export qu'avant, selon la vue).
+  const exporterPdfVue = viewMode === "gantt" ? exportGanttPDF : viewMode === "previsionnel" ? exportPrevisionnelPDF : viewMode === "chrono" ? exportChronoPDF : viewMode === "rang" ? exportRangPDF : exportRapportPDF;
+  const titrePdfVue = viewMode === "gantt" ? "Exporter le Gantt en PDF (paysage)" : viewMode === "previsionnel" ? "Exporter le prévisionnel client en PDF" : viewMode === "chrono" ? "Exporter le planning chantier en PDF (par groupe)" : viewMode === "rang" ? "Exporter l'ordre logique par rangs en PDF" : "Exporter le phasage en PDF";
+  const suffixePdfVue = viewMode === "gantt" ? "Gantt" : viewMode === "previsionnel" ? "Prévisionnel" : viewMode === "chrono" ? "Planning" : viewMode === "rang" ? "Rang" : "";
+  // Vues du phasage (pastilles sur ordinateur, liste dans le menu « ⋯ »).
+  const VUES_PHASAGE = [
+    { id: "list",         icon: LayoutGrid,        label: "Liste" },
+    { id: "chrono",       icon: ListOrdered,       label: "Chronologique" },
+    { id: "rang",         icon: Network,           label: "Rang" },
+    { id: "gantt",        icon: GanttChartSquare,  label: "Gantt" },
+    { id: "previsionnel", icon: Calendar,          label: "Prévisionnel" },
+  ];
+  const optionsChantiers = (
+    <>
+      <option value="">— Sélectionner un chantier —</option>
+      {chantiers.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
+    </>
+  );
+
   const noChantier = !chantierId;
 
   return (
@@ -2969,6 +3021,200 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       {/* ── Bandeau (demande de François du 05/12/2026) : même présentation
            que Banque / Bilan de semaine. Titre, sélecteur de chantier, état
            de la sauvegarde, vues en pastilles et boutons d'action (inchangés). ── */}
+      {/* ── Téléphone : en-tête compact sur une ligne (projet « Phasage
+           utilisable sur téléphone », tâche 1). Retour, nom du chantier (qui
+           ouvre le même choix du chantier), état de la sauvegarde en
+           pastille — erreurs et conflit compris, jamais masqués — et menu
+           « ⋯ » qui range tout le reste du bandeau ordinateur. ── */}
+      {isMobile && (
+        <div className="p2-bandeau p2-entete-mobile" style={{
+          flexShrink: 0, display: "flex", alignItems: "center", gap: 4,
+          minHeight: 56, padding: "6px 6px 6px 4px",
+          background: T.bg, borderBottom: `1px solid ${T.border}`,
+        }}>
+          {(peutOuvrirFicheChantier || operationIdEntete) && (
+            <button type="button"
+              data-entete-mobile="retour"
+              onClick={peutOuvrirFicheChantier ? allerFicheChantier : allerOperation}
+              aria-label={peutOuvrirFicheChantier ? "Retour à la fiche chantier" : "Retour à l'opération"}
+              title={peutOuvrirFicheChantier ? "Retour à la fiche de ce chantier" : "Retour à la fiche de l'opération de ce chantier"}
+              style={{
+                flexShrink: 0, width: 44, height: 44, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                background: "transparent", border: "none", borderRadius: RADIUS.md, color: T.text, cursor: "pointer", padding: 0,
+              }}>
+              <Icon as={ArrowLeft} size={20}/>
+            </button>
+          )}
+          <label data-entete-mobile="chantier" style={{
+            position: "relative", flex: 1, minWidth: 0, minHeight: 44,
+            display: "flex", flexDirection: "column", justifyContent: "center",
+            paddingLeft: (peutOuvrirFicheChantier || operationIdEntete) ? 0 : 8, cursor: "pointer",
+          }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, lineHeight: 1.2 }}>Phasage</span>
+            <span style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0,
+              fontSize: 16, fontWeight: 800, color: chantierId ? T.text : T.textMuted, lineHeight: 1.25 }}>
+              <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>
+                {chantierOuvertEntete?.nom || (chantierId ? "Chantier" : "Choisir un chantier")}
+              </span>
+              <Icon as={ChevronDown} size={16} color={T.textMuted} style={{ flexShrink: 0 }}/>
+            </span>
+            {/* Même liste et même choix que le sélecteur ordinateur : la
+                liste native du téléphone s'ouvre au toucher du nom. */}
+            <select
+              aria-label="Choisir le chantier"
+              value={chantierId}
+              onChange={e => setChantierId(e.target.value)}
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0,
+                cursor: "pointer", fontSize: 16, border: "none", appearance: "none", WebkitAppearance: "none" }}>
+              {optionsChantiers}
+            </select>
+          </label>
+          {chantierId && (
+            <span data-entete-mobile="sauvegarde" role="status" title={statusLbl} style={{
+              flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 5,
+              fontSize: 12, fontWeight: 700, whiteSpace: "nowrap",
+              color: (autoSaveStatus === "error" || autoSaveStatus === "conflit") ? statusColor : T.text,
+              background: T.card, border: `1px solid ${statusColor}88`,
+              borderRadius: 99, padding: "3px 8px",
+            }}>
+              <span style={{ width: 7, height: 7, borderRadius: "50%", background: statusColor, flexShrink: 0 }}/>
+              {statusLbl}
+            </span>
+          )}
+          {chantierId && (
+            <>
+              <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={onFilePicked} style={{ display: "none" }}/>
+              <button type="button"
+                data-entete-mobile="plus"
+                onClick={() => setMenuMobileOuvert(true)}
+                aria-label="Plus d'actions" aria-haspopup="dialog" aria-expanded={menuMobileOuvert}
+                title="Plus d'actions"
+                style={{
+                  flexShrink: 0, width: 44, height: 44, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                  background: T.card, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, color: T.text, cursor: "pointer", padding: 0,
+                }}>
+                <Icon as={MoreHorizontal} size={22}/>
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ── Téléphone : menu « ⋯ » en feuille du bas. Chaque entrée appelle
+           le même gestionnaire que le bouton ordinateur correspondant, avec
+           les mêmes conditions d'affichage, puis referme la feuille. ── */}
+      {isMobile && menuMobileOuvert && chantierId && (() => {
+        const agir = (fn) => () => { setMenuMobileOuvert(false); fn(); };
+        const styleEntree = (actif = false, couleur = null) => ({
+          display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 48,
+          padding: "10px 14px", borderRadius: RADIUS.md, textAlign: "left",
+          border: `1px solid ${actif ? acc.border : "transparent"}`,
+          background: actif ? acc.bg10 : "transparent",
+          color: couleur || (actif ? acc.accent : T.text),
+          fontFamily: "inherit", fontSize: 16, fontWeight: actif ? 800 : 600, cursor: "pointer",
+        });
+        const titreSection = (txt) => (
+          <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: .3, color: T.textMuted,
+            textTransform: "uppercase", padding: "12px 14px 4px" }}>{txt}</div>
+        );
+        const horsDevisAArbitrer = resumeHorsDevis.aArbitrer.nb > 0;
+        return (
+          <div className="fenetre-mobile-fond p2-menu-mobile-fond"
+            onClick={() => setMenuMobileOuvert(false)}
+            style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(0,0,0,0.55)",
+              display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+            <div className="fenetre-mobile p2-menu-mobile"
+              role="dialog" aria-modal="true" aria-label="Plus d'actions"
+              onClick={e => e.stopPropagation()}
+              style={{ width: "100%", maxHeight: "85dvh", overflowY: "auto", background: T.card,
+                borderRadius: "16px 16px 0 0", border: `1px solid ${T.border}`, borderBottom: "none",
+                padding: "6px 8px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 6px 0 14px" }}>
+                <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 800, color: T.text,
+                  whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {chantierOuvertEntete?.nom || "Chantier"}
+                </div>
+                <button type="button" onClick={() => setMenuMobileOuvert(false)} aria-label="Fermer le menu"
+                  style={{ flexShrink: 0, width: 44, height: 44, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                    background: "transparent", border: "none", color: T.textSub, cursor: "pointer", padding: 0 }}>
+                  <Icon as={X} size={20}/>
+                </button>
+              </div>
+
+              {/* Vues (chantier sous-traité : Liste seule, comme sur ordinateur). */}
+              {!sousTraite && titreSection("Vue")}
+              {!sousTraite && VUES_PHASAGE.map(v => (
+                <button key={v.id} type="button" data-menu-mobile={`vue-${v.id}`}
+                  aria-current={viewMode === v.id ? "true" : undefined}
+                  onClick={agir(() => setViewMode(v.id))}
+                  style={styleEntree(viewMode === v.id)}>
+                  <Icon as={v.icon} size={18}/>
+                  <span style={{ flex: 1 }}>{v.label}</span>
+                  {viewMode === v.id && <Icon as={Check} size={18}/>}
+                </button>
+              ))}
+              {sousTraite && (
+                <div style={{ padding: "12px 14px 4px", fontSize: 15, fontWeight: 700, color: T.textSub }}>
+                  Chantier sous-traité — avancement saisi par ouvrage
+                </div>
+              )}
+
+              {titreSection("Actions")}
+              <button type="button" data-menu-mobile="pdf" title={titrePdfVue}
+                onClick={agir(exporterPdfVue)} style={styleEntree()}>
+                <Icon as={FileDown} size={18}/>
+                <span style={{ flex: 1 }}>PDF {suffixePdfVue}</span>
+              </button>
+              {!sousTraite && (
+                <button type="button" data-menu-mobile="preparer"
+                  onClick={agir(() => setPreparationOuverte(true))} style={styleEntree()}>
+                  <Icon as={ClipboardCheck} size={18}/>
+                  <span style={{ flex: 1 }}>Préparer le chantier</span>
+                </button>
+              )}
+              {resumeHorsDevis.taches.length > 0 && (
+                <button type="button" data-menu-mobile="hors-devis"
+                  onClick={agir(() => setHorsDevisOuvert(true))}
+                  style={styleEntree(false, horsDevisAArbitrer ? "#e05c5c" : null)}>
+                  <Icon as={Receipt} size={18}/>
+                  <span style={{ flex: 1 }}>
+                    Hors devis · {resumeHorsDevis.taches.length}{horsDevisAArbitrer ? ` (${resumeHorsDevis.aArbitrer.nb} à arbitrer)` : ""}
+                  </span>
+                </button>
+              )}
+              <button type="button" data-menu-mobile="reglages-direction"
+                onClick={agir(() => setShowSuiviDirection(true))} style={styleEntree()}>
+                <Icon as={Settings} size={18}/>
+                <span style={{ flex: 1 }}>Réglages direction (marge cible, prime)</span>
+              </button>
+              <button type="button" data-menu-mobile="importer-devis"
+                onClick={agir(() => fileInputRef.current?.click())} style={styleEntree()}>
+                <Icon as={FileSpreadsheet} size={18}/>
+                <span style={{ flex: 1 }}>Importer un devis</span>
+              </button>
+
+              {(peutOuvrirFicheChantier || operationIdEntete) && titreSection("Aller à")}
+              {peutOuvrirFicheChantier && (
+                <button type="button" data-menu-mobile="fiche-chantier"
+                  onClick={agir(allerFicheChantier)} style={styleEntree()}>
+                  <Icon as={Building2} size={18}/>
+                  <span style={{ flex: 1 }}>Fiche chantier</span>
+                </button>
+              )}
+              {operationIdEntete && (
+                <button type="button" data-menu-mobile="operation"
+                  onClick={agir(allerOperation)} style={styleEntree()}>
+                  <Icon as={ArrowLeft} size={18}/>
+                  <span style={{ flex: 1 }}>Retour à l'opération</span>
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Ordinateur : bandeau inchangé. */}
+      {!isMobile && (
       <div className="p2-bandeau" style={{ flexShrink: 0, padding: "12px 16px 10px", background: T.bg }}>
         <MobileHero accent={acc.accent}
           eyebrow={<span style={{ textTransform: "none", display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -2978,35 +3224,24 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                 on demande confirmation avant de quitter. */}
             {/* Retour à la fiche du chantier ouvert (absent si le rôle n'a pas
                 la fiche chantier) ; même confirmation que le retour opération. */}
-            {onOuvrirChantier && chantierId && chantiers.some(c => String(c.id) === String(chantierId)) && (
+            {peutOuvrirFicheChantier && (
               <button type="button"
-                onClick={() => {
-                  if (nonEnregistre && !window.confirm("Une modification du phasage n'est pas encore enregistrée. Quitter quand même ?")) return;
-                  onOuvrirChantier(chantierId);
-                }}
+                onClick={allerFicheChantier}
                 title="Retour à la fiche de ce chantier"
                 style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "transparent", border: "none",
                   padding: 0, color: "inherit", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer" }}>
                 <Icon as={ArrowLeft} size={13}/> Fiche chantier
               </button>
             )}
-            {(() => {
-              const opId = onOuvrirOperation && chantierId
-                ? chantiers.find(c => String(c.id) === String(chantierId))?.operation_id : null;
-              if (!opId) return null;
-              return (
-                <button type="button"
-                  onClick={() => {
-                    if (nonEnregistre && !window.confirm("Une modification du phasage n'est pas encore enregistrée. Quitter quand même ?")) return;
-                    onOuvrirOperation(opId);
-                  }}
-                  title="Retour à la fiche de l'opération de ce chantier"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "transparent", border: "none",
-                    padding: 0, color: "inherit", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer" }}>
-                  <Icon as={ArrowLeft} size={13}/> Retour à l'opération
-                </button>
-              );
-            })()}
+            {operationIdEntete && (
+              <button type="button"
+                onClick={allerOperation}
+                title="Retour à la fiche de l'opération de ce chantier"
+                style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "transparent", border: "none",
+                  padding: 0, color: "inherit", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer" }}>
+                <Icon as={ArrowLeft} size={13}/> Retour à l'opération
+              </button>
+            )}
             Phasage · {chantierId ? (chantiers.find(c => String(c.id) === String(chantierId))?.nom || "Chantier") : "Choisissez un chantier"}
             {/* Badge statut sauvegarde — visible seulement si on a un chantier ouvert */}
             {chantierId && (
@@ -3040,8 +3275,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                     fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 600,
                     outline: "none", cursor: "pointer",
                   }}>
-                  <option value="">— Sélectionner un chantier —</option>
-                  {chantiers.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
+                  {optionsChantiers}
                 </select>
                 <Icon as={ChevronDown} size={13} color={T.textMuted}
                   style={{ position: "absolute", right: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
@@ -3054,13 +3288,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   (chantier sous-traité : Liste seule, pas de pastilles). */}
               {!sousTraite && <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent}
                 value={viewMode} onChange={setViewMode}
-                tabs={[
-                  { id: "list",         icon: LayoutGrid,        label: "Liste" },
-                  { id: "chrono",       icon: ListOrdered,       label: "Chronologique" },
-                  { id: "rang",         icon: Network,           label: "Rang" },
-                  { id: "gantt",        icon: GanttChartSquare,  label: "Gantt" },
-                  { id: "previsionnel", icon: Calendar,          label: "Prévisionnel" },
-                ]}/>}
+                tabs={VUES_PHASAGE}/>}
               {sousTraite && (
                 <span title="Chantier sous-traité : l'avancement se saisit en % par ouvrage"
                   style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.textSub }}>
@@ -3068,8 +3296,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                 </span>
               )}
               <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <button onClick={viewMode === "gantt" ? exportGanttPDF : viewMode === "previsionnel" ? exportPrevisionnelPDF : viewMode === "chrono" ? exportChronoPDF : viewMode === "rang" ? exportRangPDF : exportRapportPDF}
-                  title={viewMode === "gantt" ? "Exporter le Gantt en PDF (paysage)" : viewMode === "previsionnel" ? "Exporter le prévisionnel client en PDF" : viewMode === "chrono" ? "Exporter le planning chantier en PDF (par groupe)" : viewMode === "rang" ? "Exporter l'ordre logique par rangs en PDF" : "Exporter le phasage en PDF"}
+                <button onClick={exporterPdfVue}
+                  title={titrePdfVue}
                   style={{
                     display: "inline-flex", alignItems: "center", gap: 6,
                     padding: "8px 14px", borderRadius: RADIUS.md,
@@ -3080,7 +3308,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   onMouseEnter={e => { e.currentTarget.style.color = acc.accent; e.currentTarget.style.borderColor = acc.border; }}
                   onMouseLeave={e => { e.currentTarget.style.color = T.textSub; e.currentTarget.style.borderColor = T.border; }}>
                   <Icon as={FileDown} size={14}/>
-                  PDF {viewMode === "gantt" ? "Gantt" : viewMode === "previsionnel" ? "Prévisionnel" : viewMode === "chrono" ? "Planning" : viewMode === "rang" ? "Rang" : ""}
+                  PDF {suffixePdfVue}
                 </button>
                 {!sousTraite && <button onClick={() => setPreparationOuverte(true)}
                   title="Parcours guidé : pièces du logement, puis répartition des ouvrages par pièce"
@@ -3130,6 +3358,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           )}
         </MobileHero>
       </div>
+      )}
 
       {/* ── Sous-header chantier (KPI + barre d'avancement, persistant) ── */}
       {chantierId && !loadingPhasage && ouvrages.length > 0 && (() => {

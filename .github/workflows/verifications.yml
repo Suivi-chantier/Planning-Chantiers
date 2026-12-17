@@ -906,6 +906,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-mobile-equipe-phasage.mjs
 
+      - name: 'Phasage sur téléphone : en-tête sur une ligne et menu « ⋯ » (mêmes actions qu''à l''ordinateur)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-entete.mjs
+
       # --- verify-mobile-fenetres.yml
       - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
         if: ${{ !cancelled() }}
