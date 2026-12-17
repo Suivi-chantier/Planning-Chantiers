@@ -214,7 +214,7 @@ test("11. e-mail : modèle unique, bouton vers l'espace client, vouvoiement, AUC
     assert.ok(!tout.includes("Dominique") && !tout.includes("Autrecollegue"), "aucun nom de collaborateur autre que le conseiller");
     assert.ok(tout.includes("Camille Exemple"), "le conseiller de la carte");
     assert.ok(!/drive\.google|page=crm|\/o\//.test(tout), "aucun lien interne");
-    assert.match(e.texte, /Réponse sous 72 h ouvrées|réponse sous 72 h ouvrées/);
+    assert.match(e.texte, /Réponse sous 24 h ouvrées|réponse sous 24 h ouvrées/);
   }
   const c = R.contenuRecap({ donnees: EXEMPLES_RECAP[1].donnees, maintenant: MAINTENANT });
   assert.throws(() => R.construireEmailRecap({ contenu: c, lienEspace: "https://autre-domaine.example/espace-client" }), (e) => e instanceof R.ErreurModeleEmail && e.code === "lien_refuse");

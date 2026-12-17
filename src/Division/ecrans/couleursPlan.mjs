@@ -168,6 +168,13 @@ export const DESSIN = Object.freeze({
   etiquetteFond: "#ffffff",
   etiquetteLot: "#0f172a",
   etiquetteHorsLot: "#475569",
+  // aperçu d'une correction de pièces qui se recouvrent (plan-decoupe-premiers-retours, tâche 4) : trait et fond par rôle
+  correction: Object.freeze({
+    nouvelle: Object.freeze({ trait: "#15803d", fond: "rgba(21,128,61,0.15)" }),
+    agrandie: Object.freeze({ trait: "#0369a1", fond: "rgba(3,105,161,0.15)" }),
+    reduite: Object.freeze({ trait: "#b45309", fond: "rgba(180,83,9,0.15)" }),
+    inchangee: Object.freeze({ trait: "#475569", fond: "rgba(71,85,105,0.08)" }),
+  }),
   // confirmation des équipements dessinés sur le plan
   confirmation: Object.freeze({ CONFIRMED: "#15803d", OBSERVED: "#b45309", PROPOSED: "#64748b" }),
   // types d'éléments (affichagePlan.mjs)

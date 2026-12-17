@@ -95,7 +95,7 @@ export const EXEMPLES_EMAILS_CLIENTS = Object.freeze([
       paragraphes: [
         "Votre projet avance. Pour passer à l'étape suivante, nous avons besoin de vous :",
         { liste: ["Signature de la lettre de mission (exemple fictif)", "À faire de préférence avant le 18/12/2026"] },
-        "Tout est expliqué dans votre espace client. Une question ? Votre conseiller vous répond sous 72 h ouvrées.",
+        "Tout est expliqué dans votre espace client. Une question ? Votre conseiller vous répond sous 24 h ouvrées.",
       ],
       bouton: { libelle: "Ouvrir mon espace client", lien: `${APP}/espace-client` },
       conseiller: CONSEILLER_FICTIF,

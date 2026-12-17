@@ -4,17 +4,20 @@
 //
 //   node scripts/verif-phasage-mobile-carte.mjs
 //
-// Contrôles statiques (lecture des fichiers source) :
-//   1. pas de débordement : sur téléphone la grille des colonnes est bornée à
-//      la largeur de l'écran (minmax(0, 1fr)), l'en-tête des tâches passe à la
-//      ligne, aucune largeur fixe dans la tête de carte téléphone ;
-//   2. heures libellées en clair (« faites » / « prévues »), mêmes sources
-//      (tacheHeuresReelles / tacheHeuresVendues), même couleur
-//      (couleurDepassement), cas hors devis et « — » quand rien n'est prévu ;
-//   3. ouvriers : pastilles ≥ 24 px sans marge négative, « +N » au-delà de 3 ;
-//   4. avancement ≥ 18 px ; boutons compte rendu et modifier ≥ 40 px ;
-//      textes ≥ 13 px ; nom sur 2 lignes au plus (LibelleEditable) ;
-//   5. ordinateur inchangé : l'ancienne ligne (heures « h / h », pastilles
+// Depuis le projet v2 (tâche 1), la carte est remplacée par une ligne dense
+// (src/Renovation/ouvrageDenseMobile.mjs) : les garanties restent, portées
+// par la ligne. Contrôles statiques (lecture des fichiers source) :
+//   1. pas de débordement : grille des colonnes bornée à l'écran
+//      (minmax(0, 1fr)), en-tête des tâches qui passe à la ligne, aucune
+//      largeur fixe dans la ligne téléphone, pas de bulle agrandie au toucher ;
+//   2. heures : mêmes sources (tacheHeuresReelles / tacheHeuresVendues), même
+//      couleur (couleurDepassement), hors devis et « — » quand rien n'est
+//      prévu ; en clair (« faites » / « prévues ») au toucher long et dans la
+//      feuille « mise à jour rapide » ;
+//   3. ouvriers : initiales sans chevauchement, « +N » au-delà de 3 ;
+//   4. avancement ≥ 18 px ; lignes de 50 / 44 px ; textes ≥ 13 px ; compte
+//      rendu et modifier accessibles depuis la feuille (boutons 48 px) ;
+//   5. ordinateur inchangé : la ligne d'origine (heures « h / h », pastilles
 //      18 px, boutons 26 px, panneau au survol) est toujours rendue hors
 //      téléphone.
 // Node pur, aucune dépendance, aucun accès réseau, aucune base.
@@ -55,64 +58,75 @@ exiger(/\.p2-root \.p2-cols > \.p2-pane \{ min-width: 0; \}/.test(cssMobile), "t
 exiger(/\.p2-root \.p2-pane-taches > \.p2-col-entete-taches \{ flex-wrap: wrap;/.test(cssMobile),
   "téléphone : l'en-tête de la colonne Tâches doit passer à la ligne");
 exiger(/<div className="p2-col-entete-taches" style=\{colHeader\}>/.test(P), "colonne Tâches : en-tête marqué p2-col-entete-taches");
-exiger(/\.p2-root \.p2-carte-mobile:hover \{ transform: none; \}/.test(cssMobile),
-  "téléphone : pas d'agrandissement au toucher (scale 1.02 = quelques px de débordement)");
 
-// ─── Tête de carte téléphone ──────────────────────────────────────────────
-const carte = tranche(P, "const enteteTacheMobile = (t, av) => {", "const rendreTache = (t) => {");
-exiger(carte.length > 0, "tête de carte téléphone (enteteTacheMobile) introuvable");
-exiger(/className=\{isMobile \? "p2-bubble p2-carte-mobile" : "p2-bubble"\}/.test(P), "carte : classe p2-carte-mobile sur téléphone seulement");
-exiger(/\{isMobile \? enteteTacheMobile\(t, av\) : \(\s*<div style=\{\{ display: "flex", alignItems: "center", gap: 10 \}\}>/.test(P),
-  "carte : la tête téléphone remplace la ligne ordinateur sur téléphone seulement");
+// ─── Ligne de tâche téléphone ─────────────────────────────────────────────
+// Projet v2 (« Phasage sur téléphone, interface repensée »), tâche 1 : la
+// carte de tâche (~140 px) est remplacée par une ligne dense (~50 / 44 px).
+// Les garanties de la carte sont reportées sur la ligne ; les boutons compte
+// rendu et modifier, qui étaient sur chaque carte, sont dans la feuille
+// « mise à jour rapide » (contrôlée ici aussi).
+const carte = tranche(P, "const cercleAvancement = (av) => {", "return (<>");
+exiger(carte.length > 0, "ligne de tâche téléphone (liste dense) introuvable");
+exiger(!/p2-bubble|p2-carte-mobile/.test(carte), "ligne téléphone : pas de bulle (pas d'agrandissement au survol, donc pas de débordement)");
+exiger(!/\.p2-carte-mobile/.test(cssMobile), "téléphone : plus de règle pour l'ancienne carte");
+exiger(/\{isMobile \? listeDenseMobile\(\) : blocTachesParPiece\(taches, rendreTache\)\}/.test(P),
+  "la ligne téléphone remplace la bulle ordinateur sur téléphone seulement");
 
-// Aucune largeur fixe (en px) sauf les pastilles et boutons carrés.
+// Aucune largeur fixe (en px) au-delà des cibles carrées de 44-48 px.
 const largeurs = [...carte.matchAll(/\b(?:width|minWidth): (\d+)/g)].map(m => Number(m[1]));
-exiger(largeurs.every(l => l <= 44), `tête de carte téléphone : largeur fixe trop grande (${largeurs.join(", ")} px)`);
-exiger(!/whiteSpace: "nowrap"[^}]*\}\}>\s*\{heureCourte/.test(carte), "ligne des heures : doit pouvoir passer à la ligne (pas de nowrap)");
+exiger(largeurs.every(l => l <= 48), `ligne téléphone : largeur fixe trop grande (${largeurs.join(", ")} px)`);
+exiger((carte.match(/minWidth: 0/g) || []).length >= 3, "ligne téléphone : le nom et la sous-ligne peuvent rétrécir (minWidth: 0)");
 
-// ─── 2. Heures libellées ──────────────────────────────────────────────────
-exiger(/const hr = tacheHeuresReelles\(t\);/.test(carte) && /const hv = tacheHeuresVendues\(t\);/.test(carte),
+// ─── 2. Heures ────────────────────────────────────────────────────────────
+// Ligne : libellé court du module pur (« 2,1 / 3 h »), en clair au toucher
+// long / lecteur d'écran ; feuille : « X h faites / Y h prévues ».
+const vue = tranche(P, "const vueDenseMobile = () => {", "const filtresDenseMobile");
+exiger(/heuresReelles: tacheHeuresReelles\(t\), heuresVendues: tacheHeuresVendues\(t\)/.test(vue),
   "heures : mêmes sources que l'ordinateur (tacheHeuresReelles / tacheHeuresVendues)");
-exiger(/const col = couleurDepassement\(hr, hv\);/.test(carte), "heures : même couleur (couleurDepassement)");
-exiger(/\{heureCourte\(hr\)\} h faites \/ \{hv > 0 \? `\$\{heureCourte\(hv\)\} h prévues` : "— h prévues"\}/.test(carte),
-  "heures : « X h faites / Y h prévues », et « — h prévues » sans prévu (jamais un faux dépassement)");
-exiger(/(?:\{|return )tacheHorsDevis\(t\) \? \([\s\S]*?h faites · ` : ""\}hors devis/.test(carte), "heures : tâche hors devis libellée « hors devis », sans comparaison");
-// Tâche 3 : la ligne des heures est partagée avec la feuille « mise à jour
-// rapide » (ligneHeuresMobile) ; la carte l'affiche toujours, en 14 px.
-exiger(/const ligneHeuresMobile = \(t, taille = 14\) => \{/.test(carte) && /\{ligneHeuresMobile\(t\)\}/.test(carte),
-  "heures : la carte affiche la ligne des heures (ligneHeuresMobile, 14 px par défaut)");
-exiger(/const heureCourte = \(h\) => fmtH\(Math\.round\(\(parseFloat\(h\) \|\| 0\) \* 10\) \/ 10\);/.test(P),
-  "heures : arrondi d'affichage à 0,1 h par le formateur commun fmtH (aucun nouveau calcul)");
-exiger(/Réalisé \$\{fmtH\(hr\)\}h sur \$\{fmtH\(hv\)\}h prévues/.test(carte), "heures : l'infobulle garde la valeur exacte");
+exiger(/color: l\.heures\.cas === "hors-devis" \? "#2563eb" : \(l\.heures\.couleur \|\| T\.textSub\)/.test(carte),
+  "heures : même couleur (couleurDepassement, via le module pur) ; hors devis en bleu");
+exiger(/title=\{libelleHeuresComplet\(l\)\}/.test(carte), "heures : valeur en clair (« faites / prévues ») au toucher long");
+const MOD = lire("src/Renovation/ouvrageDenseMobile.mjs");
+exiger(/const couleur = couleurDepassement\(hr, hv\);/.test(MOD), "module : même règle de couleur (couleurDepassement)");
+exiger(/hv > 0 \? heureCourte\(hv\) : "—"/.test(MOD), "module : « — » quand rien n'est prévu (jamais un faux dépassement)");
+exiger(/if \(m\?\.horsDevis\) return \{ cas: "hors-devis", couleur: null, depassee: false \};/.test(MOD), "module : hors devis jamais comparé");
+const feuilleH = tranche(P, "const ligneHeuresMobile = (t, taille = 14) => {", "const rendreTache");
+exiger(/const hr = tacheHeuresReelles\(t\);/.test(feuilleH) && /const hv = tacheHeuresVendues\(t\);/.test(feuilleH)
+  && /const col = couleurDepassement\(hr, hv\);/.test(feuilleH), "feuille : mêmes sources et même couleur");
+exiger(/\{heureCourte\(hr\)\} h faites \/ \{hv > 0 \? `\$\{heureCourte\(hv\)\} h prévues` : "— h prévues"\}/.test(feuilleH),
+  "feuille : « X h faites / Y h prévues », et « — h prévues » sans prévu");
+exiger(/tacheHorsDevis\(t\) \? \([\s\S]*?h faites · ` : ""\}hors devis/.test(feuilleH), "feuille : tâche hors devis libellée « hors devis »");
+exiger(/Réalisé \$\{fmtH\(hr\)\}h sur \$\{fmtH\(hv\)\}h prévues/.test(feuilleH), "feuille : l'infobulle garde la valeur exacte");
+exiger(/const heureCourte = \(h\) => fmtH\(Math\.round\(\(parseFloat\(h\) \|\| 0\) \* 10\) \/ 10\);/.test(P)
+  && /export const heureCourte = \(h\) => fmtH\(Math\.round\(\(parseFloat\(h\) \|\| 0\) \* 10\) \/ 10\);/.test(MOD),
+  "heures : arrondi d'affichage à 0,1 h par le formateur commun fmtH (aucun nouveau calcul), identique ligne / feuille");
 
 // ─── 3. Ouvriers ──────────────────────────────────────────────────────────
-const ouvriers = tranche(carte, 'data-carte-mobile="ouvriers"', "</div>");
-exiger(ouvriers.length > 0, "ouvriers : bloc téléphone introuvable");
-exiger(!/marginLeft: -|margin: "-|gap: -/.test(ouvriers), "ouvriers : aucune marge négative (pastilles non chevauchées)");
-const tailles = [...ouvriers.matchAll(/width: (\d+), height: (\d+)/g)].map(m => Math.min(+m[1], +m[2]));
-exiger(tailles.length > 0 && tailles.every(t => t >= 24), "ouvriers : pastilles d'au moins 24 px");
-exiger(/noms\.slice\(0, 3\)/.test(ouvriers) && /\+\{noms\.length - 3\}/.test(ouvriers), "ouvriers : 3 pastilles puis « +N »");
+const ouvriers = tranche(carte, 'data-ligne-dense="ouvriers"', "</span>");
+exiger(ouvriers.length > 0, "ouvriers : repère téléphone introuvable");
+exiger(!/marginLeft: -|margin: "-|gap: -/.test(carte), "ouvriers : aucune marge négative (initiales non chevauchées)");
+exiger(/noms\.slice\(0, 3\)\.map\(initiales\)\.join\(" · "\)/.test(ouvriers) && /\+\$\{noms\.length - 3\}/.test(ouvriers),
+  "ouvriers : 3 initiales séparées puis « +N »");
 exiger(/title=\{noms\.join\(", "\)\}/.test(ouvriers), "ouvriers : liste complète des noms au toucher long / survol");
 
 // ─── 4. Tailles : avancement, cibles, textes, nom ─────────────────────────
-exiger(/data-carte-mobile="avancement"[\s\S]{0,120}fontSize: (1[89]|2\d)/.test(carte), "avancement : au moins 18 px");
-exiger(/<InfoBulle contenu=\{avancementTacheDetail\(t, selectedOuvrage\)\}/.test(carte), "avancement : même détail qu'à l'ordinateur");
-exiger(/minWidth: 44, height: 44/.test(carte), "boutons : cible tactile ≥ 40 px (44)");
-exiger(/className="p2-cr-btn"[\s\S]*?style=\{bouton\}/.test(carte), "compte rendu : bouton au format tactile");
-exiger(/const crs = rapportsPourTache\(t\);/.test(carte) && /setRapportsModal\(\{ tacheNom: nomTache\(t\), tacheId: t\.id, rapports: crs \}\)/.test(carte),
-  "compte rendu : mêmes comptes rendus, même fenêtre qu'à l'ordinateur");
-exiger(/className="p2-edit-btn"[\s\S]*?style=\{\{ \.\.\.bouton, padding: 0, width: 44 \}\}/.test(carte), "modifier : bouton 44 × 44 px");
-exiger(/setEditingTache\(\{ ouvrageId: selectedOuvrage\.id, tacheId: t\.id \}\)/.test(carte), "modifier : ouvre la même fenêtre");
+exiger(/data-ligne-dense="avancement"[\s\S]{0,160}fontSize: (1[89]|2\d)/.test(carte), "avancement : au moins 18 px");
+exiger(/minHeight: 50/.test(carte) && /minHeight: 44/.test(carte), "lignes : 50 px (à faire) et 44 px (finies) — cible tactile ≥ 44 px");
 const polices = [...carte.matchAll(/fontSize: (\d+)/g)].map(m => Number(m[1]));
-exiger(polices.length > 0 && polices.every(f => f >= 13), `textes de la carte téléphone : au moins 13 px (trouvé ${polices.join(", ")})`);
-exiger(/<LibelleEditable T=\{T\} taille=\{15\} lignes=\{2\} tailleDevis=\{13\}/.test(carte), "nom : LibelleEditable, 2 lignes au plus, 15 px");
+exiger(polices.length > 0 && polices.every(f => f >= 13), `textes de la ligne téléphone : au moins 13 px (trouvé ${polices.join(", ")})`);
+exiger(/fontSize: 16, lineHeight: "21px", fontWeight: 700/.test(carte), "nom : 16 px, une ligne (points de suspension), complet dans la feuille");
+// Compte rendu et modifier : dans la feuille, au format tactile.
+const feuille = tranche(P, "const feuilleSaisieMobile = () => {", "document.body");
+exiger(/const crs = rapportsPourTache\(t\);/.test(feuille) && /setRapportsModal\(\{ tacheNom: nomTache\(t\), tacheId: t\.id, rapports: crs \}\)/.test(feuille),
+  "compte rendu : mêmes comptes rendus, même fenêtre qu'à l'ordinateur (depuis la feuille)");
+exiger(/setEditingTache\(\{ ouvrageId: o\.id, tacheId: t\.id \}\)/.test(feuille), "modifier : même fenêtre (« Modifier tout » de la feuille)");
+exiger(/minHeight: 48, minWidth: 48/.test(feuille), "feuille : boutons de 48 px");
 const LE = lire("src/Renovation/LibelleEditable.jsx");
 exiger(/lignes = 1, tailleDevis = FONT\.xs\.size - 1 \}/.test(LE), "LibelleEditable : valeurs par défaut inchangées (1 ligne, libellé devis 10 px)");
-exiger(/WebkitLineClamp: lignes/.test(LE), "LibelleEditable : coupe le nom au nombre de lignes demandé");
 exiger(/uneLigne \? \{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" \} : \{\}/.test(LE), "LibelleEditable : comportement d'une ligne inchangé");
 
 // ─── 5. Ordinateur inchangé ───────────────────────────────────────────────
-const ordi = tranche(P, "{isMobile ? enteteTacheMobile(t, av) : (", "<div className=\"p2-tache-expand\"");
+const ordi = tranche(P, "const rendreTache = (t) => {", "<div className=\"p2-tache-expand\"");
 exiger(ordi.length > 0, "ligne ordinateur introuvable");
 exiger(/\{fmtH\(hr\)\}h \/ \{hv > 0 \? `\$\{fmtH\(hv\)\}h` : "—"\}/.test(ordi), "ordinateur : heures « Xh / Yh » inchangées");
 exiger(/width: 18, height: 18, borderRadius: "50%"/.test(ordi) && /marginLeft: idx === 0 \? 0 : -6/.test(ordi), "ordinateur : pastilles ouvriers inchangées");
@@ -127,8 +141,8 @@ exiger(BRUT.includes(".p2-root .p2-cr-btn { opacity: 1; }"), "bouton compte rend
 
 // ─── Résultat ─────────────────────────────────────────────────────────────
 if (erreurs.length) {
-  console.error(`ÉCHEC — ${erreurs.length} problème(s) sur la carte de tâche téléphone du Phasage :`);
+  console.error(`ÉCHEC — ${erreurs.length} problème(s) sur la ligne de tâche téléphone du Phasage (ex-carte) :`);
   for (const e of erreurs) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log("OK — carte de tâche téléphone du Phasage : dans l'écran, heures libellées, ouvriers lisibles, cibles ≥ 40 px, ordinateur inchangé.");
+console.log("OK — ligne de tâche téléphone du Phasage (ex-carte) : dans l'écran, heures mêmes sources et même rouge, ouvriers lisibles, cibles ≥ 44 px, ordinateur inchangé.");

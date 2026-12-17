@@ -32,7 +32,7 @@
 // Une impossibilité reste visible : champ manquant = « non renseigné », jamais
 // vide ni 0. Le PRP vient de src/Energie/parcEquipements.mjs (une seule table).
 // ─────────────────────────────────────────────────────────────────────────────
-import { NON_RENSEIGNE, FORMAT_CONTENU_SIGNE, chargeTotale, lireNombre } from "./miseEnServiceClim.mjs";
+import { NON_RENSEIGNE, FORMATS_CONTENU_SIGNE_LUS, chargeTotale, lireNombre } from "./miseEnServiceClim.mjs";
 import { teqCo2, prpFluide, normaliserFluide, nombreFr, dateFr } from "../Energie/parcEquipements.mjs";
 import { echapperHtml } from "./securitePdf.mjs";
 import {
@@ -108,7 +108,7 @@ export function modeleEtiquettesFluide({ ligne }) {
   if (!ligne) return { ok: false, erreur: "Fiche absente." };
   if (ligne.statut !== "signee") return { ok: false, erreur: "L'étiquette fluide s'imprime depuis une fiche signée." };
   const c = ligne.contenu_signe;
-  if (!c || typeof c !== "object" || c.format !== FORMAT_CONTENU_SIGNE) return { ok: false, erreur: "Contenu signé illisible (forme inconnue)." };
+  if (!c || typeof c !== "object" || !FORMATS_CONTENU_SIGNE_LUS.includes(c.format)) return { ok: false, erreur: "Contenu signé illisible (forme inconnue)." };
 
   const fl = c.fluide || {};
   const te = c.technicien || {};

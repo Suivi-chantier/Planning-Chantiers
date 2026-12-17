@@ -16,6 +16,8 @@
 import { ETAPES_PARCOURS, STATUTS_ETAPE, STATUTS_DOSSIER, STATUTS_DOSSIER_NON_CLOS, etapeCourante } from "../dossiers/parcours.mjs";
 import { pilotageDossier, JOURS_SANS_EVOLUTION } from "../dossiers/pilotage.mjs";
 import { missionPilotee, derniersContacts, nomClient } from "./crmV2Vue.mjs";
+// Tâche 3b (crm-frise-4-phases) : état de décalage, même source pour la frise, la fiche et le panneau.
+import { etatDecalage } from "./decalageDossier.mjs";
 
 export const SEUIL_INACTIVITE_DEFAUT = JOURS_SANS_EVOLUTION;
 /** Numéro de la première étape de « réalisation » (Financement) : avant, le projet est en préparation ou en recherche. */
@@ -126,6 +128,7 @@ export function lignesAvancement({ dossiers = [], clients = [], etapes = [], tac
       dossierId: d.id, clientId: d.client_id, client: client ? nomClient(client) : "Client introuvable",
       reference: d.reference, libelle: d.libelle || null, enCours: vivant,
       statutProjet: projet, statutDossier: STATUTS_DOSSIER[d.statut] ?? d.statut,
+      decalage: etatDecalage(d, aujourdhui),
       besoin: besoinClient(client ?? {}),
       conseiller: pilotage?.conseiller ?? utilisateurs.find((u) => u.id === d.conseiller_id)?.nom ?? client?.conseiller ?? null,
       cellules, terminees, applicables: applicables.length,

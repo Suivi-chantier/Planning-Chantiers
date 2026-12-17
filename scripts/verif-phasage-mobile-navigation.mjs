@@ -179,7 +179,9 @@ exiger(/if \(pieceFiltre && filtrerParPiece\(\[r\.tache\], pieceFiltre, pieces\)
   "résultat touché : le filtre pièce n'est levé que s'il cachait la tâche");
 exiger(/setTacheTrouveeId\(r\.tacheId\);/.test(ouvrir) && /setSaisieMobileTacheId\(r\.tacheId\);/.test(ouvrir),
   "résultat touché : tâche défilée et soulignée, feuille « mise à jour rapide » ouverte");
-exiger(/data-tache-id=\{isMobile \? String\(t\.id\) : undefined\}/.test(P), "carte : repère data-tache-id sur téléphone seulement");
+// Projet v2, tâche 1 : le repère est porté par la ligne dense (téléphone seulement).
+exiger(/"data-tache-id": String\(t\.id\)/.test(P) && /\{isMobile \? listeDenseMobile\(\) : blocTachesParPiece\(taches, rendreTache\)\}/.test(P),
+  "ligne téléphone : repère data-tache-id (téléphone seulement)");
 exiger(/el\.scrollIntoView\(\{ block: "center" \}\)/.test(P), "tâche trouvée : défilée jusqu'à l'écran");
 
 // Filtre par pièce, répartition.

@@ -1,8 +1,8 @@
 // src/Invest/crm/phasesCrm.mjs — Les 4 phases et les 15 jalons du CRM Clients (projet crm-frise-4-phases, tâche 1).
 //
 // Module PUR : aucune dépendance Supabase, aucune horloge, aucun effet de bord. Les données du dossier arrivent en
-// paramètre (`donnees`), ainsi que les jalons cochés à la main (`jalonsCoches`, liste vide tant que le stockage de la
-// tâche 2 n'existe pas). Façade front : ./phasesCrm.js. Rien n'est branché dans l'interface (tâche 3).
+// paramètre (`donnees`), ainsi que les jalons cochés à la main (`jalonsCoches` : lignes de invest_dossier_jalons, tâche 2 ;
+// préparation d'un cochage : ./jalonsCoches.mjs). Façade front : ./phasesCrm.js. La frise n'est pas encore branchée (tâche 3).
 //
 // Référence : docs/projets/crm-frise-4-phases.md (phases, jalons et libellés validés par Matthieu le 17/12/2026).
 //
@@ -16,13 +16,13 @@
 // - Jalon « fin d'étape » (Documents reçus, Analyse faite, Stratégie validée) : l'étape du parcours du même nom
 //   terminée = fait ; non applicable = sans objet ; tout autre statut = à faire ; ligne absente = non renseigné.
 // - Jalon « intermédiaire » (tous les autres) : preuves précises (onglets Acquisition / Financement, document, bien,
-//   tâche modèle cochée et datée, ancienne étape client) ; l'étape qui le contient terminée = fait ; l'étape qui le
+//   tâche modèle cochée et datée) ; l'étape qui le contient terminée = fait ; l'étape qui le
 //   contient « à venir » = à faire ; étape en cours sans preuve = non renseigné (à cocher).
 // - Tâches : seules les tâches modèles dont l'intitulé NOMME le jalon comptent, et seulement si elles sont « faite »
 //   avec une date (completed_at). Une tâche cochée sans date vient de la reprise en masse : elle ne prouve rien (cas
 //   réel : « Archiver l'acte » coché sur un dossier encore en Recherche).
 // - Projet tombé : si la Recherche n'est plus terminée (retour à la recherche), les preuves d'un projet précédent
-//   (tâches, ancienne étape client, offre du bien) ne comptent plus pour Offre acceptée, Compromis et la phase Achat.
+//   (tâches, offre du bien) ne comptent plus pour Offre acceptée, Compromis et la phase Achat.
 //   Une acquisition abandonnée (`abandon_le`) ne compte jamais.
 // - Compromis signé : rangé en phase Recherche, alors que l'étape du parcours qui le porte est « Acquisition »
 //   (après Financement). Les étapes ne sont pas réécrites : seule la lecture change.
@@ -34,7 +34,7 @@
 // sortie « à faire » suivie d'une sortie atteinte = données contradictoires → « phase indéterminée ».
 // La phase Suivi ne se quitte que par la clôture manuelle avec motif (statut du dossier), pas par un jalon.
 
-import { ETAPES_PARCOURS, STATUTS_DOSSIER, lireEtapeClient } from "../dossiers/parcours.mjs";
+import { ETAPES_PARCOURS, STATUTS_DOSSIER } from "../dossiers/parcours.mjs";
 import { lireTravaux, lireTransmission, statutCondition, offreAcceptee, statutBien } from "../dossiers/offre2Vue.mjs";
 import { CATEGORIE_ACTE } from "../dossiers/signatureNotaire.mjs";
 
@@ -68,7 +68,7 @@ export const PHASES_CRM = Object.freeze([
       { cle: "visites", libelle: "Visites", sources: ["bien de la recherche « visité »", "étape Recherche terminée"] },
       { cle: "projet_presente", libelle: "Projet présenté", sources: ["bien montré au client (espace client)", "tâche « Envoyer le dossier de présentation » faite et datée", "étape Opportunités terminée"] },
       { cle: "offre_acceptee", libelle: "Offre acceptée", sources: ["onglet Acquisition : offre acceptée le", "bien retenu dont l'offre d'achat est « Acceptée »", "étape Acquisition terminée"] },
-      { cle: "compromis_signe", libelle: "Compromis signé", sources: ["onglet Acquisition : compromis signé le", "tâche « Archiver le compromis dans le Drive » ou « Suivre la signature du compromis » faite et datée", "ancienne étape client 9 à 13 (reprise du 30/09/2026)", "étape Acquisition terminée"] },
+      { cle: "compromis_signe", libelle: "Compromis signé", sources: ["onglet Acquisition : compromis signé le", "tâche « Archiver le compromis dans le Drive » ou « Suivre la signature du compromis » faite et datée", "étape Acquisition terminée"] },
     ]),
     sortie: Object.freeze({ type: "jalon", jalon: "compromis_signe", libelle: "Compromis signé" }),
   }),
@@ -116,14 +116,20 @@ export const TACHES_JALONS = Object.freeze({
   compromis_signe: ["Archiver le compromis dans le Drive", "Suivre la signature du compromis"],
   dossier_bancaire: ["Constituer le dossier bancaire"],
 });
-// Ancienne étape client (invest_clients.etape, gardée dans invest_dossiers.reprise.client_etape) : la position 8 est
-// « Signature du compromis » (en cours) ; 9 et au-delà viennent après le compromis.
-export const POSITION_CLIENT_APRES_COMPROMIS = 9;
+// Ancienne étape client (invest_clients.etape, gardée dans invest_dossiers.reprise.client_etape) : NE PROUVE AUCUN
+// JALON. Décision de Matthieu du 17/12/2026 (« NON, en effet, Loris et Léo et Léa le dossier n'a pas abouti, manque
+// de financement ») : les positions 9 à 13 de la reprise du 30/09/2026 ne prouvent pas le compromis signé.
+//
+// Phase Suivi (décision de Matthieu du 17/12/2026 : « Il faut dissocier la signature notaire de la possible date de
+// mise en location ») : Travaux, Mise en location et Bien loué ne sont JAMAIS déduits de l'acte signé, de l'acquisition
+// terminée ni de l'étape Suivi terminée — seulement de leur propre donnée (fin des travaux, date de transmission saisie
+// à la main dans « Transmission », date de mise en location de l'onglet Acquisition), sinon cochés à la main.
 
 // ── Lecture des données ─────────────────────────────────────────────────────
 const jour = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 const liste = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
 const plusRecente = (dates) => dates.filter(Boolean).sort().at(-1) ?? null;
+const plusAncienne = (dates) => dates.filter(Boolean).sort()[0] ?? null;
 
 const fait = (source, date = null) => ({ etat: "fait", source, date: date ?? null });
 const aFaire = (source) => ({ etat: "a_faire", source, date: null });
@@ -194,7 +200,8 @@ const LECTEURS = {
   visites(ctx) {
     const props = liste(ctx.donnees.propositions);
     const visitees = props.filter((p) => statutBien(p.statut) === "visite");
-    if (visitees.length) return fait("bien de la recherche « visité »", plusRecente(visitees.map((p) => jour(p.date_proposition))));
+    // Date retenue : celle de la PREMIÈRE visite (le jalon est atteint dès le premier bien visité).
+    if (visitees.length) return fait("bien de la recherche « visité »", plusAncienne(visitees.map((p) => jour(p.date_proposition))));
     return repliEtape(ctx, "recherche");
   },
   projet_presente(ctx) {
@@ -218,10 +225,6 @@ const LECTEURS = {
     if (ctx.projetCourantPossible) {
       const t = tacheDatee(ctx, "compromis_signe");
       if (t) return t;
-      const pos = lireEtapeClient(ctx.dossier.reprise?.client_etape);
-      if (pos?.position >= POSITION_CLIENT_APRES_COMPROMIS || pos?.finalise) {
-        return fait(`ancienne étape client « ${ctx.dossier.reprise.client_etape} » (reprise du 30/09/2026, sans date)`);
-      }
     }
     return repliEtape(ctx, "acquisition");
   },
@@ -289,20 +292,29 @@ function repliSuivi(ctx, raisonAFaire) {
   return nonRenseigne("aucune donnée de suivi saisie — à cocher");
 }
 
-/** Jalons cochés à la main (tâche 2) : { jalon, coche_le? } ; une clé inconnue est ignorée. */
+/**
+ * Jalons cochés à la main (tâche 2) : lignes de public.invest_dossier_jalons
+ * { jalon, etat: fait | sans_objet | annule, date_jalon, commentaire } (ancienne forme { jalon, coche_le } acceptée).
+ * Une clé inconnue est ignorée ; une case décochée (etat « annule ») ne compte plus.
+ */
 function cochesParJalon(jalonsCoches) {
   const m = new Map();
   for (const c of liste(jalonsCoches)) {
     const cle = c.jalon ?? c.cle;
+    if ((c.etat ?? "fait") === "annule") continue;
     if (JALONS_CRM.some((j) => j.cle === cle)) m.set(cle, c);
   }
   return m;
+}
+function lireCoche(coche) {
+  if (coche.etat === "sans_objet") return sansObjet("marqué « sans objet » à la main");
+  return fait("coché à la main", jour(coche.date_jalon ?? coche.coche_le));
 }
 
 /**
  * État de chacun des 15 jalons.
  * @param donnees  { dossier, etapes, taches, pieces, propositions (avec `bien`), acquisitions, financement, banques }
- * @param jalonsCoches liste des jalons cochés à la main (vide pour l'instant)
+ * @param jalonsCoches lignes de invest_dossier_jalons (jalons cochés à la main)
  * @returns objet indexé par clé de jalon : { cle, libelle, phase, etat, etatLibelle, source, date, automatique }
  */
 export function jalonsDuDossier(donnees = {}, jalonsCoches = []) {
@@ -312,8 +324,11 @@ export function jalonsDuDossier(donnees = {}, jalonsCoches = []) {
   for (const j of JALONS_CRM) {
     const auto = LECTEURS[j.cle](ctx);
     const coche = coches.get(j.cle);
-    const lu = coche && auto.etat !== "fait" ? { ...fait("coché à la main", jour(coche.coche_le)), avantCoche: auto } : auto;
-    res[j.cle] = { cle: j.cle, libelle: j.libelle, phase: j.phase, ...lu, etatLibelle: ETATS_JALON[lu.etat], automatique: auto };
+    // Un jalon déjà atteint par les données (fait ou sans objet) garde sa source : la case à la main ne s'y applique pas.
+    const manuel = coche && !ATTEINT.has(auto.etat) ? coche : null;
+    const lu = manuel ? { ...lireCoche(manuel), avantCoche: auto } : auto;
+    res[j.cle] = { cle: j.cle, libelle: j.libelle, phase: j.phase, ...lu, etatLibelle: ETATS_JALON[lu.etat], automatique: auto,
+      manuel: manuel ? { etat: manuel.etat ?? "fait", date: jour(manuel.date_jalon ?? manuel.coche_le), commentaire: manuel.commentaire ?? null } : null };
   }
   return res;
 }
