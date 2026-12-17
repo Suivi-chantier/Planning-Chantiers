@@ -164,7 +164,10 @@ Aucune migration prévue : la marque « chantier sous-traité » est déjà écr
   case de la Validation est identique au caractère près. Le chiffre principal
   du Planning garde son écriture (« X € + » quand un chantier est inconnu, au
   lieu de « X € * » sur la Validation : inchangé, hors tâche ; identique dès
-  que tout est connu). Jour : l'inventaire prévoyait « même règle que la
+  que tout est connu ; correction après le premier contrôle GitHub : le
+  Planning écrivait « 24 366 € » avec une espace ordinaire avant « € », la
+  Validation avec une espace insécable — le Planning prend désormais
+  `fmtEurJour`, comme la Validation, différence invisible à l'écran). Jour : l'inventaire prévoyait « même règle que la
   Validation du jour » → pastille « Réel » (nos équipes) inchangée et petite
   pastille grise « Sous-traitance » à côté, textes de `sousTraitanceJourneeV1`
   (comme la case de la tâche 2b), seulement les jours où un sous-traité a

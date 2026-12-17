@@ -24,7 +24,7 @@
 
 import { valeurDevisTache } from "../chantierFinance.mjs";
 import { etatLiaisonLigne, lignesDeCellule } from "./liaisonPlanningV1.mjs";
-import { EXPLICATION_PRODUCTION_SEMAINE } from "./productionJourneeV1.mjs";
+import { EXPLICATION_PRODUCTION_SEMAINE, fmtEurJour } from "./productionJourneeV1.mjs";
 import { complementSemaineSousTraitanceV1 } from "./productionSousTraiteeV1.mjs";
 
 const round2 = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
@@ -140,7 +140,8 @@ export function reelSemainePlanningV1({ joursPasses = [], reel } = {}) {
   if (!reel?.charge) return { texte: "…", titre: "Chargement de l'argent produit…", dont: null };
   if (reel.erreur || !reel.semaine) return { texte: "inconnu", titre: "Lecture des comptes rendus ou des relevés impossible.", dont: null };
   const s = reel.semaine;
-  const texte = s.nbChantiers === 0 ? "aucun relevé" : fmtEur(s.totalConnu) + (s.nbInconnus > 0 ? " +" : "");
+  // fmtEurJour : même écriture que la case de la Validation (espace insécable avant « € »).
+  const texte = s.nbChantiers === 0 ? "aucun relevé" : fmtEurJour(s.totalConnu) + (s.nbInconnus > 0 ? " +" : "");
   const c = complementSemaineSousTraitanceV1(s.separation);
   return {
     texte,
