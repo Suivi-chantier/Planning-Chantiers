@@ -1,14 +1,13 @@
 # Projet : Relances du cycle de vie vers un responsable par étape
 
 Cahier rédigé le 17/12/2026 par Claude à partir de la demande de François et
-de ses réponses (même jour). **Proposition à valider par François** : les
-sections de François ci-dessous sont un premier jet ; il les corrige s'il le
-souhaite, puis donne le feu vert pour lancer le projet.
+de ses réponses (même jour). Validé par François le 17/12/2026
+(« Oui, lance le projet »).
 Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
 
 ---
 
-<!-- Sections de François : Claude ne les modifie jamais (une fois validées). -->
+<!-- Sections de François : Claude ne les modifie jamais. -->
 
 ## Objectif métier
 
@@ -84,7 +83,7 @@ François lui-même après la simulation.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Responsables par famille : réglage `relances_cycle_vie.responsables` (Devis / Facturation / Phasage → identifiant d'utilisateur), écran Réglages → Relances avec trois listes, `relancesCycleVie.mjs` adresse les relances devis / acompte au responsable de la famille, message « relance impossible » si personne n'est réglé ou compte inactif ; tâche planifiée et fiche chantier suivent ; `verif-*` branché ; entrée `journalMaj.js` | à faire | Auto (pas de migration : réglage dans `planning_config`) | Contrôles verts ; la fiche chantier affiche « Relance devis → Loris Bessonneau » | — |
+| 1 | Responsables par famille : réglage `relances_cycle_vie.responsables` (Devis / Facturation / Phasage → identifiant d'utilisateur), écran Réglages → Relances avec trois listes, `relancesCycleVie.mjs` adresse les relances devis / acompte au responsable de la famille, message « relance impossible » si personne n'est réglé ou compte inactif ; tâche planifiée et fiche chantier suivent ; `verif-*` branché ; entrée `journalMaj.js` | en cours | Auto (pas de migration : réglage dans `planning_config`) | Contrôles verts ; la fiche chantier affiche « Relance devis → Loris Bessonneau » | — |
 | 2 | Relances facturation : types `acompte_non_facture` (référence « Devis signé »), `solde_non_emis` (référence « Réception + PV »), `solde_non_regle` (référence émission de la facture de solde), mêmes règles de délai / semaine / anti-doublon, e-mails dédiés ; étapes visibles sur la fiche chantier | à faire | Auto | Simulation sur les vrais chantiers (aucun envoi) recopiée dans le compte rendu | — |
 | 3 | Relance phasage : type `phasage`, référence = date de début du chantier moins le délai réglé, terminée quand « Phasage créé » est validé ; « relance impossible : date de début inconnue » visible | à faire | Auto | Simulation sur les vrais chantiers recopiée dans le compte rendu | — |
 | 4 | Notification téléphone : nouveau type de notification « Relance cycle de vie », ciblage par personne dans le moteur `send-push`, envoi groupé (une notification par personne et par jour, qui liste les chantiers), même anti-doublon que l'e-mail | à faire | Auto (migration additive éventuelle vérifiée) | La notification apparaît dans la cloche du destinataire ; aucun doublon avec l'e-mail | — |
@@ -99,5 +98,8 @@ personne fixe par famille, réglable. Constat sur la base : Loris Bessonneau,
 Camille Landais et François Huet sont actifs (rôle admin, adresse e-mail
 réelle) ; le réglage des relances n'existe pas encore (donc éteint) et aucune
 relance n'a jamais été envoyée.
+
+**17/12/2026 — Feu vert de François.** « Oui, lance le projet » : le cahier
+et le découpage en 5 tâches sont validés tels quels. Démarrage par la tâche 1.
 
 ## Comptes rendus
