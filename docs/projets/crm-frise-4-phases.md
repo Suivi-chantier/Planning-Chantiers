@@ -102,7 +102,7 @@ d'accès (honoraires réservés à la direction).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
 | 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en ligne | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
-| 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en cours | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | — |
+| 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en cours | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | #857 |
 | 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
 | 6 | Honoraires attendus par phase, réservés à la direction | à faire | **arrêt : droits d'accès** | verif : « non renseigné » si montant absent ; invisible hors direction | — |
@@ -151,6 +151,16 @@ d'accès (honoraires réservés à la direction).
   policies identiques à leur modèle). Un jalon déjà prouvé par les données
   (fait ou sans objet) ne se coche pas. Le bloc « Jalons » est affiché sur la
   fiche dossier (les deux fiches), pas encore sur la frise (tâche 3).
+
+- 17/12/2026 — Tâche 3 : la frise remplace les 7 grandes étapes par 4 colonnes
+  (une par phase). Les cas « Phase indéterminée », « Hors frise » et « Phase
+  non lisible » sont affichés à part, sous les colonnes, seulement s'ils
+  comptent un dossier. Le clic sur une tuile pour filtrer disparaît : chaque
+  colonne montre déjà ses cartes. Les données des jalons sont lues par CrmV2
+  (8 requêtes groupées, seulement quand la frise est affichée) ; le bloc
+  « Jalons » de la fiche passe par le même chargement (une requête de plus
+  pour lui : la mission). Sur téléphone, les colonnes passent en liste.
+  Questions ouvertes à Matthieu (tâche 1) : choix par défaut gardés.
 
 ## Comptes rendus
 
@@ -344,3 +354,63 @@ Dossiers de test (à part) :
 - Réponse de Matthieu (17/12/2026) : « Oui, garde ces droits et mets en
   ligne ». Droits conservés tels quels, #837 fusionnée.
 
+### Tâche 3 — 17/12/2026 (sous-agent)
+
+- Demande de fusion #857, branche `claude/crm-4-phases-t3-1797518141`.
+  Aucune migration, aucune écriture en base, aucun droit modifié
+  (`src/access.js` inchangé : la vue est dans la page CRM existante).
+- **Ce que voit le conseiller** : dans « Frise & cartes », 4 colonnes
+  (Mission & stratégie · Recherche · Achat · Suivi), chacune avec son nombre
+  de dossiers, un trait de couleur par dossier et « X à traiter » / « rien
+  d'urgent ». Dessous, les cartes de la phase, les plus urgentes d'abord
+  (même tri qu'avant). Carte : client, référence · budget, badge d'urgence,
+  mini-jauge (●●○○, un point par jalon, plein seulement si fait ou sans
+  objet) + « Jalon en cours : X (état) », « non renseigné » en orange ;
+  prochaine action ; date (en rouge si en retard) ; conseiller (« conseiller
+  non renseigné » s'il manque) ; qui agit ; étape en cours ; blocage.
+  Boutons inchangés : « Faire le point » (panneau 860 px sur place),
+  « Appeler », « Fiche → ». Lecture des jalons impossible : bandeau rouge, et
+  tous les dossiers dans « Phase non lisible ». Pendant la première lecture :
+  « Lecture des jalons des dossiers… » (aucune phase affichée).
+- **Mêmes sources** : action, échéance, retard, qui agit, conseiller viennent
+  de `lignesAvancement` / `ouEnEstOn` ; la phase et la jauge de `jaugePhase`
+  (même module que le bloc « Jalons »). Module `friseCartes.mjs` adapté (pur,
+  façade inchangée) ; nouveau module pur `sourcesPhases.mjs` (+ façade) qui
+  répartit les lignes lues par dossier ; chargement `phasesChargement.js`.
+- **Requêtes** : 8 requêtes groupées pour tous les dossiers en cours
+  (missions, tâches nommant un jalon, documents « Acte authentique », biens
+  proposés par client, acquisitions, financement, banques, jalons cochés),
+  filtrées sur la liste des dossiers, lancées seulement quand la frise est
+  affichée et relues après chaque « Actualiser » ou enregistrement. Les étapes
+  sont celles déjà chargées par le CRM.
+- **Dossiers clos** : 5 dossiers clos (INV-2026-0001, 0003, 0006, 0016,
+  0017) ne sont pas dans la frise ; ils en étaient déjà exclus (filtre
+  « dossier en cours » de `lignesAvancement`, inchangé). Archive : tâche 4.
+- **Vrais dossiers** (lecture seule du 17/12/2026, module branché rejoué sur
+  les 21 dossiers non clos) :
+
+| Colonne | Vrais dossiers (19) |
+|---|---|
+| 1 Mission & stratégie | 4 (POILVILAIN, Bossard, Martin Laurent, Marcheix) |
+| 2 Recherche | 10 (ALEX et DELPHINE, NORNIELLA, RABINEAU, LUCIENNE, LEGAULT, MARTIN Thibault, LANDAIS, ANITEI, Marius and co, MARET) |
+| 3 Achat | 4 (LEO et LEA, Bessonneau, SANYAS, MAËLYS et LUCAS) |
+| 4 Suivi | 1 (PELLETREAU) |
+| Phase indéterminée | 0 |
+| Hors frise | 0 |
+| Phase non lisible | 0 |
+
+  Dossiers de test (à part) : RECETTE-T2A en Mission & stratégie, TEST
+  FRANÇOIS en « Hors frise » (mission non signée). Identique à la
+  correspondance de la tâche 1. Le nombre « à traiter » par colonne n'a pas
+  été recalculé hors de l'application.
+- Vérifications : `verif-crm-frise-cartes` réécrite pour les 4 phases (14
+  contrôles, lot `rapides-*`, nom d'étape mis à jour) ; `verif-crm-phases`
+  (interdiction de brancher la frise levée : seuls la frise et le bloc
+  Jalons lisent les phases), `verif-crm-carte-faire-le-point`,
+  `verif-crm-frise-par-defaut` (téléphone : colonnes en liste) adaptées.
+  En local : ces quatre + `verif-crm-faire-le-point`,
+  `verif-mobile-invest-fenetres`, `verif-regroupement-verifications`,
+  `verif-crm-etape-depliee`, `verif-invest-crm-v2` verts.
+  `verif-crm-jalons-coches` non lancé en local (PGlite non installé) : il
+  tourne sur GitHub.
+- Entrée ajoutée en tête de `src/Renovation/journalMaj.js` (CRM Clients).
