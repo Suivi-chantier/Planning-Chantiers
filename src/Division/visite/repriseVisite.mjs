@@ -128,7 +128,7 @@ const cleLibelle = (l) => sansAccents(l).replace(/\s+/g, "");
 /**
  * Niveaux de la visite rapprochés des niveaux de l'étude (même bâtiment), par libellé.
  * `niveauxEtude` : lignes division_niveaux du bâtiment ; `plansParNiveau` : { niveau_id: version courante }.
- * → [{ cle, libelle, ordre, hspM (mesurée ou null), dxf ({ chemin, nom } ou null),
+ * → [{ cle, libelle, ordre, hspM (mesurée ou null), dxf ({ chemin, nom } ou null), pdf (PDF iMapper, { chemin, nom } ou null),
  *      action: "creer" | "existant", niveauId (existant), completerHsp (bool),
  *      formulaire (pour validerNiveau, si créé), importPropose (bool) }]
  */
@@ -140,14 +140,15 @@ export function rapprocherNiveaux(releveLaser, niveauxEtude = [], plansParNiveau
     const libelle = texte(n.libelle) || `Niveau ${i + 1}`;
     const hspM = n.hsp_statut === HSP_MESUREE && Number(n.hsp_m) > 0 ? n.hsp_m : null; // inconnu reste inconnu
     const dxf = n.fichiers?.dxf && (!bienId || cheminReleveDuBien(bienId, n.fichiers.dxf.chemin)) ? n.fichiers.dxf : null;
+    const pdf = dxf && n.fichiers?.pdf && (!bienId || cheminReleveDuBien(bienId, n.fichiers.pdf.chemin)) ? n.fichiers.pdf : null;
     const ex = existants.find((e) => !pris.has(e.id) && cleLibelle(e.libelle) === cleLibelle(libelle));
     if (ex) {
       pris.add(ex.id);
       const sansHsp = ex.hsp_m === null || ex.hsp_m === undefined;
-      return { cle: n.id, libelle, ordre: n.ordre, hspM, dxf, action: "existant", niveauId: ex.id,
+      return { cle: n.id, libelle, ordre: n.ordre, hspM, dxf, pdf, action: "existant", niveauId: ex.id,
         completerHsp: sansHsp && hspM !== null, formulaire: null, importPropose: !!dxf && !plansParNiveau?.[ex.id] };
     }
-    return { cle: n.id, libelle, ordre: n.ordre, hspM, dxf, action: "creer", niveauId: null, completerHsp: false,
+    return { cle: n.id, libelle, ordre: n.ordre, hspM, dxf, pdf, action: "creer", niveauId: null, completerHsp: false,
       formulaire: { libelle, altitude: "", epaisseur: "", hsp: hspM === null ? "" : metresVersSaisie(hspM) }, importPropose: !!dxf };
   });
 }

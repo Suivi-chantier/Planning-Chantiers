@@ -16,6 +16,7 @@ import {
   lignesHauteurs, operationsConfirmation, operationsSaisie, resumeHauteurs, saisieMetres,
 } from "./hauteursPieces.js";
 import { Pastille, champStyle } from "./uiContraintes.jsx";
+import { useNomsPdf } from "../plan/pdfPlanContexte.js";
 
 // Demande de défilement jusqu'au bloc (lien « Réglez-les dans l'onglet Plan » du formulaire de niveau).
 let defilementDemande = false;
@@ -75,7 +76,8 @@ export default function BlocHauteursPieces({ T, s, etat, niveau, lectureSeule = 
     defilementDemande = false;
     ref.current?.scrollIntoView?.({ block: "start" });
   }, []);
-  const lignes = lignesHauteurs(etat, niveau);
+  const noms = useNomsPdf();
+  const lignes = lignesHauteurs(etat, niveau, { noms });
   return (
     <section ref={ref} id={ANCRE_HAUTEURS} style={s.sectionTitre} data-plan-hauteurs-pieces={niveau.id}>
       <div style={{ ...s.titre, fontSize: 14 }}>{TITRE_HAUTEURS}</div>
