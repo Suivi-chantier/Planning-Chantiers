@@ -17,7 +17,7 @@ import { Snowflake, Plus, AlertTriangle, Pencil } from "lucide-react";
 import { Icon } from "../ui";
 import { FONT, RADIUS, getBranchAccent } from "../constants";
 import {
-  syntheseEquipement, filtrerEquipements, equipementVide, depuisLigne, erreursSaisie, teqCo2, frequenceControle,
+  syntheseEquipement, filtrerEquipements, equipementsChargeARepartir, equipementVide, depuisLigne, erreursSaisie, teqCo2, frequenceControle,
   libelleTypeUnite, nombreFr, TYPES_UNITE_PARC, FLUIDES_PROPOSES, NON_RENSEIGNE,
 } from "./parcEquipements.js";
 import { chargerEquipements, creerEquipement, enregistrerEquipement } from "./parcEquipementsDonnees.js";
@@ -68,6 +68,7 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
   }, [recharger]);
 
   const visibles = useMemo(() => filtrerEquipements(liste || [], filtres, aujourdhui), [liste, filtres, aujourdhui]);
+  const aRepartir = useMemo(() => equipementsChargeARepartir(liste || []), [liste]);
   const nomChantier = (id) => (chantiers || []).find((c) => String(c.id) === String(id))?.nom || id;
 
   const ouvrir = (ligne) => {
@@ -109,7 +110,7 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
       </div>
       <p style={{ fontSize: FONT.sm.size, color: T?.textSub, margin: "0 0 16px" }}>
         Chaque unité de climatisation posée, avec sa charge de fluide, son équivalent CO₂ et ses échéances (contrôle d'étanchéité, garantie).
-        Les unités des fiches de mise en service signées y entreront automatiquement dans une prochaine version.
+        Les unités d'une fiche de mise en service signée y entrent automatiquement, au moment de la signature.
       </p>
 
       {message && (
@@ -156,6 +157,14 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
               <Icon as={AlertTriangle} size={16} color="#ef4444" /> Parc illisible pour l'instant ({erreurLecture}) : la liste n'est pas vide, elle n'a pas pu être lue.
             </p>
           )}
+          {aRepartir.length > 0 && (
+            <div data-alerte="charge-a-repartir" role="status" style={{ padding: "8px 12px", borderRadius: RADIUS.md, marginBottom: 12, fontSize: FONT.sm.size,
+              background: "rgba(245,158,11,0.12)", color: "#b45309", display: "flex", gap: 6, alignItems: "center" }}>
+              <Icon as={AlertTriangle} size={16} color="#b45309" />
+              Charge du circuit à répartir : {aRepartir.length} unité{aRepartir.length > 1 ? "s" : ""} extérieure{aRepartir.length > 1 ? "s" : ""} d'une même fiche de mise en service
+              (une seule charge saisie pour plusieurs unités extérieures). Saisissez la charge de chacune avec « Modifier ».
+            </div>
+          )}
           {liste && liste.length === 0 && <p style={{ color: T?.textMuted }}>Aucun équipement dans le parc pour l'instant. « Nouvel équipement » pour en ajouter un.</p>}
           {liste && liste.length > 0 && visibles.length === 0 && <p style={{ color: T?.textMuted }}>Aucun équipement ne correspond aux filtres.</p>}
 
@@ -171,7 +180,7 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
                 </thead>
                 <tbody>
                   {visibles.map((e) => {
-                    const syn = syntheseEquipement(e, aujourdhui);
+                    const syn = syntheseEquipement(e, aujourdhui, liste || []);
                     return (
                       <tr key={e.id} style={{ borderBottom: `1px solid ${T?.border}`, opacity: syn.retire ? 0.6 : 1 }}>
                         <td style={{ padding: "8px 6px", fontWeight: 600 }}>{e.client_nom || NON_RENSEIGNE}{e.chantier_id ? <div style={{ fontSize: FONT.xs.size, color: T?.textMuted }}>Chantier : {nomChantier(e.chantier_id)}</div> : null}</td>
@@ -179,6 +188,7 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
                         <td style={{ padding: "8px 6px" }}>
                           {[e.marque, e.modele].filter(Boolean).join(" ") || NON_RENSEIGNE}
                           <div style={{ fontSize: FONT.xs.size, color: T?.textMuted }}>{libelleTypeUnite(e.type_unite)}{e.numero_serie ? ` · n° ${e.numero_serie}` : ""}{e.puissance_kw != null ? ` · ${nombreFr(Number(e.puissance_kw), 2)} kW` : ""}</div>
+                          {e.mise_en_service_id && <div style={{ fontSize: FONT.xs.size, color: T?.textMuted }}>Issu d'une fiche de mise en service signée</div>}
                           {syn.retrait && <div style={{ fontSize: FONT.xs.size, color: "#94a3b8" }}>{syn.retrait}</div>}
                         </td>
                         <td style={{ padding: "8px 6px" }}>{e.fluide || NON_RENSEIGNE}</td>

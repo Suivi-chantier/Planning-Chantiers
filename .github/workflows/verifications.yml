@@ -1464,6 +1464,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-parc.mjs
 
+      # --- Pôle Énergie : les unités d'une fiche signée entrent dans le parc (projet pole-energie, tâche 1.2)
+      - name: 'Pôle Énergie — alimentation du parc : signer une fiche de mise en service crée un équipement par unité depuis le contenu signé, une seule fois, charge du circuit sur l''unité extérieure (« à répartir » s''il y en a plusieurs, « portée par l''unité extérieure » pour les intérieures), fiche refaite → anciens équipements retirés du parc, un brouillon n''alimente rien, déclencheur ordinaire sans règle d''accès ajoutée, retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-parc-alimentation.mjs
+
       # --- Pôle Énergie : outillage fluides avec étalonnage (projet pole-energie, tâche 3.2)
       - name: 'Pôle Énergie — outillage fluides dans le Matériel : étalonnage à jour, à refaire bientôt à 11 mois, expiré le jour de l''échéance, « date d''étalonnage non renseignée » (jamais « à jour »), mise en service bloquée sans détecteur de fuites étalonné à jour avec la raison en clair, cinq colonnes ajoutées à materiel sans toucher aux règles d''accès ni aux outils existants (base embarquée, données fictives)'
         if: ${{ !cancelled() }}

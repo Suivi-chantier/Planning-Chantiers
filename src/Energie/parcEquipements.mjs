@@ -98,12 +98,21 @@ export function nombreFr(n, decimales = 3) {
  * Fluide inconnu ou charge non renseignée : tonnes = null, texte « t éq. CO₂
  * non calculable (…) ». Une charge de 0 saisie donne 0 t (calculable).
  */
-export function teqCo2({ fluide, chargeKg, typeUnite = null } = {}) {
+export function teqCo2({ fluide, chargeKg, typeUnite = null, contexteCharge = null } = {}) {
   const charge = lireNombre(chargeKg);
   const prp = prpFluide(fluide);
   const raisons = [];
   if (!texte(fluide)) raisons.push("fluide non renseigné");
   else if (prp === null) raisons.push(`fluide « ${texte(fluide)} » inconnu`);
+  // Unité venue d'une fiche de mise en service signée (tâche 1.2) : la charge
+  // du circuit est portée par l'unité extérieure, ou reste à répartir quand la
+  // fiche compte plusieurs unités extérieures pour une seule charge.
+  const motifFiche = charge === null ? LIBELLE_CONTEXTE_CHARGE[contexteCharge] || null : null;
+  if (motifFiche) {
+    const raison = [motifFiche, ...raisons].join(", ");
+    const autres = raisons.length ? ` (${raisons.join(", ")})` : "";
+    return { tonnes: null, calculable: false, raison, texte: `${NON_CALCULABLE} — ${motifFiche}${autres}` };
+  }
   if (charge === null) {
     raisons.push(typeUnite === "interieure"
       ? "charge non renseignée (pour un split, la charge du circuit se saisit sur l'unité extérieure)"
@@ -207,17 +216,58 @@ export function estRetire(e) {
   return !!lireDate(e?.retire_le);
 }
 
+// ─── Unités venues d'une fiche de mise en service signée (tâche 1.2) ────────
+// La fiche n'a qu'une charge pour tout le circuit (charge usine + complément).
+// La base (déclencheur energie_parc_depuis_mise_en_service) la porte sur
+// l'unité extérieure quand il n'y en a qu'une ; les unités intérieures restent
+// sans charge ; avec plusieurs unités extérieures, aucune ne reçoit la charge
+// (pas de répartition au hasard) : elle est « à répartir ».
+export const CONTEXTES_CHARGE = Object.freeze({ PORTEE_PAR_EXTERIEURE: "portee_par_exterieure", A_REPARTIR: "a_repartir" });
+export const LIBELLE_CONTEXTE_CHARGE = Object.freeze({
+  portee_par_exterieure: "charge portée par l'unité extérieure",
+  a_repartir: "charge du circuit à répartir",
+});
+
+/**
+ * Pourquoi une unité issue d'une fiche n'a pas de charge.
+ * `liste` : le parc lu (pour compter les unités extérieures de la même fiche).
+ * → "portee_par_exterieure" | "a_repartir" | null (charge saisie, ou unité
+ *   saisie à la main : message habituel).
+ */
+export function contexteCharge(e, liste = []) {
+  if (!e || !texte(e.mise_en_service_id) || lireNombre(e.charge_kg) !== null) return null;
+  if (e.type_unite === "interieure") return CONTEXTES_CHARGE.PORTEE_PAR_EXTERIEURE;
+  if (e.type_unite !== "exterieure") return null;
+  const exterieures = (Array.isArray(liste) ? liste : [])
+    .filter((x) => texte(x?.mise_en_service_id) === texte(e.mise_en_service_id) && x?.type_unite === "exterieure");
+  return exterieures.length > 1 ? CONTEXTES_CHARGE.A_REPARTIR : null;
+}
+
+/** Équipements (non retirés) dont la charge du circuit reste à répartir. */
+export function equipementsChargeARepartir(liste = []) {
+  const l = Array.isArray(liste) ? liste : [];
+  return l.filter((e) => !estRetire(e) && contexteCharge(e, l) === CONTEXTES_CHARGE.A_REPARTIR);
+}
+
 /**
  * Tout ce que la liste affiche pour un équipement, calculé en un seul endroit.
- * `aujourdhui` : date du jour fournie par l'appelant.
+ * `aujourdhui` : date du jour fournie par l'appelant. `liste` (facultatif) :
+ * le parc lu, pour reconnaître une charge « à répartir » entre plusieurs
+ * unités extérieures d'une même fiche.
  */
-export function syntheseEquipement(e, aujourdhui) {
-  const co2 = teqCo2({ fluide: e?.fluide, chargeKg: e?.charge_kg, typeUnite: e?.type_unite });
-  const frequence = frequenceControle(co2.tonnes);
+export function syntheseEquipement(e, aujourdhui, liste = []) {
+  const contexte = contexteCharge(e, liste);
+  const co2 = teqCo2({ fluide: e?.fluide, chargeKg: e?.charge_kg, typeUnite: e?.type_unite, contexteCharge: contexte });
+  const portee = contexte === CONTEXTES_CHARGE.PORTEE_PAR_EXTERIEURE;
+  const frequence = portee
+    ? { code: "non_calculable", mois: null, libelle: "Suivie sur l'unité extérieure du circuit" }
+    : frequenceControle(co2.tonnes);
   const retire = estRetire(e);
   const controle = retire
     ? { etat: "retire", date: null, du: false, texte: "Retiré du parc : plus de contrôle" }
-    : prochainControle({ frequence, dateMiseEnService: e?.date_mise_en_service, aujourdhui });
+    : portee
+      ? { etat: "non_calculable", date: null, du: null, texte: "Contrôle d'étanchéité suivi sur l'unité extérieure du circuit" }
+      : prochainControle({ frequence, dateMiseEnService: e?.date_mise_en_service, aujourdhui });
   return {
     co2, frequence, controle, retire,
     garantie: statutGarantie(e?.fin_garantie, aujourdhui),
@@ -310,7 +360,7 @@ export function filtrerEquipements(liste, { client = "", fluide = "", controleDu
     if (q && !sansAccents(`${e?.client_nom || ""} ${e?.adresse || ""}`).includes(q)) return false;
     if (fluide === "inconnu") { if (prpFluide(e?.fluide) !== null) return false; }
     else if (fluide && normaliserFluide(e?.fluide) !== normaliserFluide(fluide)) return false;
-    if (controleDu && syntheseEquipement(e, aujourdhui).controle.etat !== "du") return false;
+    if (controleDu && syntheseEquipement(e, aujourdhui, liste).controle.etat !== "du") return false;
     return true;
   });
 }

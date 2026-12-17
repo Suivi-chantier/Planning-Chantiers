@@ -99,8 +99,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en attente de François | Arrêt (règle d'accès de la nouvelle table + page) | Équipements listés avec t éq. CO₂ et prochain contrôle | n° 823 (18 contrôles verts, non fusionnée) |
-| 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | à faire | Contrôles verts | Fiche signée → équipements créés, sans doublon | |
+| 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en ligne | Arrêt (règle d'accès de la nouvelle table + page) | Équipements listés avec t éq. CO₂ et prochain contrôle | n° 823 (fusionnée le 17/12/2026, migration appliquée) |
+| 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | en cours | Contrôles verts | Fiche signée → équipements créés, sans doublon | |
 | 1.3 | Table des interventions rattachées au parc ; la mise en service devient une intervention ; saisie entretien / contrôle / dépannage / récupération | à faire | Arrêt (règle d'accès) | Historique des interventions par équipement | |
 | 2.1 | Photos obligatoires (4) et champs obligatoires avant signature de la fiche | à faire | Arrêt (stockage des photos) | Signature impossible sans les 4 photos | |
 | 2.2 | Étiquette fluide à imprimer depuis la fiche signée | à faire | Contrôles verts | Étiquette PDF conforme | |
@@ -158,6 +158,20 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   - filet `verif-division-page` adapté au nouveau `canAccess` (même règle
     pour Rénovation).
 
+- **17/12/2026** — Réponse de François à la question de la tâche 1.1 :
+  « Oui, applique la règle et mets en ligne ». Migration
+  `energie_parc_equipements` appliquée telle quelle (table absente avant ;
+  après : enregistrée, RLS active, 2 règles — `profero_collaborateurs_seulement`
+  RESTRICTIVE, « parc equipements bureau » PERMISSIVE —, droits
+  `authenticated=arw`, aucun droit anon, 0 ligne). Conflit sur le journal des
+  mises à jour avec main résolu (entrées des deux côtés conservées), 18
+  contrôles verts, demande de fusion n° 823 fusionnée, déploiement Vercel
+  terminé, application en ligne (200).
+- **17/12/2026** — Point à faire confirmer par François auprès de l'organisme
+  agréé : valeurs de PRP à retenir (règlement 517/2014, celles du plan, ou
+  règlement 2024/573). Une seule table à changer dans
+  `src/Energie/parcEquipements.mjs`.
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
@@ -170,7 +184,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 3. Le compte Trackdéchets de Profero est-il créé ? Il faudra une clé d'accès
    pour la tâche 2.3.
 
-### Tâche 1.1 — parc d'équipements clim (17/12/2026) — en attente de François
+### Tâche 1.1 — parc d'équipements clim (17/12/2026) — en ligne
 
 - **Ce qui changera** : dans l'espace Profero Énergie, une entrée « Parc »
   dans le menu ouvre la page « Parc d'équipements » : une ligne par unité
