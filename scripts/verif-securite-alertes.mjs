@@ -83,8 +83,9 @@ test("3. migration : S1 / S2 ajoutés aux deux contrôles, anciens types conserv
   assert.deepEqual(codes(chkEtat), [...avant, "s1", "s2"]);
   // Le catalogue et la base acceptent exactement les mêmes types.
   // (F3, ajouté ensuite par *_notification_facture_sous_traitant.sql, est vérifié par
-  // verif-notification-facture-sous-traitant.mjs.)
-  assert.deepEqual(CODES_TYPES.filter((c) => c !== "F3").map((c) => c.toLowerCase()), [...avant, "s1", "s2"]);
+  // verif-notification-facture-sous-traitant.mjs ; R1, par
+  // *_notification_relances_cycle_vie.sql, par verif-relances-notification.mjs.)
+  assert.deepEqual(CODES_TYPES.filter((c) => c !== "F3" && c !== "R1").map((c) => c.toLowerCase()), [...avant, "s1", "s2"]);
 });
 
 test("4. migration : aucun droit, aucune fonction, aucune policy, aucune table", () => {

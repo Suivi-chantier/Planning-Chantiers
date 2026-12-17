@@ -216,8 +216,9 @@ test("8. migration : contrôle de type élargi à F3, rien d'autre ; retour arri
   const codes = m[1].split(",").map((x) => x.trim().replace(/'/g, ""));
   const avant = ["c1", "c2", "c3", "c4", "c5", "f1", "f2", "d1", "d2", "d3", "d4", "s1", "s2", "p1", "p2"];
   assert.deepEqual(codes, [...avant, "f3", "test"]);
-  // Le catalogue et la base acceptent les mêmes types (P1 / P2 : passerelles, hors catalogue).
-  for (const c of CODES_TYPES) assert.ok(codes.includes(c.toLowerCase()), c);
+  // Le catalogue et la base acceptent les mêmes types (P1 / P2 : passerelles, hors catalogue ;
+  // R1, ajouté ensuite par *_notification_relances_cycle_vie.sql, vérifié par verif-relances-notification.mjs).
+  for (const c of CODES_TYPES.filter((x) => x !== "R1")) assert.ok(codes.includes(c.toLowerCase()), c);
   const reste = sql.replace(/alter table public\.notifications drop constraint if exists notifications_type_check;/, "")
     .replace(/alter table public\.notifications add constraint notifications_type_check\s+check \(type in \([^)]*\)\);/, "");
   assert.equal(reste.trim(), "", "aucune autre instruction");

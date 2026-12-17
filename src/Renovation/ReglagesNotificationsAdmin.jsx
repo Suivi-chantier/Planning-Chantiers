@@ -172,6 +172,12 @@ export default function ReglagesNotificationsAdmin({ T, saveConfig }) {
                 </span>
                 <Interrupteur actif={rt.actif} onChange={() => majType(t.code, { actif: !rt.actif })} label={`${t.libelle} : ${rt.actif ? "activée, couper" : "coupée, activer"}`}/>
               </div>
+              {t.cible === "personne" ? (
+                <div style={{ fontSize: 13, color: T.textSub, marginBottom: 8 }}>
+                  Destinataire : une personne, pas un rôle — le responsable Devis, Facturation ou Phasage réglé dans <strong>Réglages › Relances</strong>.
+                  Elle reçoit une seule notification par passage, qui liste les chantiers relancés par e-mail. Jamais envoyée à un ouvrier.
+                </div>
+              ) : (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
                 {ROLES.map((ro) => {
                   const coche = rt.roles.includes(ro.id);
@@ -187,12 +193,13 @@ export default function ReglagesNotificationsAdmin({ T, saveConfig }) {
                   );
                 })}
               </div>
-              {t.rolesFixes && (
+              )}
+              {t.rolesFixes && t.cible !== "personne" && (
                 <div style={{ fontSize: 12, color: T.textMuted, marginBottom: 8 }}>
                   Destinataires imposés : {t.rolesFixes.join(", ")} seulement ({t.motifRolesFixes || "donnée confidentielle"}).
                 </div>
               )}
-              {rt.roles.length === 0 && (
+              {rt.roles.length === 0 && t.cible !== "personne" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", marginBottom: 8, background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.4)", borderRadius: RADIUS.md, fontSize: 13, color: "#f59e0b", fontWeight: 600 }}>
                   <Icon as={AlertTriangle} size={14}/>
                   Aucun rôle coché : cette notification ne sera envoyée à personne

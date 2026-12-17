@@ -21,7 +21,7 @@
 // regroupement suivent EXACTEMENT les règles du catalogue (statutPush,
 // preferenceActive, estRenovation de notificationsPushV1.mjs).
 
-import { statutPush, preferenceActive, estRenovation, lienPage } from "./notificationsPushV1.mjs";
+import { statutPush, preferenceActive, estRenovation, lienPage, CODES_TYPES_PERSONNE, estTypePersonne } from "./notificationsPushV1.mjs";
 
 export const TYPE_TRANSMISSION = "P1";
 export const TYPE_ABANDON = "P2";
@@ -31,6 +31,13 @@ export const TYPES_PASSERELLES = Object.freeze([
 ]);
 export const CODES_PASSERELLES = Object.freeze(TYPES_PASSERELLES.map((t) => t.code));
 export const typePasserelles = (code) => TYPES_PASSERELLES.find((t) => t.code === code) || null;
+/**
+ * Types acceptés par le mode « personne » de send-push : P1 / P2 (Passerelles)
+ * et les types du catalogue à cible « personne » (R1, relances du cycle de
+ * vie, projet relances-cycle-vie-responsables tâche 4). Pour ces derniers,
+ * l'interrupteur DU TYPE (Réglages › Notifications) est aussi respecté.
+ */
+export const CODES_PERSONNE = Object.freeze([...CODES_PASSERELLES, ...CODES_TYPES_PERSONNE]);
 
 export const MESSAGE_SANS_DESTINATAIRE = "transmission sans destinataire : à désigner dans les Réglages";
 
@@ -131,9 +138,11 @@ export function aucunDestinataireDesigne({ operation, interrupteur } = {}) {
  * → { ok, erreur?, bloque_par, ligne: { user_id, push_statut, push_prevu_le } | null }
  */
 export function planifierEnvoiPersonne({ reglages, type, utilisateur, preferences = {}, nbAppareils = 0, deja = false, maintenantMs, vapidConfiguree }) {
-  if (!CODES_PASSERELLES.includes(type)) return { ok: false, erreur: `Type de notification inconnu : ${type}.` };
+  if (!CODES_PERSONNE.includes(type)) return { ok: false, erreur: `Type de notification inconnu : ${type}.` };
   if (!utilisateur?.auth_id) return { ok: false, erreur: "Destinataire sans compte de connexion." };
+  if (String(utilisateur.role ?? "").trim().toLowerCase() === "ouvrier") return { ok: true, bloque_par: "ouvrier", ligne: null };
   if (!reglages?.actif) return { ok: true, bloque_par: "interrupteur_coupe", ligne: null };
+  if (estTypePersonne(type) && reglages?.types?.[type]?.actif !== true) return { ok: true, bloque_par: "type_desactive", ligne: null };
   if (deja) return { ok: true, bloque_par: "deja_notifie", ligne: null };
   const st = statutPush({
     type, prefActive: preferenceActive(preferences, type), nbAppareils, vapidConfiguree,
@@ -175,10 +184,10 @@ export function contenuAbandon({ operation, bienLibelle, motif, libelleMotif } =
 export const cleEtatAbandon = (operationId, bienId) => `${txt(operationId)}:${txt(bienId)}`;
 
 // ─── Demandes reçues par send-push ──────────────────────────────────────────
-/** Mode « personne » (serveur) : { type P1|P2, utilisateur_id, titre, texte, lien, cle_regroupement }. */
+/** Mode « personne » (serveur) : { type P1|P2|R1, utilisateur_id, titre, texte, lien, cle_regroupement }. */
 export function validerDemandePersonne(corps) {
   const type = txt(corps?.type);
-  if (!CODES_PASSERELLES.includes(type)) return { ok: false, statut: 400, erreur: "Type de notification à une personne inconnu." };
+  if (!CODES_PERSONNE.includes(type)) return { ok: false, statut: 400, erreur: "Type de notification à une personne inconnu." };
   const utilisateurId = txt(corps?.utilisateur_id);
   if (!/^[0-9a-f-]{36}$/i.test(utilisateurId)) return { ok: false, statut: 400, erreur: "Destinataire (utilisateurs.id) manquant ou illisible." };
   const titre = txt(corps?.titre);

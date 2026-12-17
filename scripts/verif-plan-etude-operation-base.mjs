@@ -285,7 +285,8 @@ ok(JSON.stringify(await ligne()) === JSON.stringify(avant.ligne), "retour arriè
 // ── C. Branchements ─────────────────────────────────────────────────────────
 {
   const P = lire("src/Division/ecrans/PagePlanV2.jsx");
-  ok(/>Bien ou opération</.test(P) && /groupesRattachement\(listes\)/.test(P) && /<optgroup/.test(P), "sélecteur « Bien ou opération » en deux groupes");
+  // Depuis le 17/12/2026 (premiers retours, tâche 3) : écran de recherche à la place de la liste en deux groupes (verif-plan-recherche).
+  ok(/>Bien ou opération</.test(P) && /<EcranRecherche /.test(P) && /GROUPE_BIENS/.test(P) && /GROUPE_OPERATIONS/.test(P), "choix « Bien ou opération » : biens Invest et opérations Réno (écran de recherche)");
   ok(!/chantiers|Choisir un chantier/.test(P.replace(/^\/\/.*$/gm, "")), "la page ne propose plus de chantier");
   ok(/ciblesEtudes\(cible, lien\)/.test(P) && /bienDeOperation\(supabase, cible\.id\)/.test(P) && /operationsDuBien\(supabase, cible\.id\)/.test(P),
     "études qui suivent le bien ↔ l'opération (lectures du lien, rien recopié)");
