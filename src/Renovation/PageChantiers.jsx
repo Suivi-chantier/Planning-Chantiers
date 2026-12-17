@@ -128,7 +128,7 @@ import { tuilesBandeauFicheChantier, TONS_BANDEAU_FICHE } from "./bandeauFicheCh
 import { margePrevueBandeauFiche } from "./bandeauFicheChantier.js";
 import BlocExecutionChantier, { IndicateurSousTraite } from "./BlocExecutionChantier.jsx";
 import BlocAvenantChantier from "./BlocAvenantChantier.jsx";
-import BlocClimChantier from "./BlocClimChantier.jsx";
+import BlocClimChantier, { FicheHorsEspace } from "./BlocClimChantier.jsx";
 // Avenants en branche, tâches 4 et 5 : lien avenant ↔ chantier initial et
 // chiffres « avenants compris » (somme des chiffres de chaque fiche).
 import { MentionAvenantFiche, BlocAvenantsFiche } from "./AvenantsChantierFiche.jsx";
@@ -2035,7 +2035,7 @@ function NotesChantier({ chantierId, T, accent }) {
 }
 
 // ─── PAGE PRINCIPALE ──────────────────────────────────────────────────────────
-export default function PageChantiers({ chantiers = [], setChantiers, saveConfig, tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, profil = null, branch = "renovation", initialSelectedId = null, ongletDemande = null, onSelectionConsumed, onOuvrirOperation = null, onOuvrirPhasage = null, peutVoirTodos = false }) {
+export default function PageChantiers({ chantiers = [], setChantiers, saveConfig, tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, profil = null, branch = "renovation", initialSelectedId = null, ongletDemande = null, onSelectionConsumed, onOuvrirOperation = null, onOuvrirPhasage = null, peutVoirTodos = false, chantierHorsEspace = null }) {
   const acc = getBranchAccent(branch);
   const [phasages, setPhasages]         = useState([]);
   // P9 : pointages globaux (tous chantiers) pour dériver heures réelles + coût MO
@@ -3524,6 +3524,17 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     );
   }
 
+  // ─── CHANTIER PASSÉ DANS L'AUTRE ESPACE (Profero Énergie, tâche 3) ─────────
+  // Case clim cochée / décochée à l'instant, ou lien venu d'ailleurs : le
+  // chantier n'est plus dans la liste de cet espace. On le dit, au lieu d'une
+  // fiche vide (chantierHorsEspace : App.jsx, textes dans energieChantiers.mjs).
+  if (!selectedChantier && chantierHorsEspace) {
+    const horsEspace = chantierHorsEspace(selected);
+    if (horsEspace) {
+      return <FicheHorsEspace key={`hors-espace-${selected}`} {...horsEspace} T={T} acc={acc} onRetourListe={() => setSelected(null)}/>;
+    }
+  }
+
   // ─── VUE DÉTAILLÉE ───────────────────────────────────────────────────────────
   return (
     <div className="pchan-detail" data-mobile-defilement="fiche" ref={defilementFiche.refConteneur}
@@ -4167,7 +4178,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         )}
 
         {/* ── Profero Énergie (tâche 1) : case « Chantier clim — Profero
-             Énergie » (colonne chantiers.est_clim). Ne filtre encore rien. ── */}
+             Énergie » (colonne chantiers.est_clim). Cocher / décocher fait passer
+             le chantier d'un espace à l'autre (tâche 3). ── */}
         {selectedChantier && (
           <BlocClimChantier key={`clim-${selectedChantier.id}`} chantier={selectedChantier} T={T}
             carte={carteFiche} titre={sectionTitle}

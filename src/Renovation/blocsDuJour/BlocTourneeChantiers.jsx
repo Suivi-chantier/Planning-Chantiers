@@ -30,6 +30,7 @@ import {
   NIVEAU_CRITIQUE, NIVEAU_A_SURVEILLER, NIVEAU_INFO,
 } from "../tourneeChantiersV1.js";
 import { CadreBloc } from "./CadreBloc";
+import { retirerLignesHorsEspace } from "../../energieChantiers.js";
 
 const ROUGE = "#e15a5a";
 const ORANGE = "#f5a623";
@@ -98,11 +99,14 @@ export default function BlocTourneeChantiers(props) {
     return () => { annule = true; };
   }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Espace ouvert (Profero Énergie, tâche 3) : relevés et comptes rendus des
+  // chantiers de l'autre espace retirés avant le calcul.
+  const horsEspace = contexte?.chantiersHorsEspace || null;
   const etat = useMemo(() => etatBlocTourneeChantiersV1({
-    alertes: { ...releves, semaines, seuilsMarges: reglagesMarges.seuilsMarges, referentielChantiers: referentiel },
-    retours: { ...retours, debut: lundi, fin: dimanche },
+    alertes: { ...releves, lignes: retirerLignesHorsEspace(releves.lignes, horsEspace), semaines, seuilsMarges: reglagesMarges.seuilsMarges, referentielChantiers: referentiel },
+    retours: { ...retours, rapports: retirerLignesHorsEspace(retours.rapports, horsEspace), debut: lundi, fin: dimanche },
     phasage: { ...phasages, chargement: phasages.chargement || phasages.cle !== cle, chantiers: enCours, dateIso },
-  }), [releves, retours, phasages, semaines, reglagesMarges, referentiel, lundi, dimanche, enCours, cle, dateIso]);
+  }), [releves, retours, phasages, semaines, reglagesMarges, referentiel, horsEspace, lundi, dimanche, enCours, cle, dateIso]);
   const { alertes: a, retours: r, phasage: p } = etat;
 
   const texte = { fontSize: FONT.sm.size, lineHeight: 1.55 };

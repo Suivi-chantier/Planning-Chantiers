@@ -35,6 +35,7 @@ import RevueGuidee from "./RevueGuidee.jsx";
 import BarreVersions from "./BarreVersions.jsx";
 import { champStyle } from "./uiContraintes.jsx";
 import AvisOrdinateur from "../AvisOrdinateur.jsx";
+import BlocHauteursPieces from "./BlocHauteursPieces.jsx";
 import { useEcranEtroit } from "../useEcranEtroit.js";
 
 const liste = (dict) => Object.entries(dict || {}).map(([id, x]) => ({ id, ...x }));
@@ -94,21 +95,24 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   const peutRetablir = !!courante && courante.version === version.version && courante.peut_retablir;
   const ecritureBloquee = lectureSeule || enCours || !!consultee;
 
-  const executer = async (action, { operations = [], libelle = null } = {}) => {
-    if (ecritureBloquee) return;
+  // `nouvelId` : identifiant fixé d'avance de la contrainte créée (bloc « Hauteurs par pièce ») ; `selectionner` : ouvrir sa fiche.
+  const executer = async (action, { operations = [], libelle = null, nouvelId, selectionner = true } = {}) => {
+    if (ecritureBloquee) return null;
     setEnCours(true);
-    const r = await executerActionPlan(supabase, { etudeId: etude.id, niveauId: niveau.id, versionBase: version.version, action, operations, libelle });
+    const r = await executerActionPlan(supabase, { etudeId: etude.id, niveauId: niveau.id, versionBase: version.version, action, operations, libelle,
+      ...(nouvelId ? { nouvelId: () => nouvelId } : {}) });
     setEnCours(false);
     if (r.erreur) {
       setMessage({ genre: "refus", texte: r.erreur, code: r.code, conflit: r.conflit, details: r.details });
-      return;
+      return r;
     }
     const texte = { annuler: "Modification annulée.", retablir: "Modification rétablie.", jalon: `Jalon « ${libelle} » enregistré.` }[action]
       || (r.creees.length ? `Contrainte ajoutée : ${BY_TYPE[r.etat.constraints[r.creees[0]]?.type]?.label ?? ""}.` : "Modification enregistrée.");
     setMessage({ genre: "ok", texte: `${texte} Version ${r.version.version}.`, pose: action === "edition" && r.creees.length > 0 });
-    if (r.creees.length) setSelection(r.creees[0]);
+    if (r.creees.length && selectionner) setSelection(r.creees[0]);
     else if (selection && !r.etat.objects[selection] && !r.etat.constraints[selection]) setSelection(null);
     onVersion?.({ ...r.version, etat: r.etat });
+    return r;
   };
   const onOps = (operations) => executer("edition", { operations });
 
@@ -210,6 +214,8 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
           )}
         </div>
       </div>
+      <BlocHauteursPieces T={T} s={s} etat={etatAffiche} niveau={niveau} lectureSeule={lectureSeule || !!consultee} occupe={enCours}
+        onExecuter={(operations, nouvelId) => executer("edition", { operations, nouvelId, selectionner: false })}/>
     </div>
   );
 }

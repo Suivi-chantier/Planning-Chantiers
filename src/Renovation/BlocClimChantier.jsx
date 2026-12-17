@@ -4,8 +4,8 @@
 //
 // Ce que fait le bloc : cocher / décocher la colonne chantiers.est_clim. Un
 // chantier coché appartiendra à l'espace Profero Énergie (pose et mise en
-// service de clim). Cette tâche ne filtre encore aucune liste : la case est
-// la seule chose qui change.
+// service de clim) : depuis la tâche 3, il quitte la liste de Rénovation et
+// n'apparaît plus que dans l'espace Énergie (src/energieChantiers.mjs).
 // Enregistrement : `onEnregistrer(champs)`, fourni par la fiche, par le
 // circuit des chantiers (saveConfig("chantiers") → chantiersTables.mjs),
 // comme les blocs Avenant et Exécution. Lecture seule quand la fiche ne
@@ -61,6 +61,47 @@ export default function BlocClimChantier({ chantier, onEnregistrer = null, T, ca
       {message && (
         <div style={{ marginTop: 6, fontSize: FONT.xs.size + 1, fontWeight: 600, color: message.type === "ok" ? "#22c55e" : "#e15a5a" }}>{message.texte}</div>
       )}
+    </div>
+  );
+}
+
+// ─── Fiche d'un chantier passé dans l'autre espace (tâche 3) ────────────────
+// Cocher / décocher la case fait passer le chantier d'un espace à l'autre :
+// il quitte la liste de l'espace ouvert. Au lieu d'une fiche vide, on dit où
+// il est désormais suivi, avec un retour à la liste et, en cas d'erreur de
+// case, un bouton qui le remet dans l'espace ouvert (même circuit
+// d'enregistrement que la case). Textes : src/energieChantiers.mjs.
+export function FicheHorsEspace({ texte, libelleRemettre = null, remettre = null, onRetourListe, T, acc }) {
+  const [saving, setSaving] = useState(false);
+  const [erreur, setErreur] = useState(null);
+  const surRemettre = async () => {
+    if (!remettre || saving) return;
+    setSaving(true);
+    setErreur(null);
+    const r = await remettre();
+    setSaving(false);
+    if (!r?.ok) setErreur("Enregistrement impossible : " + (r?.erreur || "erreur inconnue"));
+  };
+  const bouton = { padding: "9px 14px", borderRadius: 8, fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", minHeight: 40 };
+  return (
+    <div data-fiche-hors-espace style={{ flex: 1, minHeight: 0, overflowY: "auto", background: T?.bg, padding: "28px 20px" }}>
+      <div role="status" style={{ maxWidth: 640, margin: "0 auto", background: T?.surface, border: `1px solid ${T?.border}`, borderRadius: 16, padding: "18px 20px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, color: T?.text, marginBottom: 8 }}>
+          <Icon as={Snowflake} size={16}/> Chantier suivi dans l'autre espace
+        </div>
+        <p style={{ fontSize: FONT.sm.size, color: T?.text, lineHeight: 1.5, margin: 0 }}>{texte}</p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 14 }}>
+          <button type="button" onClick={onRetourListe} style={{ ...bouton, background: acc?.accent || "#FFC200", color: "#111", border: "none" }}>
+            Revenir à la liste des chantiers
+          </button>
+          {remettre && libelleRemettre && (
+            <button type="button" onClick={surRemettre} disabled={saving} style={{ ...bouton, background: "transparent", color: T?.text, border: `1px solid ${T?.border}` }}>
+              {saving ? "Enregistrement…" : libelleRemettre}
+            </button>
+          )}
+        </div>
+        {erreur && <div style={{ marginTop: 8, fontSize: FONT.xs.size + 1, fontWeight: 600, color: "#e15a5a" }}>{erreur}</div>}
+      </div>
     </div>
   );
 }

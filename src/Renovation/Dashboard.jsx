@@ -111,7 +111,7 @@ function weatherInfo(code) {
 }
 
 // ─── PAGE DASHBOARD ───────────────────────────────────────────────────────────
-function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, profil, branch = "renovation", pageAutorisee = null, onOuvrirPage = null, onOuvrirChantier = null, referentielChantiers = null }) {
+function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, profil, branch = "renovation", pageAutorisee = null, onOuvrirPage = null, onOuvrirChantier = null, referentielChantiers = null, chantiersHorsEspace = null }) {
   const acc = getBranchAccent(branch);
   const isMobile = useIsMobile();
   // ── Organisation du jour (projet organisation-par-jour, tâche 5) ──
@@ -125,7 +125,9 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
   // referentielChantiers : liste complète (non archivés) que reçoit aussi la
   // page Alertes, pour que le bloc « Tournée des chantiers » calcule les
   // niveaux d'alerte avec le même référentiel (tâche 10).
-  const contexteBlocs = { chantiers, cells, commandes, notesData, weekId, dateIso: orgJour.date, referentielChantiers };
+  // chantiersHorsEspace : chantiers de l'autre espace (Profero Énergie, tâche
+  // 3), retirés des relevés et comptes rendus que lit la « Tournée ».
+  const contexteBlocs = { chantiers, cells, commandes, notesData, weekId, dateIso: orgJour.date, referentielChantiers, chantiersHorsEspace };
   const todayJour = getTodayJour();
   const now = new Date();
   const todayIso = now.toISOString().slice(0, 10);
