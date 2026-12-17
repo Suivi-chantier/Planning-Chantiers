@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "CRM Clients : la frise montre les 4 phases du parcours client, avec la mini-jauge des jalons sur chaque carte",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "La vue « Frise & cartes » range désormais les dossiers en 4 colonnes, une par phase : Mission & stratégie, Recherche, Achat, Suivi. On voit d'un coup d'œil combien de clients sont dans chaque phase et combien demandent une action. La phase est celle du bloc « Jalons » de la fiche dossier : un dossier change de colonne quand le dernier jalon de sa phase est atteint, jamais au jugé.",
+    comment: "Chaque colonne indique son nombre de dossiers et « X à traiter » ; les cartes les plus urgentes sont en haut (bloqué, en retard, sans date ou sans action, puis dans les temps). Sur la carte : le client, la mini-jauge de la phase (●●○○) avec le jalon en cours et son état — « non renseigné » s'il reste à cocher —, la prochaine action et sa date (en rouge si elle est en retard), le conseiller et qui doit agir (Profero, client, banque, notaire). « Faire le point » ouvre l'étape en cours sur place, comme avant ; « Fiche → » ouvre la fiche client. Un dossier dont la phase ne peut pas être établie apparaît à part (« Phase indéterminée » ou « Hors frise » si la mission n'est pas signée) ; si les jalons ne peuvent pas être lus, la frise le dit au lieu d'inventer une phase. Les dossiers clos n'y figurent pas. Sur téléphone, les colonnes s'affichent l'une sous l'autre. Les autres vues (Avancement, Synthèse, Actions & planning) et le filtre « Mes dossiers » ne changent pas. Règles précisées par Matthieu : l'ancienne étape de la fiche client (reprise du 30/09) ne vaut plus preuve du compromis signé ; la mise en location et le bien loué ne se déduisent jamais de l'acte signé (seulement de leur propre date, ou cochés à la main) ; « Visites » est fait dès le premier bien noté « visité ».",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Planning semaine : l'argent prévu dans la fenêtre d'une case",
     pages: [{ id: "planning", label: "Planning semaine" }],
     quoi: "En ouvrant une case du planning (un chantier, un jour), on voit ce que rapporteront les tâches posées si elles sont faites : le montant de chaque tâche et le total de la case, en bas de la fenêtre. C'est le même calcul que l'« Argent prévu » affiché sous chaque jour du planning.",

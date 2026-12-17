@@ -153,7 +153,8 @@ test("après un enregistrement : même rappel que l'Avancement, message gardé d
   assert.match(COMP, /data-message-point="oui"/);
   assert.match(PA, /const apres = \(message\) => \{ charger\(\); onChange\?\.\(message\); \};/);
   // Les cartes sont recalculées à partir des lignes relues (place et badge suivent le nouvel état).
-  assert.match(COMP, /useMemo\(\(\) => friseCartes\(\{ lignes, clients, aujourdhui \}\), \[lignes, clients, aujourdhui\]\)/);
+  // Tâche 3 du projet crm-frise-4-phases : les phases relues par CrmV2 (`phases`) entrent aussi dans le calcul.
+  assert.match(COMP, /useMemo\(\(\) => friseCartes\(\{ lignes, clients, aujourdhui, phases \}\), \[lignes, clients, aujourdhui, phases\]\)/);
 });
 
 test("en-tête du panneau : client, référence, « Fiche client → » (même navigation que la carte), « Fermer »", () => {
