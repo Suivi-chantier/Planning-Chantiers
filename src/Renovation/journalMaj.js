@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "correctif",
+    titre: "Cycle de vie : l'étape « Facture de solde » voit aussi les factures ProGBat",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Jusqu'ici, l'étape « Facture de solde » de la fiche chantier ne regardait que les factures déposées à la main dans le bloc Facturation de l'application. Une facture de solde émise dans ProGBat restait donc « non émise » pour l'étape, et la relance « facture de solde pas émise » aurait pu partir à tort. L'étape voit maintenant aussi les factures ProGBat, et la relance au responsable Facturation suit exactement la même règle : une fois le solde émis dans ProGBat, plus de relance « pas émise » ; c'est la relance « pas réglée » qui prend le relais jusqu'au règlement constaté dans ProGBat.",
+    comment: "Une facture ProGBat compte dès qu'elle est rattachée à l'échéance « Facture de solde » dans l'onglet Facturation de la fiche chantier (rattachement fait par la synchronisation ProGBat ou à la main). Une facture ProGBat qui n'est rattachée à aucune échéance ne compte pas : l'application ne devine pas quelle facture est le solde. Les avoirs et les factures annulées ne comptent jamais. Pendant le chargement, l'étape indique « factures non lues » plutôt que « non émise ». Les montants du bloc Facturation, l'échéancier et les autres étapes de facturation ne changent pas.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Relance Phasage : le planning donne la date de début quand le phasage n'a pas de date",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
