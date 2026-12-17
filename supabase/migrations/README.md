@@ -596,3 +596,15 @@ annulée. Retour arrière : `sql/202612_division_etudes_operation_rollback.sql`.
 Vérification : `node scripts/verif-plan-etude-operation-base.mjs`.
 Vérifié après : migration enregistrée, étude « TEST » sur l'opération DÉPOT,
 sauvegarde 1 ligne, policies de `division_etudes` inchangées.
+
+`20261217120000_notification_facture_sous_traitant.sql` — **à appliquer**
+(préparée le 17/12/2026, numéro provisoire, à renommer à la version
+enregistrée lors de l'application) — projet « Espace sous-traitant, suite »,
+tâche 3. Élargit le contrôle de type de `public.notifications` au type F3
+« Facture déposée par un sous-traitant » (administrateurs seulement), envoyé
+par la fonction serveur sous-traitant-depot via send-push. Aucune ligne lue ni
+réécrite, aucune table, aucune policy, aucun droit, aucune fonction.
+`notifications_etat` inchangée. Tant qu'elle manque, le dépôt de facture
+fonctionne comme avant : seule la notification échoue (journalisée).
+Retour arrière : `sql/202612_notification_facture_sous_traitant_rollback.sql`.
+Vérification : `node scripts/verif-notification-facture-sous-traitant.mjs`.
