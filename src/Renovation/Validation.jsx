@@ -63,11 +63,12 @@ import ChoixCasHorsDevis from "./ChoixCasHorsDevis";
 import { libelleOuvrage, nomTache, nomTacheDevis } from "./libellesPhasageV1";
 // CR-4 : remarque reformulée par l'IA, avec le texte dicté d'origine à côté.
 import { remarqueAffichee } from "./dicteeCrV1";
+import { materielDuRapport } from "./contenuCompteRenduV1";
 // CR-5 : page de la journée (écarts en clair, résumé, arbitrage groupé).
 import ValidationJournee from "./ValidationJournee";
 import { filtrerChantiersNosEquipes } from "./chantierNosEquipes";
 import { productionJourneeV1, decalerJourProductionV1, productionSemaineV1, bornesSemaineProductionV1, joursWeekEndSemaineV1 } from "./productionJourneeV1";
-import { separerProductionSemaineV1 } from "./productionSousTraiteeV1";
+import { separerProductionSemaineV1, sousTraitanceJourneeV1 } from "./productionSousTraiteeV1";
 import {
   classerRapport, peutValiderDirect, resumeJournee, joursEnRetard, poserArbitrage, appliquerArbitrages,
   heuresJourOuvrier, CLE_STOCKAGE_ARBITRAGES, arbitragesDuJour, stockerArbitragesDuJour, fusionnerArbitrages,
@@ -310,6 +311,9 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
   // ouvrir directement le jour d'un CR en attente. Normalisé en ISO.
   const [dateFilter, setDateFilter] = useState(() => frToISO(initialDate) || dateKey());
   const [rapports, setRapports] = useState([]);
+  // Matériel demandé par les ouvriers autour du jour affiché (table besoins),
+  // montré avec chaque compte rendu. null = lecture impossible (dit à l'écran).
+  const [besoinsJour, setBesoinsJour] = useState([]);
   const [cellsJour, setCellsJour] = useState([]);
   const [phasages, setPhasages] = useState([]);
   // Étape 4 : modèles de bibliothèque des ouvrages des phasages chargés
@@ -459,6 +463,18 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
       rs = [];
     }
     setRapports(rs || []);
+
+    // Matériel demandé : on lit large (veille → lendemain, en UTC) ; le tri au
+    // jour de Paris, par chantier et ouvrier, se fait dans contenuCompteRenduV1.
+    {
+      const veille = new Date(`${dateFilter}T00:00:00Z`); veille.setUTCDate(veille.getUTCDate() - 1);
+      const lendemain = new Date(`${dateFilter}T00:00:00Z`); lendemain.setUTCDate(lendemain.getUTCDate() + 2);
+      const { data: bs, error: bErr } = await supabase.from("besoins")
+        .select("chantier_id, article, quantite, unite, ouvrier_demandeur, statut, photo_url, created_at")
+        .gte("created_at", veille.toISOString()).lt("created_at", lendemain.toISOString());
+      if (bErr) console.warn("Validation — matériel demandé :", bErr.message);
+      setBesoinsJour(bErr ? null : (bs || []));
+    }
 
     const { weekId, jour } = weekIdAndJourFromDate(dateFilter);
     if (weekId && jour) {
@@ -748,6 +764,15 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
     const semaine = productionSemaineV1({ date: dateFilter, releves: donneesSemaine.releves, chantiers, joursTravailles: donneesSemaine.joursTravailles });
     // Total inchangé ; la part sous-traitée est rangée par le module, sur les mêmes montants.
     return semaine && { ...semaine, separation: separerProductionSemaineV1({ productionSemaine: semaine, releves: donneesSemaine.releves }) };
+  }, [donneesSemaine, chantiers, dateFilter]);
+  // Sous-traitance du jour (projet « production sous-traitée à part », tâche
+  // 2b) : chantiers sous-traités qui ont avancé ce jour-là, lus dans les
+  // relevés déjà chargés pour la semaine (ils contiennent le jour affiché et
+  // le dernier relevé avant, avec warnings). L'argent produit du jour de nos
+  // équipes (productionJour) n'est pas touché.
+  const sousTraitanceJour = useMemo(() => {
+    if (donneesSemaine.date !== dateFilter || !(chantiers || []).length) return null; // chargement : jamais « 0 € »
+    return sousTraitanceJourneeV1({ date: dateFilter, releves: donneesSemaine.releves, chantiers });
   }, [donneesSemaine, chantiers, dateFilter]);
   const avancementParChantier = useMemo(() => {
     const m = {};
@@ -1586,10 +1611,11 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
               </button>
             )
           )}
-          rapports={rapports} classements={classements} attendus={attendus} resume={resume} joursRetard={joursRetard}
+          rapports={rapports} besoins={besoinsJour} classements={classements} attendus={attendus} resume={resume} joursRetard={joursRetard}
           avancementParChantier={avancementParChantier}
           productionJour={productionJour}
           productionSemaine={productionSemaine}
+          sousTraitanceJour={sousTraitanceJour}
           arbitrages={arbitrages}
           onAppliquerArbitrage={appliquerArbitrage}
           peutDirect={peutDirect} onValiderDirect={validerDirect} onOuvrir={setOpenedId}
@@ -1630,6 +1656,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
             .map(r => ({ id: r.id, heures: heuresDeclareesRapport(r) }))}
           onCreerTache={(args) => creerTacheDansPlan({ ...args, chantier_id: opened.chantier_id })}
           onClose={() => setOpenedId(null)}
+          materiel={besoinsJour === null ? null : materielDuRapport(besoinsJour, opened, dateFilter)}
           onValider={({ lignes, indirectes }) => validerRapport({ rapport: opened, lignes, indirectes })}
           classement={classements[opened.id] || null} classements={classements}
           position={ordreAValider.includes(opened.id) ? { index: ordreAValider.indexOf(opened.id) + 1, total: ordreAValider.length } : null}
@@ -1769,6 +1796,7 @@ function ModaleRapport({
   // CR-5 : détail d'un compte rendu (position, suivant, colonne latérale, budget)
   classement = null, classements = {}, position = null, suivant = null, onValiderEtSuivant = null, onOuvrir = () => {},
   rapportsOuvrierJour = [], rapportsChantierJour = [], heuresAttendues = null, lots = [], tauxFGJour = null,
+  materiel = [],               // matériel demandé ce jour par l'ouvrier sur ce chantier ; null = lecture impossible
 }) {
   // Téléphone (< 768 px) : une colonne, cibles d'au moins 40 px, texte d'au moins 12 px.
   const isMobile = useIsMobile();
@@ -2291,6 +2319,24 @@ function ModaleRapport({
                 </a>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Matériel demandé par l'ouvrier ce jour-là sur ce chantier */}
+        {(materiel === null || materiel.length > 0) && (
+          <div style={{ padding: isMobile ? "0 10px 16px" : "0 20px 16px" }}>
+            <h3 style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: .5, color: T.textSub }}>
+              Matériel demandé{materiel ? ` (${materiel.length})` : ""}
+            </h3>
+            {materiel === null ? (
+              <div style={{ fontSize: 12.5, color: T.textSub, fontStyle: "italic" }}>Demandes de matériel illisibles pour le moment.</div>
+            ) : (
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: T.text }}>
+                {materiel.map((m, i) => (
+                  <li key={i}>{m.quantite ? `${m.quantite}${m.unite ? ` ${m.unite}` : ""} × ` : ""}{m.article}{m.statut ? <span style={{ color: T.textSub }}> · {m.statut}</span> : null}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 

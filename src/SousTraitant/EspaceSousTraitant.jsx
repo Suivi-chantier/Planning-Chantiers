@@ -6,7 +6,9 @@
 // sous_traitant_moi, sous_traitant_mes_chantiers, sous_traitant_chantier, sous_traitant_plan,
 // sous_traitant_saisir_avancement — et, pour les envois (tâche 13, EnvoisSousTraitant.jsx),
 // sous_traitant_mes_envois, sous_traitant_envoyer_compte_rendu et la fonction serveur
-// sous-traitant-depot. Il ne lit aucune table (la base les lui refuse toutes) et ne
+// sous-traitant-depot ; pour le contrat de sous-traitance (tâche 4 de espace-sous-traitant-suite,
+// ContratSousTraitant.jsx), sous_traitant_contrat_chantier et la même fonction serveur (action
+// « contrat_url »). Il ne lit aucune table (la base les lui refuse toutes) et ne
 // charge aucun écran du bureau. L'affichage est dans EspaceSousTraitantEcran.jsx, le cadre (héro
 // Rénovation avec le logo du groupe Profero, 17/12/2026) dans CadreSousTraitant.jsx ; la mise en
 // forme et le contrôle « aucun prix » dans espaceSousTraitantVue.mjs.
@@ -27,9 +29,14 @@ import { Info, Erreur, ListeChantiers, FicheChantier } from "./EspaceSousTraitan
 import { Cadre } from "./CadreSousTraitant";
 import EnvoisSousTraitant from "./EnvoisSousTraitant";
 import { lireEnvois, envoyerFichier, envoyerCompteRendu } from "./envoisSousTraitantDonnees";
+import ContratSousTraitant from "./ContratSousTraitant";
+import { lireContrat, adresseContrat } from "./contratSousTraitantDonnees";
 
 /** Envois (tâche 13) : photos et compte rendu, factures, documents — fonctions de la base et fonction serveur. */
 const ACTIONS_ENVOIS = Object.freeze({ lireEnvois, envoyerFichier, envoyerCompteRendu });
+
+/** Contrat de sous-traitance : fonction de la base (déposé ou non) et fonction serveur (adresse signée). */
+const ACTIONS_CONTRAT = Object.freeze({ lireContrat, adresseContrat });
 
 /** Lecture d'un plan pour la visionneuse (même forme de réponse que l'espace ouvrier). */
 const chargerPlanSousTraitant = (planId) => supabase.rpc("sous_traitant_plan", { p_plan_id: planId });
@@ -158,6 +165,8 @@ function Espace({ moi, onDeconnexion }) {
         sousTitre={!chantierId && moi?.nom ? `Bonjour ${moi.nom}` : null}>
         {chantierId ? <FicheChantier fiche={fiche} actions={actions} /> : <ListeChantiers liste={liste} actions={actions} />}
         {/* Envois (tâche 13) : chargés à part, une erreur ou une base pas encore à jour n'empêchent jamais la lecture de la fiche. */}
+        {/* Contrat (tâche 4 de espace-sous-traitant-suite) : chargé à part, base pas à jour = « bientôt disponible ». */}
+        {chantierId && fiche?.etat === "ok" && <ContratSousTraitant key={`contrat-${fiche.fiche.id}`} chantierId={fiche.fiche.id} actions={ACTIONS_CONTRAT} />}
         {chantierId && fiche?.etat === "ok" && <EnvoisSousTraitant key={fiche.fiche.id} fiche={fiche.fiche} actions={ACTIONS_ENVOIS} />}
       </Cadre>
       {plan && (

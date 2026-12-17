@@ -55,8 +55,8 @@ donnée au sous-traitant est une modification de droits : arrêt obligatoire.)
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Refonte visuelle de l'espace sous-traitant (héro, logo du groupe, style Rénovation) | en ligne | Auto (visuel seul) | Contrôles verts, écran conforme au style Rénovation | #801 |
 | 2 | Compte rendu de la semaine (choix de la semaine en cours ou précédente ; affichage « Semaine du … au … » côté bureau ; anciens comptes rendus lisibles) | en ligne (#802) | Auto ; arrêt si la fonction protégée doit changer | Un compte rendu par semaine, anciens visibles | #802 |
-| 3 | Notification aux administrateurs quand une facture déposée par un sous-traitant arrive dans « À attribuer » | en cours | Auto ; déploiement de fonction serveur vérifié | Notification reçue lors d'un dépôt (essai) | #805 |
-| 4 | Contrat de sous-traitance : dépôt sur la fiche chantier (bloc Exécution), consultation par le sous-traitant dans son espace | à faire | **Arrêt** : ouverture d'un fichier au sous-traitant (droits) | Le sous-traitant ouvre son contrat, et seulement le sien | — |
+| 3 | Notification aux administrateurs quand une facture déposée par un sous-traitant arrive dans « À attribuer » | en ligne (#805) | Auto ; déploiement de fonction serveur vérifié | Notification reçue lors d'un dépôt (essai) | #805 |
+| 4 | Contrat de sous-traitance : dépôt sur la fiche chantier (bloc Exécution), consultation par le sous-traitant dans son espace | en ligne (#811), accord de François du 17/12 | **Arrêt** : ouverture d'un fichier au sous-traitant (droits) | Le sous-traitant ouvre son contrat, et seulement le sien | #811 (brouillon) |
 
 ## Journal des décisions
 
@@ -79,10 +79,85 @@ donnée au sous-traitant est une modification de droits : arrêt obligatoire.)
   (contrôle de type de notifications élargi à F3, sans réécriture) : préparée,
   non appliquée par le sous-agent ; déploiement des fonctions laissé à la
   session principale.
+- 17/12/2026 — Tâche 4 : fichier rangé comme le devis du sous-traitant
+  (chantier-documents, fiche dans `donnees`), sans nouvelle colonne. Accès du
+  sous-traitant par UNE nouvelle fonction protégée en lecture seule
+  (sous_traitant_contrat_chantier) plutôt qu'en redéfinissant
+  sous_traitant_chantier (moins de surface touchée) ; fichier servi par la
+  fonction serveur existante sous-traitant-depot (action « contrat_url »,
+  adresse signée de 5 minutes), aucun bucket ouvert. Arrêt : changement de
+  droits, question posée à François (#811 en brouillon).
+
+- 17/12/2026 — Réponse de François à la question de la tâche 4 : « Oui,
+  applique ». Migration appliquée (20261217100548), vérifiée : SECURITY
+  DEFINER, propriétaire postgres, search_path vide, aucun droit anon.
 
 ## Comptes rendus
 
-### Tâche 3 — notification à l'arrivée d'une facture (#805, en cours)
+### Tâche 4 — contrat de sous-traitance (#811, en attente de François)
+
+Rien n'est appliqué ni déployé : la demande de fusion #811 est en brouillon.
+
+- **Bureau** (aucun changement de droits) : fiche chantier, bloc « Exécution »
+  d'un chantier sous-traité, nouvelle partie « Contrat de sous-traitance » :
+  « Déposer le contrat (PDF) », « Ouvrir / télécharger », « Remplacer le
+  contrat ». Même mécanique que le devis du sous-traitant, mise en commun
+  (dépôt, ouverture, ligne du fichier, bouton) : bucket privé
+  chantier-documents, dossier `sous-traitance-contrat/<chantier>/`, fiche dans
+  le chantier (clé `contrat_sous_traitance` de `donnees`, aucune colonne).
+  PDF seulement, aucune lecture de montant.
+- **Sous-traitant** : sur la fiche de son chantier, carte « Votre contrat de
+  sous-traitance » avec « Ouvrir le contrat » ; « Le contrat n'a pas encore
+  été déposé par Profero » s'il n'y en a pas ; « Bientôt disponible » tant
+  que la base ou la fonction serveur ne sont pas à jour (jamais « pas de
+  contrat » à la place). L'adresse d'ouverture ne vaut que 5 minutes.
+- **Audit des droits** :
+  - Créée (seul objet) : `public.sous_traitant_contrat_chantier(text)`,
+    SECURITY DEFINER, propriétaire postgres, stable (lecture seule), search_path
+    vide. Commence par `sous_traitant_fournisseur_id()` (compte sous-traitant
+    actif, fiche marquée sous-traitant, ni collaborateur ni client) → 42501
+    sinon. Lit seulement `chantiers` (id, sous_traitant_id, mode_execution, et
+    la seule clé `donnees.contrat_sous_traitance`) pour SON chantier en mode
+    sous-traité ; chantier d'un autre, interne ou inconnu → rien. Ne rend le
+    chemin que s'il est un fichier direct de `sous-traitance-contrat/<ce
+    chantier>/` (sinon « à vérifier par Profero », sans chemin) : un chemin
+    glissé vers le devis ou vers le contrat d'un autre chantier n'est jamais
+    rendu. Réponse : disponible, état, nom du fichier, date de dépôt, chemin ;
+    aucun prix, aucun montant, ni le nom de la personne qui a déposé.
+  - Droits : `revoke all … from public, anon` ; `grant execute … to
+    authenticated`. Aucune écriture, aucune table, colonne, policy, bucket ni
+    règle Storage ; rien dans invest_dossier_etapes ; `sous_traitant_chantier`
+    n'est pas redéfinie (un booléen « contrat_disponible » y aurait demandé de
+    recopier toute la fonction protégée : écarté, la nouvelle fonction suffit).
+  - Fonction serveur `sous-traitant-depot`, nouvelle action « contrat_url » :
+    jeton vérifié, puis la fonction ci-dessus appelée AVEC LE JETON du
+    sous-traitant, chemin revérifié, et seulement alors une adresse signée de
+    5 minutes (service_role) vers ce seul fichier du bucket chantier-documents.
+    Aucun chemin ni bucket lu dans la requête.
+  - Le bucket chantier-documents reste fermé au sous-traitant (policy
+    restrictive inchangée).
+- **À appliquer, dans l'ordre, après accord** : 1) migration
+  `supabase/migrations/20261217100548_sous_traitant_contrat.sql` (numéro
+  provisoire) ; 2) déploiement de `sous-traitant-depot` (index.ts, regles.mjs,
+  notification.ts, notificationFacture.mjs ; verify_jwt = true) ; 3) fusion de
+  #811. Retour arrière : `sql/202612_sous_traitant_contrat_rollback.sql`.
+- **Vérification** : nouvelle étape `verif-contrat-sous-traitance` (lot base
+  embarquée 4/7, PGlite, exemple issu des tests, données fictives) : chemin de
+  SON contrat seulement, collègue de la même entreprise aussi ; 42501 pour
+  admin, conducteur, ouvrier, client Invest, compte sans rôle, sous-traitant
+  désactivé ou fiche démarquée ; rien pour le chantier d'un autre ou un
+  chantier interne ; aucune voie vers le devis (5 chemins piégés) ; même règle
+  de dossier au bureau, en base et dans la fonction serveur ; audit de la
+  fonction ; retour arrière. `verif-espace-sous-traitant` adapté (imports).
+- **Non vérifié** : aucun essai sur la vraie base ni avec un vrai compte
+  sous-traitant (rien n'est appliqué) ; ouverture réelle du PDF sur téléphone.
+- Journal des MAJ : « Contrat de sous-traitance : déposé sur la fiche
+  chantier, consultable par le sous-traitant » (17/12/2026, nouveauté).
+- **Question à François** : « J'ouvre au sous-traitant la lecture de son
+  contrat de sous-traitance, uniquement celui de ses chantiers (jamais le devis
+  ni un autre document) ? » — oui / non.
+
+### Tâche 3 — notification à l'arrivée d'une facture (#805, en ligne)
 
 - Quand une facture déposée par un sous-traitant entre dans « À attribuer »,
   les administrateurs reçoivent : titre « Nouvelle facture de <sous-traitant>

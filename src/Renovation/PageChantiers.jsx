@@ -129,6 +129,7 @@ import { margePrevueBandeauFiche } from "./bandeauFicheChantier.js";
 import BlocExecutionChantier, { IndicateurSousTraite } from "./BlocExecutionChantier.jsx";
 import BlocAvenantChantier from "./BlocAvenantChantier.jsx";
 import BlocClimChantier, { FicheHorsEspace } from "./BlocClimChantier.jsx";
+import BlocMiseEnServiceClim from "./BlocMiseEnServiceClim.jsx";
 // Avenants en branche, tâches 4 et 5 : lien avenant ↔ chantier initial et
 // chiffres « avenants compris » (somme des chiffres de chaque fiche).
 import { MentionAvenantFiche, BlocAvenantsFiche } from "./AvenantsChantierFiche.jsx";
@@ -4184,6 +4185,15 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           <BlocClimChantier key={`clim-${selectedChantier.id}`} chantier={selectedChantier} T={T}
             carte={carteFiche} titre={sectionTitle}
             onEnregistrer={setChantiers && saveConfig ? (champs) => enregistrerExecutionChantier(selectedChantier.id, champs) : null}/>
+        )}
+
+        {/* ── Profero Énergie (tâche 4) : fiches de mise en service clim
+             (table chantier_mises_en_service_clim), chantier clim seulement.
+             Brouillon ; signature et PDF : tâche 5. ── */}
+        {selectedChantier && selectedChantier.est_clim === true && (
+          <BlocMiseEnServiceClim key={`mes-clim-${selectedChantier.id}`} chantier={selectedChantier} T={T} acc={acc}
+            auteur={profil?.nom || null} carte={carteFiche} titre={sectionTitle}
+            peutEnregistrer={!!(setChantiers && saveConfig)}/>
         )}
 
         {/* ── Envois du sous-traitant (tâche 13) : comptes rendus, photos, documents.

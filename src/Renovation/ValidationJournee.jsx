@@ -1,7 +1,9 @@
 // Page de la journée de la Validation (refonte CR-5) : en-tête avec flèches
 // et rappel des jours en retard, résumé, regroupement par chantier ou par
 // ouvrier, filtre « écarts seulement », légende des couleurs, une ligne par
-// compte rendu lisible sans l'ouvrir, encart des tâches déclarées
+// compte rendu lisible sans l'ouvrir (17/12/2026 : avec TOUT son contenu —
+// toutes les photos et une visionneuse, remarques générale et par tâche,
+// quantités posées, matériel demandé ; contenuCompteRenduV1.mjs), encart des tâches déclarées
 // différemment par plusieurs ouvriers (avancement retenu appliqué à tous),
 // encart des comptes rendus attendus mais non envoyés.
 //
@@ -13,8 +15,8 @@
 // jours en retard, chiffres de la journée), regroupement en pastilles,
 // chantiers en cartes, comptes rendus validés repliés. Cases du bandeau :
 // accueilValidation.mjs (mêmes valeurs, mêmes textes qu'avant).
-import React, { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, CheckCircle2, Building2, Users, Inbox, Filter } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, CheckCircle2, Building2, Users, Inbox, Filter, X } from "lucide-react";
 import { Icon, InputNombre } from "../ui";
 import { RADIUS, SEMANTIC } from "../constants";
 import { MobileHero, MobileTabs, MobileSection, MobileCard, MobileEmptyState, HeroTuile, HERO } from "../mobileUI";
@@ -23,6 +25,7 @@ import { tuilesValidationJournee, resumeValidesJournee, pourcentageJournee, TONS
 import {
   grouperRapports, etiquettesRapport, heuresDeclarees, manquantsDuChantier, tachesDeclareesDifferemment,
 } from "./validationJourneeV1";
+import { contenuCompteRendu, legendePhoto } from "./contenuCompteRenduV1";
 import { EXPLICATION_PRODUCTION_JOUR, EXPLICATION_PRODUCTION_SEMAINE } from "./productionJourneeV1";
 
 const ORANGE = "#f5a623";
@@ -69,23 +72,104 @@ function Etiquette({ e, T }) {
   );
 }
 
-function Vignettes({ rapport, T }) {
-  const urls = [...new Set([
-    ...(Array.isArray(rapport.photos_fin_journee) ? rapport.photos_fin_journee : []),
-    ...(Array.isArray(rapport.photos_chantier) ? rapport.photos_chantier : []),
-    ...(rapport.taches || []).flatMap(t => (Array.isArray(t.photos) ? t.photos : [])),
-  ].filter(Boolean))];
-  if (urls.length === 0) return null;
+// Toutes les photos du compte rendu (fin de journée, générales, par tâche),
+// sans limite : un clic ouvre la visionneuse.
+function Photos({ photos, T, isMobile, onVoir }) {
+  if (photos.length === 0) return null;
+  const taille = isMobile ? 64 : 72;
   return (
-    <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-      {urls.slice(0, 4).map((u, i) => (
-        <a key={i} href={u} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={{
-          width: 40, height: 40, borderRadius: 6, overflow: "hidden", border: `1px solid ${T.border}`, flexShrink: 0,
-        }}>
-          <img src={u} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}/>
-        </a>
+    <div data-validation-photos style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ fontSize: 11.5, fontWeight: 700, color: T.textSub, textTransform: "uppercase", letterSpacing: .4 }}>
+        Photos ({photos.length})
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {photos.map((p, i) => (
+          <button key={p.url} type="button" onClick={() => onVoir(i)} title={legendePhoto(p)} aria-label={`Agrandir : ${legendePhoto(p)}`} style={{
+            position: "relative", width: taille, height: taille, padding: 0, borderRadius: 8, overflow: "hidden", cursor: "zoom-in",
+            border: `1px solid ${T.border}`, background: T.bg, flexShrink: 0,
+          }}>
+            <img src={p.url} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}/>
+            {(p.apres || p.origine === "fin_journee") && (
+              <span style={{ position: "absolute", left: 3, bottom: 3, padding: "0 4px", borderRadius: 4, fontSize: 9.5, fontWeight: 800,
+                background: "rgba(0,0,0,0.65)", color: "#fff" }}>{p.apres ? "après" : "soir"}</span>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Visionneuse plein écran : photo en grand, légende, précédente / suivante
+// (flèches du clavier aussi), Échap ou clic sur le fond pour fermer.
+function Visionneuse({ photos, index, titre, onIndex, onFermer }) {
+  const n = photos.length;
+  const p = photos[index];
+  useEffect(() => {
+    const clavier = (e) => {
+      if (e.key === "Escape") onFermer();
+      else if (e.key === "ArrowRight" && n > 1) onIndex((index + 1) % n);
+      else if (e.key === "ArrowLeft" && n > 1) onIndex((index - 1 + n) % n);
+    };
+    window.addEventListener("keydown", clavier);
+    return () => window.removeEventListener("keydown", clavier);
+  }, [index, n, onIndex, onFermer]);
+  if (!p) return null;
+  const fleche = { width: 46, height: 46, borderRadius: 999, border: "1px solid rgba(255,255,255,0.3)", background: "rgba(0,0,0,0.5)", color: "#fff",
+    display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 };
+  return (
+    <div data-validation-visionneuse role="dialog" aria-modal="true" aria-label="Photo du compte rendu" onClick={onFermer} style={{
+      position: "fixed", inset: 0, zIndex: 2000, background: "rgba(0,0,0,0.9)", display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center", gap: 10, padding: 12,
+    }}>
+      <div onClick={e => e.stopPropagation()} style={{ display: "flex", alignItems: "center", gap: 10, color: "#fff", fontSize: 13, maxWidth: "100%", flexWrap: "wrap", justifyContent: "center" }}>
+        <strong>{titre}</strong>
+        <span style={{ opacity: .8 }}>{legendePhoto(p)} · {index + 1} / {n}</span>
+        <a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color: "#fff", opacity: .8 }}>Ouvrir l'original</a>
+        <button type="button" onClick={onFermer} aria-label="Fermer" style={{ ...fleche, width: 38, height: 38 }}><Icon as={X} size={18}/></button>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: "100%", minHeight: 0, flex: 1 }}>
+        {n > 1 && <button type="button" aria-label="Photo précédente" onClick={e => { e.stopPropagation(); onIndex((index - 1 + n) % n); }} style={fleche}><Icon as={ChevronLeft} size={22}/></button>}
+        <img src={p.url} alt={legendePhoto(p)} onClick={e => e.stopPropagation()} style={{ maxWidth: "calc(100vw - 140px)", maxHeight: "calc(100vh - 90px)", objectFit: "contain", borderRadius: 8 }}/>
+        {n > 1 && <button type="button" aria-label="Photo suivante" onClick={e => { e.stopPropagation(); onIndex((index + 1) % n); }} style={fleche}><Icon as={ChevronRight} size={22}/></button>}
+      </div>
+    </div>
+  );
+}
+
+// Ce que l'ouvrier a écrit : remarque générale, remarques des tâches,
+// matériel demandé. Mêmes textes que l'écran détaillé et l'e-mail.
+function Ecrits({ contenu, T }) {
+  const { remarque, notes, materiel, materielInconnu } = contenu;
+  if (!remarque && notes.length === 0 && materiel.length === 0 && !materielInconnu) return null;
+  const bloc = { fontSize: 12.5, color: T.text, lineHeight: 1.45 };
+  return (
+    <div data-validation-ecrits style={{ display: "flex", flexDirection: "column", gap: 4, padding: "8px 10px", borderRadius: 8,
+      background: T.surface, border: `1px solid ${T.border}` }}>
+      {remarque && (
+        <div style={bloc}>
+          <strong>💬 {remarque.libelle} :</strong> <span style={{ whiteSpace: "pre-wrap" }}>{remarque.texte}</span>
+          {remarque.origine && (
+            <details style={{ marginTop: 2 }}>
+              <summary style={{ cursor: "pointer", color: T.textSub, fontSize: 12 }}>Voir le texte dicté d'origine</summary>
+              <div style={{ whiteSpace: "pre-wrap", color: T.textSub, fontStyle: "italic" }}>{remarque.origine}</div>
+            </details>
+          )}
+        </div>
+      )}
+      {notes.map((n, i) => (
+        <div key={i} style={bloc}>
+          <strong>{n.nom} :</strong>{" "}
+          {[n.texte, n.quantite, n.depassement, n.photoApresManquante ? "photo « après » manquante" : null].filter(Boolean).join(" · ")}
+        </div>
       ))}
-      {urls.length > 4 && <span style={{ fontSize: 11, color: T.textSub }}>+{urls.length - 4}</span>}
+      {materiel.length > 0 && (
+        <div style={bloc}>
+          <strong>📦 Matériel demandé :</strong>{" "}
+          {materiel.map(m => `${m.quantite ? `${m.quantite}${m.unite ? ` ${m.unite}` : ""} × ` : ""}${m.article}${m.statut ? ` (${m.statut})` : ""}`).join(" · ")}
+        </div>
+      )}
+      {materielInconnu && <div style={{ ...bloc, color: T.textSub, fontStyle: "italic" }}>📦 Demandes de matériel illisibles pour le moment.</div>}
     </div>
   );
 }
@@ -107,9 +191,12 @@ function Production({ p, T }) {
 }
 
 // Une ligne par compte rendu, lisible sans l'ouvrir.
-function LigneRapport({ r, classement, T, acc, mode, direct, validating, onOuvrir, onValiderDirect, production = null, isMobile = false }) {
+function LigneRapport({ r, classement, T, acc, mode, direct, validating, onOuvrir, onValiderDirect, production = null, isMobile = false, besoins = [], jourISO = null }) {
   const c = couleurNiveau(classement?.niveau, T);
   const etiquettes = etiquettesRapport(r);
+  const contenu = useMemo(() => contenuCompteRendu(r, { besoins, jourISO }), [r, besoins, jourISO]);
+  const [photoOuverte, setPhotoOuverte] = useState(null);
+  const titre = `${r.ouvrier} · ${r.chantier_nom || r.chantier_id}`;
   return (
     <div data-validation-ligne style={{
       display: "grid", gridTemplateColumns: isMobile ? "minmax(0,1fr)" : "minmax(0,1fr) auto", gap: isMobile ? 10 : 12, alignItems: "start",
@@ -139,9 +226,13 @@ function LigneRapport({ r, classement, T, acc, mode, direct, validating, onOuvri
             ))}
           </ul>
         )}
+        <Ecrits contenu={contenu} T={T}/>
+        <Photos photos={contenu.photos} T={T} isMobile={isMobile} onVoir={setPhotoOuverte}/>
       </div>
+      {photoOuverte != null && (
+        <Visionneuse photos={contenu.photos} index={photoOuverte} titre={titre} onIndex={setPhotoOuverte} onFermer={() => setPhotoOuverte(null)}/>
+      )}
       <div style={{ display: "flex", flexDirection: isMobile ? "row" : "column", alignItems: isMobile ? "center" : "flex-end", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-        <Vignettes rapport={r} T={T}/>
         <div style={{ display: "flex", gap: 6, flex: isMobile ? 1 : undefined, justifyContent: "flex-end" }}>
           {direct && (
             <button onClick={() => onValiderDirect(r)} disabled={validating} style={{
@@ -203,8 +294,8 @@ function EncartManquant({ manquants, T }) {
 
 export default function ValidationJournee({
   T, acc, dateFilter, setDateFilter, titreDate, actionsEntete = null,
-  rapports = [], classements = {}, attendus = [], resume, joursRetard = [],
-  avancementParChantier = {}, productionJour = null, productionSemaine = null, arbitrages = {}, onAppliquerArbitrage,
+  rapports = [], besoins = [], classements = {}, attendus = [], resume, joursRetard = [],
+  avancementParChantier = {}, productionJour = null, productionSemaine = null, sousTraitanceJour = null, arbitrages = {}, onAppliquerArbitrage,
   peutDirect = () => false, onValiderDirect, onOuvrir, validating = false, journeeCloturee = false,
 }) {
   const isMobile = useIsMobile();
@@ -230,7 +321,7 @@ export default function ValidationJournee({
   }, [visibles, mode, attendus]);
 
   const pct = pourcentageJournee(resume);
-  const tuiles = tuilesValidationJournee({ resume, productionJour, productionSemaine, nbValides: valides.length });
+  const tuiles = tuilesValidationJournee({ resume, productionJour, productionSemaine, sousTraitanceJour, nbValides: valides.length });
   const INFOS = { production_jour: EXPLICATION_PRODUCTION_JOUR, production_semaine: EXPLICATION_PRODUCTION_SEMAINE };
   const couleurTuile = (ton) => ({ [TONS_VALIDATION.ATTENTION]: "#fbbf24", [TONS_VALIDATION.ALERTE]: "#f87171", [TONS_VALIDATION.OK]: "#4ade80" }[ton] || "#fff");
   // Téléphone : flèches de date et boutons d'au moins 40 px (doigt).
@@ -345,7 +436,7 @@ export default function ValidationJournee({
               ))}
               <EncartManquant manquants={manquants} T={T}/>
               {g.rapports.map(r => (
-                <LigneRapport key={r.id} r={r} classement={classements[r.id]} T={T} acc={acc} mode={mode} isMobile={isMobile}
+                <LigneRapport key={r.id} r={r} classement={classements[r.id]} T={T} acc={acc} mode={mode} isMobile={isMobile} besoins={besoins} jourISO={dateFilter}
                   direct={peutDirect(r)} validating={validating} onOuvrir={onOuvrir} onValiderDirect={onValiderDirect}/>
               ))}
             </section>
@@ -360,7 +451,7 @@ export default function ValidationJournee({
             summary={resumeValidesJournee(valides.length, productionJour)} summaryTone={SEMANTIC.success.color}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {valides.map(r => (
-                <LigneRapport key={r.id} r={r} classement={classements[r.id]} T={T} acc={acc} mode="ouvrier_et_chantier" isMobile={isMobile}
+                <LigneRapport key={r.id} r={r} classement={classements[r.id]} T={T} acc={acc} mode="ouvrier_et_chantier" isMobile={isMobile} besoins={besoins} jourISO={dateFilter}
                   direct={false} validating={validating} onOuvrir={onOuvrir} onValiderDirect={onValiderDirect}
                   production={productionJour == null ? null
                     : productionJour.erreur ? { montant: null, texte: "relevés illisibles", nbComptesRendus: 1 }

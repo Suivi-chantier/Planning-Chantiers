@@ -1288,6 +1288,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-isolement-sous-traitant.mjs
 
+      # --- verif-contrat-sous-traitance
+      - name: 'Contrat de sous-traitance — le sous-traitant n''ouvre que le contrat de SON chantier (jamais le devis ni un autre fichier), refus pour collaborateurs, clients Invest et comptes désactivés, adresse signée de 5 minutes par la fonction serveur, dépôt PDF au bureau par la même mécanique que le devis, « bientôt disponible » avant la mise à jour, retour arrière (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-contrat-sous-traitance.mjs
+
   base-embarquee-5:
     name: 'Vérifications base embarquée — accès (5/7)'
     runs-on: ubuntu-latest
@@ -1376,6 +1381,11 @@ jobs:
       - name: 'Bilan final de conformité — tous les contrôles verif-division-*, écarts non expliqués = 0'
         if: ${{ !cancelled() }}
         run: node scripts/verif-division-conformite.mjs
+
+      # --- Profero Énergie : fiche de mise en service clim (projet profero-energie, tâche 4)
+      - name: 'Profero Énergie — fiche de mise en service clim : charge totale « non renseignée » tant que charge usine et complément ne sont pas saisis (jamais 0), liste « À compléter avant signature », nouvelle table créée seule avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, retour arrière, bloc affiché seulement sur un chantier clim (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-mise-en-service.mjs
 
   construction:
     name: 'Construction de l''application'
@@ -1794,6 +1804,9 @@ jobs:
       - name: 'CR-5 - Validation de la journee, arbitrage groupe, repartition d une tache regroupee (donnees fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-validation-journee.mjs
+      - name: 'Validation fin de journee - Tout le contenu des comptes rendus sans les ouvrir (photos, remarques, materiel, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-contenu-compte-rendu.mjs
       - name: 'Planning semaine - Nouvelle presentation, memes chiffres (donnees fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-planning-accueil.mjs
