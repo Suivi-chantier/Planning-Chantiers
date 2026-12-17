@@ -1482,6 +1482,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-rls-role-une-fois.mjs
 
+      # --- Pôle Énergie : contrats d'entretien rattachés au parc (projet pole-energie, tâche 4.1)
+      - name: 'Pôle Énergie — contrats d''entretien : échéance avec ou sans reconduction tacite, « à reconduire » un mois avant, prochaine visite à partir du dernier entretien validé (sinon du début du contrat, un entretien en attente ne compte pas), prix, date ou périodicité manquants « non renseigné » (jamais une date ou un montant inventés), deux tables nouvelles avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, retour arrière, page « Contrats » seulement dans l''espace Énergie (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-contrats-entretien.mjs
+
   base-embarquee-7:
     name: 'Vérifications base embarquée — bilan de conformité de la division (7/7)'
     runs-on: ubuntu-latest
