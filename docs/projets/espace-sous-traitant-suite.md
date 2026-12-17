@@ -56,7 +56,7 @@ donnée au sous-traitant est une modification de droits : arrêt obligatoire.)
 | 1 | Refonte visuelle de l'espace sous-traitant (héro, logo du groupe, style Rénovation) | en ligne | Auto (visuel seul) | Contrôles verts, écran conforme au style Rénovation | #801 |
 | 2 | Compte rendu de la semaine (choix de la semaine en cours ou précédente ; affichage « Semaine du … au … » côté bureau ; anciens comptes rendus lisibles) | en ligne (#802) | Auto ; arrêt si la fonction protégée doit changer | Un compte rendu par semaine, anciens visibles | #802 |
 | 3 | Notification aux administrateurs quand une facture déposée par un sous-traitant arrive dans « À attribuer » | en ligne (#805) | Auto ; déploiement de fonction serveur vérifié | Notification reçue lors d'un dépôt (essai) | #805 |
-| 4 | Contrat de sous-traitance : dépôt sur la fiche chantier (bloc Exécution), consultation par le sous-traitant dans son espace | en attente de François | **Arrêt** : ouverture d'un fichier au sous-traitant (droits) | Le sous-traitant ouvre son contrat, et seulement le sien | #811 (brouillon) |
+| 4 | Contrat de sous-traitance : dépôt sur la fiche chantier (bloc Exécution), consultation par le sous-traitant dans son espace | en ligne (#811), accord de François du 17/12 | **Arrêt** : ouverture d'un fichier au sous-traitant (droits) | Le sous-traitant ouvre son contrat, et seulement le sien | #811 (brouillon) |
 
 ## Journal des décisions
 
