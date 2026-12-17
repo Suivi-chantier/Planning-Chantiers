@@ -98,7 +98,7 @@ obligatoires de `CLAUDE.md` maintenus.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en cours | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | #814 (migration non appliquée) |
+| 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en ligne | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | #814 (migration appliquée 17/12/2026, version 20261217103340) |
 | 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | à faire | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | — |
 | 3 | Geste « Signature chez le notaire » : acte archivé, dossier passe en Suivi | à faire | contrôles verts | verif : acte rangé, étapes d'achat terminées, Suivi en cours, dossier non clos | — |
 | 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
@@ -129,7 +129,7 @@ obligatoires de `CLAUDE.md` maintenus.
 ### Tâche 1 — 17/12/2026 (sous-agent)
 
 - Demande de fusion #814, branche `claude/issue-projet-t1-1797500789`.
-  Migration `20261217120000_invest_etapes_remise_a_venir.sql` **non
+  Migration `20261217103340_invest_etapes_remise_a_venir.sql` **non
   appliquée** (la session principale l'applique après contrôles verts).
 - Définitions réelles en base relues : identiques à la migration 2a ; la
   migration en part. Essai dans une transaction annulée (rôle service_role,
@@ -143,3 +143,15 @@ obligatoires de `CLAUDE.md` maintenus.
 - Point pour la tâche 2 : depuis « Bloquée », le journal écrit « débloquée
   (À venir) » sans le motif dans le résumé (fonction de journal inchangée,
   security definer) ; le motif reste dans le commentaire de l'étape.
+
+### Tâche 1 — application de la migration (session principale, 17/12/2026)
+
+- SQL relu en entier : deux `create or replace function` (matrice et règles,
+  security invoker conservé) et deux `revoke` identiques à la 2a ; aucune
+  table, policy ni donnée touchée.
+- Appliquée en base, enregistrée sous la version `20261217103340` ; fichier
+  renommé en conséquence (et ses références dans les deux verif et
+  `transitions.mjs`).
+- Contrôle après : « Terminée → À venir » autorisé, « À venir → Terminée »
+  toujours refusé, règles toujours aux droits de l'appelant.
+

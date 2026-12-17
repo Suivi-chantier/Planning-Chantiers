@@ -5,7 +5,7 @@
 //   node scripts/verif-invest-retour-a-venir.mjs
 //
 // Vérifie, sans base (Node pur) :
-//   1. la matrice de la migration 20261217120000 (lue dans le SQL) = TRANSITIONS
+//   1. la matrice de la migration 20261217103340 (lue dans le SQL) = TRANSITIONS
 //      du module pur src/Invest/dossiers/transitions.mjs ;
 //   2. par rapport à la migration précédente (20260930210000, Tranche 2a), seuls
 //      les passages « → a_venir » ont été ajoutés ; aucun autre n'a changé ;
@@ -29,7 +29,7 @@ import { STATUTS_ETAPE } from "../src/Invest/dossiers/parcours.mjs";
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
 const sansCommentaires = (sql) => sql.split("\n").map((l) => l.replace(/--.*$/, "")).join("\n");
-const NOUVELLE = sansCommentaires(lire("supabase/migrations/20261217120000_invest_etapes_remise_a_venir.sql"));
+const NOUVELLE = sansCommentaires(lire("supabase/migrations/20261217103340_invest_etapes_remise_a_venir.sql"));
 const PRECEDENTE = sansCommentaires(lire("supabase/migrations/20260930210000_invest_dossiers_tranche2a.sql"));
 
 const cas = [];
