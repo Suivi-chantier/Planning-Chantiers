@@ -103,7 +103,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | en ligne | Contrôles verts | Fiche signée → équipements créés, sans doublon | n° 838 (fusionnée le 17/12/2026, migration appliquée) |
 | 1.3 | Table des interventions rattachées au parc ; la mise en service devient une intervention ; saisie entretien / contrôle / dépannage / récupération | à faire | Arrêt (règle d'accès) | Historique des interventions par équipement | |
 | 2.1 | Photos obligatoires (4) et champs obligatoires avant signature de la fiche | en cours (branche `claude/energie-photos-mes`) | Arrêt (stockage des photos) | Signature impossible sans les 4 photos | |
-| 2.2 | Étiquette fluide à imprimer depuis la fiche signée | en cours (branche `claude/energie-etiquette-fluide`) | Contrôles verts | Étiquette PDF conforme | |
+| 2.2 | Étiquette fluide à imprimer depuis la fiche signée | en ligne | Contrôles verts | Étiquette PDF conforme | n° 844 (fusionnée le 17/12/2026, sans migration) |
 | 2.3 | BSFF pré-rempli et envoyé à Trackdéchets | à faire | Arrêt (accès réseau + clé Trackdéchets) | Bordereau créé dans Trackdéchets en bac à sable | |
 | 3.1 | Fiche compétences par collaborateur (aptitude, catégorie, habilitation électrique, échéances, PDF) | en cours (branche `claude/energie-habilitations`) | Arrêt (stockage des PDF, règle d'accès) | Technicien non habilité refusé sur une intervention fluides | |
 | 3.2 | Outillage fluides dans le module Matériel (n° de série, étalonnage) | en ligne | Contrôles verts / migration additive | Détecteur non étalonné signalé | n° 845 (fusionnée le 17/12/2026, migration additive appliquée) |
@@ -216,6 +216,14 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   (n° 838, déploiement terminé, application 200). Le point « 3.2 à vérifier »
   noté par l'agent de la tâche 1.2 est levé : 3.2 a été lancée en parallèle par
   la session principale.
+
+- **17/12/2026** — Tâche 2.2 en ligne (n° 844), vérifiée par la session
+  principale (fusionnée, déploiement terminé, application 200). Étiquette PDF
+  105 × 74 mm, une par unité extérieure, tirée du contenu signé ; avec plusieurs
+  unités extérieures, la charge de chacune s'imprime « non renseigné » (la fiche
+  n'a qu'une charge par installation : saisie d'une charge par circuit à
+  envisager). À confirmer par François : raison sociale exacte à imprimer
+  (aujourd'hui « Profero », fixé dans le code).
 
 ## Comptes rendus
 
