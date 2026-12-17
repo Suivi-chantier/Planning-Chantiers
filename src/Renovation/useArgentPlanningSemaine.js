@@ -2,6 +2,10 @@
 // Lecture seule. Calculs : argentPlanningSemaineV1 (prévu) et
 // productionJourneeV1 (réel : MÊME chiffre que « Validation fin de journée »
 // et le Bilan semaine). Lecture impossible : null → « inconnu », jamais 0 €.
+// Projet « production sous-traitée à part », tâche 4a : la semaine porte sa
+// séparation (separerProductionSemaineV1, même appel que la Validation) et
+// chaque jour passé sa sous-traitance du jour (sousTraitanceJourneeV1, tâche
+// 2b) ; les relevés sont lus avec `warnings` (marque « chantier sous-traité »).
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabase";
 import { JOURS } from "../constants";
@@ -10,6 +14,7 @@ import { lireToutParTranches } from "./lectureParTranches";
 import { argentPrevuCases } from "./argentPlanningSemaineV1";
 import { productionJourneeV1, productionSemaineV1, decalerJourProductionV1, joursWeekEndSemaineV1 } from "./productionJourneeV1";
 import { etatLiaisonLigne, lignesDeCellule } from "./liaisonPlanningV1";
+import { separerProductionSemaineV1, sousTraitanceJourneeV1 } from "./productionSousTraiteeV1";
 
 const isoAujourdhui = () => {
   const d = new Date();
@@ -75,7 +80,7 @@ export function useArgentPlanningSemaine({ chantiers, chantiersTous, cells, date
     const dates = JOURS.map(dateISODuJour);
     const dimanche = decalerJourProductionV1(lundi, 6);
     const debutFenetre = decalerJourProductionV1(lundi, -3);
-    const col = "chantier_id, date_releve, avancement, production_cumulee, calcule_le";
+    const col = "chantier_id, date_releve, avancement, production_cumulee, calcule_le, warnings";
     (async () => {
       const [rap, semaine, weekEnd] = await Promise.all([
         supabase.from("rapports").select("chantier_id, date_rapport, valide_le, statut")
@@ -112,17 +117,21 @@ export function useArgentPlanningSemaine({ chantiers, chantiersTous, cells, date
 
   const reel = useMemo(() => {
     if (reelData.weekId !== weekId || reelData.data === undefined) return { charge: false };
-    if (reelData.data === null) return { charge: true, erreur: true, parJour: {}, semaine: null };
+    if (reelData.data === null) return { charge: true, erreur: true, parJour: {}, sousTraitanceParJour: {}, semaine: null };
     const { rapports, releves, joursTravailles } = reelData.data;
-    const parJour = {};
+    const parJour = {}, sousTraitanceParJour = {};
     for (const j of joursPasses) {
       const d = dateISODuJour(j);
       parJour[j] = productionJourneeV1({ date: d, releves, rapportsValides: rapports.filter(r => r.date === d) });
+      // À côté du chiffre de nos équipes, qui reste inchangé (décision de la tâche 2b).
+      sousTraitanceParJour[j] = sousTraitanceJourneeV1({ date: d, releves, chantiers: chantiersTous });
     }
     const dateSemaine = joursPasses.length === 0 ? null
       : (aujourdhui > decalerJourProductionV1(lundi, 6) ? decalerJourProductionV1(lundi, 6) : aujourdhui);
-    const semaine = dateSemaine ? productionSemaineV1({ date: dateSemaine, releves, chantiers: chantiersTous, joursTravailles }) : null;
-    return { charge: true, erreur: false, parJour, semaine };
+    const totalSemaine = dateSemaine ? productionSemaineV1({ date: dateSemaine, releves, chantiers: chantiersTous, joursTravailles }) : null;
+    // Total inchangé ; la part sous-traitée est rangée par le module, sur les mêmes montants.
+    const semaine = totalSemaine && { ...totalSemaine, separation: separerProductionSemaineV1({ productionSemaine: totalSemaine, releves }) };
+    return { charge: true, erreur: false, parJour, sousTraitanceParJour, semaine };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reelData, weekId, chantiersTous]);
 
