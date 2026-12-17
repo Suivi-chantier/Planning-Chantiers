@@ -102,7 +102,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
 
   const lancer = async (opts) => {
     if (!fichier) return;
-    // profilAuto : relevé iMapper reconnu sans correspondance saisie → réglage iMapper (executerImport).
+    // profilAuto : relevé iMapper reconnu sans correspondance saisie → réglage iMapper (appliqué dans le worker).
     const o = { ...optionsImport(opts), profilAuto: true };
     setOptions(optionsImport(opts));
     const debut = Date.now();
