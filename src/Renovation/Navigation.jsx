@@ -205,6 +205,7 @@ const ALL_NAV_ITEMS = [
   // jamais dans Rénovation.
   { id:"energie-parc",     icon:Snowflake,       label:"Parc",       longLabel:"Parc d'équipements"  },
   { id:"energie-interventions", icon:Wrench,     label:"Interv.",    longLabel:"Interventions"       },
+  { id:"energie-habilitations", icon:ShieldCheck, label:"Habilit.", longLabel:"Habilitations"   },
   { id:"admin",            icon:Settings,        label:"Réglages",   longLabel:"Réglages"            },
 ];
 
@@ -445,6 +446,7 @@ const allNav = [
   { id:"journal-maj",      icon:Newspaper,       label:"Journal des MAJ"  },
   { id:"energie-parc",     icon:Snowflake,       label:"Parc d'équipements" },   // espace Énergie seulement (pagesEnergie.mjs)
   { id:"energie-interventions", icon:Wrench,     label:"Interventions" },        // espace Énergie seulement (pagesEnergie.mjs)
+  { id:"energie-habilitations", icon:ShieldCheck, label:"Habilitations" },        // espace Énergie seulement (pagesEnergie.mjs)
   { id:"admin",            icon:Settings,        label:"Réglages"         },
 ];
 const LABELS_PAGES = Object.fromEntries(allNav.map(n => [n.id, n.label]));

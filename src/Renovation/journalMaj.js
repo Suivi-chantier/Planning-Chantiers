@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : fiche compétences des techniciens (habilitations)",
+    pages: [{ id: "energie-habilitations", label: "Habilitations" }],
+    quoi: "Une page « Habilitations » dans l'espace Profero Énergie rassemble, pour chaque technicien du planning, ses attestations d'aptitude fluides (catégories A1, A1 HC, A2, B, C, D, E, V), ses habilitations électriques (BR, B1V, B2V…) et ses autres habilitations, avec leurs dates de validité et leurs justificatifs. On voit tout de suite qui peut intervenir sur les fluides et, sinon, pourquoi (aucune attestation, catégorie autre que A1, attestation expirée, date de validité non renseignée).",
+    comment: "Menu « Habilitations » de l'espace Énergie, puis « Ajouter une attestation » sur la fiche du technicien : type, catégorie, numéro, organisme, dates et justificatif (PDF ou photo, visible des administrateurs seulement). Une attestation s'affiche en orange 6 mois avant son échéance, en rouge une fois expirée ; sans date de fin, elle reste « date de validité non renseignée », jamais « valide ». Une attestation délivrée après le 12/03/2024 finit au plus tard le 12/03/2029. Rien ne se supprime : une attestation est « remplacée » par la nouvelle ou « retirée » avec un motif. Le blocage dans le planning et à la signature de la fiche de mise en service viendra avec les contrôles bloquants.",
+  },
+  {
+    date: "2026-12-17",
     type: "correctif",
     titre: "Profero Plan : deux pièces presque superposées se corrigent malgré les petits défauts de tracé",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],

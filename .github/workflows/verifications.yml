@@ -1426,6 +1426,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-consultations-urgence-base.mjs
 
+      # --- Pôle Énergie : fiche compétences par collaborateur (projet pole-energie, tâche 3.1)
+      - name: 'Pôle Énergie — habilitations des techniciens : attestation A1 valide = peut intervenir sur les fluides, A2 ou expirée ou sans date de fin refusée avec la raison (jamais « valide »), alerte 6 mois avant l''échéance, fin au plus tard le 12/03/2029, nouvelle table « réservé aux collaborateurs » + accès bureau sans suppression, justificatifs lisibles par les seuls administrateurs et jamais effacés, règle commune du stockage étendue sans perdre de bucket, page « Habilitations » seulement dans l''espace Énergie (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-habilitations.mjs
+
   base-embarquee-6:
     name: 'Vérifications base embarquée — réservé aux collaborateurs, schéma Invest, tables de la division (6/7)'
     runs-on: ubuntu-latest
