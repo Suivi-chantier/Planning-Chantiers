@@ -221,9 +221,9 @@ venir = à faire, en cours = non renseigné)
 | 3 | Offre de prêt | en ligne |
 | 3 | Conditions levées | en ligne |
 | 3 | Acte signé | en ligne |
-| 4 | Travaux | en cours |
-| 4 | Mise en location | en cours |
-| 4 | Bien loué | en cours |
+| 4 | Travaux | onglet Acquisition (fin des travaux) ; « Pas de travaux » = sans objet ; sinon à cocher |
+| 4 | Mise en location | dossier transmis pour mise en location / gestion (date) ; sinon à cocher |
+| 4 | Bien loué | onglet Acquisition (mise en location le) ; sinon à cocher |
 
 - Tâches : seules les tâches modèles qui nomment le jalon, cochées **avec
   une date**. Une tâche cochée sans date (reprise en masse) ne prouve rien :
