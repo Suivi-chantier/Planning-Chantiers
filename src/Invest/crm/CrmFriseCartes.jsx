@@ -88,7 +88,7 @@ function Carte({ T, c, onClient, onFaireLePoint }) {
   return (
     <article className="crm-carte" data-carte-dossier={c.dossierId} data-urgence={c.urgence.cle}
       style={{ border: `1px solid ${T.border}`, borderTop: `4px solid ${bord}`, background: T.card || "transparent" }}>
-      <div style={{ padding: "10px 12px", display: "grid", gap: 7, flex: 1 }}>
+      <div style={{ padding: "10px 12px", display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 7, flex: 1 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 900, fontSize: 14.5, color: T.text, overflowWrap: "anywhere" }}>{c.client}</div>
@@ -127,9 +127,9 @@ function Carte({ T, c, onClient, onFaireLePoint }) {
  */
 function PanneauPoint({ T, point, enCours, donnees, profil, etape, message, onEtape, onChange, onFiche, onFermer }) {
   return (
-    <PanneauLateral T={T} titre={point.client || "Client sans nom"} sousTitre={point.reference ? `Dossier ${point.reference}` : "Dossier sans référence"} onFermer={onFermer}
+    <PanneauLateral T={T} largeur={860} titre={point.client || "Client sans nom"} sousTitre={point.reference ? `Dossier ${point.reference}` : "Dossier sans référence"} onFermer={onFermer}
       actions={<button type="button" className="inv-btn inv-btn-sm" data-fiche-panneau="oui" onClick={onFiche} title="Ouvre la fiche du client, cette mission ouverte d'office">Fiche client →</button>}>
-      <div data-panneau-faire-le-point={point.dossierId} style={{ display: "grid", gap: 10 }}>
+      <div data-panneau-faire-le-point={point.dossierId} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 10, minWidth: 0 }}>
         {message && <div role="status" data-message-point="oui" style={{ fontSize: 12.5, padding: "8px 12px", borderRadius: 10, background: T.accentBg || `${BLEU}14`, color: T.text }}>{message}</div>}
         <MissionSurPlace T={T} dossier={{ id: point.dossierId, reference: point.reference, enCours }} etapes={donnees?.etapes || []}
           utilisateurs={donnees?.utilisateurs || []} taches={donnees?.taches || []} profil={profil} etape={etape} onEtape={onEtape} onChange={onChange}
@@ -167,7 +167,7 @@ export default function CrmFriseCartes({ T, lignes, clients = [], aujourdhui, er
   const legende = [[ROUGE, "bloqué / en retard"], [ORANGE, "sans date ou sans action"], [GRIS, "sans étape en cours (à clore ?)"]];
 
   return (
-    <div data-vue-frise-cartes="oui" style={{ display: "grid", gap: 14 }}>
+    <div data-vue-frise-cartes="oui" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 14 }}>
       <style>{CSS}</style>
       <div className="crm-frise" role="group" aria-label="Grandes étapes du parcours">
         {vue.frise.map((t) => (
