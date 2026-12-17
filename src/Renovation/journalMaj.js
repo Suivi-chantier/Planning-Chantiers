@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Relances Facturation : facture d'acompte pas émise, facture de solde pas émise ou pas réglée",
+    pages: [{ id: "admin", label: "Réglages" }, { id: "chantiers", label: "Chantiers" }],
+    quoi: "Le responsable Facturation (réglé dans Réglages → Relances) est maintenant relancé par e-mail dans trois nouveaux cas : un devis signé sans facture d'acompte émise ; une réception faite (PV) sans facture de solde émise ; une facture de solde émise mais pas réglée. S'ajoute à la relance déjà en place « facture d'acompte émise et pas réglée ». Comme les autres relances : rien ne part tant que l'interrupteur des relances est éteint, aucune relance pour un chantier perdu ou archivé, et jamais deux fois la même.",
+    comment: "Chaque relance part après le délai réglé dans Réglages → Relances (7 jours par défaut), compté à partir de la date de signature saisie sur l'étape « Devis signé », de la date de réception saisie sur « Réception + PV », ou de la date d'émission de la facture de solde, puis une fois par semaine jusqu'à l'émission ou au règlement. Sur la fiche chantier, l'étape « Relance acompte » montre d'abord la relance « facture d'acompte » puis, une fois la facture émise, la relance d'encaissement ; l'étape « Facture de solde » affiche à la suite la relance en cours et son destinataire (« → Camille Landais (responsable Facturation) »). Si la date de signature ou de réception n'a pas été saisie sur l'étape, la fiche affiche « relance impossible » avec la raison, au lieu d'inventer une date. L'e-mail contient le lien vers le devis dans ProGBat (pour créer la facture) ou vers la facture de solde ; quand la facture n'est pas connue de l'application, le lien ouvre la liste des factures et l'e-mail le dit.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : signature du client et PDF de la fiche de mise en service clim",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "La fiche de mise en service d'une climatisation se fait maintenant signer par le client directement à l'écran (au doigt, au stylet ou à la souris), avec son nom, la date et l'heure ; le technicien peut signer aussi. Une fois signée, la fiche est figée : plus personne ne peut la modifier, et une empreinte numérique prouve que son contenu n'a pas changé. Le PDF à la charte Profero (chantier, client et adresse, matériel, fluide et charge totale, étanchéité, tirage au vide, mesures, technicien, attestation de capacité de l'entreprise, signatures, empreinte) se télécharge depuis la fiche signée. Si une mise en service doit être refaite, une nouvelle fiche est créée et l'ancienne reste consultable.",
