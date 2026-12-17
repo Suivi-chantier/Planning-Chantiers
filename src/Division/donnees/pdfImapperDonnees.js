@@ -67,7 +67,7 @@ export async function enregistrerPdfImapper({ etudeId, niveauId, entrees, fichie
         onProgres?.(fait);
       }
     };
-    await Promise.all(Array.from({ length: PARALLELE }, suivante));
+    await Promise.all([...Array(PARALLELE).keys()].map(() => suivante()));
     const { fiche, erreurs } = construireFichePdf({ niveauId, pdf, pieces, chemins, source, date });
     if (erreurs.length) return { fiche: null, echecs, erreur: `Fiche du PDF refusée : ${erreurs.join(" ; ")}` };
     const json = JSON.stringify(fiche);

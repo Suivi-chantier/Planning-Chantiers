@@ -85,7 +85,7 @@ export function construireFichePdf({ niveauId, pdf, pieces = [], chemins = {}, s
     pdf: pdf ? { nom: pdf.nom ?? null, bucket: pdf.bucket ?? "chantier-documents", chemin: pdf.chemin ?? null, taille: pdf.taille ?? null } : null,
     pieces: pieces.map((p) => ({
       num: p.num, aire_m2: p.aire_m2, perimetre_mm: p.perimetre_mm ?? null, murs: p.murs || [],
-      photos: Array.from({ length: p.nbPhotos || 0 }, (_, k) => ({ num: k + 1, chemin: chemins[`${p.num}#${k + 1}`] ?? null })),
+      photos: [...Array(p.nbPhotos || 0).keys()].map((k) => ({ num: k + 1, chemin: chemins[`${p.num}#${k + 1}`] ?? null })),
     })),
   };
   for (const p of fiche.pieces) for (const ph of p.photos) if (ph.chemin !== null && !estChemin(ph.chemin)) erreurs.push(`photo ${ph.num} de la pièce ${p.num} : chemin invalide`);
