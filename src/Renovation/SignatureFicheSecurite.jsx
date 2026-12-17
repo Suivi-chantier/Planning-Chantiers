@@ -81,11 +81,17 @@ function ZoneTrace({ T, onChange, canvasRef }) {
  *                                  non modifiables, pas de case « je signe moi-même »
  * @param {React.ReactNode} p.consignes tâche 8 : consignes affichées sous les risques
  * @param {string?} p.note          remplace la note sous le tracé
+ * @param {string?} p.titre         remplace le titre « Signature « libellé » — vN »
+ *                                  (Profero Énergie : fiche de mise en service clim)
+ * @param {React.ReactNode} p.entete remplace l'encadré « Risques principaux du chantier »
+ * @param {string?} p.engagement    remplace le texte d'engagement de la fiche sécurité
+ * @param {boolean} p.avecEntreprise faux : pas de champ « Entreprise » (client particulier)
+ * @param {string?} p.nomInitial    nom proposé dans le champ (modifiable), sans case « je signe moi-même »
  */
-export default function SignatureFicheSecurite({ T, acc, libelle, version, empreinte, synthese = [], nomConnecte = "", pourMoiParDefaut = false, entrepriseParDefaut = "", onSigner, onAnnuler, nomFige = false, consignes = null, note = null }) {
+export default function SignatureFicheSecurite({ T, acc, libelle, version, empreinte, synthese = [], nomConnecte = "", pourMoiParDefaut = false, entrepriseParDefaut = "", onSigner, onAnnuler, nomFige = false, consignes = null, note = null, titre = null, entete = null, engagement = null, avecEntreprise = true, nomInitial = "" }) {
   const canvasRef = useRef(null);
   const [pourMoi, setPourMoi] = useState(!!((pourMoiParDefaut || nomFige) && nomConnecte));
-  const [nom, setNom] = useState((pourMoiParDefaut || nomFige) && nomConnecte ? nomConnecte : "");
+  const [nom, setNom] = useState((pourMoiParDefaut || nomFige) && nomConnecte ? nomConnecte : nomInitial);
   const [entreprise, setEntreprise] = useState(entrepriseParDefaut);
   const [aTrace, setATrace] = useState(false);
   const [envoi, setEnvoi] = useState({ enCours: false, erreur: null });
@@ -114,13 +120,14 @@ export default function SignatureFicheSecurite({ T, acc, libelle, version, empre
 
   return (
     <div onClick={envoi.enCours ? undefined : onAnnuler} className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, zIndex: 830, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-      <div role="dialog" aria-label={`Signature — ${libelle}`} onClick={(e) => e.stopPropagation()} className="fenetre-mobile"
+      <div role="dialog" aria-label={titre || `Signature — ${libelle}`} onClick={(e) => e.stopPropagation()} className="fenetre-mobile"
         style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, width: "min(680px, 100%)", maxHeight: "94vh", overflowY: "auto", padding: "16px 18px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-          <div style={{ flex: 1, fontWeight: 800, fontSize: FONT.lg.size, color: T.text }}>Signature « {libelle} » — v{version}</div>
+          <div style={{ flex: 1, fontWeight: 800, fontSize: FONT.lg.size, color: T.text }}>{titre || `Signature « ${libelle} » — v${version}`}</div>
           <button onClick={onAnnuler} disabled={envoi.enCours} title="Annuler" style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer" }}><Icon as={X} size={18}/></button>
         </div>
 
+        {entete ? <div style={{ marginBottom: 12 }}>{entete}</div> : (
         <div style={{ padding: "10px 12px", borderRadius: 10, background: T.card || "transparent", border: `1px solid ${T.border}`, marginBottom: 12 }}>
           <div style={{ fontSize: FONT.xs.size, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4 }}>Risques principaux du chantier</div>
           {lignes.length ? (
@@ -128,16 +135,19 @@ export default function SignatureFicheSecurite({ T, acc, libelle, version, empre
           ) : <div style={{ fontSize: 13, color: T.textMuted, fontStyle: "italic" }}>Aucun risque saisi.</div>}
           {consignes}
         </div>
+        )}
 
-        <div className="sfs-grille" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 8 }}>
+        <div className="sfs-grille" style={{ display: "grid", gridTemplateColumns: avecEntreprise ? "1fr 1fr" : "1fr", gap: 10, marginBottom: 8 }}>
           <div>
             <label style={label}>Nom du signataire</label>
             <input value={nom} disabled={pourMoi || nomFige || envoi.enCours} onChange={(e) => setNom(e.target.value)} style={input} placeholder="Prénom Nom"/>
           </div>
+          {avecEntreprise ? (
           <div>
             <label style={label}>Entreprise</label>
             <input value={entreprise} disabled={nomFige || envoi.enCours} onChange={(e) => setEntreprise(e.target.value)} style={input} placeholder="Entreprise"/>
           </div>
+          ) : null}
         </div>
         {nomConnecte && !nomFige ? (
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: T.textSub, marginBottom: 10, cursor: "pointer" }}>
@@ -147,7 +157,7 @@ export default function SignatureFicheSecurite({ T, acc, libelle, version, empre
           </label>
         ) : null}
 
-        <div style={{ fontSize: 14, fontWeight: 700, color: T.text, margin: "6px 0 8px" }}>{TEXTE_ENGAGEMENT}</div>
+        <div style={{ fontSize: 14, fontWeight: 700, color: T.text, margin: "6px 0 8px" }}>{engagement || <>{TEXTE_ENGAGEMENT}</>}</div>
         <ZoneTrace T={T} canvasRef={canvasRef} onChange={setATrace}/>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
           <button onClick={effacer} disabled={envoi.enCours} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px", minHeight: 38, borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: "transparent", color: T.textSub, fontWeight: 700, fontSize: 12.5, cursor: "pointer", fontFamily: "inherit" }}>

@@ -66,8 +66,8 @@ chantiers pour chaque tâche qui touche un chiffre.)
 | 0 | Inventaire : tous les écrans et modules qui affichent ou calculent de l'argent généré / de la production, et ce que chacun doit montrer | en ligne (#798) | Auto (aucun code) | Liste complète écrite dans ce fichier (compte rendu « Tâche 0 ») | #798 |
 | 1 | Module pur `productionSousTraitee.mjs` (+ façade `.js`) : pour une liste de montants par chantier (jour, semaine ou période), dit lesquels sont sous-traités d'après la marque `chantier_sous_traite` du relevé de fin (colonne `warnings` déjà écrite), et rend total / dont nos équipes / dont sous-traitance, détail par chantier, inconnus gardés à part ; € par heure « nos équipes » ; une seule explication (texte) réutilisée partout ; `verif-production-sous-traitee.mjs` branché dans `rapides-*`. Aucun écran | en ligne (#800) | Auto | Sur les vrais relevés (semaines 49 à 51, requête en lecture seule) : équipes + sous-traitance = total actuel au centime ; équipes = total − PROD'HOMME ; chantiers internes identiques |#800 |
 | 2a | Validation fin de journée, tuile « Argent produit · semaine » : total inchangé, dessous « dont nos équipes X € / dont sous-traitance Y € » (lecture de `warnings` ajoutée aux relevés de la semaine) ; entrée `journalMaj.js` | en ligne (#803) | Auto | Tableau avant / après semaines 50 et 51 : total identique au centime, part sous-traitée = PROD'HOMME (10 404 € en S50 ; corrigé en tâche 1 : S50 0 €, S51 13 775,40 €) | #803 |
-| 2b | Validation fin de journée, la journée : ligne « Sous-traitance » avec les chantiers sous-traités qui ont avancé ce jour-là (lus dans les relevés du jour, ils n'ont pas de compte rendu), le chiffre du jour de nos équipes reste inchangé, la ligne s'affiche à côté (décision du 17/12) | en cours (demande de fusion ouverte) | Auto | Vraies journées du 12/12 et du 16/12 : ligne PROD'HOMME ; journée sans avancement sous-traité : « 0 € » seulement si les relevés sont lus | #810 |
-| 3a | Bilan de période (écran) et bloc « Bilan de la semaine passée » de l'accueil : tuile « Production de la période » = total + « dont nos équipes / dont sous-traitance » ; « € produits / h » du bandeau calculé sur nos équipes (`bandeauV3`) ; mention « sous-traité » sur la ligne du chantier | à faire | Auto (chiffres : tableau avant / après) | Vraies semaines 49 à 51 et mois de décembre : production totale identique au centime ; € / h équipes = production équipes ÷ heures ; chantiers internes inchangés | — |
+| 2b | Validation fin de journée, la journée : ligne « Sous-traitance » avec les chantiers sous-traités qui ont avancé ce jour-là (lus dans les relevés du jour, ils n'ont pas de compte rendu), le chiffre du jour de nos équipes reste inchangé, la ligne s'affiche à côté (décision du 17/12) | en ligne (#810) | Auto | Vraies journées du 12/12 et du 16/12 : ligne PROD'HOMME ; journée sans avancement sous-traité : « 0 € » seulement si les relevés sont lus | #810 |
+| 3a | Bilan de période (écran) et bloc « Bilan de la semaine passée » de l'accueil : tuile « Production de la période » = total + « dont nos équipes / dont sous-traitance » ; « € produits / h » du bandeau calculé sur nos équipes (`bandeauV3`) ; mention « sous-traité » sur la ligne du chantier | en cours (demande de fusion ouverte) | Auto (chiffres : tableau avant / après) | Vraies semaines 49 à 51 et mois de décembre : production totale identique au centime ; € / h équipes = production équipes ÷ heures ; chantiers internes inchangés | #816 |
 | 3b | Exports du Bilan : PDF direction et détaillé (`bilanPdfV3`, bandeau et bloc « Généré cette semaine ») et notification push « synthèse de la semaine » (cron D3 : ajout de `warnings` aux colonnes lues) ; les Bilans déjà exportés restent figés | à faire | Auto | PDF de la semaine 50 régénéré : mêmes chiffres que l'écran (3a) ; texte de la notification sur la semaine 50 | — |
 | 4a | Planning semaine : tuile « Argent produit · semaine » total + « dont » ; pastille « Réel » du jour alignée sur la décision de la tâche 2b | à faire | Auto | Semaines 50 et 51 : même total et même partage que la tuile de la Validation (même module) | — |
 | 4b | Ancien Bilan, onglet « Détail des comptes rendus » : « Généré semaine », documents Word / PDF et résumé e-mail (« Valeur générée ») avec la part sous-traitée à part | abandonnée (François ne l'utilise plus, 17/12) | Auto ; **à confirmer** : ce chiffre est recalculé depuis le journal d'avancement et non lu dans les relevés (tension déjà existante, voir compte rendu) | Semaine 50 : total identique au centime, part sous-traitée = PROD'HOMME | — |
@@ -134,6 +134,16 @@ Aucune migration prévue : la marque « chantier sous-traité » est déjà écr
   rendu, y compris « pas de relevé de départ ») ; les relevés viennent de la
   lecture déjà faite pour la semaine (avec `warnings`), aucune requête
   ajoutée. Relevés illisibles : case « inconnue » ; chargement : pas de case.
+
+- 17/12/2026 — Tâche 3a : `bandeauV3` n'est pas modifié (il alimente aussi
+  les PDF et la notification D3, tâche 3b) ; la séparation est un objet à
+  part (`separerProductionBilanV1`) calculé par la page et par le bloc de
+  l'accueil, passé aux tuiles. € / h de nos équipes = `bandeauV3` appliqué
+  aux chantiers non sous-traités (même formule, aucun recalcul) : identique
+  à l'ancien chiffre sans chantier sous-traité. Relevé de fin lu sans la
+  colonne `warnings` (relecture complète en échec) → nature inconnue, jamais
+  « nos équipes » par défaut. Mention « sous-traité » : à l'écran seulement
+  (pas dans les mentions de la synthèse, que le PDF lit).
 
 ## Comptes rendus
 
@@ -380,3 +390,69 @@ de la branche (après) dans un script ponctuel hors dépôt).
 - Non vérifié : rendu réel de l'écran (pas de construction ni de navigateur
   en local) ; les noms affichés viennent de la liste des chantiers chargée par
   la page (repris ici à la main pour les deux PROD'HOMME).
+
+### Tâche 3a — Bilan à l'écran (17/12/2026, demande de fusion #816)
+
+**Ce qui change à l'écran.** Bilan de semaine (semaine, mois, dates libres)
+et bloc « Bilan de la semaine passée » du tableau de bord :
+
+- case « Production de la période » : le total reste le chiffre principal ;
+  dessous « dont nos équipes 10 591 € · dont sous-traitance 13 775 € » (S51,
+  vraies données) dès qu'un chantier sous-traité est coché ; info-bulle :
+  explication unique + « Chantiers sous-traités de la période : PROD'HOMME
+  LES PONTS DE CE 13 120 € · PROD'HOMME LES PONTS DE CE (DEVIS
+  COMPLÉMENTAIRE) 655 €. » ;
+- case « Heures validées » : « 56 €/h produits par nos équipes · devis … »
+  (au lieu de « 129 €/h produits »), info-bulle : explication du € / h puis
+  l'explication unique ;
+- tableau des chantiers : pastille « sous-traité » sur la ligne des deux
+  PROD'HOMME (chiffres de la ligne inchangés) ;
+- sans chantier sous-traité : cases identiques au caractère près.
+
+Module : `separerProductionBilanV1`, `MENTION_SOUS_TRAITE`,
+`EXPLICATION_EUR_PAR_HEURE_NOS_EQUIPES` ajoutés à
+`productionSousTraiteeV1.mjs`. `tuilesBandeauBilanV1(b, separation)` et
+`etatBlocBilanSemaineV1({ …, separation })` : paramètre facultatif, sans lui
+rien ne change. Relevés : ceux déjà chargés par le Bilan (relevés complets du
+dernier jour retenu, avec `warnings`) ; aucune requête ajoutée. PDF,
+archive et notification D3 : inchangés (ils lisent `bandeauV3` et la
+synthèse, non modifiés) → tâche 3b. Vérification : § 12 de
+`verif-production-sous-traitee.mjs` (données fictives) ; motifs de
+`verif-bloc-bilan-semaine.mjs` et `verif-bilan-periode-accueil.mjs` adaptés
+au nouveau paramètre des tuiles (aucun ne testait l'ancien € / h autrement
+que via les tuiles sans séparation, toujours identiques). Entrée
+`journalMaj.js` du 17/12/2026.
+
+**Preuve sur les vraies données** (lecture seule de la base le 17/12/2026 :
+jours pointés, chantiers en cours avec activité sur la période — heures,
+comptes rendus, avancement, commandes —, et pour ces chantiers les relevés
+journaliers au plus tard à chaque borne avec la marque « chantier
+sous-traité » ; calcul par le code de `origin/main` (avant) et de la branche
+(après) dans un script ponctuel hors dépôt). **Hypothèse : présélection par
+défaut du Bilan** (chantiers en cours ayant eu une activité, aucune case
+cochée ou décochée à la main ; c'est aussi ce qu'affiche le bloc de
+l'accueil). S51 et décembre arrêtés au dernier relevé (16/12).
+
+| Période (relevés comparés, chantiers) | Production avant | après | Dont nos équipes | Dont sous-traitance | € / h avant | € / h après | Heures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| S49 (27/11 → 04/12, 9) | 14 741,68 € | 14 741,68 € | 14 741,68 € | 0,00 € (ligne non affichée) | 62,99 | 62,99 | 234,04 h |
+| S50 (04/12 → 11/12, 15) | 17 877,87 € | 17 877,87 € | 17 877,87 € | 0,00 € (ligne non affichée) | 76,40 | 76,40 | 234,00 h |
+| S51 (11/12 → 18/12, 7) | 24 365,52 € | 24 365,52 € | 10 590,12 € | 13 775,40 € | 129,01 | 56,07 | 188,87 h |
+| Décembre (30/11 → 16/12, 17) | 54 616,77 € | 54 616,77 € | 40 841,37 € | 13 775,40 € | 91,27 | 68,25 | 598,41 h |
+
+- Affiché (S51) : « 24 366 € » ; « dont nos équipes 10 591 € · dont
+  sous-traitance 13 775 € » ; « 56 €/h produits par nos équipes ».
+  Décembre : « 54 617 € » ; « dont nos équipes 40 842 € · dont
+  sous-traitance 13 775 € » ; « 68 €/h produits par nos équipes ».
+- Production, heures et marges par chantier : identiques avant / après pour
+  les quatre périodes (synthèse et bandeau non modifiés ; comparaison ligne
+  à ligne de la synthèse). Aucun chantier ne varie.
+- S50 : le total diffère de la tuile semaine de la Validation (18 644,69 €,
+  tâche 2a) parce que le Bilan ne prend que les chantiers avec activité
+  (15 au lieu de 17) ; règle du Bilan inchangée. PROD'HOMME y figure avec
+  un relevé de fin (11/12) à 0 € sans marque : classé « nos équipes », aucune
+  ligne « dont ».
+- Non vérifié : rendu réel de l'écran (pas de construction ni de navigateur
+  en local) ; le « devis X €/h » de la case heures n'a pas été recalculé ici
+  (colonnes du devis non lues ; code non modifié) ; liste exacte des
+  chantiers proposés si l'espace (Rénovation / Énergie) en filtre certains.

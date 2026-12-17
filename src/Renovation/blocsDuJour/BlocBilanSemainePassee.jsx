@@ -18,6 +18,7 @@ import { useReglagesMarges } from "../reglagesMarges";
 import { periodeSemaineV3 } from "../bilanPeriodeV3.js";
 import { chantiersEnCoursBilanV1, calculBilanPeriodeBaseV1, semainePasseeV1, etatBlocBilanSemaineV1 } from "../bilanSemaineChiffresV1.js";
 import { chargerDonneesBilanPeriode } from "../bilanSemaineDonnees.js";
+import { separerProductionBilanV1 } from "../productionSousTraiteeV1.js";
 import { CadreBloc } from "./CadreBloc";
 
 const couleurSigne = (v, T) => (v == null ? T.textMuted : v < -0.5 ? "#e15a5a" : v > 0.5 ? "#22c55e" : T.text);
@@ -46,7 +47,11 @@ export default function BlocBilanSemainePassee(props) {
   const base = useMemo(() => (pret && !donnees.erreur
     ? calculBilanPeriodeBaseV1({ periode, donnees: donnees.valeur, enCours, choix: {}, reglages })
     : null), [pret, donnees, periode, enCours, reglages]);
-  const etat = etatBlocBilanSemaineV1({ weekId, chargement: !donnees.erreur && !base, erreur: donnees.erreur, base });
+  // « dont nos équipes / dont sous-traitance » : même module que la page Bilan.
+  const separation = useMemo(() => (base
+    ? separerProductionBilanV1({ synthese: base.synthese, releves: donnees.valeur.releves, dateFin: donnees.valeur.bornes.dateFin })
+    : null), [base, donnees]);
+  const etat = etatBlocBilanSemaineV1({ weekId, chargement: !donnees.erreur && !base, erreur: donnees.erreur, base, separation });
 
   const tonMetrique = etat.etat === "erreur" ? "#e15a5a" : undefined;
   const texte = { fontSize: FONT.sm.size, lineHeight: 1.55 };
@@ -65,7 +70,7 @@ export default function BlocBilanSemainePassee(props) {
         {etat.tuiles.length > 0 && (
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
             {etat.tuiles.map((t) => (
-              <div key={t.cle} data-tuile={t.cle} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 10px", minWidth: 0 }}>
+              <div key={t.cle} data-tuile={t.cle} title={t.explication || undefined} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 10px", minWidth: 0 }}>
                 <div style={{ fontSize: isMobile ? 12 : 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5 }}>{t.libelle}</div>
                 <div style={{ fontSize: 18, fontWeight: 800, color: couleurTuile(t, T), marginTop: 2 }}>{t.valeur}</div>
                 {t.sous.map((x, i) => <div key={i} style={{ fontSize: isMobile ? 12 : 10.5, color: T.textSub, marginTop: 2 }}>{x}</div>)}

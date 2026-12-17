@@ -26,6 +26,13 @@
 //     (marque du relevé), montant par productionJourneeV1 ; affichée seulement
 //     si un sous-traité a avancé ; inconnu écrit « inconnue », jamais 0 € ;
 //     premier relevé sans relevé de départ → « pas de relevé de départ ».
+//   - tâche 3a — Bilan de période (écran) et bloc « Bilan de la semaine
+//     passée » : tuile « Production de la période » = total du bandeau
+//     inchangé au centime + ligne « dont » du module ; € produits / h de nos
+//     équipes (même calcul que le bandeau, sans les sous-traités) ; tuiles
+//     strictement identiques sans chantier sous-traité ; bandeau (PDF,
+//     notification) non modifié ; relevé de fin sans `warnings` → inconnu ;
+//     mention « sous-traité » sur la ligne du chantier.
 //
 //   node scripts/verif-production-sous-traitee.mjs
 import assert from "node:assert/strict";
@@ -349,6 +356,84 @@ egal(natureProductionReleveV1(null), null, "pas de relevé → nature inconnue")
   ok(/tuilesValidationJournee\(\{ resume, productionJour, productionSemaine, sousTraitanceJour, nbValides: valides\.length \}\)/.test(sansCom("src/Renovation/ValidationJournee.jsx")), "2b : case branchée dans le bandeau");
   const acc = sansCom("src/Renovation/accueilValidation.mjs");
   ok(/stj\.texteValeur/.test(acc) && /stj\.explication/.test(acc) && /stj\.texteChantiers/.test(acc), "2b : textes de la case pris dans le module");
+}
+
+// ── 12. Tâche 3a : Bilan de période et bloc « Bilan de la semaine passée » ──
+// Exemple issu des tests, données fictives.
+{
+  const B3 = await import("../src/Renovation/bilanPeriodeV3.mjs");
+  const S3 = await import("../src/Renovation/bilanSemaineChiffresV1.mjs");
+  const { separerProductionBilanV1, MENTION_SOUS_TRAITE, EXPLICATION_EUR_PAR_HEURE_NOS_EQUIPES } = await import("../src/Renovation/productionSousTraiteeV1.mjs");
+  const P = B3.periodeSemaineV3("2026-W02");
+  const bornes = B3.bornesComparaisonV3(P, ["2026-01-02", "2026-01-09"]);
+  const r = (id, d, prod, h, w = []) => ({ chantier_id: id, chantier_nom: id, date_releve: d, avancement: 50, vendu_ht: 20000,
+    heures_vendues: 200, heures_reelles: h, production_cumulee: prod, marge_avancement: 0, marge_probable: 0, marge_terminaison: 0, warnings: w });
+  const releves = [
+    r("A", "2026-01-02", 1000, 10), r("A", "2026-01-09", 3000.40, 30),   // nos équipes : 2 000,40 € pour 20 h
+    r("B", "2026-01-02", 500, 5), r("B", "2026-01-09", 1500.15, 15),     // nos équipes : 1 000,15 € pour 10 h
+    r("S", "2026-01-02", 2000, 0, MARQUE), r("S", "2026-01-09", 6000.30, 0, MARQUE), // sous-traité : 4 000,30 €, 0 h
+  ];
+  const chantiers = [{ id: "A", nom: "A" }, { id: "B", nom: "B" }, { id: "S", nom: "SOUS-TRAITÉ" }];
+  const synthese = B3.syntheseChantiersV3({ releves: B3.indexerRelevesV3(releves), chantiers, bornes, periode: P });
+  const bandeau = B3.bandeauV3({ synthese });
+  const avant = JSON.stringify(bandeau);
+  const sep = separerProductionBilanV1({ synthese, releves, dateFin: bornes.dateFin });
+  egal(JSON.stringify(bandeau), avant, "3a : le bandeau (PDF, notification) n'est pas modifié");
+  egal(sep.total.montant, bandeau.production, "3a : total du module = production du bandeau, au centime");
+  egal(sep.nosEquipes.montant, 3000.55, "3a : nos équipes = A + B");
+  egal(sep.sousTraitance.montant, 4000.3, "3a : sous-traitance = S");
+  egal(Math.round((sep.nosEquipes.montant + sep.sousTraitance.montant) * 100), Math.round(bandeau.production * 100), "3a : équipes + sous-traitance = total au centime");
+  egal(sep.eurParHeureNosEquipes, B3.bandeauV3({ synthese: synthese.filter(x => x.chantierId !== "S") }).eurParHeure, "3a : € / h = celui du bandeau sans les sous-traités");
+  egal(sep.eurParHeureNosEquipes, 100.02, "3a : 3 000,55 € ÷ 30 h");
+  egal(bandeau.eurParHeure, 233.36, "3a : ancien € / h gonflé (7 000,85 € ÷ 30 h)");
+  egal(sep.afficher, true, "3a : chantier sous-traité → ligne « dont »");
+  ok(sep.idsSousTraites.length === 1 && sep.idsSousTraites[0] === "S", "3a : mention sur la seule ligne du sous-traité");
+  egal(MENTION_SOUS_TRAITE, "sous-traité", "3a : texte de la mention");
+
+  const t = Object.fromEntries(S3.tuilesBandeauBilanV1(bandeau, sep).map(x => [x.cle, x]));
+  egal(t.production.valeur, S3.fmtEurBilan(bandeau.production), "3a : valeur de la tuile = total, inchangée");
+  egal(t.production.sous[0].replace(/\s/g, " "), "dont nos équipes 3 001 € · dont sous-traitance 4 000 €",
+    "3a : ligne « dont » (arrondis recomposés : 7 001 = 3 001 + 4 000)");
+  ok(t.production.explication.startsWith(EXPLICATION_PRODUCTION_SOUS_TRAITEE) && t.production.explication.includes("SOUS-TRAITÉ"), "3a : explication unique + chantiers sous-traités");
+  egal(t.heures.sous[0], `100 €/h produits par nos équipes · devis ${S3.fmtEurHBilan(bandeau.eurParHeureDevis)}`, "3a : € / h de nos équipes");
+  ok(t.heures.explication.startsWith(EXPLICATION_EUR_PAR_HEURE_NOS_EQUIPES), "3a : explication du € / h");
+  egal(t.heures.valeur, S3.fmtHBilan(bandeau.heuresValidees), "3a : heures validées inchangées");
+
+  // Sans chantier sous-traité : tuiles strictement identiques à avant.
+  const synSans = synthese.filter(x => x.chantierId !== "S");
+  const bSans = B3.bandeauV3({ synthese: synSans });
+  const sepSans = separerProductionBilanV1({ synthese: synSans, releves, dateFin: bornes.dateFin });
+  egal(sepSans.afficher, false, "3a : sans sous-traité → pas de ligne");
+  egal(sepSans.eurParHeureNosEquipes, bSans.eurParHeure, "3a : sans sous-traité → € / h identique");
+  egal(JSON.stringify(S3.tuilesBandeauBilanV1(bSans, sepSans)), JSON.stringify(S3.tuilesBandeauBilanV1(bSans)), "3a : sans sous-traité → tuiles identiques");
+  egal(JSON.stringify(S3.tuilesBandeauBilanV1(bandeau, null)), JSON.stringify(S3.tuilesBandeauBilanV1(bandeau)), "3a : séparation pas encore calculée → tuiles d'avant");
+
+  // Relevé de fin lu sans la colonne warnings (relecture complète en échec) : inconnu, jamais « nos équipes ».
+  const legers = releves.map(x => { if (x.chantier_id !== "S" || x.date_releve !== "2026-01-09") return x; const { warnings, ...y } = x; return y; });
+  const sepInc = separerProductionBilanV1({ synthese, releves: legers, dateFin: bornes.dateFin });
+  egal(sepInc.sousTraitance.montant, null, "3a : nature inconnue → sous-traitance inconnue");
+  egal(sepInc.afficher, true, "3a : part inconnue → ligne affichée");
+  ok(/dont sous-traitance inconnue/.test(sepInc.texteDont) && !/dont sous-traitance 0 €/.test(sepInc.texteDont), "3a : « inconnue », jamais 0 €");
+  egal(separerProductionBilanV1({ synthese: null }), null, "3a : synthèse absente → rien (jamais 0 €)");
+
+  // Bloc « Bilan de la semaine passée » : mêmes tuiles.
+  const base = { synthese, bandeau };
+  const etat = S3.etatBlocBilanSemaineV1({ weekId: "2026-W02", base, separation: sep });
+  egal(JSON.stringify(etat.tuiles), JSON.stringify(S3.tuilesBandeauBilanV1(bandeau, sep)), "3a : bloc = mêmes tuiles que la page");
+
+  // Branchement (lecture des sources).
+  const sansCom = f => lire(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n");
+  const page = sansCom("src/Renovation/BilanPeriode.jsx");
+  ok(/separerProductionBilanV1\(\{ synthese, releves: donnees\.releves, dateFin: bornes\.dateFin \}\)/.test(page), "3a : page — module unique, relevés déjà chargés");
+  ok(/tuilesBandeauBilanV1\(calcul\.bandeau, calcul\.separation\)/.test(page), "3a : page — tuiles avec la séparation");
+  ok(/title=\{t\.explication \|\| t\.libelle\}/.test(page), "3a : page — explication en info-bulle");
+  ok(/\{MENTION_SOUS_TRAITE\}/.test(page) && /calcul\?\.separation\?\.idsSousTraites/.test(page), "3a : page — mention sur la ligne");
+  ok(/bandeau: calcul\.bandeau, synthese: calcul\.synthese/.test(page), "3a : PDF — même bandeau qu'avant (tâche 3b)");
+  const bloc = sansCom("src/Renovation/blocsDuJour/BlocBilanSemainePassee.jsx");
+  ok(/separerProductionBilanV1\(\{ synthese: base\.synthese, releves: donnees\.valeur\.releves, dateFin: donnees\.valeur\.bornes\.dateFin \}\)/.test(bloc), "3a : bloc — même module");
+  ok(/etatBlocBilanSemaineV1\(\{[^)]*separation \}\)/.test(bloc), "3a : bloc — séparation transmise");
+  ok(/COLONNES_RELEVES_ALERTES_V2/.test(lire("src/Renovation/bilanSemaineDonnees.js")) && /warnings/.test(lire("src/Renovation/pointsAttentionDonneesV1.mjs")),
+    "3a : relevés complets du dernier jour lus avec warnings");
 }
 
 console.log(`OK — production sous-traitée à part : ${nb} contrôles (exemple issu des tests, données fictives).`);

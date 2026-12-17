@@ -248,7 +248,7 @@ test("6. statique : même service pour la page et le bloc ; module pur", () => {
   const page = sansCommentaires(lire("src/Renovation/BilanPeriode.jsx"));
   assert.match(page, /chargerDonneesBilanPeriode\(periode, \{ estAnnule: \(\) => annule \}\)/, "page : chargement partagé");
   assert.match(page, /calculBilanPeriodeBaseV1\(\{ periode, donnees, enCours, choix: choixPeriode, reglages \}\)/, "page : calcul partagé");
-  assert.match(page, /tuilesBandeauBilanV1\(calcul\.bandeau\)/, "page : tuiles partagées");
+  assert.match(page, /tuilesBandeauBilanV1\(calcul\.bandeau, calcul\.separation\)/, "page : tuiles partagées (avec la part sous-traitée, tâche 3a)");
   assert.match(page, /chantiersEnCoursBilanV1\(chantiers\)/);
   assert.ok(!/chantier_releves_journaliers"\)\.select\(COLONNES_LEGERES\)/.test(page), "page : plus de chargement parallèle");
   assert.ok(!/bandeauV3\(|syntheseChantiersV3\(|avertissementsExportV3\(/.test(page), "page : aucun recalcul en double");
