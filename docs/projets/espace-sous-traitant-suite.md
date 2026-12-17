@@ -102,7 +102,7 @@ donnée au sous-traitant est une modification de droits : arrêt obligatoire.)
   confirmation réussie d'une facture (photo, document, refus, doublon : rien).
   Jamais bloquant : un échec est journalisé, le dépôt reste reçu. Lecture
   seule (dépôt, nom du fournisseur, nom du chantier).
-- Migration 20261217120000_notification_facture_sous_traitant.sql (NON
+- Migration 20261217091513_notification_facture_sous_traitant.sql (NON
   appliquée) : contrôle de type de notifications élargi à F3 (drop + add du
   même contrôle, liste plus large ; aucune ligne réécrite, aucune policy,
   aucun droit, aucune fonction). Retour arrière :

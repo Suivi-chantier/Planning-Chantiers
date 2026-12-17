@@ -597,9 +597,8 @@ Vérification : `node scripts/verif-plan-etude-operation-base.mjs`.
 Vérifié après : migration enregistrée, étude « TEST » sur l'opération DÉPOT,
 sauvegarde 1 ligne, policies de `division_etudes` inchangées.
 
-`20261217120000_notification_facture_sous_traitant.sql` — **à appliquer**
-(préparée le 17/12/2026, numéro provisoire, à renommer à la version
-enregistrée lors de l'application) — projet « Espace sous-traitant, suite »,
+`20261217091513_notification_facture_sous_traitant.sql` — appliquée le
+17/12/2026 (fichier préparé sous 20261217120000, renommé) — projet « Espace sous-traitant, suite »,
 tâche 3. Élargit le contrôle de type de `public.notifications` au type F3
 « Facture déposée par un sous-traitant » (administrateurs seulement), envoyé
 par la fonction serveur sous-traitant-depot via send-push. Aucune ligne lue ni

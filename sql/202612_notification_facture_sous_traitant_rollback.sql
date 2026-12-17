@@ -1,4 +1,4 @@
--- Retour arrière de supabase/migrations/20261217120000_notification_facture_sous_traitant.sql
+-- Retour arrière de supabase/migrations/20261217091513_notification_facture_sous_traitant.sql
 -- (Espace sous-traitant, suite — tâche 3 : notification à l'arrivée d'une facture).
 --
 -- Rétablit le contrôle de type d'avant (sans F3). Les notifications F3 déjà
@@ -8,7 +8,7 @@
 -- (et poser profero_collaborateurs_seulement sur la sauvegarde).
 -- Redéployer aussi send-push, notifications-boite, notifications-pilotage et
 -- sous-traitant-depot dans leur version d'avant (catalogue sans F3).
--- Puis : npx supabase migration repair --status reverted 20261217120000 --linked
+-- Puis : npx supabase migration repair --status reverted 20261217091513 --linked
 begin;
 
 delete from public.notifications where type = 'F3';
