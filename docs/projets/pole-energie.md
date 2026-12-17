@@ -274,6 +274,13 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   la mise en service = complément de charge (à confirmer avec l'organisme
   agréé), 1.3b planning passé seul ou futur aussi.
 
+- **17/12/2026** — Réponse de François aux questions groupées : « Oui,
+  applique les quatre et mets en ligne » (1.3a interventions, 3.1
+  habilitations, 3.3 coffre, A.1 conducteurs). Application dans l'ordre 1.3a,
+  3.1, 3.3, A.1, une à la fois, avec vérification de la base avant / après.
+  Restent sans réponse : rôle des conducteurs (aucun compte « conducteur »),
+  kg chargés = complément de charge, 1.3b planning passé ou futur.
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
