@@ -11,6 +11,10 @@
 //      modifiées ; le DXF importé (état de la version d'import) reste intact ;
 //   3. pièce entièrement dans l'autre : « Retirer X de Y » proposé en premier ; résultat
 //      vide, en morceaux ou troué refusé avec un message clair ; autres refus ;
+//   3 bis. éclats de tracé (correctif du 17/12/2026, relevé réel de François : contours iMapper
+//      qui ne coïncident pas exactement) : deux pièces presque superposées avec quelques cm de
+//      décalage — éclats retirés et annoncés, « Retirer X de Y » proposé dès 95 % (part dite),
+//      morceaux significatifs → refus avec leurs surfaces ; seuils ;
 //   4. plus de deux pièces : paire par paire ;
 //   5. écran : corrections proposées, aperçu = exactement ce que « Confirmer » écrit ;
 //      signalement dès l'import (onglet Plan), fiche de la pièce, annulation ;
@@ -156,6 +160,51 @@ const refus = [
 ];
 ok(refus.every(([ops, code]) => { const x = ET.appliquerOperations(EP, ops, "n"); return !x.ok && x.erreur.code === code; }),
   `refus du moteur d'édition, rien n'est appliqué : ${refus.map(([, c]) => c).join(", ")}`);
+
+ok(/plusieurs morceaux séparés \(2 morceaux de \d+,\d\d m² et \d+,\d\d m²\)/.test(CR.correctionsPaire(EB, P3, X).options.find((o) => o.cle === "COMMON_TO_B").apercu.message),
+  `morceaux significatifs : refus, avec leurs surfaces (« ${CR.correctionsPaire(EB, P3, X).options.find((o) => o.cle === "COMMON_TO_B").apercu.message} »)`);
+
+// ── 3 bis. Éclats de tracé : pièces presque superposées (décalage de quelques cm) ──
+ok(CC.ECLAT_SURFACE_MAX_M2 === 0.5 && CC.ECLAT_LARGEUR_MAX_M === 0.1 && CC.PART_PRESQUE_CONTENUE === 0.95,
+  "seuils : éclat = moins de 0,5 m² ou moins de 10 cm de large ; « presque entièrement » = au moins 95 % de la pièce");
+const anneau = (pts) => { const r = G.construirePolygone(pts); assert.ok(r.ok); return r; };
+/** Plan fabriqué à deux pièces seulement (exemple issu des tests, données fictives). */
+function deuxPieces(ga, gb) {
+  const piece = (pts) => { const r = anneau(pts); return { ...structuredClone(ETAT0.objects[P3]), geometry: { type: "Polygon", coordinates: [pts] }, area_m2: r.surface_m2, label_point: G.pointInterieur(r.polygone) }; };
+  return geler({ objects: { "obj-0001": piece(ga), "obj-0002": piece(gb) }, constraints: {} });
+}
+// A : 10 × 6 m. B : relevé de la moitié gauche + bande du bas, dessiné 4 cm au-delà des murs de A,
+// avec un bord du haut un peu de travers (3,5 cm sous le mur sur moins d'un mètre).
+const GA = [[0, 0], [10, 0], [10, 6], [0, 6], [0, 0]];
+const GB = [[-0.04, -0.04], [10.04, -0.04], [10.04, 3], [5, 3], [5, 6.05], [4, 6.05], [3, 5.96], [2, 6.05], [-0.04, 6.05], [-0.04, -0.04]];
+const ED = deuxPieces(GA, GB);
+const cd = CR.correctionsPaire(ED, "obj-0001", "obj-0002");
+const retirer = cd.options[0];
+ok(cd.contenue === "obj-0002" && retirer.cle === "COMMON_TO_B" && retirer.libelle === "Retirer Pièce à définir 2 de Pièce à définir 1"
+  && /^Pièce à définir 2 est presque entièrement dans Pièce à définir 1 \(9[5-9] %\)/.test(retirer.detail) && cd.part_contenue >= 0.95 && cd.part_contenue < 1,
+  `presque superposées : « ${retirer.libelle} » proposé en premier — « ${retirer.detail} »`);
+const pA = retirer.apercu.ok && retirer.apercu.pieces.find((p) => p.id === "obj-0001");
+ok(retirer.apercu.ok && retirer.apercu.eclats?.nombre === 1 && retirer.apercu.eclats.surface_m2 > 0.01 && retirer.apercu.eclats.surface_m2 < 0.05
+  && /^1 petit éclat de tracé retiré \(0,0\d m² au total\)/.test(retirer.apercu.texteEclats) && pA.eclats?.nombre === 1,
+  `éclat retiré ET annoncé dans l'aperçu : « ${retirer.apercu.texteEclats} »`);
+const rD = ET.appliquerOperations(ED, retirer.operations, "n");
+const cA = G.construirePolygone(rD.etat.objects["obj-0001"].geometry.coordinates[0]);
+ok(rD.ok && ET.etatsIdentiques(rD.etat, retirer.apercu.etat) && cA.ok && cA.surface_m2 === rD.etat.objects["obj-0001"].area_m2
+  && rD.etat.objects["obj-0001"].geometry.coordinates.length === 1 && pres(rD.etat.objects["obj-0001"].area_m2, 15, 1e-6)
+  && rD.etat.objects["obj-0001"].properties.correction_contour.eclats_retires.nombre === 1 && CH.chevauchementsPieces(rD.etat).length === 0,
+  `après « Confirmer » : Pièce à définir 1 = ${rD.etat.objects["obj-0001"].area_m2.toFixed(2)} m² (surface du moteur, un seul tenant), éclat gardé dans la trace, plus aucun recouvrement`);
+ok(/1 petit éclat de tracé retiré \(0,0\d m² au total\)\.$/.test(CR.texteCorrectionAppliquee(retirer)) && /éclat de tracé retiré/.test(CR.texteCorrectionContour(rD.etat.objects["obj-0001"])),
+  `message et fiche : « ${CR.texteCorrectionAppliquee(retirer)} » ; « ${CR.texteCorrectionContour(rD.etat.objects["obj-0001"])} »`);
+const resteB = cd.options.find((o) => o.cle === "COMMON_TO_A");
+ok(!resteB.apercu.ok && resteB.apercu.code === "CORRECTION_SPLIT",
+  `B réduite à ses bandes de 4 cm le long des murs (que des éclats, aucun morceau principal) : refus, rien n'est retiré en silence (« ${resteB.apercu.message} »)`);
+ok(!CC.estEclat([[[0, 0], [2, 0], [2, 0.3], [0, 0.3], [0, 0]]], 0.6) && CC.estEclat([[[0, 0], [20, 0], [20, 0.08], [0, 0.08], [0, 0]]], 1.6)
+  && CC.estEclat([[[0, 0], [0.6, 0], [0.6, 0.6], [0, 0.6], [0, 0]]], 0.36),
+  "éclat : bande de 8 cm sur 20 m (1,6 m²) oui ; carré de 0,36 m² oui ; morceau de 2 m × 30 cm (0,6 m²) non");
+const EM = deuxPieces(GA, [[-0.04, -0.04], [6, -0.04], [6, 6.04], [-0.04, 6.04], [-0.04, -0.04]].map(([x, y]) => [x - 0.6, y]));
+const cm = CR.correctionsPaire(EM, "obj-0001", "obj-0002");
+ok(cm.contenue === null && cm.options[0].cle === "COMMON_TO_A",
+  `pièce à ${Math.round(CC.partDans(poly("obj-0002", EM), poly("obj-0001", EM)) * 100)} % dans l'autre (sous le seuil de 95 %) : pas de « Retirer », ordre habituel`);
 
 // ── 4. Plus de deux pièces : paire par paire ─────────────────────────────────
 const pb = CH.chevauchementsPieces(EB);

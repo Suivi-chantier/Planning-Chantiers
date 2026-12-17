@@ -161,7 +161,7 @@ const liste = tranche("const cercleAvancement = (av) => {", "return (<>");
 exiger(liste.length > 0, "liste dense introuvable");
 exiger(/const toucherLigne = \(t\) => \(selectionTaches \? basculerSelection\(t\.id\) : setSaisieMobileTacheId\(t\.id\)\);/.test(liste),
   "toucher une ligne : feuille « mise à jour rapide » ; en « Choisir plusieurs », la ligne se coche");
-exiger(/<input type="checkbox" checked=\{selectionTaches\.has\(String\(t\.id\)\)\}/.test(liste) && /onChange=\{\(\) => basculerSelection\(t\.id\)\}/.test(liste),
+exiger(/<input type="checkbox" className="p2-case-choix" checked=\{selectionTaches\.has\(String\(t\.id\)\)\}/.test(liste) && /onChange=\{\(\) => basculerSelection\(t\.id\)\}/.test(liste),
   "« Choisir plusieurs » : case à cocher dans la ligne");
 exiger(/"data-tache-id": String\(t\.id\)/.test(liste) && /"data-tache-trouvee":/.test(liste), "ligne : repères de la recherche (tâche trouvée défilée et soulignée)");
 exiger(/data-ligne-dense="a-faire"[\s\S]{0,200}minHeight: 50/.test(liste), "ligne à faire ≈ 50 px");
@@ -225,6 +225,21 @@ exiger(/onClick=\{\(\) => \(selectionTaches \? basculerSelection\(t\.id\)\s*: se
   "ordinateur : clic = fenêtre complète (setEditingTache), sélection inchangée");
 exiger(/\{fmtH\(hr\)\}h \/ \{hv > 0 \? `\$\{fmtH\(hv\)\}h` : "—"\}/.test(rendre), "ordinateur : heures « Xh / Yh » inchangées");
 exiger(/\{!isMobile && \(\s*<div className="p2-tache-expand"/.test(rendre), "ordinateur : panneau au survol inchangé");
+
+// Décision du 17/12/2026 (livrée avec la tâche 3) : au niveau Tâches, sur
+// téléphone, plus de bandeau d'avancement du chantier (la liste commence plus
+// haut) ; il reste ailleurs et sur ordinateur. L'avancement de l'ouvrage
+// ouvert est rappelé dans le chemin collant, même calcul que sa ligne dans la
+// liste du chantier (avancementOuvrage, 0 sans tâche).
+exiger(/\{chantierId && !loadingPhasage && ouvrages\.length > 0 && !\(isMobile && niveauMobile === "taches"\) && \(\(\) => \{/.test(P),
+  "bandeau d'avancement : masqué au seul niveau Tâches sur téléphone (ordinateur et liste du chantier : inchangés)");
+const cheminAv = tranche("const barreCheminMobile = () => {", "const blocRechercheMobile");
+exiger(/niveauMobile === "taches" && selectedOuvrage && \(\(\) => \{/.test(cheminAv)
+  && /const avO = \(selectedOuvrage\.taches \|\| \[\]\)\.length > 0 \? avancementOuvrage\(selectedOuvrage\) : 0;/.test(cheminAv)
+  && /data-chemin-mobile="avancement"/.test(cheminAv) && /\{avO\} %/.test(cheminAv),
+  "chemin : avancement de l'ouvrage ouvert « N % », même calcul que la ligne de la liste du chantier");
+exiger(/const avancement = nbTaches > 0 \? avancementOuvrage\(o\) : 0;/.test(lire("src/Renovation/vueChantierMobilePhasage.mjs")),
+  "liste du chantier : avancement d'ouvrage = avancementOuvrage (0 sans tâche), le même que le chemin");
 
 if (erreurs.length) {
   console.error(`ÉCHEC — ${erreurs.length} problème(s) sur l'ouvrage dense du Phasage sur téléphone :`);
