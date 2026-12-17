@@ -107,6 +107,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-chevauchements-correction.mjs
 
+      - name: 'Profero Plan — « Passage existant entre pièces » (ancien « Porte intérieure ») : libellé, abréviation et aide à l''écran, message « aucun passage » rangé en information, moteurs et références inchangés'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-passage-existant.mjs
+
       - name: 'Profero Plan — écran de recherche « Bien ou opération » (recherche sans accents ni casse, filtres combinés, « Non renseigné », compteur, études récentes, archivés masqués)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-recherche.mjs

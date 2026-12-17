@@ -169,6 +169,23 @@ Règle par défaut de `CLAUDE.md` (mode projet).
   archivées et des liens opération → bien pour les nombres d'études et
   « Études récentes » (date de mise à jour de l'étude, pas de nouvelle table).
   Études illisibles : « études non lues », jamais « aucune étude ».
+- 17/12/2026 — François : « comment je peux placer des portes intérieures sans avoir fait
+  de découpe ? » puis « Oui, renomme en passage existant entre pièces » (demande isolée,
+  une demande de fusion). Le type INTERIOR_DOOR décrit les passages qui EXISTENT dans le
+  bâtiment relevé (lus par « Regrouper les pièces ») ; « Redécouper avec de nouvelles
+  cloisons » crée lui-même cloisons, portes et circulations. Renommage à l'affichage
+  seulement (vocabulaire.mjs, table `TYPES_RENOMMES`) : code, libellé « Porte intérieure /
+  passage » et symbole « PI » du référentiel inchangés (réponse de référence
+  `catalogue-contraintes.json`) ; abréviation affichée « PAS » (« PE » est déjà la porte
+  extérieure).
+- 17/12/2026 — Message « Aucun passage entre pièces connu » : reclassé en information À
+  L'ÉCRAN seulement (`revueAffichee`). Le module de revue (`revueGuidee.mjs`) le garde parmi
+  « à confirmer » et le message du moteur (`preparation.mjs`, comparé aux références) est
+  inchangé. Vérifié : ce classement ne sert qu'aux compteurs et sections de la revue ; la
+  barre d'avancement lit les blocages, pas ce point. En revanche, le BILAN s'en sert comme
+  vrai critère : sans passage connu, « Regrouper les pièces » et le redécoupage sont
+  « possibles avec limitations » (`bilan.mjs`, références `cas-releve.json`) ; ce critère
+  n'est pas changé.
 
 ## Comptes rendus
 

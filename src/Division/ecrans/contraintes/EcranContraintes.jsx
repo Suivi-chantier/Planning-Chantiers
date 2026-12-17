@@ -25,7 +25,7 @@ import { executerActionPlan, comparerVersionsPlan, lireHistoriquePlan } from "..
 import { lireVersion, lireVersionCourante } from "../../donnees/planDonnees.js";
 import { lireValidationsNiveau, validerTechniqueNiveau } from "../../donnees/contraintesDonnees.js";
 import { lireReglagesGammes, lireReglagesReglesPro } from "../../donnees/reglagesDonnees.js";
-import { BY_TYPE } from "../../regles/catalogue.js";
+import { libelleEquipement } from "../vocabulaire.js";
 import { GAMME_PAR_DEFAUT, LIBELLE_GAMME, analyserContraintes } from "../../contraintes/analyseContraintes.js";
 import { derniereValidation } from "../../contraintes/validationNiveau.js";
 import { OUTILS, opAjout, opDeplacer, opNatureMur, statutsMurs } from "../../contraintes/outilsSaisie.js";
@@ -112,7 +112,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
       return r;
     }
     const texte = { annuler: "Modification annulée.", retablir: "Modification rétablie.", jalon: `Jalon « ${libelle} » enregistré.` }[action]
-      || (r.creees.length ? `Contrainte ajoutée : ${BY_TYPE[r.etat.constraints[r.creees[0]]?.type]?.label ?? ""}.` : "Modification enregistrée.");
+      || (r.creees.length ? `Contrainte ajoutée : ${libelleEquipement(r.etat.constraints[r.creees[0]]?.type) ?? ""}.` : "Modification enregistrée.");
     setMessage({ genre: "ok", texte: `${texte} Version ${r.version.version}.`, pose: action === "edition" && r.creees.length > 0 });
     if (r.creees.length && selectionner) setSelection(r.creees[0]);
     else if (selection && !r.etat.objects[selection] && !r.etat.constraints[selection]) setSelection(null);

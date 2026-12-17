@@ -7,7 +7,7 @@
 // sur l'état courant à chaque nouvelle version (analyserContraintes).
 // ─────────────────────────────────────────────────────────────────────────────
 import React from "react";
-import { BY_TYPE, CATEGORIES } from "../../regles/catalogue.js";
+import { CATEGORIES } from "../../regles/catalogue.js";
 import { LIBELLE_GENRE, NIVEAUX_REVUE, comptesRevue, operationConfirmerTout } from "../../contraintes/revueGuidee.js";
 import { LIBELLE_CONFIRMATION } from "../../contraintes/outilsSaisie.js";
 import { Pastille, Section, lienStyle } from "./uiContraintes.jsx";
@@ -16,7 +16,7 @@ import ReglesPro from "./ReglesPro.jsx";
 import ContoursInvalides from "../plan/ContoursInvalides.jsx";
 import { contoursInvalides } from "../../niveaux/niveaux.js";
 import { VAR, tonStatut } from "../couleursPlan.js";
-import { traduireTexte } from "../vocabulaire.js";
+import { libelleEquipement, revueAffichee, traduireTexte } from "../vocabulaire.js";
 import { compteHauteurs } from "./hauteursPieces.js";
 
 // Thème « Hauteurs » : ce que veut dire « sans hauteur propre » (tâche 1 du projet plan-decoupe-premiers-retours).
@@ -70,7 +70,7 @@ function ListeContraintes({ T, etat, localiser }) {
             <div style={{ fontWeight: 700, fontSize: 12, marginTop: 4 }}>{lib}</div>
             <ul style={{ margin: 0, paddingLeft: 16, fontSize: 13 }}>
               {items.map((c) => (
-                <li key={c.id}><button type="button" style={lienStyle} onClick={() => localiser(c.id, c.target_stable_id)}>{BY_TYPE[c.type]?.label ?? c.type}</button>
+                <li key={c.id}><button type="button" style={lienStyle} onClick={() => localiser(c.id, c.target_stable_id)}>{libelleEquipement(c.type) ?? c.type}</button>
                   {" · "}{c.confirmation === "CONFIRMED" ? "confirmée" : LIBELLE_CONFIRMATION[c.confirmation].toLowerCase()}{c.locked ? " · 🔒" : ""}</li>
               ))}
             </ul>
@@ -82,7 +82,9 @@ function ListeContraintes({ T, etat, localiser }) {
 }
 
 export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, localiser, validation, reglagesPro, niveau = null }) {
-  const { revue: rv, groupes, themes } = analyse;
+  // NO_KNOWN_CONNECTION rangé en information à l'écran (sortie du module inchangée : vocabulaire.revueAffichee).
+  const { revue: rv, themes } = analyse;
+  const groupes = revueAffichee(analyse.groupes);
   const n = comptesRevue(groupes);
   return (
     <div data-plan-v2-revue-guidee="">

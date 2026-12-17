@@ -6,6 +6,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useState } from "react";
 import { BY_TYPE, CATEGORIES } from "../../regles/catalogue.js";
+import { libelleEquipement, symboleEquipement } from "../vocabulaire.js";
 import {
   LIBELLE_CONFIRMATION, LIBELLE_EXISTENCE, STYLE_CATEGORIE, opConfirmation, opDeplacer, opExistence, opSupprimer, opValeurs, saisieInvalide, texteSaisie,
 } from "../../contraintes/outilsSaisie.js";
@@ -44,7 +45,7 @@ export default function FicheContrainte({ T, s, c, lectureSeule, onOps, onSelect
     <div data-plan-v2-fiche-contrainte={c.id}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <div style={{ fontWeight: 800, fontSize: 15 }}>
-          <span style={{ color: st.couleur, border: `1px solid ${st.couleur}`, borderRadius: 4, padding: "0 4px", fontSize: 12, marginRight: 8 }}>{t?.symbol}</span>{t?.label ?? c.type}
+          <span style={{ color: st.couleur, border: `1px solid ${st.couleur}`, borderRadius: 4, padding: "0 4px", fontSize: 12, marginRight: 8 }}>{symboleEquipement(c.type)}</span>{libelleEquipement(c.type) ?? c.type}
         </div>
         <Pastille genre={GENRE_CONF[c.confirmation]}>{LIBELLE_CONFIRMATION[c.confirmation]}</Pastille>
       </div>

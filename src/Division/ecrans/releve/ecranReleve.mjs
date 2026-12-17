@@ -22,7 +22,7 @@ import { contexteNiveau } from "../../releve/rattachement.mjs";
 import { construireEnvironnement } from "../../redecoupage/contexte.mjs";
 import { entreesBilanModeB } from "../../redecoupage/bilanModeB.mjs";
 import { etatDepuisBase } from "../../redecoupage/etatBase.mjs";
-import { libelleDebloque, traduireTexte } from "../vocabulaire.mjs";
+import { libelleBibliotheque, libelleDebloque, libelleEquipement, symboleEquipement, traduireTexte } from "../vocabulaire.mjs";
 
 // ── Libellés (SurveyPanel.tsx) ───────────────────────────────────────────────
 // États des fiches, options des listes : table des libellés d'affichage (../vocabulaire.mjs, tâche 6),
@@ -252,8 +252,8 @@ export function suggestionsAffichees(bilan, { aVariante = false } = {}) {
 // ── Équipements (contraintes du plan) ────────────────────────────────────────
 /** Le type du référentiel a-t-il un champ d'existence (existant / projeté) ? */
 export const aExistence = (type) => Boolean(BY_TYPE[type]?.has_existence);
-export const symboleType = (type) => BY_TYPE[type]?.symbol ?? type;
-export const libelleType = (type) => BY_TYPE[type]?.label ?? type;
+export const symboleType = (type) => symboleEquipement(type) ?? type;
+export const libelleType = (type) => libelleEquipement(type) ?? type;
 
 /**
  * Murs pour l'accrochage des portes, fenêtres et entrées : emprise `footprint_m` (murs reconstruits, comme
@@ -288,7 +288,7 @@ export function equipementsDuPlan(etat) {
 export function dessinApercu(apercu) {
   if (!apercu) return null;
   const anneaux = ghostRings(apercu.geometry);
-  return { anneaux, ancre: anneaux[0]?.[0] ?? null, libelle: `Aperçu : ${LIBRARY_BY_ID[apercu.itemId]?.label ?? apercu.type}` };
+  return { anneaux, ancre: anneaux[0]?.[0] ?? null, libelle: `Aperçu : ${LIBRARY_BY_ID[apercu.itemId] ? libelleBibliotheque(LIBRARY_BY_ID[apercu.itemId]) : apercu.type}` };
 }
 
 /** Coordonnées d'un aperçu, abrégées comme Profero Plan (120 caractères). */
