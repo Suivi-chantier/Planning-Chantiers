@@ -99,7 +99,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en cours | Arrêt (règle d'accès de la nouvelle table) | Équipements listés avec t éq. CO₂ et prochain contrôle | |
+| 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en attente de François | Arrêt (règle d'accès de la nouvelle table + page) | Équipements listés avec t éq. CO₂ et prochain contrôle | n° 823 (contrôles : voir compte rendu) |
 | 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | à faire | Contrôles verts | Fiche signée → équipements créés, sans doublon | |
 | 1.3 | Table des interventions rattachées au parc ; la mise en service devient une intervention ; saisie entretien / contrôle / dépannage / récupération | à faire | Arrêt (règle d'accès) | Historique des interventions par équipement | |
 | 2.1 | Photos obligatoires (4) et champs obligatoires avant signature de la fiche | à faire | Arrêt (stockage des photos) | Signature impossible sans les 4 photos | |
@@ -129,6 +129,35 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   reposées avant les tâches qu'elles bloquent (1.3 pour la saisie technicien,
   2.3 pour Trackdéchets).
 
+- **17/12/2026** — Tâche 1.1 préparée (demande de fusion n° 823), **non
+  fusionnée, migration non appliquée** : arrêt obligatoire (règle d'accès de
+  la nouvelle table). Vérifié sur la base en lecture seule : aucune table du
+  parc n'existe ; 0 fiche de mise en service. Choix techniques :
+  - table `energie_equipements` (pas « chantier_… » : le parc vit après le
+    chantier ; famille des futures tables du pôle) ; une ligne par unité ;
+    client = fiche `clients` facultative + nom affiché ; chantier et fiche de
+    mise en service facultatifs, en `on delete restrict` ; rang de l'unité
+    dans la fiche + index unique (une unité de fiche n'entre qu'une fois :
+    préparé pour la tâche 1.2) ; t éq. CO₂ non stockée (calculée par le
+    module pur) ; aucune suppression, « retiré du parc » = date + motif ;
+  - module pur `src/Energie/parcEquipements.mjs` : nouveau dossier
+    `src/Energie/` pour ce qui est propre à l'espace (comme `src/Division/`
+    pour Profero Plan) ; PRP du règlement (UE) 517/2014 (valeurs du plan :
+    R32 = 675) ; pour une unité intérieure sans charge, « non calculable »
+    avec l'indication de saisir la charge du circuit sur l'unité extérieure ;
+  - page : moyen trouvé **sans toucher `src/access.js` ni la base** — module
+    `src/Energie/pagesEnergie.mjs` : la page « energie-parc » n'existe que
+    dans l'espace Énergie et suit la règle d'entrée dans l'espace
+    (`aAccesProferoEnergie`, admin seul) ; dans Rénovation elle est retirée
+    de tous les menus et refusée, même si elle était enregistrée en base.
+    Elle n'apparaît pas dans Réglages → Accès (matrice de Rénovation). C'est
+    tout de même un nouveau droit d'ouverture de page : inclus dans la
+    question à François ;
+  - la page reçoit la liste des chantiers d'exploitation de l'espace
+    (chantiers clim, terminés compris), règle `verif-chantier-actif` ;
+  - filet `verif-division-page` adapté au nouveau `canAccess` (même règle
+    pour Rénovation).
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
@@ -140,3 +169,58 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
    d'autres rôles (lesquels) ?
 3. Le compte Trackdéchets de Profero est-il créé ? Il faudra une clé d'accès
    pour la tâche 2.3.
+
+### Tâche 1.1 — parc d'équipements clim (17/12/2026) — en attente de François
+
+- **Ce qui changera** : dans l'espace Profero Énergie, une entrée « Parc »
+  dans le menu ouvre la page « Parc d'équipements » : une ligne par unité
+  (client, adresse, marque et modèle, type d'unité, n° de série, puissance,
+  fluide, charge, t éq. CO₂, fréquence et prochain contrôle d'étanchéité,
+  garantie). Filtres : client ou adresse, fluide (dont « inconnu ou non
+  renseigné »), « Contrôle dû », « Afficher les équipements retirés ».
+  « Nouvel équipement » et « Modifier » ouvrent le formulaire (client
+  existant ou nom saisi, adresse, chantier facultatif). Pas de suppression :
+  case « Retiré du parc » avec date et motif obligatoires.
+- **Calculs** (exemple issu des tests, données fictives) : 1 kg de R32 →
+  « 0,675 t éq. CO₂ », « Aucun contrôle obligatoire » ; 2,4 kg de R410A →
+  5,01 t, annuel ; 24 kg de R410A → semestriel ; 130 kg de R404A →
+  trimestriel. Fluide inconnu ou charge vide → « t éq. CO₂ non calculable
+  (…) », fréquence et prochain contrôle « inconnus », jamais « aucun ».
+  Prochain contrôle = mise en service + 12, 6 ou 3 mois ; « Contrôle dû
+  depuis le … » si la date est passée (aucun contrôle n'est encore
+  enregistré : ce sera la tâche 1.3) ; date de mise en service vide →
+  « prochain contrôle inconnu ».
+- **Migration** `20261217180000_energie_parc_equipements` (écrite, **non
+  appliquée**) : une table nouvelle `energie_equipements`, rien d'autre de
+  modifié. Vérifié sur la base : la table n'existe pas.
+- **Règle d'accès à valider** (identique à la fiche de mise en service) :
+  aucun accès anonyme ; collaborateurs du bureau (tous sauf les ouvriers) :
+  lire, créer, modifier ; personne ne peut supprimer ; ouvriers et comptes
+  sans fiche collaborateur : rien.
+- **Qui verra la page** : l'administrateur seul — non par l'auto-grant de
+  `loadAccessConfig` (la page n'est pas dans `src/access.js`), mais parce
+  qu'elle suit la règle d'entrée dans l'espace Énergie (admin seul). Autres
+  rôles (conducteur, commercial, comptable, chargé d'affaires, super_admin,
+  ouvrier) : non, quelle que soit la configuration en base
+  (`planning_config.access_pages_renovation`, vérifiée : rôles admin,
+  ouvrier, comptable, commercial, conducteur, super_admin, charge_affaires ;
+  aucune page Énergie). Jamais dans Rénovation.
+- **Non touché** : `src/access.js`, configuration en base, rôles, fonctions
+  SECURITY DEFINER, règles existantes.
+- **Contrôles** : `verif-energie-parc` (base embarquée, données fictives) ;
+  demande de fusion n° 823.
+- **Journal des mises à jour** : « Profero Énergie : parc d'équipements
+  clim ».
+- **Pour la tâche 1.2** : remplir `mise_en_service_id` + `mise_en_service_unite`
+  (rang de l'unité dans `contenu_signe`) — l'index unique empêche les
+  doublons ; la fiche n'a qu'une charge pour tout le circuit : la porter sur
+  l'unité extérieure, laisser les intérieures sans charge ; fluide « autre »
+  → reprendre la précision ; client et adresse depuis le contenu signé ;
+  la fin de garantie n'est pas sur la fiche (reste vide, « non
+  renseignée »). Point à confirmer par François avec l'organisme agréé :
+  PRP du règlement 517/2014 (ceux du plan) ou valeurs mises à jour du
+  règlement 2024/573 (une seule table à changer).
+- **Question à François** (réponse en une phrase) : **« J'applique la règle
+  d'accès du parc (identique à la fiche de mise en service : bureau oui,
+  ouvriers non, aucune suppression), j'ajoute la page « Parc » visible pour
+  l'admin seul (dans l'espace Énergie uniquement) et je mets en ligne ? »**
