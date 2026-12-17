@@ -13,6 +13,14 @@
 //   - date de début modifiée : jamais deux relances à moins de 7 jours ;
 //   - e-mail dédié avec le lien vers la fiche chantier dans l'application ;
 //   - aucune étape ajoutée au cycle de vie.
+// Tâche 7 (décision de François du 17/12/2026, « prends le planning ») :
+//   - date du phasage prioritaire ; sinon premier jour où le chantier est
+//     posé au planning (case remplie au sens de la grille, celluleRemplie) ;
+//   - le texte dit d'où vient la date (« début prévu au phasage le … » /
+//     « premier jour au planning le … ») ;
+//   - aucune des deux → « relance impossible », les deux raisons citées ;
+//     planning non lu → « planning non lu », jamais « aucun jour » ;
+//   - fiche chantier et tâche planifiée lisent la même source.
 // Aucun réseau, aucune base, aucun e-mail : exemples issus des tests, données
 // fictives (base simulée en mémoire pour la tâche planifiée).
 //   node scripts/verif-relances-phasage.mjs
@@ -25,6 +33,7 @@ import {
   TYPES_RELANCE, FAMILLE_PAR_TYPE_RELANCE, LIBELLES_RELANCE, STATUTS_RELANCE_PHASAGE,
   lireReglagesRelances, responsableRelance, decisionRelance, referencePhasage, construireDossiersRelances,
   planifierRelances, contenuEmailRelance, lienRelance, lienFicheChantier, URL_APPLICATION_DEFAUT,
+  premierJourPlanning, COLONNES_PLANNING_RELANCE_PHASAGE,
 } from "../src/Renovation/relancesCycleVie.mjs";
 import { CYCLE_VIE_PHASES, getEtape, evaluerEtape, etatPhasageMateriaux } from "../src/Renovation/cycleVie.mjs";
 import { premiereDatePrevuePhasage } from "../src/Renovation/securiteAlertesPush.mjs";
@@ -60,7 +69,7 @@ const PH_SANS_DATE = { chantier_id: "c1", ouvrages: [{ libelle: "Cloisons", tach
 const ch = (statut, extra = {}) => ({ id: "c1", nom: "Chantier fictif", statut, ...extra });
 const dec = (ref, todayISO, extra = {}) => decisionRelance({
   type: "phasage", chantierId: "c1", reference: ref.reference, termine: ref.termine, impossible: ref.impossible,
-  sansObjet: ref.sansObjet, responsable: RESP_PH, reglages: ACTIF, todayISO, ...extra,
+  sansObjet: ref.sansObjet, libelleReference: ref.libelleReference, responsable: RESP_PH, reglages: ACTIF, todayISO, ...extra,
 });
 
 await test("1. type « phasage », famille Phasage, relance AVANT la référence ; aucune étape ajoutée au cycle", () => {
@@ -116,13 +125,13 @@ await test("5. calendrier : délai AVANT le début, puis chaque semaine, y compr
   const att = dec(ref, "2026-11-20");
   assert.equal(att.statut, "en_attente");
   assert.equal(att.prochaineLe, "2026-11-24");
-  assert.match(att.raison, /Première relance prévue le 24\/11\/2026 \(début du chantier le 01\/12\/2026 − 7 jours\)/);
+  assert.match(att.raison, /Première relance prévue le 24\/11\/2026 \(début prévu au phasage le 01\/12\/2026 − 7 jours\)/);
   const p0 = dec(ref, "2026-11-24");
   assert.equal(p0.statut, "a_envoyer");
   assert.equal(p0.periode, 0);
   assert.equal(p0.destinataire, "phasage@exemple.fr");
   assert.equal(p0.destinataireNom, "Phasage Fictif");
-  assert.match(p0.raison, /phasage pas encore créé, début du chantier le 01\/12\/2026/);
+  assert.match(p0.raison, /phasage pas encore créé, début prévu au phasage le 01\/12\/2026/);
   assert.equal(dec(ref, "2026-12-01").periode, 1, "jour du début : 2e relance");
   const apres = dec(ref, "2026-12-17");
   assert.equal(apres.statut, "a_envoyer", "chantier commencé : on continue");
@@ -230,6 +239,7 @@ await test("10. tâche planifiée (base simulée) : e-mail au responsable Phasag
       eq: (c, v) => { q.filtres.push([c, v]); return api; }, in: () => api,
       match: (o) => { Object.entries(o).forEach(([c, v]) => q.filtres.push([c, v])); return api; },
       range: (a, b) => { q.plage = [a, b]; return api; },
+      order: () => api,
       insert: (v) => { q.action = "insert"; q.valeurs = v; return api; },
       update: (v) => { q.action = "update"; q.valeurs = v; return api; },
       maybeSingle: async () => { const r = exec(); return { ...r, data: Array.isArray(r.data) ? (r.data[0] || null) : r.data }; },
@@ -254,7 +264,8 @@ await test("10. tâche planifiée (base simulée) : e-mail au responsable Phasag
 
 await test("11. branchements : fiche chantier, Réglages, tâche planifiée (23514 toléré), migration (contrainte élargie seulement), journal des MAJ", () => {
   const page = sansCommentaires(lire("src/Renovation/PageChantiers.jsx"));
-  assert.match(page, /phasage: referencePhasage\(\{ chantier: selectedChantier, phasage: selectedPhasage \|\| null \}\)/);
+  assert.match(page, /phasage: referencePhasage\(\{ chantier: selectedChantier, phasage: selectedPhasage \|\| null, cellulesPlanning: cvD\.charge \? \(cvD\.cellulesPlanning \?\? null\) : null \}\)/);
+  assert.match(page, /libelleReference: refsRelances\[type\]\.libelleReference/);
   assert.match(page, /sansObjet: refsRelances\[type\]\.sansObjet/);
   const reg = lire("src/Renovation/ReglagesRelancesAdmin.jsx");
   assert.ok(!/prochaine mise à jour/.test(reg), "plus de « arrive dans une prochaine mise à jour »");
@@ -270,6 +281,128 @@ await test("11. branchements : fiche chantier, Réglages, tâche planifiée (235
   assert.equal((sql.match(/drop constraint/g) || []).length, 1);
   assert.match(sql, /drop constraint if exists relances_cycle_vie_type_valide/);
   assert.match(lire("src/Renovation/journalMaj.js"), /Relance Phasage/);
+});
+
+// ─── Tâche 7 : repli sur le planning (exemples issus des tests, données fictives) ───
+// Semaine 2026-W49 : lundi 30/11/2026 ; W50 : lundi 07/12/2026.
+const CASES = [
+  { chantier_id: "c1", week_id: "2026-W50", jour: "Mercredi", ouvriers: ["Ouvrier fictif"] },
+  { chantier_id: "c1", week_id: "2026-W49", jour: "Jeudi", planifie: "Démolition" },
+  { chantier_id: "c1", week_id: "2026-W49", jour: "Lundi", ouvriers: [], taches: [], planifie: "", reel: "" }, // case vide : ignorée
+  { chantier_id: "c1", week_id: "2026-W99", jour: "Lundi", ouvriers: ["Ouvrier fictif"] }, // semaine illisible : ignorée
+];
+
+await test("12. premier jour au planning : cases remplies seulement (même définition que la grille), date de la semaine + jour", () => {
+  assert.equal(premierJourPlanning(CASES), "2026-12-03");
+  assert.equal(premierJourPlanning([{ week_id: "2026-W49", jour: "Mardi", vehicules: ["Camion fictif"] }]), "2026-12-01");
+  assert.equal(premierJourPlanning([{ week_id: "2026-W49", jour: "Mardi", reel: "fait" }]), "2026-12-01");
+  assert.equal(premierJourPlanning([CASES[2]]), null, "case vide : pas un jour de chantier");
+  assert.equal(premierJourPlanning([]), null);
+  assert.equal(premierJourPlanning(null), null);
+  for (const c of ["week_id", "jour", "planifie", "reel", "ouvriers", "vehicules", "chantier_id"]) assert.ok(COLONNES_PLANNING_RELANCE_PHASAGE.includes(c), c);
+});
+
+await test("13. date du phasage prioritaire ; sinon premier jour au planning ; le texte dit d'où vient la date", () => {
+  // Phasage daté : sa date l'emporte, même si le planning commence avant.
+  const avecPh = referencePhasage({ chantier: ch("planifie"), phasage: PH_SANS_MAT, cellulesPlanning: [{ week_id: "2026-W48", jour: "Lundi", ouvriers: ["x"] }] });
+  assert.equal(avecPh.reference, DEBUT);
+  assert.equal(avecPh.source, "phasage");
+  assert.equal(avecPh.libelleReference, "début prévu au phasage");
+  assert.equal(avecPh.debutPlanning, "2026-11-23");
+  // Phasage sans date : premier jour au planning.
+  const repli = referencePhasage({ chantier: ch("planifie"), phasage: PH_SANS_DATE, cellulesPlanning: CASES });
+  assert.equal(repli.reference, "2026-12-03");
+  assert.equal(repli.source, "planning");
+  assert.equal(repli.impossible, null);
+  const att = dec(repli, "2026-11-20");
+  assert.equal(att.statut, "en_attente");
+  assert.match(att.raison, /Première relance prévue le 26\/11\/2026 \(premier jour au planning le 03\/12\/2026 − 7 jours\)/);
+  assert.match(dec(repli, "2026-11-26").raison, /phasage pas encore créé, premier jour au planning le 03\/12\/2026/);
+  // Aucun phasage du tout : le planning suffit aussi.
+  assert.equal(referencePhasage({ chantier: ch("en_cours"), phasage: null, cellulesPlanning: CASES }).reference, "2026-12-03");
+  // Premier jour passé (chantier commencé) : relance chaque semaine.
+  const commence = dec(repli, "2026-12-17");
+  assert.equal(commence.statut, "a_envoyer");
+  assert.equal(commence.periode, 3);
+  // Étude / terminé : toujours sans objet, même posé au planning.
+  assert.equal(dec(referencePhasage({ chantier: ch("a_l_etude"), phasage: PH_SANS_DATE, cellulesPlanning: CASES }), "2026-12-17").statut, "sans_objet");
+  assert.equal(dec(referencePhasage({ chantier: ch("termine"), phasage: PH_SANS_DATE, cellulesPlanning: CASES }), "2026-12-17").statut, "sans_objet");
+  // E-mail : la source est dite.
+  const [d] = construireDossiersRelances({ chantiers: [ch("planifie")], phasages: [PH_SANS_DATE], cellulesPlanning: CASES });
+  assert.equal(d.phasage.source, "planning");
+  const lien = lienRelance({ type: "phasage", dossier: d, lienProgbat });
+  assert.match(contenuEmailRelance({ type: "phasage", dossier: d, periode: 0, lien, todayISO: "2026-11-26" }).html, /premier jour posé au planning ; aucune date prévue au phasage/);
+  const [dPh] = construireDossiersRelances({ chantiers: [ch("planifie")], phasages: [PH_SANS_MAT], cellulesPlanning: CASES });
+  assert.match(contenuEmailRelance({ type: "phasage", dossier: dPh, periode: 0, lien, todayISO: "2026-11-24" }).html, /première date prévue au phasage/);
+});
+
+await test("14. aucune des deux dates → impossible, les deux raisons ; planning non lu ≠ aucun jour", () => {
+  const vide = dec(referencePhasage({ chantier: ch("planifie"), phasage: PH_SANS_DATE, cellulesPlanning: [CASES[2]] }), "2026-11-30");
+  assert.equal(vide.statut, "impossible");
+  assert.match(vide.raison, /^relance impossible : date de début du chantier inconnue — aucune tâche du phasage n'a de date prévue, et le chantier n'est posé sur aucun jour du planning\.$/);
+  const sansPh = dec(referencePhasage({ chantier: ch("planifie"), phasage: null, cellulesPlanning: [] }), "2026-11-30");
+  assert.match(sansPh.raison, /aucun phasage n'est lié à ce chantier, et le chantier n'est posé sur aucun jour du planning/);
+  const nonLu = dec(referencePhasage({ chantier: ch("planifie"), phasage: PH_SANS_DATE, cellulesPlanning: null }), "2026-11-30");
+  assert.equal(nonLu.statut, "impossible");
+  assert.match(nonLu.raison, /le planning du chantier n'a pas pu être lu/);
+  // Dossiers sans planning fourni : « non lu » pour tous, jamais « aucun jour ».
+  const [d] = construireDossiersRelances({ chantiers: [ch("planifie")], phasages: [PH_SANS_DATE] });
+  assert.match(d.phasage.impossible, /n'a pas pu être lu/);
+  // Planning fourni : chaque chantier ne voit que SES cases.
+  const ds = construireDossiersRelances({ chantiers: [ch("planifie"), { id: "c2", nom: "Autre fictif", statut: "planifie" }], phasages: [PH_SANS_DATE], cellulesPlanning: CASES });
+  assert.equal(ds.find((x) => x.chantierId === "c1").phasage.reference, "2026-12-03");
+  assert.match(ds.find((x) => x.chantierId === "c2").phasage.impossible, /aucun jour du planning/);
+});
+
+await test("15. même source pour la fiche et la tâche planifiée", () => {
+  const page = sansCommentaires(lire("src/Renovation/PageChantiers.jsx"));
+  assert.match(page, /from\("planning_cells"\)\.select\(COLONNES_PLANNING_RELANCE_PHASAGE\)\.eq\("chantier_id", cvCleChantier\)/, "fiche : cases du seul chantier affiché");
+  assert.match(page, /cellulesPlanning: plCases\?\.error \? null/);
+  const cron = sansCommentaires(lire("api/_cron/cron-relances-cycle-vie.js"));
+  assert.match(cron, /"planning_cells", `id, \$\{R\.COLONNES_PLANNING_RELANCE_PHASAGE\}`, "id"\)/);
+  assert.match(cron, /construireDossiersRelances\(\{[^}]*cellulesPlanning/);
+  const mod = sansCommentaires(lire("src/Renovation/relancesCycleVie.mjs"));
+  assert.ok(!/supabase|Date\.now|new Date\(\)/.test(mod), "module pur");
+  assert.match(lire("src/Renovation/ReglagesRelancesAdmin.jsx"), /premier jour où le chantier est posé au planning/);
+  assert.match(lire("src/Renovation/journalMaj.js"), /premier jour au planning/);
+});
+
+await test("16. tâche planifiée (base simulée) : phasage sans date, chantier posé au planning → e-mail", async () => {
+  const { runRelancesCycleVie } = require("../api/_cron/cron-relances-cycle-vie.js");
+  const tables = {
+    planning_config: [{ key: "relances_cycle_vie", value: { actif: true, delai_jours: 7, responsables: RESP, responsables_noms: NOMS } }],
+    chantiers: [ch("planifie", { operation_id: "op" })], operations: [{ id: "op", nom: "Opération fictive" }],
+    chantier_cycle_vie: [], phasages: [{ id: "ph1", ...PH_SANS_DATE }], chantier_factures_client: [], chantier_factures_reglements: [],
+    chantier_projets: [], profero_projets: [], utilisateurs: UTILISATEURS, relances_cycle_vie: [],
+    planning_cells: CASES.map((c, i) => ({ id: `pc${i}`, ...c })),
+  };
+  const lu = {};
+  const from = (table) => {
+    const q = { action: "select", valeurs: null, plage: null };
+    const exec = () => {
+      const lignes = tables[table] || (tables[table] = []);
+      if (q.action === "insert") { lignes.push({ ...q.valeurs, envoye_le: "2026-11-26T07:00:00Z" }); return { data: { id: lignes.length }, error: null }; }
+      if (q.action === "update") return { data: [], error: null };
+      lu[table] = true;
+      return { data: q.plage ? lignes.slice(q.plage[0], q.plage[1] + 1) : lignes, error: null };
+    };
+    const api = {
+      select: () => api, eq: () => api, in: () => api, match: () => api, order: () => api,
+      range: (a, b) => { q.plage = [a, b]; return api; },
+      insert: (v) => { q.action = "insert"; q.valeurs = v; return api; },
+      update: (v) => { q.action = "update"; q.valeurs = v; return api; },
+      maybeSingle: async () => { const r = exec(); return { ...r, data: Array.isArray(r.data) ? (r.data.find((l) => l.key === "relances_cycle_vie") || null) : r.data }; },
+      then: (ok, ko) => Promise.resolve(exec()).then(ok, ko),
+    };
+    return api;
+  };
+  const envoyes = [];
+  const r = await runRelancesCycleVie({}, { from }, { dateIso: "2026-11-26" }, async (req, to, subject, html) => { envoyes.push({ to, html }); return { ok: true }; });
+  assert.ok(lu.planning_cells, "planning lu");
+  assert.equal(r.envoyees, 1);
+  assert.equal(envoyes[0].to, "phasage@exemple.fr");
+  assert.match(envoyes[0].html, /premier jour posé au planning/);
+  assert.deepEqual(tables.relances_cycle_vie.map((l) => [l.type, l.reference, l.periode]), [["phasage", "2026-12-03", 0]]);
 });
 
 console.log(`\n${n} vérifications de la relance Phasage passées (exemples issus des tests, données fictives).`);
