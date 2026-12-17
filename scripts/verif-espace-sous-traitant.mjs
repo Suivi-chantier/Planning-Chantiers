@@ -158,8 +158,9 @@ await test("7. l'espace n'appelle que les fonctions sous_traitant_* : aucune tab
   const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]).filter((i) => i.startsWith("."));
   // Tâche 13 : les envois (EnvoisSousTraitant, envoisSousTraitantDonnees) sont contrôlés par
   // scripts/verif-envois-sous-traitant.mjs (fonctions de la base et fonction serveur seulement).
+  // 17/12/2026 : + le cadre (héro Rénovation, logo du groupe), contrôlé par le contrôle 17.
   assert.deepEqual(imports.sort(), ["../Portail/portailVue.mjs", "../Renovation/PlanViewerOuvrier", "../constants", "../supabase", "./EspaceSousTraitantEcran", "./espaceSousTraitantVue.mjs",
-    "./EnvoisSousTraitant", "./envoisSousTraitantDonnees"].sort());
+    "./EnvoisSousTraitant", "./envoisSousTraitantDonnees", "./CadreSousTraitant"].sort());
   assert.ok(!/from\s+"[^"]*(access|App|chantierFinance)|MainApp/.test(code));
   // La visionneuse garde la lecture de l'espace ouvrier par défaut ; l'espace lui passe la sienne.
   const viewer = lire("src/Renovation/PlanViewerOuvrier.jsx");
@@ -354,7 +355,8 @@ await test("16. écrans rendus (esbuild + react-dom/server) : aucun chiffre Prof
     plugins: [{ name: "interdit-supabase", setup(b) { b.onResolve({ filter: /supabase/ }, (a) => ({ errors: [{ text: `import interdit dans l'affichage : ${a.path}` }] })); } }],
   });
   const fichiers = Object.keys(r.metafile.inputs).map((x) => x.replace(/\\/g, "/").replace(/^.*src\//, "")).sort();
-  assert.deepEqual(fichiers, ["Invest/charteFiche.mjs", "Portail/portailCharte.mjs", "Portail/portailVue.mjs", "SousTraitant/EspaceSousTraitantEcran.jsx", "SousTraitant/espaceSousTraitantVue.mjs"]);
+  // 17/12/2026 : l'affichage n'emploie plus que les classes du cadre (plus de palette importée).
+  assert.deepEqual(fichiers, ["Portail/portailVue.mjs", "SousTraitant/EspaceSousTraitantEcran.jsx", "SousTraitant/espaceSousTraitantVue.mjs"]);
   const M = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
@@ -379,6 +381,45 @@ await test("16. écrans rendus (esbuild + react-dom/server) : aucun chiffre Prof
   assert.equal((ouvert.match(/type="range"/g) || []).length, 2, "un curseur par ouvrage");
   // Vouvoiement : aucun tutoiement dans l'espace.
   assert.ok(!/(?<![\p{L}])(tu|toi|ton|ta|tes)(?![\p{L}])/iu.test(liste + fiche + aVerifier + erreur + vide));
+});
+
+// ─── F. Habillage Rénovation (demande de François du 17/12/2026) ────────────
+await test("17. héro en haut de chaque écran, avec le logo du GROUPE Profero ; style Rénovation ; cibles tactiles ≥ 44 px", () => {
+  const CADRE = lire("src/SousTraitant/CadreSousTraitant.jsx");
+  const cadre = sansCommentaires(CADRE);
+  // Héro = bandeau commun des pages Rénovation, logo du groupe (pas celui de la Rénovation ni d'Invest).
+  assert.match(cadre, /import \{ MobileHero, CARD_SHADOW, HERO \} from "\.\.\/mobileUI";/);
+  assert.match(cadre, /<MobileHero accent=\{OR\} logo=\{LOGO_GROUPE_H\}/, "héro avec le logo du groupe");
+  assert.ok(!/LOGO_(RENO|INVEST|PLAN|ENERGIE)_/.test(cadre), "aucun autre logo");
+  assert.match(lire("src/constants.js"), /export const LOGO_GROUPE_H = "\/logos\/groupe-profero-h\.png";/);
+  assert.ok(existsSync(join(racine, "public/logos/groupe-profero-h.png")), "fichier du logo présent");
+  // Le héro est rendu AVANT le contenu, dans la colonne de la page.
+  assert.ok(cadre.indexOf("<MobileHero") < cadre.indexOf("{children}"), "héro en haut");
+  // Couleurs et polices : charte Rénovation (aucune palette bleu nuit, aucun code couleur recopié hors blanc).
+  assert.match(cadre, /from "\.\.\/Renovation\/charteDocProfero\.mjs";/);
+  assert.ok(!/CHARTE_NUIT/.test(cadre + ECRAN + lire("src/SousTraitant/EnvoisSousTraitant.jsx")), "plus de fond bleu nuit uni");
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(sansCommentaires(ECRAN) + sansCommentaires(lire("src/SousTraitant/EnvoisSousTraitant.jsx"))), "écrans : aucune couleur en dur");
+  // Tous les écrans de l'espace passent par ce cadre.
+  const espace = sansCommentaires(ESPACE);
+  assert.equal((espace.match(/<Cadre\b/g) || []).length, 7, "connexion, mot de passe, lien expiré, refus, erreur, chargement, espace");
+  assert.match(espace, /onRetour=\{chantierId \? actions\.retour : null\} onQuitter=\{onDeconnexion\}/);
+  assert.match(espace, /sousTitre=\{!chantierId && moi\?\.nom \? `Bonjour \$\{moi\.nom\}` : null\}/, "« Bonjour » dans le héro");
+  assert.match(espace, /const surtitre = moi\?\.entreprise \? `Profero Rénovation · \$\{moi\.entreprise\}` : "Profero Rénovation";/, "entreprise dans le héro");
+  // Téléphone : boutons et champs de 44 px au moins, aucun débordement horizontal.
+  const M = /export const CSS_ESPACE_SOUS_TRAITANT = `([\s\S]*?)`;/.exec(CADRE);
+  assert.ok(M, "feuille de style trouvée");
+  const css = M[1].replace(/\$\{[^}]*\}/g, "VALEUR");   // valeurs interpolées (jetons de la charte) neutralisées
+  const regle = (sel) => (new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\{([^}]*)\\}`).exec(css) || [])[1] || "";
+  const px = (r, prop) => Number((new RegExp(`(?:^|;)${prop}:(\\d+)px`).exec(r) || [])[1]);
+  for (const sel of [".st-btn", ".st-btn-hero", ".st-input", ".st-plan", ".st-chantier", ".st-pct", ".st-retirer-photo"]) {
+    const r = regle(sel);
+    assert.ok(r, `${sel} : règle présente`);
+    const h = Math.max(px(r, "min-height") || 0, px(r, "height") || 0);
+    assert.ok(h >= 44, `${sel} : ${h} px`);
+  }
+  assert.ok(px(regle(".st-input"), "font-size") >= 16, "champs en 16 px (pas de zoom automatique)");
+  assert.match(regle(".st-racine"), /overflow-x:hidden/);
+  assert.match(css, /\.st-racine \*,\.st-racine \*::before,\.st-racine \*::after\{box-sizing:border-box\}/);
 });
 
 console.log(`\n${n}/${total} vérifications OK (espace sous-traitant, tâche 12)`);

@@ -8,8 +8,8 @@
 // Aucun appel direct à la base ici : tout passe par `actions` (envoisSousTraitantDonnees.js,
 // branché dans EspaceSousTraitant.jsx). Règles et messages : envoisSousTraitantVue.mjs.
 // Tant que la base ou la fonction serveur ne sont pas en place : « bientôt disponible ».
+// Habillage (17/12/2026) : classes « st-* » de CadreSousTraitant.jsx (style Rénovation), aucune couleur ici.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { CHARTE_NUIT as C } from "../Portail/portailCharte.mjs";
 import {
   NATURE_PHOTO, NATURE_FACTURE, NATURE_DOCUMENT, TYPES_DOCUMENT, PHOTOS_MAX, TEXTE_MAX,
   MESSAGE_BIENTOT, verifierFichier, verifierCompteRendu, messageDepotReussi, decalerDate, JOURS_PASSES_MAX,
@@ -68,7 +68,7 @@ function CompteRendu({ chantierId, actions, onEnvoye, aujourdhui }) {
   };
 
   return (
-    <div className="st-carte">
+    <div className="st-carte st-carte-accent">
       <h2 className="st-h2">Compte rendu de la journée</h2>
       <label className="st-libelle" htmlFor="st-cr-date">Journée</label>
       <input id="st-cr-date" className="st-input" type="date" value={date} max={aujourdhui} min={decalerDate(aujourdhui, -JOURS_PASSES_MAX) || undefined}
@@ -85,8 +85,9 @@ function CompteRendu({ chantierId, actions, onEnvoye, aujourdhui }) {
             <div key={p.cle} style={{ position: "relative" }}>
               <img src={p.apercu} alt="" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 10, display: "block" }} />
               {!envoi && (
-                <button type="button" aria-label="Retirer cette photo" onClick={() => retirer(p.cle)}
-                  style={{ position: "absolute", top: 4, right: 4, width: 28, height: 28, borderRadius: 14, border: "none", background: "rgba(0,0,0,.6)", color: "#fff", fontSize: 16, cursor: "pointer" }}>×</button>
+                <button type="button" className="st-retirer-photo" aria-label="Retirer cette photo" onClick={() => retirer(p.cle)}>
+                  <span aria-hidden="true">×</span>
+                </button>
               )}
             </div>
           ))}
@@ -159,22 +160,21 @@ export function HistoriqueEnvois({ envois, onRecharger }) {
     );
   }
   if (envois.etat !== "ok") return null;
-  const ligne = { borderTop: `1px solid ${C.bord}`, padding: "10px 0" };
   return (
     <div className="st-carte">
       <h2 className="st-h2">Vos envois</h2>
       <h3 className="st-libelle" style={{ marginTop: 6 }}>Comptes rendus</h3>
       {envois.comptesRendus.length === 0 ? <p className="st-meta">Aucun compte rendu envoyé sur ce chantier.</p>
         : envois.comptesRendus.map((r) => (
-          <div key={r.id} style={ligne}>
-            <p className="st-meta"><strong style={{ color: C.marine }}>{r.date}</strong>{r.nbPhotos ? ` · ${r.nbPhotos} photo${r.nbPhotos > 1 ? "s" : ""}` : ""}{r.auteur ? ` · ${r.auteur}` : ""}</p>
+          <div key={r.id} className="st-ligne-envoi">
+            <p className="st-meta"><strong className="st-valeur">{r.date}</strong>{r.nbPhotos ? ` · ${r.nbPhotos} photo${r.nbPhotos > 1 ? "s" : ""}` : ""}{r.auteur ? ` · ${r.auteur}` : ""}</p>
             {r.texte && <p className="st-texte" style={{ fontSize: 15 }}>{r.texte}</p>}
           </div>
         ))}
       <h3 className="st-libelle" style={{ marginTop: 14 }}>Factures</h3>
       {envois.factures.length === 0 ? <p className="st-meta">Aucune facture déposée sur ce chantier.</p>
         : envois.factures.map((f) => (
-          <div key={f.id} style={ligne}>
+          <div key={f.id} className="st-ligne-envoi">
             <p className="st-texte" style={{ fontSize: 15, overflowWrap: "anywhere" }}>{f.nom}</p>
             <p className="st-meta">{f.date ? `Déposée le ${f.date} · ` : ""}{f.etat}</p>
           </div>
@@ -182,7 +182,7 @@ export function HistoriqueEnvois({ envois, onRecharger }) {
       <h3 className="st-libelle" style={{ marginTop: 14 }}>Documents de votre entreprise</h3>
       {envois.documents.length === 0 ? <p className="st-meta">Aucun document déposé.</p>
         : envois.documents.map((d) => (
-          <div key={d.id} style={ligne}>
+          <div key={d.id} className="st-ligne-envoi">
             <p className="st-texte" style={{ fontSize: 15 }}><strong>{d.type}</strong></p>
             <p className="st-meta" style={{ overflowWrap: "anywhere" }}>{d.nom}{d.date ? ` · déposé le ${d.date}` : ""}</p>
           </div>

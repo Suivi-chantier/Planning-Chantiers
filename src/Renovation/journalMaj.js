@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "Espace sous-traitant : même présentation que la Rénovation, avec le logo du groupe Profero",
+    pages: [],
+    quoi: "L'espace des sous-traitants (sur téléphone) avait un fond bleu nuit uni qui ne ressemblait pas au reste de l'application. Il prend maintenant la présentation des pages Rénovation : un bandeau sombre en haut avec le logo du groupe Profero, le nom de l'entreprise sous-traitante et le « Bonjour » de la personne connectée, puis des cartes blanches sur fond clair, des pastilles de statut en couleur (Planifié en bleu, En cours en jaune, Terminé en vert, Archivé en gris) et les boutons jaunes Profero. Rien ne change dans ce que le sous-traitant voit ou peut faire : mêmes chantiers, mêmes informations, même saisie de l'avancement, mêmes envois de comptes rendus, photos, factures et documents.",
+    comment: "Le sous-traitant ouvre son espace comme avant. En haut, le bandeau affiche le logo du groupe, « Profero Rénovation · » suivi du nom de son entreprise, puis « Mes chantiers » ou le nom du chantier ouvert ; « Quitter » est à droite du bandeau, et sur la fiche d'un chantier le bouton « ‹ Mes chantiers » ramène à la liste. Tous les boutons font au moins la taille d'un doigt, et rien ne dépasse de l'écran du téléphone.",
+  },
+  {
     date: "2026-12-16",
     type: "nouveaute",
     titre: "Fiche chantier : nouvelle case « Chantier clim — Profero Énergie »",
