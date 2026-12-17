@@ -597,7 +597,7 @@ export function PanneauEtape({ T, cle, dossier, clos, etape, taches, utilisateur
         </div>
 
         <Encadre T={T}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, fontSize: 12.5 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 6, fontSize: 12.5, overflowWrap: "anywhere" }}>
             <div><span style={{ color: T.textMuted }}>Qui doit agir : </span><b>{libelleBalle(etape, utilisateurs) || "personne"}</b></div>
             <div><span style={{ color: T.textMuted }}>Échéance : </span><span style={echeance.depassee ? { color: "#b91c1c", fontWeight: 800 } : undefined}>{echeance.texte}{echeance.depassee ? " · en retard" : ""}</span></div>
             <div style={{ gridColumn: "1 / -1" }}><span style={{ color: T.textMuted }}>Prochaine action : </span>{etape.prochaine_action || "non renseignée"}</div>

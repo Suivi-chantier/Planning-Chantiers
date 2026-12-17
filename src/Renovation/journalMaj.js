@@ -24,6 +24,30 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Validation fin de journée : une case « Sous-traitance du jour » à côté de l'argent produit par nos équipes",
+    pages: [{ id: "validation", label: "Validation fin de journée" }],
+    quoi: "Les jours où un chantier sous-traité avance, la Validation fin de journée l'affiche à part, dans une case « Sous-traitance du jour » : le montant produit ce jour-là par les sous-traitants et, dessous, chaque chantier concerné avec son montant. La case « Argent produit » du jour ne change pas : elle ne compte toujours que les comptes rendus validés de nos équipes.",
+    comment: "Ouvrez la Validation fin de journée et choisissez le jour : la case apparaît seulement si un chantier sous-traité a avancé ce jour-là. Le montant vient du relevé du soir du chantier, comme pour un compte rendu (relevé du jour moins le relevé précédent). Si on ne peut pas le calculer — par exemple le premier jour d'un devis complémentaire, qui n'a pas de relevé de départ —, le chantier est écrit « pas de relevé de départ » et le total porte une étoile (« total incomplet ») au lieu d'un faux montant ; si les relevés ne se lisent pas, la case dit « inconnue », jamais 0 €. En laissant la souris sur la case, l'explication s'affiche.",
+  },
+  {
+    date: "2026-12-17",
+    type: "correctif",
+    titre: "CRM Clients : le panneau « Faire le point » s'affiche en entier",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Depuis une carte, « Faire le point » ouvrait un panneau coupé sur la gauche : le nom du client, le début du chemin d'étapes et les libellés du formulaire étaient cachés. Le panneau s'affiche maintenant en entier.",
+    comment: "Le chemin d'étapes défile de côté à l'intérieur du panneau au lieu de l'élargir ; le panneau est un peu plus large (860 px sur grand écran) et ne défile plus jamais de côté. Dans une étape ouverte, le bouton qui la referme s'appelle désormais « Replier », pour ne plus le confondre avec « Fermer » qui ferme le panneau.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : fiche de mise en service clim (saisie)",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Chaque pose de climatisation peut désormais être consignée dans une fiche de mise en service, directement sur la fiche du chantier clim : date d'intervention, matériel posé (unités intérieures et extérieures avec marque, modèle, numéro de série et pièce desservie), fluide frigorigène (type, charge usine, complément et charge totale calculée), essai d'étanchéité à l'azote, tirage au vide, mesures de fonctionnement en froid et en chaud, technicien et ses attestations. On peut faire plusieurs fiches pour un même chantier. La fiche reste en brouillon : la signature du client et le PDF arrivent dans une prochaine mise à jour.",
+    comment: "Dans l'espace Profero Énergie, page Chantiers, ouvrez un chantier clim : le bloc « Mise en service clim » apparaît sous la case « Chantier clim ». Cliquez « Nouvelle fiche de mise en service », remplissez, puis « Enregistrer le brouillon ». Les fiches déjà saisies sont listées et se rouvrent avec « Ouvrir ». Le technicien se choisit dans la liste habituelle des ouvriers. La charge totale ne se calcule que lorsque la charge usine et le complément sont saisis (saisir « 0 » s'il n'y a pas de complément) : sinon elle reste affichée « non renseignée ». En bas de la fiche, « À compléter avant signature » liste ce qui manque encore. Le numéro d'attestation de capacité de l'entreprise est à saisir à la main tant qu'il n'est pas enregistré dans la configuration (signalé « à renseigner »).",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Contrat de sous-traitance : déposé sur la fiche chantier, consultable par le sous-traitant",
     pages: [{ id: "chantiers", label: "Chantiers" }],

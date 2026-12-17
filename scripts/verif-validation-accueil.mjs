@@ -99,7 +99,7 @@ const VJ = sansCommentaires(lire("src/Renovation/ValidationJournee.jsx"));
 test("6. Écran : bandeau, pastilles, validés repliés", () => {
   assert.match(VJ, /<MobileHero /);
   assert.match(VJ, /<MobileTabs /);
-  assert.match(VJ, /tuilesValidationJournee\(\{ resume, productionJour, productionSemaine, nbValides: valides\.length \}\)/);
+  assert.match(VJ, /tuilesValidationJournee\(\{ resume, productionJour, productionSemaine, sousTraitanceJour, nbValides: valides\.length \}\)/);
   assert.match(VJ, /<MobileSection [^>]*title="Comptes rendus validés"/);
   assert.ok(!/<MobileSection [^>]*defaultOpen/.test(VJ), "validés repliés par défaut");
 });

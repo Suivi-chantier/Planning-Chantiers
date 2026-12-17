@@ -20,6 +20,12 @@
 //     venue du module, explication unique en info-bulle, `warnings` chargé
 //     avec les relevés de la semaine ; ligne absente seulement quand la
 //     sous-traitance vaut 0 € avec certitude (aucun chantier sous-traité).
+//   - tâche 2b — Validation fin de journée, la journée : case « Sous-traitance
+//     du jour » à côté de l'argent produit du jour, qui reste celui de nos
+//     équipes au centime ; chantiers sous-traités lus dans les relevés du jour
+//     (marque du relevé), montant par productionJourneeV1 ; affichée seulement
+//     si un sous-traité a avancé ; inconnu écrit « inconnue », jamais 0 € ;
+//     premier relevé sans relevé de départ → « pas de relevé de départ ».
 //
 //   node scripts/verif-production-sous-traitee.mjs
 import assert from "node:assert/strict";
@@ -30,9 +36,9 @@ import {
 } from "../src/Renovation/productionSousTraiteeV1.mjs";
 import { productionSemaineV1 } from "../src/Renovation/productionJourneeV1.mjs";
 import { CODE_RELEVE_SOUS_TRAITE } from "../src/chantierFinance.mjs";
-import { separerProductionSemaineV1, afficherLigneDontV1, arrondisRecomposesV1 } from "../src/Renovation/productionSousTraiteeV1.mjs";
+import { separerProductionSemaineV1, afficherLigneDontV1, arrondisRecomposesV1, sousTraitanceJourneeV1, EXPLICATION_SOUS_TRAITANCE_JOUR } from "../src/Renovation/productionSousTraiteeV1.mjs";
 import { tuilesValidationJournee } from "../src/Renovation/accueilValidation.mjs";
-import { EXPLICATION_PRODUCTION_SEMAINE, fmtEurJour } from "../src/Renovation/productionJourneeV1.mjs";
+import { EXPLICATION_PRODUCTION_SEMAINE, fmtEurJour, productionJourneeV1 } from "../src/Renovation/productionJourneeV1.mjs";
 
 let nb = 0;
 const ok = (c, msg) => { assert.ok(c, msg); nb++; };
@@ -261,6 +267,88 @@ egal(natureProductionReleveV1(null), null, "pas de relevé → nature inconnue")
   egal(txt, "dont nos équipes 10 591 € · dont sous-traitance 13 775 €", `texte « dont » recomposé : ${txt}`);
   egal(fmtEurJour(r.total.montant).replace(/\u202f|\u00a0/g, " "), "24 366 €", "chiffre principal de la case = 24 366 €");
   egal(arrondisRecomposesV1({ ...r, sousTraitance: { ...r.sousTraitance, montant: null } }), null, "part inconnue : pas de recomposition, l'inconnu reste écrit");
+}
+
+// ── 11. Tâche 2b : Validation fin de journée, sous-traitance du jour ─────────
+{
+  // Exemple issu des tests, données fictives : A = chantier de nos équipes
+  // (compte rendu validé), S = sous-traité, N = sous-traité dont le premier
+  // relevé porte déjà de la production (pas de relevé de départ).
+  const sp = t => String(t).replace(/\u202f|\u00a0/g, " ");
+  const chantiers = [{ id: "A", nom: "Chantier fictif A" }, { id: "S", nom: "Sous-traité fictif S" }, { id: "N", nom: "Sous-traité fictif N" }];
+  const releves = [
+    rel("A", "2026-01-07", 1000), rel("A", "2026-01-08", 1250.4),
+    rel("S", "2026-01-06", 0), rel("S", "2026-01-07", 4000, MARQUE), rel("S", "2026-01-08", 6716.2, MARQUE),
+    rel("N", "2026-01-08", 655.2, MARQUE),
+  ];
+  const rapportsValides = [{ chantier_id: "A", valide_le: null }];
+  const RESUME = { aValider: 0, dontEcarts: 0, valides: 1, heuresValidees: 8, heuresDeclarees: 8, heuresAttendues: 8, nonEnvoyes: [] };
+  const pj = productionJourneeV1({ date: "2026-01-08", releves, rapportsValides });
+  const tuiles = stj => tuilesValidationJournee({ resume: RESUME, productionJour: pj, sousTraitanceJour: stj, nbValides: 1 });
+  const caseJour = stj => tuiles(stj).find(t => t.cle === "production_jour");
+  const caseST = stj => tuiles(stj).find(t => t.cle === "sous_traitance_jour");
+
+  // Jour où S avance et N n'a pas de relevé de départ.
+  const j8 = sousTraitanceJourneeV1({ date: "2026-01-08", releves, chantiers });
+  egal(j8.afficher, true, "2b : un sous-traité a avancé → case affichée");
+  egal(j8.nbChantiers, 2, "2b : S et N concernés");
+  egal(j8.chantiers.find(c => c.chantierId === "S").montant, 2716.2, "2b : montant du jour = relevé du jour − relevé d'avant");
+  egal(j8.chantiers.find(c => c.chantierId === "S").montant, productionJourneeV1({ date: "2026-01-08", releves, rapportsValides: [{ chantier_id: "S" }] }).parChantier.S.montant,
+    "2b : même calcul que productionJourneeV1 (même service)");
+  egal(j8.chantiers.find(c => c.chantierId === "N").montant, null, "2b : pas de relevé de départ → montant inconnu, jamais 0 €");
+  egal(j8.chantiers.find(c => c.chantierId === "N").texte, "pas de relevé de départ", "2b : la raison est écrite");
+  egal(j8.montant, null, "2b : total du jour inconnu tant qu'un chantier est inconnu");
+  egal(j8.montantConnu, 2716.2, "2b : montant connu gardé");
+  const c8 = caseST(j8);
+  egal(c8.libelle, "Sous-traitance du jour", "2b : libellé de la case");
+  egal(sp(c8.valeur), "2 716 € *", "2b : total incomplet signalé par *");
+  ok(sp(c8.sous[0]).includes("Sous-traité fictif N pas de relevé de départ") && sp(c8.sous[0]).includes("Sous-traité fictif S 2 716 €"), `2b : chantiers listés : ${c8.sous[0]}`);
+  ok(/total incomplet/.test(c8.sous[1]), "2b : total incomplet expliqué");
+  ok(c8.info.includes(EXPLICATION_PRODUCTION_SOUS_TRAITEE) && c8.info.includes(EXPLICATION_SOUS_TRAITANCE_JOUR), "2b : explication unique en info-bulle");
+
+  // Chiffre du jour de nos équipes : identique au centime, avec ou sans la case.
+  assert.deepEqual(caseJour(j8), caseJour(null)); nb++;
+  egal(pj.total, 250.4, "2b : argent produit du jour = nos équipes seulement (S et N n'y entrent pas)");
+  const ordre = tuiles(j8).map(t => t.cle);
+  egal(ordre.indexOf("sous_traitance_jour"), ordre.indexOf("production_jour") + 1, "2b : la case est à côté de l'argent produit du jour");
+  assert.deepEqual(tuiles(j8).filter(t => t.cle !== "sous_traitance_jour"), tuiles(null)); nb++;
+
+  // Jour où S avance seul : montant connu.
+  const j7 = sousTraitanceJourneeV1({ date: "2026-01-07", releves, chantiers });
+  egal(j7.montant, 4000, "2b : jour connu");
+  egal(sp(caseST(j7).valeur), "4 000 €", "2b : montant affiché");
+
+  // Seul N, inconnu : « inconnue », jamais 0 €.
+  const jN = sousTraitanceJourneeV1({ date: "2026-01-08", releves: releves.filter(r => r.chantier_id === "N"), chantiers });
+  egal(jN.texteValeur, "inconnue", "2b : part inconnue écrite « inconnue »");
+  ok(!/0 €/.test(caseST(jN).valeur), "2b : jamais 0 € pour un inconnu");
+
+  // Journée sans avancement sous-traité : pas de case (relevé sous-traité à 0 €, ou aucun relevé).
+  const r0 = [...releves, rel("S", "2026-01-09", 6716.2, MARQUE), rel("A", "2026-01-09", 1300)];
+  egal(sousTraitanceJourneeV1({ date: "2026-01-09", releves: r0, chantiers }).afficher, false, "2b : sous-traité sans avancement → pas de case");
+  egal(sousTraitanceJourneeV1({ date: "2026-01-05", releves, chantiers }).afficher, false, "2b : aucun relevé sous-traité → pas de case");
+  egal(caseST(sousTraitanceJourneeV1({ date: "2026-01-05", releves, chantiers })), undefined, "2b : case absente");
+  // Relevé du jour sans marque : nos équipes, pas de case (critère = marque du relevé).
+  egal(sousTraitanceJourneeV1({ date: "2026-01-08", releves: releves.map(r => ({ ...r, warnings: [] })), chantiers }).afficher, false, "2b : sans marque → pas sous-traité");
+
+  // Relevés illisibles : « inconnue », la case reste (jamais absente comme un 0 €) ; chargement : pas de case.
+  const jErr = sousTraitanceJourneeV1({ date: "2026-01-08", releves: null, chantiers });
+  egal(jErr.afficher, true, "2b : relevés illisibles → case affichée");
+  egal(caseST(jErr).valeur, "inconnue", "2b : relevés illisibles → « inconnue »");
+  egal(caseST(null), undefined, "2b : chargement → pas de case");
+
+  // Branchement (lecture des sources).
+  const sansCom = f => lire(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n");
+  const v = sansCom("src/Renovation/Validation.jsx");
+  const memo = v.slice(v.indexOf("const sousTraitanceJour = useMemo"), v.indexOf("}, [donneesSemaine, chantiers, dateFilter]);", v.indexOf("const sousTraitanceJour = useMemo")));
+  ok(/sousTraitanceJourneeV1\(\{ date: dateFilter, releves: donneesSemaine\.releves, chantiers \}\)/.test(memo), "2b : relevés déjà chargés (avec warnings) passés au module");
+  ok(/sousTraitanceJour=\{sousTraitanceJour\}/.test(v), "2b : transmis à l'écran");
+  const pjMemo = v.slice(v.indexOf("const productionJour = useMemo"), v.indexOf("}, [relevesProduction, rapports, dateFilter]);"));
+  ok(/productionJourneeV1\(\{ date: dateFilter, releves: relevesProduction\.lignes, rapportsValides: rapports\.filter\(r => r\.statut === "valide"\) \}\)/.test(pjMemo),
+    "2b : argent produit du jour inchangé (mêmes paramètres)");
+  ok(/tuilesValidationJournee\(\{ resume, productionJour, productionSemaine, sousTraitanceJour, nbValides: valides\.length \}\)/.test(sansCom("src/Renovation/ValidationJournee.jsx")), "2b : case branchée dans le bandeau");
+  const acc = sansCom("src/Renovation/accueilValidation.mjs");
+  ok(/stj\.texteValeur/.test(acc) && /stj\.explication/.test(acc) && /stj\.texteChantiers/.test(acc), "2b : textes de la case pris dans le module");
 }
 
 console.log(`OK — production sous-traitée à part : ${nb} contrôles (exemple issu des tests, données fictives).`);
