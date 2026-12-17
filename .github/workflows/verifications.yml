@@ -1132,6 +1132,10 @@ jobs:
       - name: 'Facture de solde : l''étape du cycle de vie et les relances solde voient aussi les factures ProGBat rattachées à l''échéance « solde » (une seule règle, aucune devinette, montants inchangés ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-relances-solde-progbat.mjs
+
+      - name: 'Relances du cycle de vie sur téléphone : une notification groupée par responsable, seulement si l''e-mail est parti, rien si interrupteur éteint, e-mail conservé si la notification échoue, jamais d''ouvrier (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-relances-notification.mjs
       # --- Dossier Invest : retour d'une étape à « À venir » (projet issue-projet-client, tâche 1)
       - name: 'Dossier Invest — retour d''une étape à « À venir » seulement avec un motif (matrice de la base = matrice de l''écran, seuls les passages vers « à venir » ajoutés, motif exigé et dates remises à vide, aucune fonction aux droits élevés, aucun bouton proposé pour l''instant ; données fictives)'
         if: ${{ !cancelled() }}
