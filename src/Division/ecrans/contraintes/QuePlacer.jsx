@@ -40,7 +40,7 @@ export default function QuePlacer({ T, s, choix, outil, onChoisir, onOutil, onTe
         // Ligne d'aide sous le bouton (ex. « Passage existant entre pièces » : ce qui existe aujourd'hui, pas le projet).
         return c.aide ? (
           <span key={c.cle} style={{ display: "inline-flex", flexDirection: "column", gap: 2, maxWidth: 240 }}>
-            {bouton}<span data-plan-v2-placer-aide={c.cle} style={{ fontSize: 11, color: T.textSub, lineHeight: 1.3 }}>{c.aide}</span>
+            {bouton}<span data-plan-v2-placer-aide={c.cle} style={{ fontSize: 12, color: T.textSub, lineHeight: 1.3 }}>{c.aide}</span>
           </span>
         ) : bouton;
       })}

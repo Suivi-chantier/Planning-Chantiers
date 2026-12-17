@@ -69,8 +69,9 @@ const sources = [];
 const parcourir = (d) => { for (const f of readdirSync(join(racine, d))) { const p = `${d}/${f}`; if (statSync(join(racine, p)).isDirectory()) parcourir(p); else if (/\.(jsx|mjs|js)$/.test(f)) sources.push(p); } };
 parcourir(E);
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
-const fautifs = sources.filter((f) => ANCIEN.test(sansCommentaires(lire(f))));
-ok(fautifs.length === 0, `écrans de Profero Plan (${sources.length} fichiers) : aucun « Porte intérieure » affiché${fautifs.length ? ` (${fautifs.join(", ")})` : ""}`);
+// vocabulaire.mjs contient l'ancien libellé comme TEXTE À TRADUIRE (traduireTexte) : vérifié par ses sorties ci-dessus.
+const fautifs = sources.filter((f) => !f.endsWith("/vocabulaire.mjs") && ANCIEN.test(sansCommentaires(lire(f))));
+ok(fautifs.length === 0, `écrans de Profero Plan (${sources.length - 1} fichiers, hors table de traduction) : aucun « Porte intérieure » affiché${fautifs.length ? ` (${fautifs.join(", ")})` : ""}`);
 
 // ── 2. Abréviation et ligne d'aide ───────────────────────────────────────────
 const li = { type: "LineString", coordinates: [[0, 0], [1, 0]] };
