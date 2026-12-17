@@ -94,6 +94,17 @@ Règle par défaut de `CLAUDE.md` (mode projet).
 - 17/12/2026 — Tâche 2 : PDF de la visite terrain lu avec les droits de
   l'utilisateur (bucket invest-documents, lecture déjà ouverte aux collaborateurs) ;
   non recopié, seules ses photos sont extraites dans le dossier de l'étude.
+- 17/12/2026 — François : « Fais que l'assistant IA utilise aussi les noms des
+  pièces » (demande isolée, une demande de fusion).
+- 17/12/2026 — Suite assistant : les noms passent dans le CONTEXTE de la question
+  (« Pièce 4 = obj-0046 ; … » + consigne), pas dans l'instruction système : elle
+  reste celle de Profero Plan (version division-assistant-2026.12-2), le serveur
+  n'est pas touché et, sans noms fournis (paramètre facultatif), le texte envoyé
+  est exactement celui d'avant — réponses de référence de `tests/division/assistant/`
+  inchangées. Noms du niveau ouvert seulement (identifiants propres à un plan) ;
+  PDF du niveau courant relu avant chaque question. À l'affichage, identifiants
+  restés dans une réponse ou une carte d'action remplacés par le nom ; une action
+  proposée avant que le PDF soit joint suit le nom actuel.
 
 ## Comptes rendus
 
@@ -167,6 +178,19 @@ Vérification : `scripts/verif-plan-pdf-imapper.mjs` (lot rapides-2) ;
 (exemple issu des tests, données fictives, sauf `francois-*` = vrai PDF sur le
 plan de référence) : `/tmp/claude-0/s/035559896740/scratchpad/retours-t2/`.
 
+### Suite : noms des pièces dans l'assistant (#NUM)
+
+Ce qui change : l'assistant IA de l'étude parle des pièces avec les noms du plan
+(« Pièce 4 » du PDF iMapper du niveau, sinon « Pièce à définir N » ou le nom donné) ;
+réponses et cartes d'action n'affichent plus d'identifiant technique. Les
+propositions restent les mêmes (même pièce visée, même opération, toujours à
+confirmer). Coût : une vingtaine de caractères par pièce et par question, 80
+pièces au plus. Aucune migration, aucun droit modifié.
+
+Vérification : `scripts/verif-plan-assistant-noms.mjs` (lot rapides-2) ;
+`verif-plan-retours-lisibilite` adapté. Captures (exemple issu des tests, données
+fictives ; réponse du modèle simulée) : `/tmp/claude-0/s/035559896740/scratchpad/assistant-noms/`.
+
 ## Synthèse finale
 
 Ce qui a changé pour l'équipe (conducteurs, direction) dans Profero Plan :
@@ -191,11 +215,13 @@ Points en suspens :
   le relevé dans iMapper ou réimporter ;
 - reprise de la visite : le PDF n'est joint qu'avec l'import du DXF de la visite ;
   sur un niveau qui a déjà un plan, joindre le PDF à la main ;
-- l'assistant IA nomme encore les pièces « Pièce à définir N » (il ne lit pas le PDF) ;
+- ~~l'assistant IA nomme encore les pièces « Pièce à définir N »~~ : réglé le
+  17/12/2026, il emploie les noms du plan (PDF du niveau compris) ;
 - le relevé de François (pièces 2 et 3 qui se recouvrent) reste à corriger dans
   iMapper ou à reprendre avec « Ce n'est pas une pièce ».
 
 Entrées ajoutées dans `src/Renovation/journalMaj.js` (17/12/2026) :
 « Profero Plan : pièces nommées, sélection suivie dans la liste, blocages avec
 leur bouton » et « Profero Plan : le PDF iMapper se joint au DXF, avec les photos
-de chaque pièce ».
+de chaque pièce ». Suite du 17/12/2026 : « Profero Plan : l'IA appelle les pièces par leur
+nom (Pièce 1, Pièce à définir 2…), comme sur le plan ».

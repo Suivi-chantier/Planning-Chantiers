@@ -6,11 +6,14 @@
 // jamais rien : une action n'est appliquée qu'après un clic sur « Confirmer »,
 // par les fonctions existantes de l'application (assistant/conversation.js).
 // Compteur du jour par étude (appels, jetons, coût) et refus clair quand le
-// plafond est atteint. Contexte transmis : le niveau dont le plan est ouvert.
+// plafond est atteint. Contexte transmis : le niveau dont le plan est ouvert,
+// avec les noms lisibles de ses pièces (les mêmes que sur le plan, « Pièce N »
+// du PDF iMapper compris) ; à l'affichage, tout identifiant de pièce resté dans
+// une réponse ou une carte d'action est remplacé par ce nom (17/12/2026).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../../../supabase";
-import { chargerAssistant, deciderActionAssistant, poserQuestion } from "../../assistant/conversation.js";
+import { chargerAssistant, chargerNomsPiecesNiveau, deciderActionAssistant, poserQuestion } from "../../assistant/conversation.js";
 import { appelerModele } from "../../assistant/appelModele.js";
 import { compteurJour, MODELE, RACCOURCIS, REGLAGES } from "../../assistant/assistant.js";
 import { lancerGenerateur } from "../decoupes/lancerGenerateur.js";
@@ -38,6 +41,15 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
       actions: garderConversation === null ? [] : r.actions }));
   }, [deps, etude.id]);
   useEffect(() => { recharger(); }, [recharger]);
+  // Noms des pièces du niveau ouvert (contexte du modèle et affichage), relus avant chaque question.
+  const [nomsNiveau, setNomsNiveau] = useState(null);
+  const niveauId = niveauOuvert?.id || null;
+  const chargerNoms = useCallback(async () => {
+    const n = await chargerNomsPiecesNiveau(deps, { etudeId: etude.id, niveauId });
+    if (actif.current) setNomsNiveau(n);
+    return n;
+  }, [deps, etude.id, niveauId]);
+  useEffect(() => { chargerNoms(); }, [chargerNoms]);
   const nbMessages = etat.conversation?.messages?.length || 0;
   useEffect(() => { fin.current?.scrollIntoView?.({ block: "nearest" }); }, [nbMessages]);
 
@@ -45,7 +57,9 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
   const envoyer = async (q) => {
     if (!q.trim() || occupe) return;
     setOccupe(true); setRefus(null);
-    const r = await poserQuestion(deps, { etude, conversation: etat.conversation, question: q, ui, limites: etat.limites });
+    const n = await chargerNoms();
+    const r = await poserQuestion(deps, { etude, conversation: etat.conversation, question: q, ui, limites: etat.limites,
+      pieces: n.niveauId === ui.level_id ? n.pieces : null });
     if (!actif.current) return;
     if (r.erreur) setRefus({ message: r.erreur, plafond: r.plafond });
     else setTexte("");
@@ -59,12 +73,16 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
     if (!actif.current) return;
     if (r.erreur) setRefus({ message: r.erreur, plafond: false });
     if (r.action) setEtat((x) => ({ ...x, actions: x.actions.map((y) => (y.id === a.id ? r.action : y)) }));
-    if (r.action?.statut === "CONFIRMED") onEtudeModifiee?.(r.action);
+    if (r.action?.statut === "CONFIRMED") { onEtudeModifiee?.(r.action); chargerNoms(); }
     setOccupe(false);
   };
 
   const cpt = etat.limites ? compteurJour(etat.conso, etat.limites) : null;
   const messages = etat.conversation?.messages || [];
+  // Table des noms pour chaque message : seulement si sa question portait sur le niveau ouvert (identifiants propres à un plan).
+  const nomsPour = (levelId) => (nomsNiveau && levelId && levelId === nomsNiveau.niveauId ? nomsNiveau.table : null);
+  let niveauQuestion = null;
+  const niveauxMessages = messages.map((m) => { if (m.role === "user") niveauQuestion = m.ui?.level_id || null; return niveauQuestion; });
   return (
     <div data-plan-v2-assistant={etude.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -89,7 +107,8 @@ export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lec
       <div data-plan-v2-journal-assistant="" style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 640, overflowY: "auto" }}>
         {!etat.charge ? <div style={s.vide}>Chargement…</div>
           : !messages.length ? <div style={s.vide}>Posez une question ou choisissez un raccourci. Contexte transmis : {niveauOuvert ? `niveau « ${niveauOuvert.libelle} »` : "aucun niveau ouvert"}.</div>
-            : messages.map((m, i) => <MessageAssistant key={i} T={T} s={s} m={m} actions={etat.actions} occupe={occupe} lectureSeule={lectureSeule} onDecider={decider}/>)}
+            : messages.map((m, i) => <MessageAssistant key={i} T={T} s={s} m={m} actions={etat.actions} occupe={occupe} lectureSeule={lectureSeule} onDecider={decider}
+              niveauId={niveauxMessages[i]} nomsPour={nomsPour}/>)}
         {occupe && <div style={s.vide}>L'assistant travaille…</div>}
         <div ref={fin}/>
       </div>
