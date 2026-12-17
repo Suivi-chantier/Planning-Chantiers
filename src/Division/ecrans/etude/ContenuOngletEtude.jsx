@@ -20,11 +20,14 @@ import PanneauPlan from "../plan/PanneauPlan.jsx";
 import PanneauReleve from "../releve/PanneauReleve.jsx";
 import { SelecteurNiveau, AFaire } from "./NiveauCourant.jsx";
 import { aideAFaire, ongletEtude, VUES_ONGLET_PLAN } from "./ongletsEtude.js";
+import { demanderDefilementHauteurs } from "../contraintes/BlocHauteursPieces.jsx";
 
 export default function ContenuOngletEtude(p) {
   const { T, acc, s, onglet, etude, archivee, plans, statuts, niveauxEtude, niveauOuvert, onAller } = p;
   // Niveaux de la visite terrain du bien (hauteur mesurée) : proposés dans le formulaire de niveau.
   const [niveauxVisite, setNiveauxVisite] = useState([]);
+  // Formulaire de niveau → bloc « Hauteurs par pièce » (onglet Plan › Contraintes du niveau).
+  const versHauteurs = (n) => { p.onChoisirNiveau(n); p.onVuePlan("contraintes"); demanderDefilementHauteurs(); onAller("plan"); };
   if (onglet === "niveaux") {
     return (
       <div data-plan-etude-contenu="niveaux">
@@ -32,7 +35,7 @@ export default function ContenuOngletEtude(p) {
           onRepris={p.onRepris} onImporterPlan={p.onImporterPlan} onNiveauxVisite={setNiveauxVisite}/>
         <BlocBatiments T={T} acc={acc} etudeId={etude.id} lectureSeule={archivee} plans={plans} statuts={statuts} rafraichir={p.rafraichir}
           niveauOuvertId={niveauOuvert?.id || null} onOuvrirPlan={p.onOuvrirPlan} onNiveauxCharges={p.onNiveauxCharges}
-          niveauxVisite={niveauxVisite}/>
+          niveauxVisite={niveauxVisite} onHauteursPieces={versHauteurs}/>
         {plans.erreur && <div style={{ ...s.card, ...s.erreur }}>Versions des plans illisibles ({plans.erreur}) : l'état des plans par niveau est inconnu.</div>}
       </div>
     );
