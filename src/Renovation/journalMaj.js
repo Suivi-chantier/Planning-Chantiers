@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Phasage sur téléphone : mettre à jour plusieurs tâches d'un coup",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, le conducteur peut choisir plusieurs tâches d'un ouvrage et les passer ensemble à 25 %, 50 %, 75 % ou « Fini », leur affecter un même ouvrier, leur donner une date prévue ou les rattacher à une pièce, au lieu de les ouvrir une par une. Les tâches suivies en quantités gardent leur avancement calculé depuis les comptes rendus (c'est dit dans le message). Un ouvrier ajouté ne retire jamais ceux qui étaient déjà affectés. Aussi : la liste du chantier s'ouvre avec « Reste à faire » déjà activé, et au niveau des tâches d'un ouvrage le bandeau d'avancement du chantier laisse la place à la liste (l'avancement de l'ouvrage s'affiche à droite du chemin). Rien ne change sur ordinateur.",
+    comment: "Dans un ouvrage, gardez le doigt appuyé une demi-seconde sur une tâche (ou touchez « Choisir plusieurs » dans « Pièces ») : un bandeau « 1 tâche choisie » apparaît. Touchez d'autres tâches pour les ajouter, ou « Tout choisir » pour prendre toutes celles affichées. En bas : « 25 % », « 50 % », « 75 % », « Fini », « Affecter un ouvrier », « Planifier une date » (date prévue, la même que dans la vue Chronologique ; elle n'envoie pas dans le planning de la semaine) et « Rattacher à une pièce ». Un message confirme (« 3 tâches passées à 100 % ») et la sélection se ferme. La croix ✕ ou la flèche retour du chemin annule. Les modifications partent en une seule sauvegarde, comme une saisie habituelle.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Phasage sur téléphone : tout le chantier sur un écran, et une recherche par tâche, pièce ou ouvrier",
     pages: [{ id: "phasage-v2", label: "Phasage" }],

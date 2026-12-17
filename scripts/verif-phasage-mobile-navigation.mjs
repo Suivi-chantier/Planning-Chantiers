@@ -196,7 +196,10 @@ exiger(/setSelectionTaches\(sel => \(sel \? null : new Set\(\)\)\)/.test(enteteT
 exiger(/onClick=\{\(\) => createTache\(selectedOuvrage\.id\)\}/.test(enteteT), "+ Tâche : même action");
 exiger(/minHeight: 44, fontSize: 16/.test(enteteT), "filtre pièce : liste de 44 px en 16 px");
 exiger(/pieceFiltre \? `Pièce : /.test(enteteT), "filtre pièce actif : toujours affiché, même réglages repliés");
-exiger(/const panneauPieces = piecesMobileOuvert \|\| !!selectionTaches;/.test(enteteT), "choix multiple en cours : « Fin de sélection » reste visible");
+// Projet v2, tâche 3 : pendant un choix multiple, le bandeau « N tâches
+// choisies » porte le ✕ qui y met fin ; le panneau Pièces ne s'ouvre plus seul.
+exiger(/const panneauPieces = piecesMobileOuvert;/.test(enteteT)
+  && /data-selection-mobile="annuler" onClick=\{fermerSelection\}/.test(P), "choix multiple en cours : on peut toujours y mettre fin (✕ du bandeau)");
 exiger(/onClick=\{\(\) => setRepartitionOuvrageId\(selectedOuvrage\.id\)\}/.test(enteteT), "Répartition : même action (setRepartitionOuvrageId)");
 exiger(/\{er\.ok \? "Répartition : 100 %" : `Répartition : \$\{totalTxt\} % ≠ 100 %`\}/.test(enteteT), "libellé « Répartition : 100 % » / « Répartition : X % ≠ 100 % »");
 exiger(/const er = etatRepartition\(selectedOuvrage\);/.test(enteteT) && /if \(!er\.applicable\) return null;|\{er\.applicable && \(/.test(enteteT),
