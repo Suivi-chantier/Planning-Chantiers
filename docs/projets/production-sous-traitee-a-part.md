@@ -3,8 +3,8 @@
 Projet proposé par Claude le 17/12/2026 à partir de la demande de François :
 « Il faudrait dans la page validation fin de journée que l'argent généré par
 un sous-traitant soit mis à part du reste. Dans le Bilan pareil, et ailleurs
-également si besoin. » Les sections de François ci-dessous sont un brouillon
-fondé sur cette phrase : elles ne font foi qu'une fois validées par François.
+également si besoin. » Sections de François rédigées par Claude d'après cette phrase et validées
+par François le 17/12/2026 (« Oui, lance le projet »).
 
 ---
 
@@ -73,5 +73,10 @@ chantiers pour chaque tâche qui touche un chiffre.)
 
 - 17/12/2026 — Projet proposé par Claude à partir de la demande de François ;
   sections de François rédigées en brouillon, en attente de sa validation.
+- 17/12/2026 — Réponses de François : (1) affichage « Total + détail » : le
+  chiffre principal reste le total ; en dessous « dont nos équipes X € / dont
+  sous-traitance Y € » ; le € par heure (et tout ratio propre aux équipes) ne
+  compte que nos équipes ; (2) « Oui, lance le projet » : sections et
+  découpage validés, mode projet.
 
 ## Comptes rendus
