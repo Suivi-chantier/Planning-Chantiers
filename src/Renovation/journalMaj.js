@@ -41,6 +41,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Profero Plan : choisir le bien ou l'opération par une recherche avec filtres",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "La longue liste « Choisir un bien ou une opération » (plus de 160 lignes) est remplacée par un vrai écran de recherche, sur ordinateur comme sur téléphone. On tape quelques lettres d'une référence, d'une adresse, d'une ville ou du nom d'une opération (accents et majuscules sans importance) et la liste se réduit à chaque frappe. Des filtres se combinent : biens Invest ou opérations Réno, conseiller ou chargé d'affaires (avec « Non renseigné »), ville, avis du bien (À qualifier, Intéressant, À négocier, Pas intéressant) et « Avec une étude ». Chaque valeur de filtre affiche son nombre de résultats.",
+    comment: "Ouvrez Profero Plan : en haut, « Études récentes » permet de rouvrir en un clic les dernières études modifiées. Dessous, la barre de recherche, les filtres et le nombre de résultats ; chaque carte montre la référence ou le nom, l'adresse, le type, l'avis, le conseiller ou chargé d'affaires et le nombre d'études déjà faites (l'étude d'un bien compte aussi sur l'opération qui en est issue). Un clic sur la carte ouvre ses études, comme avant ; « Changer » ramène à la recherche avec les mêmes filtres. Aucun résultat : le message le dit et « Effacer » remet tout à zéro. Un champ vide s'affiche « non renseigné ». Les biens et opérations archivés restent masqués, et « Étudier la découpe dans Profero Plan » depuis la fiche d'un bien ouvre toujours directement ce bien.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Relance Phasage : le planning donne la date de début quand le phasage n'a pas de date",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
     quoi: "Un chantier dont aucune tâche du phasage n'est datée n'était jamais relancé (« date de début inconnue »). Désormais, la relance Phasage prend comme date de début le premier jour où le chantier est posé au planning de la semaine. La date prévue au phasage reste prioritaire quand elle existe. Le responsable Phasage est donc aussi prévenu pour les chantiers déjà placés au planning mais dont le phasage n'est ni daté ni prêt.",
