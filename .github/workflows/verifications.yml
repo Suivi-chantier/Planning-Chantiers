@@ -87,6 +87,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-division-ecran-import.mjs
 
+      - name: 'Calques iMapper reconnus et réglés automatiquement à l''import (relevé réel : 6 pièces, 56,72 m²)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-calques-imapper.mjs
+
       # --- verify-division-ecran-releve.yml
       - name: 'Écran du relevé technique (fiches A–F par la couche de données, bilan, équipements, comparaison aux métrés du relevé réel)'
         if: ${{ !cancelled() }}
@@ -606,7 +610,7 @@ jobs:
         run: node scripts/verif-marge-sous-traitance.mjs
 
       # --- verif-production-sous-traitee
-      - name: 'Production sous-traitée à part : nos équipes + sous-traitance = total au centime, marque du relevé de fin, production inconnue jamais 0 €, € par heure sur nos équipes (données fictives)'
+      - name: 'Production sous-traitée à part : nos équipes + sous-traitance = total au centime, marque du relevé de fin, production inconnue jamais 0 €, € par heure sur nos équipes ; Validation fin de journée : total de la semaine inchangé et ligne « dont nos équipes / dont sous-traitance » (données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-production-sous-traitee.mjs
 
@@ -1063,6 +1067,10 @@ jobs:
       - name: 'Profero Énergie — case « Chantier clim » de la fiche chantier : migration purement additive (une colonne, non cochée par défaut), colonne lue et écrite seulement quand la case est touchée, jamais rangée ailleurs, aucun droit d''accès ni filtrage de liste ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-chantier-clim.mjs
+
+      - name: 'Profero Énergie — espace ouvert au seul administrateur : carte du portail cliquable pour l''admin, « Bientôt disponible » non cliquable pour les autres rôles, accès vérifié au routage, bandeau « en construction », aucun droit de page ni de base modifié ; profils fictifs'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-acces.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'

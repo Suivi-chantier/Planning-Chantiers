@@ -33,6 +33,22 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Validation fin de journée : l'argent produit par les sous-traitants apparaît à part dans le total de la semaine",
+    pages: [{ id: "validation", label: "Validation fin de journée" }],
+    quoi: "La case « Argent produit · semaine » comptait déjà l'avancement des chantiers sous-traités (PROD'HOMME, par exemple), mélangé au travail de nos équipes. Le chiffre principal ne change pas, au centime près : c'est toujours le total de la semaine. En dessous, une ligne précise maintenant « dont nos équipes … € · dont sous-traitance … € », pour voir d'un coup d'œil ce que nos équipes ont réellement produit.",
+    comment: "Ouvrez la Validation fin de journée : la ligne apparaît sous le total de la semaine dès qu'un chantier sous-traité a un relevé dans la semaine (même à 0 €). Une semaine sans aucun chantier sous-traité ne l'affiche pas : tout le total vient alors de nos équipes. Si l'argent d'un chantier ne peut pas être calculé, la ligne l'écrit « inconnue » au lieu d'afficher 0 €. En laissant la souris sur la case, l'explication s'affiche, avec la liste des chantiers sous-traités de la semaine et leur montant. Un chantier compte comme sous-traité d'après son relevé de fin de semaine : s'il change de mode plus tard, les semaines passées ne bougent pas.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "Profero Plan : les calques des fichiers iMapper sont réglés tout seuls",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Jusqu'ici, après l'import d'un fichier DXF iMapper, presque tous les calques restaient « non classé » et il fallait indiquer à la main lequel contient les pièces et lequel contient les murs avant de relancer. iMapper range toujours ses éléments sur les mêmes calques : Profero Plan reconnaît maintenant un fichier iMapper à l'ensemble de ses calques et règle tout seul la correspondance dès le premier import. Les pièces sont lues sur le calque A-AREA-ONE-POLYLINE (un seul calque de contours, pour ne jamais compter une pièce en double) et les murs sur le calque A-WALL. Les calques de cotes, d'étiquettes et de points de scan restent de simples annotations. Ce réglage ne dit rien du caractère porteur des murs : il reste « inconnu » tant qu'il n'est pas renseigné. Les fichiers qui ne viennent pas d'iMapper sont traités comme avant.",
+    comment: "Dans Profero Plan, ouvrez une étude, puis le niveau, et importez le fichier DXF iMapper comme d'habitude. Un encadré annonce « Relevé iMapper reconnu : calques réglés automatiquement (pièces : A-AREA-ONE-POLYLINE, murs : A-WALL) » et les pièces apparaissent directement sur le plan. Le bouton « Correspondance des calques » reste disponible : le tableau est prérempli avec ce réglage, vous pouvez le modifier puis relancer l'import ; votre choix passe alors avant le réglage automatique. Pour un fichier déjà importé sans pièce, il suffit de le réimporter.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Espace sous-traitant : un compte rendu par semaine au lieu d'un par jour",
     pages: [],
     quoi: "Le sous-traitant n'envoie plus un compte rendu par journée mais un compte rendu de la semaine, en fin de semaine. Dans son espace, la carte « Compte rendu de la journée » devient « Compte rendu de la semaine » : il choisit « Cette semaine » ou « Semaine dernière » (par exemple « Semaine du lun. 14/12 au ven. 18/12/2026 »), écrit ce qui a été fait dans la semaine et ce qui bloque, et ajoute ses photos comme avant. S'il a déjà envoyé un compte rendu pour la semaine choisie, l'écran le lui dit, sans l'empêcher d'en envoyer un autre en complément. Côté bureau, le bloc « Envois du sous-traitant » de la fiche chantier affiche ces comptes rendus « Semaine du … au … ». Un éventuel ancien compte rendu à la journée reste affiché « Journée du … ».",
@@ -45,6 +61,14 @@ export const JOURNAL_MAJ = [
     pages: [],
     quoi: "L'espace des sous-traitants (sur téléphone) avait un fond bleu nuit uni qui ne ressemblait pas au reste de l'application. Il prend maintenant la présentation des pages Rénovation : un bandeau sombre en haut avec le logo du groupe Profero, le nom de l'entreprise sous-traitante et le « Bonjour » de la personne connectée, puis des cartes blanches sur fond clair, des pastilles de statut en couleur (Planifié en bleu, En cours en jaune, Terminé en vert, Archivé en gris) et les boutons jaunes Profero. Rien ne change dans ce que le sous-traitant voit ou peut faire : mêmes chantiers, mêmes informations, même saisie de l'avancement, mêmes envois de comptes rendus, photos, factures et documents.",
     comment: "Le sous-traitant ouvre son espace comme avant. En haut, le bandeau affiche le logo du groupe, « Profero Rénovation · » suivi du nom de son entreprise, puis « Mes chantiers » ou le nom du chantier ouvert ; « Quitter » est à droite du bandeau, et sur la fiche d'un chantier le bouton « ‹ Mes chantiers » ramène à la liste. Tous les boutons font au moins la taille d'un doigt, et rien ne dépasse de l'écran du téléphone.",
+  },
+  {
+    date: "2026-12-16",
+    type: "nouveaute",
+    titre: "Portail : l'administrateur peut ouvrir l'espace Profero Énergie (espace en construction)",
+    pages: [],
+    quoi: "Deuxième étape de Profero Énergie, la branche réservée à la pose et à la mise en service de climatisations. L'administrateur peut maintenant entrer dans l'espace Profero Énergie depuis le portail, pour le découvrir pendant sa construction. L'espace reprend les mêmes outils que Rénovation, avec le logo et la couleur orange d'Énergie. Attention : pour l'instant, les chantiers affichés sont encore ceux de Rénovation ; la séparation des chantiers clim viendra à l'étape suivante, et un bandeau le rappelle en haut de l'espace. Pour tous les autres rôles, rien ne change : la carte reste « Bientôt disponible » et ne s'ouvre pas.",
+    comment: "Sur le portail, la carte « Profero Énergie » affiche « Accéder → » pour l'administrateur : un clic ouvre l'espace. Le bouton « Portail » du menu ramène au choix des espaces.",
   },
   {
     date: "2026-12-16",

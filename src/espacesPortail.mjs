@@ -51,16 +51,40 @@ export function aAccesProferoPlan(profil) {
   return ROLES_PROFERO_PLAN.includes(role);
 }
 
+// ─── ESPACE « PROFERO ÉNERGIE » ──────────────────────────────────────────────
+// Projet profero-energie, tâche 2. Décision de François du 16/12/2026 : seul
+// l'administrateur peut entrer dans Profero Énergie pour l'instant ; les autres
+// rôles voient la carte « Bientôt disponible », non cliquable. Même principe
+// que Profero Plan : l'accès se décide ICI, à partir du rôle, sans rien écrire
+// dans utilisateurs.branches (la branche « energie » est ajoutée en code).
+export const BRANCHE_ENERGIE = "energie";
+export const ROLES_PROFERO_ENERGIE = [
+  "admin",   // seul rôle ouvert (décision de François du 16/12/2026)
+];
+// Jamais d'accès pour ces rôles, même si la ligne ci-dessus changeait.
+const ROLES_SANS_PROFERO_ENERGIE = ["ouvrier"];
+
+/** Vrai si le profil peut ouvrir l'espace Profero Énergie (décidé par le rôle seul). */
+export function aAccesProferoEnergie(profil) {
+  const role = normaliserRole(profil?.role);
+  if (!role || ROLES_SANS_PROFERO_ENERGIE.includes(role)) return false;
+  return ROLES_PROFERO_ENERGIE.includes(role);
+}
+
 /**
  * Branches réellement ouvertes au profil : celles de utilisateurs.branches
- * (normalisées), plus « plan » si le rôle y donne droit. Une branche « plan »
- * saisie en base pour un rôle non autorisé est ignorée : le rôle décide.
- * Fonction pure (aucun accès à la base), contrôlée par
- * scripts/verif-division-page.mjs.
+ * (normalisées), plus « plan » et « energie » si le rôle y donne droit. Une
+ * branche « plan » ou « energie » saisie en base pour un rôle non autorisé est
+ * ignorée : le rôle décide. Fonction pure (aucun accès à la base), contrôlée
+ * par scripts/verif-division-page.mjs et scripts/verif-energie-acces.mjs.
  */
 export function branchesEffectives(profil) {
-  const base = normalizeBranches(profil?.branches).filter((b) => b !== BRANCHE_PLAN);
-  if (aAccesProferoPlan(profil)) return [...base, BRANCHE_PLAN];
+  const base = normalizeBranches(profil?.branches).filter((b) => b !== BRANCHE_PLAN && b !== BRANCHE_ENERGIE);
+  const ajoutees = [
+    ...(aAccesProferoPlan(profil) ? [BRANCHE_PLAN] : []),
+    ...(aAccesProferoEnergie(profil) ? [BRANCHE_ENERGIE] : []),
+  ];
+  if (ajoutees.length) return [...base, ...ajoutees];
   return base.length ? base : ["renovation"]; // même repli que normalizeBranches
 }
 

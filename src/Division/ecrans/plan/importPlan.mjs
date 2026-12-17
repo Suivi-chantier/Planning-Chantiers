@@ -9,7 +9,9 @@
 // (src/Division/import/importDxf.mjs, `importerDxf` puis `etatDepuisImport`).
 // Aucun recalcul ici : les surfaces, contours et statuts viennent du moteur.
 // ─────────────────────────────────────────────────────────────────────────────
-import { importerDxf, etatDepuisImport } from "../../import/importDxf.mjs";
+import { importerDxf, etatDepuisImport, lireDxf } from "../../import/importDxf.mjs";
+import { profilImapper, estCorrespondanceImapper } from "../../import/profilImapper.mjs";
+import { TYPES_PLAN } from "../vocabulaire.mjs";
 
 export const UNITES_PROPOSEES = Object.freeze([
   { valeur: "mm", libelle: "millimètres (mm)" },
@@ -82,14 +84,49 @@ export function cleOptions(options) {
  */
 export function executerImport(octets, options = {}) {
   const o = optionsImport(options);
+  // Relevé iMapper reconnu et aucune correspondance saisie : la correspondance
+  // iMapper connue est appliquée, par le même chemin qu'une correspondance saisie.
+  const profil = options?.profilAuto && !o.correspondance ? profilDuFichier(octets) : null;
+  if (profil) o.correspondance = { ...profil.correspondance };
+  const avecProfil = (res) => (options?.profilAuto ? { ...res, profil } : res);
   let r;
   try {
     r = importerDxf(octets, o);
   } catch (e) {
-    return { ok: false, import: null, etat: null, erreur: { code: "IMPORT_INTERNAL_ERROR", message: `Lecture impossible : ${e?.message || e}`, recoverable: false } };
+    return avecProfil({ ok: false, import: null, etat: null, erreur: { code: "IMPORT_INTERNAL_ERROR", message: `Lecture impossible : ${e?.message || e}`, recoverable: false } });
   }
-  if (!r.ok) return { ok: false, import: null, etat: null, erreur: r.erreur };
-  return { ok: true, import: r.import, etat: etatDepuisImport(r.import), erreur: null };
+  if (!r.ok) return avecProfil({ ok: false, import: null, etat: null, erreur: r.erreur });
+  return avecProfil({ ok: true, import: r.import, etat: etatDepuisImport(r.import), erreur: null });
+}
+
+/**
+ * Profil iMapper du fichier (profilImapper.mjs) d'après les calques de ses
+ * entités, ou null (fichier non iMapper, ou illisible : l'import dira pourquoi).
+ */
+export function profilDuFichier(octets) {
+  try {
+    const d = typeof octets === "string" ? octets : octets instanceof Uint8Array ? octets : new Uint8Array(octets);
+    const doc = lireDxf(d);
+    return profilImapper(new Set(doc.entites.map((e) => String(e.layer))));
+  } catch (e) { return null; }
+}
+
+/**
+ * Correspondance enregistrée avec un import, séparée en { saisie, auto } :
+ * exactement celle du profil iMapper → réglage automatique (rien de saisi).
+ */
+export function separerCorrespondance(c) {
+  const n = normaliserCorrespondance(c);
+  return estCorrespondanceImapper(n) ? { saisie: null, auto: n } : { saisie: n, auto: null };
+}
+
+/** Annonce du réglage automatique : « Relevé iMapper reconnu : … (pièces : A-AREA-ONE-POLYLINE, murs : A-WALL). » */
+export function texteProfilImapper(correspondance) {
+  const parType = {};
+  for (const [calque, type] of Object.entries(correspondance || {})) (parType[type] ||= []).push(calque);
+  const ordre = ["ROOM", "WALL", "DOOR", "WINDOW", "OPENING"];
+  const morceaux = ordre.filter((t) => parType[t]).map((t) => `${(TYPES_PLAN[t] || t).toLowerCase()}s : ${parType[t].join(", ")}`);
+  return `Relevé iMapper reconnu : calques réglés automatiquement (${morceaux.join(", ")}).`;
 }
 
 /** Groupes de plans détectés par l'import (rapport.plan_groups). */

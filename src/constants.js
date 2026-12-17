@@ -138,6 +138,8 @@ export const IDENTIFIANT_REGEX = /^[a-z0-9][a-z0-9._-]{1,29}$/;
 // (branchesEffectives, aAccesProferoPlan, ROLES_PROFERO_PLAN) : module pur
 // src/espacesPortail.mjs, réexporté tel quel ici.
 export { normalizeBranches, BRANCHE_PLAN, ROLES_PROFERO_PLAN, aAccesProferoPlan, branchesEffectives } from "./espacesPortail.mjs";
+// Espace « Profero Énergie » (admin seul, décision de François du 16/12/2026) : même module pur.
+export { BRANCHE_ENERGIE, ROLES_PROFERO_ENERGIE, aAccesProferoEnergie } from "./espacesPortail.mjs";
 
 export const DEFAULT_OUVRIERS=["JP","Stev","Kev","Reza","Hamed","Mady","Yann","Julien","Steven"];
 export const DEFAULT_CHANTIERS=[
@@ -317,6 +319,17 @@ export const BRANCH_ACCENTS = {
     bg20:        "rgba(95,102,112,0.20)",
     border:      "rgba(95,102,112,0.35)",
     onAccent:    "#ffffff",   // texte blanc sur fond gris (contraste suffisant)
+  },
+  energie: {
+    name: "Profero Énergie",
+    // Orange du logo Profero Énergie (projet profero-energie, tâche 2, 16/12/2026).
+    accent:      "#EA6C14",
+    accentDark:  "#C2410C",   // texte d'accent sur fond clair (lisibilité)
+    accentLight: "#FDBA74",   // texte d'accent sur fond sombre
+    bg10:        "rgba(234,108,20,0.10)",
+    bg20:        "rgba(234,108,20,0.20)",
+    border:      "rgba(234,108,20,0.35)",
+    onAccent:    "#ffffff",   // texte blanc sur fond orange
   },
   groupe: {
     name: "Groupe Profero",
