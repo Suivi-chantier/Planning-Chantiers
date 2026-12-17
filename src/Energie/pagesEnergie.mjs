@@ -2,7 +2,7 @@
 // src/Energie/pagesEnergie.mjs — pages PROPRES à l'espace Profero Énergie
 // (projet Pôle Énergie, tâche 1.1 : page « Parc d'équipements » ; tâche 1.3a :
 // page « Interventions » ; tâche 3.1 : page « Habilitations » ; tâche 3.3 :
-// page « Coffre administratif »).
+// page « Coffre administratif » ; tâche 3.4 : page « Stock fluides »).
 //
 // L'espace Énergie réutilise la coquille et les pages de Rénovation (droits de
 // src/access.js, liste planning_config.access_pages_renovation). Ses pages
@@ -28,6 +28,7 @@ export const PAGE_PARC = "energie-parc";
 export const PAGE_INTERVENTIONS = "energie-interventions";
 export const PAGE_HABILITATIONS = "energie-habilitations";
 export const PAGE_COFFRE = "energie-coffre";
+export const PAGE_STOCK_FLUIDES = "energie-stock-fluides";
 
 // Rôles d'une page déclarée sans liste `roles` : l'administrateur seul.
 export const ROLES_PAGE_ENERGIE_PAR_DEFAUT = Object.freeze(["admin"]);
@@ -42,6 +43,8 @@ export const PAGES_ENERGIE = Object.freeze([
   Object.freeze({ id: PAGE_INTERVENTIONS, label: "Interventions" }),
   Object.freeze({ id: PAGE_HABILITATIONS, label: "Habilitations" }),
   Object.freeze({ id: PAGE_COFFRE, label: "Coffre administratif" }),
+  // Stock fluides (tâche 3.4) : sans liste `roles` → administrateur seul.
+  Object.freeze({ id: PAGE_STOCK_FLUIDES, label: "Stock fluides" }),
 ]);
 
 /** Vrai si l'identifiant est une page propre à l'espace Énergie. */
