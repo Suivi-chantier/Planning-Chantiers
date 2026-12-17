@@ -185,6 +185,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-viseur.mjs
 
+      # --- Profero Plan : formulaire de niveau avec l'étage (décision de François du 17/12/2026)
+      - name: 'Profero Plan — formulaire de niveau avec l''étage (nom, étage choisi dans une liste, hauteur sous plafond vide = « non mesurée », hauteur mesurée à la visite proposée sans être écrite, altitude et plancher repliés dans « Détails (facultatif) », étage utilisé seulement si l''altitude est inconnue pour trouver le niveau voisin, résultats identiques aux références quand l''altitude est saisie, bilan qui ne réclame plus l''altitude pour la mutualisation verticale si l''étage est connu, écran utilisable avant la mise à jour de la base ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-niveau-etage.mjs
+
   rapides-3:
     name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
     runs-on: ubuntu-latest

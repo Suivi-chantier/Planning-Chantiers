@@ -10,7 +10,18 @@ import { executer } from "./commun.js";
 
 const COLS_ETUDE = "id, invest_bien_id, operation_id, chantier_id, nom, juridiction, adresse, notes, version_regles, archivee_le, cree_par, created_at, updated_at";
 const COLS_BATIMENT = "id, etude_id, libelle, usage, notes, created_at";
-const COLS_NIVEAU = "id, etude_id, batiment_id, libelle, altitude_m, epaisseur_plancher_m, hsp_m, ordre, created_at, updated_at";
+const COLS_NIVEAU_SANS_ETAGE = "id, etude_id, batiment_id, libelle, altitude_m, epaisseur_plancher_m, hsp_m, ordre, created_at, updated_at";
+// Colonne `etage` (migration 20261217100000_division_niveaux_etage) : tant
+// qu'elle n'existe pas en base, les niveaux sont relus sans elle (étage
+// inconnu) et le champ « Étage » du formulaire est désactivé.
+const COLS_NIVEAU = `${COLS_NIVEAU_SANS_ETAGE}, etage`;
+
+/** La requête a-t-elle échoué parce que la colonne `etage` n'existe pas encore ? */
+export function colonneEtageAbsente({ code = null, erreur = null } = {}) {
+  if (code === "42703" || code === "PGRST204") return true;
+  const m = String(erreur || "");
+  return /etage/.test(m) && /does not exist|could not find|n'existe pas|schema cache/i.test(m);
+}
 
 async function listerPar(client, { colonne, id }, avecArchivees) {
   let q = client.from("division_etudes").select(COLS_ETUDE).eq(colonne, String(id));
@@ -86,34 +97,58 @@ export async function creerBatiment(client, { etudeId, libelle, usage = null, no
   return { batiment: data, erreur };
 }
 
-/** Niveaux d'une étude (par bâtiment puis ordre) → { niveaux, erreur }. */
+const lireNiveaux = (client, etudeId, cols) => executer(client.from("division_niveaux").select(cols)
+  .eq("etude_id", etudeId).order("batiment_id").order("ordre").order("created_at"));
+
+/**
+ * Niveaux d'une étude (par bâtiment puis ordre) → { niveaux, etageDisponible, erreur }.
+ * Colonne `etage` absente (base pas encore à jour) : relus sans elle, etage = null (inconnu).
+ */
 export async function listerNiveaux(client, etudeId) {
-  const { data, erreur } = await executer(client.from("division_niveaux").select(COLS_NIVEAU)
-    .eq("etude_id", etudeId).order("batiment_id").order("ordre").order("created_at"));
-  return { niveaux: data || [], erreur };
+  const r = await lireNiveaux(client, etudeId, COLS_NIVEAU);
+  if (!r.erreur || !colonneEtageAbsente(r)) return { niveaux: r.data || [], etageDisponible: !r.erreur, erreur: r.erreur };
+  const s = await lireNiveaux(client, etudeId, COLS_NIVEAU_SANS_ETAGE);
+  return { niveaux: (s.data || []).map((n) => ({ ...n, etage: null })), etageDisponible: false, erreur: s.erreur };
+}
+
+// Étage : entier ou null (inconnu), jamais deviné.
+const entierOuNull = (v) => (v === null || v === undefined || v === "" || !Number.isInteger(Number(v)) ? null : Number(v));
+// Écriture d'un niveau relue avec l'étage ; si la colonne n'existe pas encore
+// (PostgREST refuse alors toute la requête, rien n'est écrit) et que l'écriture
+// ne touche pas l'étage, on la refait sans relire l'étage (etage = null, inconnu).
+async function ecrireNiveau(requete, ecritEtage) {
+  const r = await executer(requete(COLS_NIVEAU));
+  if (!r.erreur || ecritEtage || !colonneEtageAbsente(r)) return { niveau: r.data, erreur: r.erreur };
+  const s = await executer(requete(COLS_NIVEAU_SANS_ETAGE));
+  return { niveau: s.data ? { ...s.data, etage: null } : s.data, erreur: s.erreur };
 }
 
 // Une hauteur inconnue reste vide (null), jamais 0.
 const metres = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
 
-/** Crée un niveau (altitude Z, épaisseur de plancher, HSP en mètres ; vide = inconnu). */
-export async function creerNiveau(client, { etudeId, batimentId, libelle, altitudeM = null, epaisseurPlancherM = null, hspM = null, ordre = 0 }) {
+/**
+ * Crée un niveau (étage ; altitude Z, épaisseur de plancher, HSP en mètres ; vide = inconnu).
+ * `etage` n'est écrit que s'il est connu (la colonne peut ne pas exister encore).
+ */
+export async function creerNiveau(client, { etudeId, batimentId, libelle, altitudeM = null, epaisseurPlancherM = null, hspM = null, ordre = 0, etage = null }) {
   if (!String(libelle || "").trim()) return { niveau: null, erreur: "Le nom du niveau est obligatoire." };
-  const { data, erreur } = await executer(client.from("division_niveaux").insert({
+  const ligne = {
     etude_id: etudeId, batiment_id: batimentId, libelle: String(libelle).trim(),
     altitude_m: metres(altitudeM), epaisseur_plancher_m: metres(epaisseurPlancherM), hsp_m: metres(hspM), ordre,
-  }).select(COLS_NIVEAU).single());
-  return { niveau: data, erreur };
+  };
+  const et = entierOuNull(etage);
+  if (et !== null) ligne.etage = et;
+  return ecrireNiveau((cols) => client.from("division_niveaux").insert(ligne).select(cols).single(), et !== null);
 }
 
-/** Modifie libellé, ordre ou hauteurs d'un niveau → { niveau, erreur }. */
-export async function modifierNiveau(client, niveauId, { libelle, altitudeM, epaisseurPlancherM, hspM, ordre } = {}) {
+/** Modifie libellé, ordre, étage ou hauteurs d'un niveau → { niveau, erreur }. `etage` absent = inchangé. */
+export async function modifierNiveau(client, niveauId, { libelle, altitudeM, epaisseurPlancherM, hspM, ordre, etage } = {}) {
   const maj = {};
   if (libelle !== undefined) maj.libelle = String(libelle).trim();
   if (altitudeM !== undefined) maj.altitude_m = metres(altitudeM);
   if (epaisseurPlancherM !== undefined) maj.epaisseur_plancher_m = metres(epaisseurPlancherM);
   if (hspM !== undefined) maj.hsp_m = metres(hspM);
   if (ordre !== undefined) maj.ordre = ordre;
-  const { data, erreur } = await executer(client.from("division_niveaux").update(maj).eq("id", niveauId).select(COLS_NIVEAU).single());
-  return { niveau: data, erreur };
+  if (etage !== undefined) maj.etage = entierOuNull(etage);
+  return ecrireNiveau((cols) => client.from("division_niveaux").update(maj).eq("id", niveauId).select(cols).single(), etage !== undefined);
 }
