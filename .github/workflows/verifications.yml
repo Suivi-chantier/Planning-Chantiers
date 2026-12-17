@@ -1098,6 +1098,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-retour-a-venir.mjs
 
+      # --- Dossier Invest : « Le projet ne se fait pas → retour à la recherche » (projet issue-projet-client, tâche 2)
+      - name: 'Dossier Invest — geste « Le projet ne se fait pas → retour à la recherche » : motif obligatoire (« Autre » avec précision), étapes après la Recherche remises « à venir », Recherche rouverte sans date avec Profero, tâches ouvertes passées « non concerné », bien gardé comme abandonné avec le motif, écritures dans l''ordre, échec partiel dit précisément, rien supprimé ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-retour-recherche.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
