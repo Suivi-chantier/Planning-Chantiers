@@ -93,7 +93,6 @@ const STYLE = `
   .bilan-v3 .hero-kpi { flex: none; min-width: 150px; background: ${OR}; color: ${ENCRE}; border-radius: 12px; padding: 10px 16px 11px; text-align: center; }
   .bilan-v3 .hero-kpi .l { font-size: 8px; letter-spacing: .2em; font-weight: 700; color: #6b5200; text-transform: uppercase; }
   .bilan-v3 .hero-kpi .v { font-family: ${TITRE_BILAN}; font-weight: 800; font-size: 27px; line-height: 1.05; margin-top: 2px; white-space: nowrap; }
-  .bilan-v3 .hero-kpi .dont { font-size: 8px; font-weight: 600; color: #6b5200; margin-top: 3px; max-width: 190px; }
 
   .bilan-v3 .bandeau { display: flex; gap: 8px; margin: 10px 0 4px; }
   .bilan-v3 .kpi { flex: 1; min-width: 0; border: 1px solid ${BORDURE}; border-radius: 12px; padding: 8px 12px 9px; background: #fff; }
@@ -443,7 +442,7 @@ function heroHtml(d, detaillee) {
         <div class="sous-titre">Comparaison du ${e(fmtJourV3(b.dateDepart))} (${e(b.libelleDepart || "dernier jour travaillé avant la période")}) au ${e(fmtJourV3(b.dateFin))} (${e(b.libelleFin || "dernier jour travaillé de la période")})</div>
         ${pills.length ? `<div class="pills">${pills.map(x => `<span class="pill">${e(x)}</span>`).join("")}</div>` : ""}
       </div>
-      <div class="hero-kpi"><div class="l">${semaine ? "Généré cette semaine" : "Généré sur la période"}</div><div class="v">${e(fmtEur(d.bandeau?.production))}</div>${separationAffichee(d) ? `<div class="dont">${e(separationAffichee(d).texteDont)}</div>` : ""}</div>
+      <div class="hero-kpi"><div class="l">${semaine ? "Généré cette semaine" : "Généré sur la période"}</div><div class="v">${e(fmtEur(d.bandeau?.production))}</div>${separationAffichee(d) ? `<div class="dont" style="font-size:8px;font-weight:600;color:#6b5200;margin-top:3px;max-width:190px">${e(separationAffichee(d).texteDont)}</div>` : ""}</div>
     </div>
   </div>`;
 }
