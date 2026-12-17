@@ -201,7 +201,7 @@ exiger(polices.length > 0 && polices.every(f => f >= 15), `nouveaux éléments :
 exiger(!/FONT\./.test(nouveaux), "nouveaux éléments : pas de taille FONT.* (trop petite au doigt)");
 
 // Ordinateur : en-tête Tâches d'origine intact.
-const enteteOrdi = tranche("{isMobile ? enteteTachesMobile() : (<>", "<div style={colBody}>");
+const enteteOrdi = tranche("{isMobile ? enteteTachesMobile() : (<>", "<div className=\"p2-col-corps\" style={colBody}>");
 exiger(/\{er\.ok \? "% : 100" : `% : \$\{String\(er\.total\)\.replace\("\.", ","\)\} ≠ 100`\}/.test(enteteOrdi), "ordinateur : bouton « % : 100 » inchangé");
 exiger(/title="Filtrer par pièce"\s*style=\{\{ fontSize: 11,/.test(enteteOrdi) && /\/> par pièce/.test(enteteOrdi), "ordinateur : filtre et regroupement par pièce inchangés");
 exiger(/<Icon as=\{ClipboardList\} size=\{12\}\/> Tâches/.test(enteteOrdi), "ordinateur : en-tête « Tâches » inchangé");

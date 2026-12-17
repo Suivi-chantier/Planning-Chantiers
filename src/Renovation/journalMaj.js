@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Phasage sur téléphone : fenêtres en plein écran, bouton « OK » toujours visible même clavier ouvert",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, les fenêtres du Phasage (modifier une tâche, modifier un ouvrage, répartition en %, comptes rendus d'une tâche, matériaux et commandes, pièces, hors devis, suivi direction, heures par mois, marge probable par lot…) montaient du bas et défilaient d'un bloc : en tapant un texte, le clavier cachait le bas de la fenêtre et il fallait le refermer pour retrouver « OK » ou « Enregistrer ». Elles occupent maintenant tout l'écran : le titre et le bouton Fermer restent en haut, les boutons (« OK », « Enregistrer », « Annuler », « Supprimer »…) restent collés en bas, juste au-dessus du clavier quand il est ouvert, et seul le contenu défile entre les deux. Dans la liste des lots, ouvrages et tâches, un espace a été ajouté en bas : la dernière carte remonte au-dessus de la bulle « Mes tâches », qui ne la cache plus. Rien ne change dans ce que font les boutons, dans les chiffres ni sur l'ordinateur.",
+    comment: "Rien à faire. Ouvrez une fenêtre du Phasage sur votre téléphone (par exemple le crayon d'une tâche) : elle prend tout l'écran ; touchez un champ, le clavier s'ouvre et les boutons du bas restent visibles juste au-dessus. La croix en haut à droite ferme la fenêtre, comme avant (dans la répartition en %, cette croix fait la même chose que « Annuler »). Les champs sont en grands caractères, le téléphone ne zoome plus en les touchant. En bas de chaque liste, faites défiler jusqu'au bout : la dernière carte et son bouton sont entièrement visibles au-dessus de la bulle « Mes tâches ».",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Phasage sur téléphone : se repérer d'un coup d'œil et retrouver une tâche par son nom",
     pages: [{ id: "phasage-v2", label: "Phasage" }],
     quoi: "Sur téléphone, le Phasage montre un seul niveau à la fois (lots, puis ouvrages, puis tâches) et on ne savait plus où l'on était ni comment remonter : le seul repère était un petit bouton « ‹ Ouvrages ». Une barre en haut de la liste indique maintenant le chemin (« Lots › Plomberie › Alimentation PER ») et reste visible. Pour aller vite sur le chantier, on peut aussi taper le nom d'une tâche : la liste des tâches qui correspondent s'affiche aussitôt, avec leur lot et leur ouvrage, sans se soucier des accents ni des majuscules. Le filtre par pièce et le bouton de répartition des % sont devenus faciles à toucher et plus clairs. Rien ne change dans les chiffres ni sur l'ordinateur.",

@@ -930,6 +930,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-navigation.mjs
 
+      - name: 'Phasage sur téléphone : fenêtres en plein écran, « Enregistrer » visible clavier ouvert, bas de liste dégagé de la bulle (ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-fenetres.mjs
+
       # --- verify-mobile-fenetres.yml
       - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
         if: ${{ !cancelled() }}
