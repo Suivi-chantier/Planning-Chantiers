@@ -100,8 +100,8 @@ obligatoires de `CLAUDE.md` maintenus.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en ligne | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | #814 (migration appliquée 17/12/2026, version 20261217103340) |
 | 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | en ligne | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | #826 |
-| 3 | Geste « Signature chez le notaire » : acte archivé, dossier passe en Suivi | en cours | contrôles verts | verif : acte rangé, étapes d'achat terminées, Suivi en cours, dossier non clos | #830 (non fusionnée) |
-| 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
+| 3 | Geste « Signature chez le notaire » : acte archivé, dossier passe en Suivi | en ligne | contrôles verts | verif : acte rangé, étapes d'achat terminées, Suivi en cours, dossier non clos | #830 (non fusionnée) |
+| 4 | Journal des mises à jour + guide du conseiller | en cours | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
 
 ## Journal des décisions
 
@@ -255,4 +255,9 @@ obligatoires de `CLAUDE.md` maintenus.
   verif-crm-carte-faire-le-point, verif-crm-etape-depliee,
   verif-regroupement-verifications, verif-invest-documents-ecran,
   verif-invest-crm-v2 : toutes vertes.
+
+### Tâche 3 — mise en ligne (session principale, 17/12/2026)
+
+- #830 fusionnée (18 contrôles verts), déploiement terminé, application
+  ouverte.
 
