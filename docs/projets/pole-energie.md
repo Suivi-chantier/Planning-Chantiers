@@ -101,15 +101,15 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en ligne | Arrêt (règle d'accès de la nouvelle table + page) | Équipements listés avec t éq. CO₂ et prochain contrôle | n° 823 (fusionnée le 17/12/2026, migration appliquée) |
 | 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | en ligne | Contrôles verts | Fiche signée → équipements créés, sans doublon | n° 838 (fusionnée le 17/12/2026, migration appliquée) |
-| 1.3a | Table des interventions rattachées au parc (mise en service, entretien, contrôle d'étanchéité, dépannage, récupération) ; la mise en service signée devient la première intervention ; saisie et validation au bureau | en attente de François | Arrêt (règle d'accès de la nouvelle table) | Historique des interventions par équipement ; intervention « à valider » / « validée par le bureau » | n° 861 (contrôles verts, non fusionnée, migration non appliquée) |
+| 1.3a | Table des interventions rattachées au parc (mise en service, entretien, contrôle d'étanchéité, dépannage, récupération) ; la mise en service signée devient la première intervention ; saisie et validation au bureau | en ligne | Arrêt (règle d'accès de la nouvelle table) — accordé le 17/12 | Historique des interventions par équipement ; intervention « à valider » / « validée par le bureau » | n° 861 fusionnée (b82859f0), migration appliquée |
 | 1.3b | Saisie des interventions par les techniciens sur téléphone (espace ouvrier), limitée aux équipements de leurs chantiers ; création seule, validation par le bureau | à faire (après 1.3a) | Arrêt (accès des ouvriers) | Un technicien ne voit que les équipements de ses chantiers et ne peut que créer | |
-| A.1 | Ouvrir l'espace Énergie (et ses pages : Parc, interventions…) aux conducteurs | en attente de François | Arrêt (droits d'accès) | Un conducteur ouvre Énergie et voit les chantiers clim et le parc ; commercial, comptable, chargé d'affaires : inchangé | n° 855 (contrôles verts, non fusionnée) |
+| A.1 | Ouvrir l'espace Énergie (et ses pages : Parc, interventions…) aux conducteurs | en ligne | Arrêt (droits d'accès) — accordé le 17/12 | Un conducteur ouvre Énergie et voit les chantiers clim et le parc ; commercial, comptable, chargé d'affaires : inchangé | n° 855 fusionnée (4a898698) ; seul Parc ouvert au conducteur |
 | 2.1 | Photos obligatoires (4) et champs obligatoires avant signature de la fiche | en ligne | Arrêt (stockage des photos) | Signature impossible sans les 4 photos | n° 846 (fusionnée le 17/12/2026, migration additive appliquée) |
 | 2.2 | Étiquette fluide à imprimer depuis la fiche signée | en ligne | Contrôles verts | Étiquette PDF conforme | n° 844 (fusionnée le 17/12/2026, sans migration) |
 | 2.3 | BSFF pré-rempli et envoyé à Trackdéchets | à faire | Arrêt (accès réseau + clé Trackdéchets) | Bordereau créé dans Trackdéchets en bac à sable | |
-| 3.1 | Fiche compétences par collaborateur (aptitude, catégorie, habilitation électrique, échéances, PDF) | en attente de François | Arrêt (stockage des PDF, règle d'accès) | Technicien non habilité refusé sur une intervention fluides | n° 848 (contrôles verts, non fusionnée, migration non appliquée) |
+| 3.1 | Fiche compétences par collaborateur (aptitude, catégorie, habilitation électrique, échéances, PDF) | en ligne | Arrêt (stockage des PDF, règle d'accès) — accordé le 17/12 | Technicien non habilité refusé sur une intervention fluides | n° 848 fusionnée (189d5c97), migration appliquée (renommée 20261217233100) |
 | 3.2 | Outillage fluides dans le module Matériel (n° de série, étalonnage) | en ligne | Contrôles verts / migration additive | Détecteur non étalonné signalé | n° 845 (fusionnée le 17/12/2026, migration additive appliquée) |
-| 3.3 | Coffre administratif (attestation de capacité, assurance, Kbis) avec échéances | en attente de François | Arrêt (stockage, règle d'accès) | Attestation expirée → mise en service bloquée | n° 847 (contrôles verts, non fusionnée, migration non appliquée) |
+| 3.3 | Coffre administratif (attestation de capacité, assurance, Kbis) avec échéances | en ligne | Arrêt (stockage, règle d'accès) — accordé le 17/12 | Attestation expirée → mise en service bloquée | n° 847 fusionnée (0e1b4239), migration appliquée (renommée 20261217233200) |
 | 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | à faire | Arrêt (règle d'accès) | Bilan par bouteille juste | |
 | 3.5 | Registre et déclaration annuelle des fluides (export) | à faire | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | |
 | 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | à faire | Arrêt (règle d'accès) | Contrat lié aux équipements | |
@@ -281,6 +281,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   Restent sans réponse : rôle des conducteurs (aucun compte « conducteur »),
   kg chargés = complément de charge, 1.3b planning passé ou futur.
 
+- 17/12/2026 — 1.3a, 3.1, 3.3 et A.1 mises en ligne dans cet ordre (n° 861, 848, 847, 855). Deux migrations renommées (233100, 233200) car leur horodatage 233000 était déjà pris sur main ; garde-fou de la migration coffre adapté (exige 7 buckets, recrée la règle avec 8, refuse de retirer energie-habilitations). Vérifié en base par la session principale : 3 tables avec RLS, chacune `profero_collaborateurs_seulement` (RESTRICTIVE) + règle bureau ; buckets energie-habilitations (admin seul, lecture + dépôt) et energie-coffre (bureau, lecture + dépôt) privés, sans modification ni suppression ; règle commune storage à 8 buckets ; aucune SECURITY DEFINER. src/access.js inchangé.
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
@@ -409,3 +411,12 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
        signature du client sur place) ?
     3. l'espace Énergie reste-t-il réservé à l'admin (les conducteurs
        devront-ils voir le parc et les interventions) ?
+
+### Tâches 1.3a, 3.1, 3.3, A.1 — interventions, habilitations, coffre, conducteurs (17/12/2026) — en ligne
+
+- Interventions : chaque équipement du parc a son historique (mise en service, entretien, contrôle d'étanchéité, dépannage, récupération), à valider par le bureau. Page visible admin seul.
+- Habilitations : fiche par collaborateur avec échéances et PDF. Page et documents admin seul.
+- Coffre administratif : attestation de capacité, assurance, Kbis avec échéances. Page admin seul ; documents lisibles par le bureau.
+- Conducteurs : ils entrent dans Énergie et ne voient que le Parc (aucun compte conducteur n'existe aujourd'hui).
+- Base : 0 ligne dans les 3 nouvelles tables (rien à reprendre). Site en ligne, répond normalement.
+- Reste à brancher : les contrôles bloquants sur la fiche de mise en service (habilitation, outillage, coffre).
