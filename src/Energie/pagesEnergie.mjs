@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // src/Energie/pagesEnergie.mjs — pages PROPRES à l'espace Profero Énergie
-// (projet Pôle Énergie, tâche 1.1 : page « Parc d'équipements »).
+// (projet Pôle Énergie, tâche 1.1 : page « Parc d'équipements » ; tâche 1.3a :
+// page « Interventions »).
 //
 // L'espace Énergie réutilise la coquille et les pages de Rénovation (droits de
 // src/access.js, liste planning_config.access_pages_renovation). Ses pages
@@ -19,9 +20,11 @@
 import { BRANCHE_ENERGIE, aAccesProferoEnergie } from "../espacesPortail.mjs";
 
 export const PAGE_PARC = "energie-parc";
+export const PAGE_INTERVENTIONS = "energie-interventions";
 
 export const PAGES_ENERGIE = Object.freeze([
   Object.freeze({ id: PAGE_PARC, label: "Parc d'équipements" }),
+  Object.freeze({ id: PAGE_INTERVENTIONS, label: "Interventions" }),
 ]);
 
 /** Vrai si l'identifiant est une page propre à l'espace Énergie. */
