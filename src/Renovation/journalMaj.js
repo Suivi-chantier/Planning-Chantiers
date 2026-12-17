@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "correctif",
+    titre: "Validation fin de journée sur téléphone : les boutons « Valider » réapparaissent",
+    pages: [{ id: "validation", label: "Validation de fin de journée" }],
+    quoi: "Sur téléphone, en ouvrant un compte rendu, les boutons « Valider » et « Valider et passer au suivant » étaient cachés derrière le menu du bas (Planning, Accueil, Opérations…) : seule la ligne « Compte rendu 5 sur 6 » restait visible, et on ne pouvait pas valider.",
+    comment: "Le compte rendu ouvert occupe maintenant tout l'écran, par-dessus le menu du bas : la barre « Valider » / « Valider et passer au suivant » est visible en bas de l'écran. On revient au menu avec « Retour à la journée », en haut.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Profero Énergie : fiche compétences des techniciens (habilitations)",
     pages: [{ id: "energie-habilitations", label: "Habilitations" }],
