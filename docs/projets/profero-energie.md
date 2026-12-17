@@ -191,6 +191,19 @@ Règle par défaut de `CLAUDE.md`.
   verts, migration appliquée avant la fusion, déploiement Vercel terminé,
   application en ligne (200), nouvelle version servie). Projet terminé.
 
+- **17/12/2026** — François transmet son « Plan de lancement pôle Énergie –
+  climatisation » (16/12/2026, rangé dans
+  `docs/projets/pole-energie-plan-lancement.pdf`), plus large que ce projet
+  (5 lots : parc d'équipements, BSFF, habilitations, entretien, visite
+  technique). Proposition acceptée par François (« oui ») : terminer la
+  tâche 5, puis ouvrir un second projet `docs/projets/pole-energie.md` à
+  partir de ce plan, soumis à sa validation avant tout lancement.
+- **17/12/2026** — Les cinq tâches de ce projet sont en ligne, vérifiées par la
+  session principale (demandes de fusion fusionnées, déploiement terminé,
+  application 200 ; table des fiches : 2 règles d'accès, droits
+  `authenticated=arw`, 3 déclencheurs, aucune fonction SECURITY DEFINER,
+  0 fiche). Projet terminé.
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (16/12/2026) — répondues, voir journal
