@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Phasage sur téléphone : se repérer d'un coup d'œil et retrouver une tâche par son nom",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, le Phasage montre un seul niveau à la fois (lots, puis ouvrages, puis tâches) et on ne savait plus où l'on était ni comment remonter : le seul repère était un petit bouton « ‹ Ouvrages ». Une barre en haut de la liste indique maintenant le chemin (« Lots › Plomberie › Alimentation PER ») et reste visible. Pour aller vite sur le chantier, on peut aussi taper le nom d'une tâche : la liste des tâches qui correspondent s'affiche aussitôt, avec leur lot et leur ouvrage, sans se soucier des accents ni des majuscules. Le filtre par pièce et le bouton de répartition des % sont devenus faciles à toucher et plus clairs. Rien ne change dans les chiffres ni sur l'ordinateur.",
+    comment: "Dans le Phasage sur téléphone : touchez « Lots » ou le nom du lot dans la barre du haut pour remonter à ce niveau, ou la flèche « ‹ » pour remonter d'un niveau. Aux niveaux Lots et Ouvrages, le champ « Rechercher une tâche… » liste les tâches du chantier dont le nom contient ce que vous tapez (par exemple « evacuation » trouve « Évacuation gravats ») ; « Aucune tâche trouvée » s'affiche quand rien ne correspond. Touchez un résultat : le Phasage ouvre son ouvrage, montre la tâche (entourée quelques secondes) et ouvre sa mise à jour rapide. Dans la liste des tâches, le bouton « Pièces : toutes » déplie le choix de la pièce, « Grouper », « Pièces » et « Choisir plusieurs » ; une pièce choisie reste écrite sur le bouton (« Pièce : Salle de bain »). Le bouton qui affichait « % : 100 » s'appelle maintenant « Répartition : 100 % » (ou « Répartition : 95 % ≠ 100 % » en rouge quand les % des tâches ne font pas 100) et ouvre la même fenêtre. Sans chantier choisi, l'écran indique de toucher « Choisir un chantier » en haut. Le bouton retour du téléphone garde son fonctionnement habituel.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Phasage sur téléphone : mettre à jour une tâche au doigt, en quelques secondes",
     pages: [{ id: "phasage-v2", label: "Phasage" }],
     quoi: "Sur téléphone, le petit panneau de saisie rapide d'une tâche (avancement, heures réelles, ouvriers) ne s'ouvrait qu'au survol de la souris et s'affichait mal au doigt. Toucher une carte de tâche ouvre maintenant une feuille en bas de l'écran, avec de gros boutons faciles à toucher : le conducteur met à jour l'avancement et les ouvriers debout sur le chantier, sans ouvrir la grande fenêtre de la tâche. Les enregistrements sont exactement les mêmes qu'avant (même sauvegarde, même journal d'avancement, mêmes calculs) ; l'écran ordinateur ne change pas.",
