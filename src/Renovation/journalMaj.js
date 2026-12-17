@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Relances du cycle de vie : une notification sur le téléphone en plus de l'e-mail",
+    pages: [{ id: "admin", label: "Réglages" }, { id: "operations", label: "Opérations" }],
+    quoi: "Le responsable Devis, Facturation ou Phasage (réglé dans Réglages → Relances) est aussi prévenu sur son téléphone, et dans la cloche de l'application, quand des relances lui sont envoyées par e-mail. Une seule notification par passage, qui liste les chantiers concernés (par exemple « 2 relances envoyées par e-mail : chantier A (devis non signé), chantier B (facture d'acompte non réglée) »).",
+    comment: "La notification ne part que pour les relances dont l'e-mail est vraiment parti : pas d'e-mail, pas de notification. Si la notification échoue, l'e-mail reste envoyé. Un seul chantier : la notification ouvre sa fiche ; plusieurs : la page Opérations. Rien ne part tant que l'interrupteur des relances est éteint. Le nouveau type « Relances du cycle de vie » apparaît dans Réglages → Notifications (il peut y être coupé pour tout le monde) et dans « Mon profil » (chacun peut le couper pour lui). Comme les autres notifications : plage de silence respectée (envoi reporté au matin), jamais d'envoi à un ouvrier.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Relance Phasage : prévenu avant le début d'un chantier dont le phasage n'est pas prêt",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
     quoi: "Le responsable Phasage (réglé dans Réglages → Relances, François proposé par défaut) reçoit un e-mail quand un chantier planifié, en cours ou en pause approche de sa date de début sans que l'étape « Phasage créé » soit validée, c'est-à-dire sans phasage contenant les matériaux prévus. La relance se répète chaque semaine jusqu'à ce que l'étape soit validée, même si le chantier a déjà commencé. Comme les autres relances : rien ne part tant que l'interrupteur des relances est éteint, aucune relance pour un chantier perdu, archivé, à l'étude ou terminé, et jamais deux relances du même chantier la même semaine.",

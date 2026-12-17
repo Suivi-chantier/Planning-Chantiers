@@ -539,7 +539,8 @@ export function construireDossiersRelances({
  *                  chaque relance part au responsable de sa famille
  *                  (absente = aucun compte connu = relances impossibles).
  * → { aEnvoyer: [{ chantierId, type, reference, periode, destinataire,
- *                  destinataireNom, famille, dossier }],
+ *                  destinataireId (utilisateurs.id du responsable, pour la
+ *                  notification sur téléphone), destinataireNom, famille, dossier }],
  *     parStatut: { statut: nombre }, decisions: [...] }
  * Réglages éteints → aEnvoyer est TOUJOURS vide.
  */
@@ -560,7 +561,7 @@ export function planifierRelances({ dossiers = [], journal = [], reglages, today
       decisions.push({ chantierId: d.chantierId, type, ...dec });
       parStatut[dec.statut] = (parStatut[dec.statut] || 0) + 1;
       if (dec.statut === "a_envoyer" && r.actif && dec.destinataire) {
-        aEnvoyer.push({ chantierId: d.chantierId, type, reference: jour(source.reference), periode: dec.periode, destinataire: dec.destinataire, destinataireNom: dec.destinataireNom, famille: dec.famille, dossier: d });
+        aEnvoyer.push({ chantierId: d.chantierId, type, reference: jour(source.reference), periode: dec.periode, destinataire: dec.destinataire, destinataireId: responsables[type]?.id || null, destinataireNom: dec.destinataireNom, famille: dec.famille, dossier: d });
       }
     });
   });
@@ -662,4 +663,82 @@ export function lienRelance({ type, dossier, lienProgbat, urlApplication = URL_A
     case "phasage": return lienFicheChantier(d.chantierId, urlApplication);
     default: return lienProgbat("facture", null);
   }
+}
+
+// ─── Notification sur téléphone (projet relances-cycle-vie-responsables, tâche 4) ──
+/**
+ * Type de notification (catalogue de supabase/functions/_partage/
+ * notificationsPushV1.mjs, TYPE_RELANCES_CYCLE_VIE) : envoyé à UNE personne
+ * nommée par le mode « personne » de send-push.
+ */
+export const TYPE_NOTIFICATION_RELANCES = "R1";
+const TEXTE_NOTIFICATION_MAX = 1000;
+
+/** Empreinte courte et stable d'un texte (FNV-1a 32 bits, hexadécimal). */
+function empreinte(texteSource) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texteSource.length; i++) {
+    h ^= texteSource.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+/**
+ * Notifications à envoyer APRÈS un passage de la tâche planifiée : UNE par
+ * responsable, qui liste les relances PARTIES PAR E-MAIL pendant ce passage
+ * (la tâche planifiée ne passe ici que les relances dont l'e-mail a réussi :
+ * e-mail en échec = pas de notification pour cette relance).
+ *   envoyees : [{ destinataireId (utilisateurs.id), destinataireNom,
+ *                 chantierId, chantierNom, type, periode }]
+ *   todayISO : date du jour (Paris)
+ * → [{ utilisateur_id, destinataireNom, nb, type: "R1", titre, texte, lien,
+ *      cle_regroupement }]
+ * Lien : la fiche chantier s'il n'y a qu'un chantier, sinon la page
+ * Opérations. Clé de regroupement : le jour + l'empreinte de la liste — un
+ * même passage rejoué ne crée aucun doublon ; une relance d'un autre passage
+ * (e-mail en échec retenté) donne une autre notification.
+ */
+export function notificationsRelancesEnvoyees({ envoyees = [], todayISO } = {}) {
+  const parPersonne = new Map();
+  (Array.isArray(envoyees) ? envoyees : []).forEach((e) => {
+    const id = texte(e?.destinataireId);
+    if (!id || !e?.chantierId || !LIBELLES_RELANCE[e.type]) return;
+    if (!parPersonne.has(id)) parPersonne.set(id, { nom: e.destinataireNom || null, lignes: [] });
+    parPersonne.get(id).lignes.push(e);
+  });
+  const sorties = [];
+  for (const [id, { nom, lignes }] of parPersonne) {
+    const triees = [...lignes].sort((a, b) => String(a.chantierNom || "").localeCompare(String(b.chantierNom || ""), "fr")
+      || TYPES_RELANCE.indexOf(a.type) - TYPES_RELANCE.indexOf(b.type));
+    const nb = triees.length;
+    const chantiers = [...new Set(triees.map((l) => String(l.chantierId)))];
+    const titre = nb === 1
+      ? `Relance : ${LIBELLES_RELANCE[triees[0].type].objet}`
+      : `${nb} relances du cycle de vie`;
+    const morceaux = triees.map((l) => `${l.chantierNom || "Chantier"} (${LIBELLES_RELANCE[l.type].objet})`);
+    const debut = `${nb} relance${nb > 1 ? "s" : ""} envoyée${nb > 1 ? "s" : ""} par e-mail : `;
+    let liste = "";
+    let pris = 0;
+    for (const m of morceaux) {
+      const reste = nb - pris - 1;
+      const suite = reste > 0 ? `, … et ${reste} autre${reste > 1 ? "s" : ""}.` : ".";
+      const essai = liste ? `${liste}, ${m}` : m;
+      if ((debut + essai + suite).length > TEXTE_NOTIFICATION_MAX - 40 && pris > 0) break;
+      liste = essai;
+      pris++;
+    }
+    const restants = nb - pris;
+    const corps = `${debut}${liste}${restants > 0 ? `, … et ${restants} autre${restants > 1 ? "s" : ""}` : ""}.`;
+    const lien = chantiers.length === 1
+      ? `/?page=chantiers&chantier=${encodeURIComponent(chantiers[0])}`
+      : "/?page=operations";
+    const cleListe = triees.map((l) => `${l.chantierId}|${l.type}|${l.periode ?? ""}`).join(";");
+    sorties.push({
+      utilisateur_id: id, destinataireNom: nom, nb, type: TYPE_NOTIFICATION_RELANCES,
+      titre, texte: corps.slice(0, TEXTE_NOTIFICATION_MAX), lien,
+      cle_regroupement: `${TYPE_NOTIFICATION_RELANCES}:${jour(todayISO) || "jour-inconnu"}:${empreinte(`${id}#${cleListe}`)}`,
+    });
+  }
+  return sorties;
 }
