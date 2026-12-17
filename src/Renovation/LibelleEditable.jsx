@@ -4,10 +4,12 @@
 // Double-clic ou crayon → champ dans la ligne ; Entrée / clic ailleurs =
 // enregistrer, Échap = annuler. Un nom vide ou identique au devis retire le
 // nom personnalisé (le libellé devis n'est jamais modifié ici).
+// `lignes` (> 1) : le nom passe à la ligne et s'arrête à ce nombre de lignes
+// (carte de tâche sur téléphone) ; par défaut, comportement inchangé.
 import React, { useEffect, useRef, useState } from "react";
 import { FONT } from "../constants";
 
-export default function LibelleEditable({ affiche, devis, perso, onSave, T, vide = "(sans nom)", gras = 700, taille = FONT.sm.size, uneLigne = true }) {
+export default function LibelleEditable({ affiche, devis, perso, onSave, T, vide = "(sans nom)", gras = 700, taille = FONT.sm.size, uneLigne = true, lignes = 1, tailleDevis = FONT.xs.size - 1 }) {
   const [edition, setEdition] = useState(false);
   const [valeur, setValeur] = useState("");
   const ref = useRef(null);
@@ -32,7 +34,9 @@ export default function LibelleEditable({ affiche, devis, perso, onSave, T, vide
           background: T.inputBg || T.surface, border: `1px solid ${T.border}`, borderRadius: 6, padding: "2px 6px" }}/>
     );
   }
-  const ellipse = uneLigne ? { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } : {};
+  const ellipse = lignes > 1
+    ? { display: "-webkit-box", WebkitLineClamp: lignes, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }
+    : uneLigne ? { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } : {};
   return (
     <div style={{ minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0 }} onDoubleClick={ouvrir}>
@@ -46,7 +50,7 @@ export default function LibelleEditable({ affiche, devis, perso, onSave, T, vide
         </button>
       </div>
       {perso && devis && (
-        <div title={devis} style={{ fontSize: FONT.xs.size - 1, color: T.textMuted, ...ellipse }}>Devis : {devis}</div>
+        <div title={devis} style={{ fontSize: tailleDevis, color: T.textMuted, ...ellipse }}>Devis : {devis}</div>
       )}
     </div>
   );

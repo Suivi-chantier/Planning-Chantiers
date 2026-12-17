@@ -49,6 +49,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Phasage sur téléphone : des cartes de tâche lisibles, qui tiennent dans l'écran",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, les cartes de tâche du Phasage dépassaient à droite de l'écran (le bouton du compte rendu était coupé), les initiales des ouvriers se chevauchaient et les heures « 3,84h / 2,85h » s'affichaient sans dire ce qu'elles étaient. Chaque carte tient maintenant dans la largeur du téléphone et se lit d'un coup d'œil, debout sur le chantier. L'écran ordinateur ne change pas, et aucun chiffre ne change : mêmes heures, même avancement, mêmes couleurs.",
+    comment: "Sur chaque carte : le nom de la tâche sur deux lignes au plus ; l'avancement en grand à droite (par exemple « 40 % ») ; une ligne d'heures écrite en clair, par exemple « 3,8 h faites / 2,9 h prévues » (en rouge quand les heures faites dépassent les heures prévues, comme avant ; « — h prévues » quand la tâche n'a pas d'heures prévues, sans jamais l'afficher comme un dépassement ; « hors devis » pour une tâche hors devis) ; la date prévue ; les ouvriers en pastilles bien séparées (trois au plus, puis « +1 », « +2 »…). Le bouton du compte rendu lié (avec leur nombre) et le crayon « Modifier la tâche » sont de vrais boutons, faciles à toucher du doigt.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Phasage sur téléphone : un en-tête sur une seule ligne et un menu « ⋯ »",
     pages: [{ id: "phasage-v2", label: "Phasage" }],
     quoi: "Sur téléphone, le haut du Phasage (chemin de retour, titre, choix du chantier, cinq vues, boutons PDF, Préparer le chantier, Hors devis, réglages direction, Importer un devis) occupait plus de la moitié de l'écran avant la première tâche. Il tient maintenant sur une seule ligne : on voit les tâches tout de suite. Rien n'est retiré : ce qui sert moins souvent est rangé dans un menu. Sur ordinateur, rien ne change.",
