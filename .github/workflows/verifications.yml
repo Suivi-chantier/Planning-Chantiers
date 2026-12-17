@@ -1378,6 +1378,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-mise-en-service.mjs
 
+      # --- Profero Énergie : signature, verrouillage et PDF de la fiche de mise en service (projet profero-energie, tâche 5)
+      - name: 'Profero Énergie — signature du client de la fiche de mise en service clim : impossible tant que des champs manquent, fiche signée figée en base (déclencheur ordinaire, aucune modification ni suppression), « Refaire » crée une nouvelle fiche, PDF avec « non renseigné », alerte d''étanchéité et empreinte, aucune règle d''accès ajoutée (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-signature-mes.mjs
+
   construction:
     name: 'Construction de l''application'
     runs-on: ubuntu-latest
