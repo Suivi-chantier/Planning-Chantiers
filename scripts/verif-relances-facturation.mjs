@@ -159,9 +159,9 @@ await test("6. dossiers et plan (tâche planifiée) : responsable Facturation, c
     ],
     factures: [
       { id: "a2", chantier_id: "c2", ligne_id: "acompte", source: "progbat", progbat_type: "advance", montant_ttc: 10, date_facture: "2026-09-05", progbat_bill_id: 7, statut: "emise" },
-      // Facture ProGBat rattachée à « solde » : l'étape « Facture de solde »
-      // ne lit que les factures du bloc Facturation (source « manuel ») ;
-      // la relance dit exactement la même chose que l'étape.
+      // Facture ProGBat rattachée à « solde » : depuis la tâche 6, l'étape
+      // « Facture de solde » la voit (facturationEtapesCycleVie) ; la relance
+      // dit exactement la même chose que l'étape.
       { id: "s2", chantier_id: "c2", ligne_id: "solde", source: "progbat", progbat_type: "bill", montant_ttc: 10, date_facture: "2026-11-10", progbat_bill_id: 8, statut: "emise" },
     ],
     utilisateurs: UTILISATEURS,
@@ -172,10 +172,11 @@ await test("6. dossiers et plan (tâche planifiée) : responsable Facturation, c
   assert.equal(c1.acompte_non_facture.reference, "2026-11-01");
   assert.equal(c2.acompte_non_facture.termine, true, "facture d'acompte émise");
   assert.equal(c2.solde_non_emis.reference, "2026-11-02");
-  assert.equal(c2.solde_non_emis.termine, false, "même verdict que l'étape « Facture de solde » (factures du bloc Facturation)");
+  assert.equal(c2.solde_non_emis.termine, true, "même verdict que l'étape « Facture de solde » (facture ProGBat rattachée au solde)");
+  assert.equal(c2.solde_non_regle.reference, "2026-11-10", "solde ProGBat émis le 10/11, pas réglé");
   const plan = planifierRelances({ dossiers, reglages: ACTIF, todayISO: JOUR, utilisateurs: UTILISATEURS });
   const envoi = plan.aEnvoyer.map((a) => `${a.chantierId}:${a.type}`).sort();
-  assert.deepEqual(envoi, ["c1:acompte_non_facture", "c2:acompte", "c2:solde_non_emis"], "c2 : acompte émis non réglé + solde non émis");
+  assert.deepEqual(envoi, ["c1:acompte_non_facture", "c2:acompte", "c2:solde_non_regle"], "c2 : acompte émis non réglé + solde ProGBat émis non réglé");
   assert.ok(plan.aEnvoyer.every((a) => a.destinataire === "factu@exemple.fr" && a.famille === "facturation"));
   assert.equal(plan.decisions.find((d) => d.chantierId === "c4" && d.type === "acompte_non_facture").statut, "perdu", "chantier perdu : aucune relance");
   assert.ok(!plan.aEnvoyer.some((a) => a.chantierId === "c4"));
@@ -256,7 +257,10 @@ await test("9. branchements : tâche planifiée, fiche chantier, Réglages, migr
   assert.match(cron, /R\.lienRelance\(/);
   const page = sansCommentaires(lire("src/Renovation/PageChantiers.jsx"));
   assert.match(page, /TYPES_RELANCE\.map\(type/);
-  assert.match(page, /etatSoldeChantier\(\{[\s\S]{0,200}facturationParLigne\(etatFact\)/);
+  // Depuis la tâche 6 : la carte des échéances vient de facturationEtapesCycleVie
+  // (factures manuelles + ProGBat rattachées au solde), la même pour l'étape.
+  assert.match(page, /facturationCV = [\s\S]{0,200}facturationEtapesCycleVie\(\{ etat: etatFact/);
+  assert.match(page, /etatSoldeChantier\(\{\s*facturation: facturationCV/);
   assert.match(page, /impossible: refsRelances\[type\]\.impossible/);
   assert.match(page, /e\.relance\.statut === "impossible"/);
   const reg = lire("src/Renovation/ReglagesRelancesAdmin.jsx");
