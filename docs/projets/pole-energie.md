@@ -101,7 +101,9 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en ligne | Arrêt (règle d'accès de la nouvelle table + page) | Équipements listés avec t éq. CO₂ et prochain contrôle | n° 823 (fusionnée le 17/12/2026, migration appliquée) |
 | 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | en ligne | Contrôles verts | Fiche signée → équipements créés, sans doublon | n° 838 (fusionnée le 17/12/2026, migration appliquée) |
-| 1.3 | Table des interventions rattachées au parc ; la mise en service devient une intervention ; saisie entretien / contrôle / dépannage / récupération | à faire | Arrêt (règle d'accès) | Historique des interventions par équipement | |
+| 1.3a | Table des interventions rattachées au parc (mise en service, entretien, contrôle d'étanchéité, dépannage, récupération) ; la mise en service signée devient la première intervention ; saisie et validation au bureau | en cours (branche `claude/energie-interventions`) | Arrêt (règle d'accès de la nouvelle table) | Historique des interventions par équipement ; intervention « à valider » / « validée par le bureau » | |
+| 1.3b | Saisie des interventions par les techniciens sur téléphone (espace ouvrier), limitée aux équipements de leurs chantiers ; création seule, validation par le bureau | à faire (après 1.3a) | Arrêt (accès des ouvriers) | Un technicien ne voit que les équipements de ses chantiers et ne peut que créer | |
+| A.1 | Ouvrir l'espace Énergie (et ses pages : Parc, interventions…) aux conducteurs | en cours (branche `claude/energie-acces-conducteurs`) | Arrêt (droits d'accès) | Un conducteur ouvre Énergie et voit les chantiers clim et le parc ; commercial, comptable, chargé d'affaires : inchangé | |
 | 2.1 | Photos obligatoires (4) et champs obligatoires avant signature de la fiche | en cours (branche `claude/energie-photos-mes`) | Arrêt (stockage des photos) | Signature impossible sans les 4 photos | |
 | 2.2 | Étiquette fluide à imprimer depuis la fiche signée | en ligne | Contrôles verts | Étiquette PDF conforme | n° 844 (fusionnée le 17/12/2026, sans migration) |
 | 2.3 | BSFF pré-rempli et envoyé à Trackdéchets | à faire | Arrêt (accès réseau + clé Trackdéchets) | Bordereau créé dans Trackdéchets en bac à sable | |
@@ -224,6 +226,19 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   n'a qu'une charge par installation : saisie d'une charge par circuit à
   envisager). À confirmer par François : raison sociale exacte à imprimer
   (aujourd'hui « Profero », fixé dans le code).
+
+- **17/12/2026** — Réponses de François aux questions de la tâche 1.3 :
+  1. les techniciens saisissent les interventions sur leur téléphone, et ne
+     voient que les équipements de leurs chantiers ;
+  2. une intervention saisie par un technicien est validée par le bureau ;
+  3. les conducteurs ont aussi accès à l'espace Énergie.
+  Conséquences sur le plan : 1.3 est découpée en 1.3a (interventions, bureau)
+  et 1.3b (saisie technicien sur téléphone, après 1.3a) ; nouvelle tâche A.1
+  (ouvrir Énergie aux conducteurs). 1.3a et A.1 sont lancées en parallèle ;
+  toutes deux touchent aux droits d'accès : préparées, puis présentées à
+  François avant mise en ligne (arrêt obligatoire). Rappel : depuis la
+  tâche 3 du projet précédent, les chantiers clim ne sont plus visibles dans
+  Rénovation ; A.1 les rend à nouveau visibles aux conducteurs, dans Énergie.
 
 ## Comptes rendus
 
