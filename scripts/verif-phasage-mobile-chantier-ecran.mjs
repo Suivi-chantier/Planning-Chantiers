@@ -210,6 +210,12 @@ exiger(/finis? masqué|fini\{v\.nbOuvragesFinisMasques > 1 \? "s" : ""\} masqué
 exiger(/setShowEmptyLots/.test(ui), "lots vides : toujours dépliables (même réglage)");
 exiger(/\["resteAFaire", "Reste à faire"\], \["cetteSemaine", "Cette semaine"\], \["parPiece", "Par pièce"\]/.test(filtres) && /aria-pressed=\{actif\}/.test(filtres),
   "pastilles « Reste à faire », « Cette semaine », « Par pièce »");
+// Décision du 17/12/2026 : « Reste à faire » activé à chaque ouverture d'un
+// chantier ; un appui le désactive (même bascule).
+exiger(/const \[filtresChantierMobile, setFiltresChantierMobile\] = useState\(\{ resteAFaire: true, cetteSemaine: false, parPiece: false \}\);/.test(P)
+  && /useEffect\(\(\) => \{ setFiltresChantierMobile\(\{ resteAFaire: true, cetteSemaine: false, parPiece: false \}\); \}, \[chantierId\]\);/.test(P),
+  "« Reste à faire » activé par défaut, à chaque ouverture d'un chantier");
+exiger(/onClick=\{\(\) => setFiltresChantierMobile\(f => \(\{ \.\.\.f, \[cle\]: !f\[cle\] \}\)\)\}/.test(P), "un appui désactive « Reste à faire » (même bascule)");
 // Actions existantes toujours atteignables (feuille « ⋯ »).
 exiger(/createOuvrage\(lot\.id\)/.test(feuille), "« + Ouvrage » : dans la feuille du lot (même fonction)");
 exiger(/setMatPanel\(\{ type: "lot", id: lot\.id \}\)/.test(feuille) && /setMatPanel\(\{ type: "ouvrage", id: o\.id \}\)/.test(feuille),

@@ -950,6 +950,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-ouvrage-dense.mjs
 
+      - name: 'Phasage sur téléphone : plusieurs tâches d''un coup (appui long, Tout choisir, 25/50/75 %/Fini, ouvrier, date, pièce ; mêmes écritures, une seule sauvegarde, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-selection.mjs
+
       - name: 'Phasage sur téléphone : tout le chantier sur un écran (lots et ouvrages, recherche tâche / pièce / ouvrier, filtres ; ordinateur inchangé)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-chantier-ecran.mjs

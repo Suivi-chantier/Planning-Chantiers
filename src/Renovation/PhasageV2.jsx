@@ -71,6 +71,7 @@ import { rechercherPhasage, initialesOuvrier } from "./rechercheTachesPhasage";
 // Téléphone (v2, tâche 2) : « tout le chantier sur un écran » (module pur).
 import { vueChantierMobile as calculerVueChantierMobile } from "./vueChantierMobilePhasage";
 import { vueOuvrageDense, libelleHeuresLigne, libelleHeuresComplet, basculerFiltre, avancementLigne, CLE_FINIES_DEPLIEES, lireFiniesDepliees, FILTRE_A_FAIRE, FILTRE_DEPASSEES, FILTRE_FINIES } from "./ouvrageDenseMobile";
+import { DELAI_APPUI_LONG_MS, POURCENTAGES_GROUPES, appuiDeplace, basculerChoix, ajouterChoix, idsVisibles, toutEstChoisi, choisirTout, tachesChoisies, cibleAvancement, cibleOuvrier, libelleBandeau, nbTaches, messageAvancement, messageOuvrier, messageDate, messagePiece } from "./selectionMobile";
 import { libelleOuvrage, libelleOuvrageDevis, nomTache, nomTacheDevis, aLibellePerso, aNomPerso, textesTache, tacheCorrespond, patchLibelleOuvrage, patchNomTache } from "./libellesPhasageV1";
 // Méthode des rangs (Point 4a) : calculs PURS — chaînage par défaut déduit de
 // l'ordre des groupes + chrono_ordre, rangs, incohérences. Rien n'est stocké.
@@ -418,6 +419,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   // sauvegarde ; le serveur ne l'utilise que si l'avancement a changé.
   const [datesAvancement, setDatesAvancement] = useState({});
   const datesAvancementRef = useRef({});
+  // Écritures groupées (grouperEcritures) : état du phasage en cours de
+  // construction, null hors groupe.
+  const groupeEcrituresRef = useRef(null);
   // Relevé journalier (étape 1D) : après une rafale de sauvegardes, UN recalcul
   // demandé au serveur (il retrouve lui-même les jours touchés par le journal).
   const recalculReleveRef = useRef(null);
@@ -550,7 +554,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   // Téléphone (v2, tâche 2) : « tout le chantier sur un écran ». Pastilles de
   // filtre, lots terminés dépliés ou non, feuille d'actions d'un lot ou d'un
   // ouvrage, et dernier ouvrage ouvert (la liste y revient au retour).
-  const [filtresChantierMobile, setFiltresChantierMobile] = useState({ resteAFaire: false, cetteSemaine: false, parPiece: false });
+  // « Reste à faire » activé à chaque ouverture d'un chantier (décision de
+  // François du 17/12/2026) ; un appui le désactive.
+  const [filtresChantierMobile, setFiltresChantierMobile] = useState({ resteAFaire: true, cetteSemaine: false, parPiece: false });
   const [lotsTerminesOuverts, setLotsTerminesOuverts] = useState(false);
   const [actionsChantierMobile, setActionsChantierMobile] = useState(null); // { type: "lot"|"ouvrage", id }
   const [dernierOuvrageMobileId, setDernierOuvrageMobileId] = useState(null);
@@ -576,6 +582,26 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     try { localStorage.setItem(CLE_FINIES_DEPLIEES, v ? "1" : "0"); } catch { /* ignore */ }
   };
   useEffect(() => { setFiltreDense(null); }, [selectedOuvrageId]);
+  // Téléphone (projet v2, tâche 3) : plusieurs tâches d'un coup. On y entre
+  // par un appui long sur une ligne (ou « Choisir plusieurs ») ; la sélection
+  // est celle de l'ordinateur (selectionTaches). Feuille ouverte depuis la
+  // barre d'actions (« ouvrier », « date », « piece »), message bref après
+  // une action, suivi de l'appui long (minuteur, point de départ).
+  const [feuilleSelection, setFeuilleSelection] = useState(null);
+  const [messageSelection, setMessageSelection] = useState(null); // { texte, alerte }
+  const [dateSelection, setDateSelection] = useState("");
+  const appuiLongRef = useRef({ minuteur: null, depart: null, declenche: false });
+  // Sur téléphone, la sélection ne suit pas d'un ouvrage à l'autre (chemin,
+  // retour, recherche) : changer d'ouvrage ferme le mode.
+  useEffect(() => { if (isMobile) setSelectionTaches(null); }, [selectedOuvrageId]);
+  useEffect(() => { if (!selectionTaches) setFeuilleSelection(null); }, [selectionTaches]);
+  useEffect(() => {
+    if (!messageSelection) return undefined;
+    const fin = setTimeout(() => setMessageSelection(null), messageSelection.alerte ? 7000 : 4000);
+    return () => clearTimeout(fin);
+  }, [messageSelection]);
+  useEffect(() => () => clearTimeout(appuiLongRef.current.minuteur), []);
+  // (Le clic qui suit un appui long est ignoré par avalerClicAppuiLong.)
   useEffect(() => { if (!isMobile) { setRechercheMobile(""); setTacheTrouveeId(null); } }, [isMobile]);
   useEffect(() => {
     if (tacheTrouveeId == null) return undefined;
@@ -831,6 +857,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
 
   // Reset des sélections quand on change de chantier
   useEffect(() => { setSelectedLotId(null); setSelectedOuvrageId(null); setRechercheMobile(""); setTacheTrouveeId(null); }, [chantierId]);
+  useEffect(() => { setFiltresChantierMobile({ resteAFaire: true, cetteSemaine: false, parPiece: false }); }, [chantierId]);
 
   // Charge le registre de pointage du chantier (heures réelles + coût MO).
   useEffect(() => {
@@ -1169,8 +1196,24 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   };
 
   const updateOuvrages = (next) => {
+    // Écritures groupées en cours (grouperEcritures) : on retient l'état,
+    // une seule mise à jour (donc une seule sauvegarde) à la fin.
+    if (groupeEcrituresRef.current) { groupeEcrituresRef.current.ouvrages = next; return; }
     setPhasage(p => ({ ...(p || { chantier_id: chantierId }), ouvrages: next }));
     scheduleSave(next);
+  };
+  // Projet v2, tâche 3 (plusieurs tâches d'un coup, téléphone) : appelle les
+  // fonctions d'écriture habituelles (majAvancementTache, toggleOuvrier,
+  // updateTache) pour chaque tâche choisie. Chacune repart de l'état laissé
+  // par la précédente (ouvragesCourants) au lieu de l'état du dernier rendu,
+  // et le tout aboutit à UNE mise à jour du phasage. Hors groupe,
+  // ouvragesCourants() est exactement `ouvrages` : rien ne change.
+  const ouvragesCourants = () => (groupeEcrituresRef.current ? groupeEcrituresRef.current.ouvrages : ouvrages);
+  const grouperEcritures = (ecrire) => {
+    const groupe = { ouvrages };
+    groupeEcrituresRef.current = groupe;
+    try { ecrire(); } finally { groupeEcrituresRef.current = null; }
+    if (groupe.ouvrages !== ouvrages) updateOuvrages(groupe.ouvrages);
   };
 
   // ─── TÂCHES HORS DEVIS (étape 4) ─────────────────────────────────────────
@@ -1277,7 +1320,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
 
   // Toggle un ouvrier dans le tableau ouvriers d'une tâche (multi-select).
   const toggleOuvrier = (ouvrageId, tacheId, nom) => {
-    updateOuvrages(ouvrages.map(o => o.id === ouvrageId
+    updateOuvrages(ouvragesCourants().map(o => o.id === ouvrageId
       ? { ...o, taches: (o.taches || []).map(t => {
           if (t.id !== tacheId) return t;
           const list = Array.isArray(t.ouvriers) ? [...t.ouvriers] : [];
@@ -1498,7 +1541,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   };
 
   const updateTache = (ouvrageId, tacheId, patch) => {
-    updateOuvrages(ouvrages.map(o => o.id === ouvrageId
+    updateOuvrages(ouvragesCourants().map(o => o.id === ouvrageId
       ? { ...o, taches: (o.taches || []).map(t => t.id === tacheId ? { ...t, ...patch } : t) }
       : o));
   };
@@ -2075,6 +2118,88 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     updateOuvrages(rattacherTaches(ouvrages, [...(selectionTaches || [])], pieceId));
     setSelectionTaches(null);
   };
+  // ── Téléphone, projet v2 tâche 3 : plusieurs tâches d'un coup. Le choix
+  // des tâches et les messages viennent du module pur selectionMobile ;
+  // l'écriture, des fonctions habituelles (majAvancementTache, toggleOuvrier,
+  // updateTache, rattacherSelection), regroupées en UNE sauvegarde
+  // (grouperEcritures). Aucune règle nouvelle.
+  // Appui long (~500 ms) sur une ligne : entre dans le mode et coche la
+  // tâche ; annulé si le doigt bouge (défilement) ou se lève avant.
+  const debutAppuiLigne = (e, t) => {
+    const a = appuiLongRef.current;
+    clearTimeout(a.minuteur);
+    a.minuteur = null;
+    a.declenche = false;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    a.depart = { x: e.clientX, y: e.clientY };
+    a.minuteur = setTimeout(() => {
+      a.minuteur = null;
+      a.declenche = true;
+      // Le doigt relevé produira un « clic » ; le bandeau qui apparaît a pu
+      // décaler ce qui est sous le doigt (pastille, autre ligne) : ce clic-là
+      // est ignoré, où qu'il tombe.
+      document.addEventListener("click", avalerClicAppuiLong, true);
+      setSaisieMobileTacheId(null);
+      setSelectionTaches(prev => ajouterChoix(prev, t.id));
+    }, DELAI_APPUI_LONG_MS);
+  };
+  const avalerClicAppuiLong = (ev) => {
+    ev.stopPropagation();
+    ev.preventDefault();
+    oublierClicAppuiLong();
+  };
+  const oublierClicAppuiLong = () => {
+    appuiLongRef.current.declenche = false;
+    document.removeEventListener("click", avalerClicAppuiLong, true);
+  };
+  const suiviAppuiLigne = (e) => {
+    const a = appuiLongRef.current;
+    if (a.minuteur && appuiDeplace(a.depart, { x: e.clientX, y: e.clientY })) { clearTimeout(a.minuteur); a.minuteur = null; }
+  };
+  const finAppuiLigne = () => {
+    const a = appuiLongRef.current;
+    clearTimeout(a.minuteur);
+    a.minuteur = null;
+    // Après un appui long, le clic arrive juste après le doigt relevé ; s'il
+    // ne vient pas (navigateur qui le supprime), on cesse de l'attendre.
+    if (a.declenche) setTimeout(oublierClicAppuiLong, 400);
+  };
+  const fermerSelection = () => setSelectionTaches(null);
+  // Tâches choisies + « suivie en quantités ? » : même condition que la
+  // feuille « mise à jour rapide » (MODE_QUANTITE et allumée).
+  const entreesChoisies = () => tachesChoisies(ouvrages, selectionTaches).map(e => {
+    const sq = suiviQte(e.tache, e.ouvrage);
+    return { ...e, enQuantite: sq.mode === MODE_QUANTITE && sq.allumee };
+  });
+  const avancementSelection = (pct) => {
+    const { cibles, exclues } = cibleAvancement(entreesChoisies());
+    grouperEcritures(() => cibles.forEach(e => majAvancementTache(e.ouvrageId, e.tache, pct)));
+    setMessageSelection({ texte: messageAvancement({ n: cibles.length, pct, exclues: exclues.length }), alerte: exclues.length > 0 });
+    fermerSelection();
+  };
+  // Ajouter un ouvrier : toggleOuvrier seulement là où il n'est pas encore
+  // (jamais de retrait, y compris des ouvriers venus du registre de pointage).
+  const ouvrierSelection = (nom) => {
+    const { cibles, deja } = cibleOuvrier(entreesChoisies(), nom);
+    grouperEcritures(() => cibles.forEach(e => toggleOuvrier(e.ouvrageId, e.tache.id, nom)));
+    setMessageSelection({ texte: messageOuvrier({ nom, n: cibles.length, deja: deja.length }) });
+    fermerSelection();
+  };
+  // Planifier une date : la date prévue de la tâche (date_prevue), écrite
+  // comme le champ date de la vue Chronologique (updateTache). N'envoie rien
+  // dans le planning de la semaine (fenêtre « Modifier tout »).
+  const dateSelectionTaches = (dateISO) => {
+    if (!dateISO) return;
+    const entrees = entreesChoisies();
+    grouperEcritures(() => entrees.forEach(e => updateTache(e.ouvrageId, e.tache.id, { date_prevue: dateISO })));
+    setMessageSelection({ texte: messageDate({ n: entrees.length, dateISO }) });
+    fermerSelection();
+  };
+  const pieceSelection = (pieceId) => {
+    const n = tachesChoisies(ouvrages, selectionTaches).length;
+    rattacherSelection(pieceId);
+    setMessageSelection({ texte: messagePiece({ n, nomPiece: pieceId ? (nomPiece.get(pieceId) || "?") : null }) });
+  };
   const appliquerDuplication = (ouvrageId, tacheId, nouvelles) => {
     updateOuvrages(ouvrages.map(o => o.id !== ouvrageId ? o : {
       ...o, taches: (o.taches || []).flatMap(t => (t.id === tacheId ? nouvelles : [t])),
@@ -2196,6 +2321,20 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             );
           })}
         </ol>
+        {/* Projet v2, tâche 3 (décision du 17/12/2026) : au niveau Tâches, le
+            bandeau d'avancement du chantier n'est plus affiché sur téléphone ;
+            l'avancement de l'ouvrage ouvert est rappelé ici, même calcul que
+            sa ligne dans la liste du chantier (avancementOuvrage). */}
+        {niveauMobile === "taches" && selectedOuvrage && (() => {
+          const avO = (selectedOuvrage.taches || []).length > 0 ? avancementOuvrage(selectedOuvrage) : 0;
+          return (
+            <span data-chemin-mobile="avancement" title="Avancement de l'ouvrage" aria-label={`Avancement de l'ouvrage : ${avO} %`}
+              style={{ flexShrink: 0, paddingLeft: 6, fontSize: 15, fontWeight: 800, whiteSpace: "nowrap",
+                color: avO >= 100 ? "#22c55e" : T.textSub }}>
+              {avO} %
+            </span>
+          );
+        })()}
       </nav>
     );
   };
@@ -2319,9 +2458,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     if (!selectedOuvrage) return null;
     const er = etatRepartition(selectedOuvrage);
     const totalTxt = String(er.total).replace(".", ",");
-    // Réglages des pièces dépliés : à la demande, ou tant qu'un choix
-    // multiple est en cours (son bouton « Fin de sélection » reste visible).
-    const panneauPieces = piecesMobileOuvert || !!selectionTaches;
+    // Réglages des pièces dépliés à la demande.
+    // (Projet v2, tâche 3 : la sélection a son bandeau avec ✕ ; le panneau
+    // ne s'ouvre plus de lui-même pendant une sélection.)
+    const panneauPieces = piecesMobileOuvert;
     return (
       <div data-entete-taches-mobile="" style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6,
         textTransform: "none", letterSpacing: "normal", fontSize: 15, fontWeight: 700, color: T.text }}>
@@ -2403,7 +2543,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     ];
     return (
       <div className="p2-filtres-dense" data-filtres-dense="" role="group" aria-label="Filtrer les tâches de l'ouvrage"
-        style={{ display: "flex", gap: 6, padding: "4px 10px", background: T.surface, borderBottom: `1px solid ${T.border}` }}>
+        style={{ display: "flex", gap: 6, padding: "4px 10px", background: T.surface, borderBottom: `1px solid ${T.border}`,
+          ...(selectionTaches ? { top: 106 } : {}) }}>
         {pastilles.map(([cle, libelle]) => {
           const actif = filtreDense === cle;
           const n = compteurs[cle];
@@ -2432,6 +2573,192 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     display: "block", fontSize: 9, fontWeight: 700, letterSpacing: .6,
     textTransform: "uppercase", color: T.textMuted, marginBottom: 4,
   };
+
+  // ── Téléphone, projet v2 tâche 3 : plusieurs tâches d'un coup ─────────
+  // Bandeau « N tâches choisies » (✕, Tout choisir), barre d'actions collée
+  // au-dessus de la barre du bas de l'application, feuilles « ouvrier »,
+  // « date » et « pièce », message bref après une action. Cibles ≥ 44 px,
+  // textes ≥ 15 px. Rien de tout cela n'existe sur ordinateur.
+  const BAS_BARRE_APPLI = 56; // hauteur mesurée de la barre du bas de l'application (App.jsx, 390 px)
+  const hauteurBarreSelection = () => (pieces.length > 0 ? 212 : 156);
+  const bandeauSelectionMobile = () => {
+    const n = selectionTaches ? selectionTaches.size : 0;
+    const visibles = idsVisibles(vueDenseMobile().vue);
+    const tout = toutEstChoisi(selectionTaches, visibles);
+    return (
+      <div data-selection-mobile="bandeau" role="region" aria-label="Plusieurs tâches d'un coup"
+        style={{ position: "sticky", top: 53, zIndex: 4, display: "flex", alignItems: "center", gap: 8, minHeight: 52,
+          padding: "4px 10px 4px 4px", boxSizing: "border-box", background: `color-mix(in srgb, ${acc.accent} 16%, ${T.surface})`,
+          borderBottom: `1px solid ${acc.accent}`, color: T.text }}>
+        <button type="button" data-selection-mobile="annuler" onClick={fermerSelection} aria-label="Annuler la sélection" title="Annuler la sélection"
+          style={{ flexShrink: 0, width: 44, height: 44, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
+            background: "transparent", border: "none", color: T.text, cursor: "pointer" }}>
+          <Icon as={X} size={22}/>
+        </button>
+        <span data-selection-mobile="nombre" aria-live="polite"
+          style={{ flex: 1, minWidth: 0, fontSize: 19, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {libelleBandeau(n)}
+        </span>
+        <button type="button" data-selection-mobile="tout" disabled={visibles.length === 0}
+          onClick={() => setSelectionTaches(sel => choisirTout(sel, visibles))}
+          title={tout ? "Retirer toutes les tâches affichées" : "Choisir toutes les tâches affichées (filtre actif)"}
+          style={{ flexShrink: 0, minHeight: 44, padding: "0 12px", borderRadius: RADIUS.md, border: `1px solid ${acc.accent}`,
+            background: "transparent", color: acc.accent, fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+          {tout ? "Tout retirer" : "Tout choisir"}
+        </button>
+      </div>
+    );
+  };
+  const barreSelectionMobile = () => {
+    const n = selectionTaches ? selectionTaches.size : 0;
+    const aucune = n === 0;
+    const bouton = (actif = false) => ({
+      minHeight: 48, minWidth: 0, padding: "0 8px", borderRadius: RADIUS.md,
+      border: actif ? "none" : `1px solid ${T.border}`, background: actif ? "#22c55e" : T.card,
+      color: actif ? "#0b1a10" : T.text, fontFamily: "inherit", fontSize: 16, fontWeight: 800,
+      cursor: aucune ? "default" : "pointer", opacity: aucune ? 0.45 : 1,
+      display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+    });
+    return createPortal(
+      <div className="p2-selection-barre" data-selection-mobile="barre" role="toolbar" aria-label="Actions sur les tâches choisies"
+        style={{ position: "fixed", left: 0, right: 0, bottom: `calc(${BAS_BARRE_APPLI}px + env(safe-area-inset-bottom, 0px))`, zIndex: 195,
+          height: hauteurBarreSelection(), boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8,
+          padding: "10px 12px 12px", background: T.surface, borderTop: `1px solid ${T.border}`,
+          boxShadow: "0 -6px 20px rgba(0,0,0,0.25)", color: T.text }}>
+        <div style={{ fontSize: 15, lineHeight: "20px", color: T.textSub }}>
+          {aucune ? "Touchez des tâches pour les choisir." : `Pour ${n > 1 ? `les ${nbTaches(n)} choisies` : "la tâche choisie"} :`}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6 }}>
+          {POURCENTAGES_GROUPES.map(p => (
+            <button key={p} type="button" data-selection-mobile={`pct-${p}`} disabled={aucune}
+              onClick={() => avancementSelection(p)} style={bouton(p === 100)}>
+              {p === 100 ? "Fini" : `${p} %`}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6 }}>
+          <button type="button" data-selection-mobile="ouvrier" disabled={aucune} onClick={() => setFeuilleSelection("ouvrier")}
+            style={{ ...bouton(), fontSize: 15, fontWeight: 700 }}>
+            Affecter un ouvrier
+          </button>
+          <button type="button" data-selection-mobile="date" disabled={aucune}
+            onClick={() => { setDateSelection(""); setFeuilleSelection("date"); }}
+            style={{ ...bouton(), fontSize: 15, fontWeight: 700 }}>
+            Planifier une date
+          </button>
+        </div>
+        {pieces.length > 0 && (
+          <button type="button" data-selection-mobile="piece" disabled={aucune} onClick={() => setFeuilleSelection("piece")}
+            style={{ ...bouton(), fontSize: 15, fontWeight: 700 }}>
+            Rattacher à une pièce
+          </button>
+        )}
+      </div>,
+      document.body
+    );
+  };
+  const feuilleSelectionMobile = () => {
+    if (!feuilleSelection || !selectionTaches) return null;
+    const entrees = tachesChoisies(ouvrages, selectionTaches);
+    const n = entrees.length;
+    const fermer = () => setFeuilleSelection(null);
+    const titres = { ouvrier: "Affecter un ouvrier", date: "Planifier une date", piece: "Rattacher à une pièce" };
+    const ligne = (actif = false) => ({
+      minHeight: 48, width: "100%", padding: "0 14px", borderRadius: RADIUS.md, boxSizing: "border-box",
+      border: `1.5px solid ${actif ? acc.accent : T.border}`, background: actif ? acc.accent : "rgba(255,255,255,0.04)",
+      color: actif ? acc.onAccent : T.text, fontFamily: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer",
+      display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, textAlign: "left",
+    });
+    let corps = null;
+    if (feuilleSelection === "ouvrier") {
+      corps = ouvriers.length === 0 ? (
+        <div style={{ fontSize: 15, color: T.textMuted, fontStyle: "italic" }}>Aucun ouvrier configuré — ajoutez-en dans Réglages → Ouvriers.</div>
+      ) : (
+        <div data-selection-mobile="ouvriers" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ fontSize: 15, color: T.textSub }}>
+            Ajouté aux {nbTaches(n)} choisie{n > 1 ? "s" : ""}. Les ouvriers déjà affectés restent.
+          </div>
+          {ouvriers.map(nom => {
+            const deja = cibleOuvrier(entrees, nom).deja.length;
+            return (
+              <button key={nom} type="button" data-selection-ouvrier={nom} onClick={() => ouvrierSelection(nom)} style={ligne()}>
+                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nom}</span>
+                {deja > 0 && (
+                  <span style={{ flexShrink: 0, fontSize: 15, fontWeight: 600, color: T.textSub }}>
+                    déjà sur {deja === n ? (n > 1 ? "toutes" : "la tâche") : `${deja}/${n}`}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      );
+    } else if (feuilleSelection === "date") {
+      corps = (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ fontSize: 15, color: T.textSub, lineHeight: 1.4 }}>
+            Date prévue des {nbTaches(n)} choisie{n > 1 ? "s" : ""} : la même que dans la vue Chronologique et le Gantt.
+            Elle n'envoie pas les tâches dans le planning de la semaine (fenêtre « Modifier tout » d'une tâche).
+          </div>
+          <input type="date" value={dateSelection} onChange={e => setDateSelection(e.target.value)} aria-label="Date prévue"
+            data-selection-mobile="date-champ"
+            style={{ minHeight: 48, padding: "0 12px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`,
+              background: T.fieldBg || T.card, color: T.text, fontSize: 16, fontFamily: "inherit", boxSizing: "border-box", width: "100%" }}/>
+          <button type="button" data-selection-mobile="date-valider" disabled={!dateSelection}
+            onClick={() => dateSelectionTaches(dateSelection)}
+            style={{ ...ligne(!!dateSelection), justifyContent: "center", opacity: dateSelection ? 1 : 0.45, cursor: dateSelection ? "pointer" : "default" }}>
+            Planifier
+          </button>
+        </div>
+      );
+    } else if (feuilleSelection === "piece") {
+      corps = (
+        <div data-selection-mobile="pieces" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {pieces.map(p => (
+            <button key={p.id} type="button" data-selection-piece={p.id} onClick={() => pieceSelection(p.id)} style={ligne()}>{p.nom}</button>
+          ))}
+          <button type="button" data-selection-piece="" onClick={() => pieceSelection(null)} style={{ ...ligne(), color: T.textSub }}>
+            Sans pièce (détacher)
+          </button>
+        </div>
+      );
+    }
+    return createPortal(
+      <div className="fenetre-mobile-fond p2-saisie-mobile-fond p2-ecran-visible" onClick={fermer}
+        style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.55)",
+          display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+        <div className="fenetre-mobile p2-saisie-mobile" data-selection-mobile="feuille"
+          role="dialog" aria-modal="true" aria-label={titres[feuilleSelection]}
+          onClick={e => e.stopPropagation()}
+          style={{ width: "100%", maxHeight: "88dvh", overflowY: "auto", background: T.modal || T.surface,
+            borderRadius: "16px 16px 0 0", border: `1px solid ${T.border}`, borderBottom: "none", borderTop: `4px solid ${acc.accent}`,
+            padding: "0 16px calc(16px + env(safe-area-inset-bottom, 0px))", fontSize: 15, color: T.text, boxSizing: "border-box" }}>
+          <div style={{ position: "sticky", top: 0, zIndex: 1, background: T.modal || T.surface,
+            display: "flex", alignItems: "center", gap: 8, padding: "12px 0 8px" }}>
+            <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 800 }}>{titres[feuilleSelection]}</div>
+            <button type="button" onClick={fermer} aria-label="Fermer" data-selection-mobile="feuille-fermer"
+              style={{ flexShrink: 0, width: 44, height: 44, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                background: "transparent", border: "none", color: T.textSub, cursor: "pointer", padding: 0 }}>
+              <Icon as={X} size={22}/>
+            </button>
+          </div>
+          {corps}
+        </div>
+      </div>,
+      document.body
+    );
+  };
+  const messageSelectionMobile = () => messageSelection && createPortal(
+    <div role="status" aria-live="polite" data-selection-mobile="message"
+      style={{ position: "fixed", left: 12, right: 12, bottom: `calc(${BAS_BARRE_APPLI + 12}px + env(safe-area-inset-bottom, 0px))`, zIndex: 195,
+        padding: "12px 14px", borderRadius: RADIUS.md, boxSizing: "border-box",
+        background: messageSelection.alerte ? "#3a3110" : "#14361f", border: `1px solid ${messageSelection.alerte ? "#b98f00" : "#22c55e"}`,
+        color: "#eef0f4", fontSize: 15, fontWeight: 700, lineHeight: 1.35, boxShadow: "0 6px 24px rgba(0,0,0,0.35)" }}
+      onClick={() => setMessageSelection(null)}>
+      {messageSelection.texte}
+    </div>,
+    document.body
+  );
 
   // ─── Téléphone (projet v2, tâche 2) : « tout le chantier sur un écran » ──
   // Tous les lots avec leurs ouvrages en lignes compactes ; lots terminés
@@ -3543,6 +3870,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           .p2-root .p2-pane-taches > .p2-col-entete-taches { padding: 6px 10px !important; }
           .p2-root .p2-filtres-dense { position: sticky; top: 53px; z-index: 4; }
           .p2-root .p2-ligne-dense:focus-visible { outline: 2px solid ${acc.accent}; outline-offset: -2px; }
+          /* Projet v2, tâche 3 : l'appui long choisit une tâche — ni menu du
+             navigateur ni sélection de texte sous le doigt ; case de 22 px. */
+          .p2-root .p2-ligne-dense { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+          .p2-root .p2-case-choix { width: 22px; height: 22px; accent-color: ${acc.accent}; }
           /* Tâche 4 : tâche ouverte depuis la recherche, soulignée quelques secondes. */
           .p2-root .p2-recherche-mobile input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
           .p2-root .p2-ligne-dense[data-tache-trouvee="oui"] { outline: 3px solid ${acc.accent}; outline-offset: -3px; }
@@ -4042,7 +4373,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       )}
 
       {/* ── Sous-header chantier (KPI + barre d'avancement, persistant) ── */}
-      {chantierId && !loadingPhasage && ouvrages.length > 0 && (() => {
+      {/* Téléphone, niveau Tâches (décision du 17/12/2026) : pas de bandeau
+          d'avancement, la liste commence plus haut ; l'avancement de
+          l'ouvrage est rappelé dans le chemin. Ordinateur : inchangé. */}
+      {chantierId && !loadingPhasage && ouvrages.length > 0 && !(isMobile && niveauMobile === "taches") && (() => {
         const margeColor = couleurMarge(fin.brut.margeAvancement, fin.brut.productionCumulee > 0 ? fin.brut.margeAvancement / fin.brut.productionCumulee * 100 : 0);
         // Cartes de chiffres (tâche 9, 05/12/2026) : 4 cartes principales +
         // dépliant « Voir le détail des chiffres » rangé en familles
@@ -4741,6 +5075,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
               )}
               </>)}
             </div>
+            {isMobile && selectionTaches && selectedOuvrage && taches.length > 0 && bandeauSelectionMobile()}
             {isMobile && selectedOuvrage && taches.length > 0 && filtresDenseMobile()}
             <div className="p2-col-corps" style={colBody}>
               {!selectedOuvrage
@@ -5131,6 +5466,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                     // Toucher une ligne ouvre la feuille « mise à jour rapide »
                     // (qui donne accès aux comptes rendus et à « Modifier
                     // tout ») ; en « Choisir plusieurs », la ligne se coche.
+                    // Projet v2, tâche 3 : un appui long sur une ligne entre
+                    // dans ce mode (debutAppuiLigne) ; ligne choisie surlignée.
                     const cercleAvancement = (av) => {
                       const r = 11, c = 2 * Math.PI * r;
                       return (
@@ -5147,17 +5484,28 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                     const proprietesLigne = (l) => {
                       const t = l.tache;
                       const heures = libelleHeuresComplet(l);
+                      const choisie = !!selectionTaches && selectionTaches.has(String(t.id));
                       return {
                         role: "button", tabIndex: 0, className: "p2-ligne-dense",
                         "data-tache-id": String(t.id),
                         "data-tache-trouvee": tacheTrouveeId != null && String(tacheTrouveeId) === String(t.id) ? "oui" : undefined,
+                        "data-choisie": choisie ? "oui" : undefined,
                         "aria-label": `${nomTache(t)} — ${l.avancement} %${heures ? ` — ${heures}` : ""}`,
+                        "aria-pressed": selectionTaches ? (choisie ? "true" : "false") : undefined,
                         onClick: () => toucherLigne(t),
                         onKeyDown: e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toucherLigne(t); } },
+                        onPointerDown: e => debutAppuiLigne(e, t),
+                        onPointerMove: suiviAppuiLigne,
+                        onPointerUp: finAppuiLigne,
+                        onPointerCancel: finAppuiLigne,
+                        onPointerLeave: finAppuiLigne,
+                        onContextMenu: e => e.preventDefault(),
                       };
                     };
+                    const fondChoisie = (t) => (selectionTaches && selectionTaches.has(String(t.id))
+                      ? { background: `color-mix(in srgb, ${acc.accent} 14%, transparent)` } : {});
                     const caseSelection = (t) => selectionTaches && (
-                      <input type="checkbox" checked={selectionTaches.has(String(t.id))}
+                      <input type="checkbox" className="p2-case-choix" checked={selectionTaches.has(String(t.id))}
                         onClick={e => e.stopPropagation()} onChange={() => basculerSelection(t.id)}
                         aria-label="Choisir cette tâche" style={{ flexShrink: 0, margin: 0 }}/>
                     );
@@ -5177,7 +5525,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                       return (
                         <div key={t.id} {...proprietesLigne(l)} data-ligne-dense="a-faire"
                           style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 50, padding: "3px 2px", boxSizing: "border-box",
-                            borderBottom: `1px solid ${T.border}`, cursor: "pointer", minWidth: 0 }}>
+                            borderBottom: `1px solid ${T.border}`, cursor: "pointer", minWidth: 0, ...fondChoisie(t) }}>
                           {caseSelection(t)}
                           {cercleAvancement(av)}
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -5219,7 +5567,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                       return (
                         <div key={t.id} {...proprietesLigne(l)} data-ligne-dense="finie"
                           style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "0 2px 0 6px", boxSizing: "border-box",
-                            borderBottom: `1px solid ${T.border}`, cursor: "pointer", minWidth: 0 }}>
+                            borderBottom: `1px solid ${T.border}`, cursor: "pointer", minWidth: 0, ...fondChoisie(t) }}>
                           {caseSelection(t)}
                           <Icon as={Check} size={16} strokeWidth={3} color="#22c55e" aria-hidden="true" style={{ flexShrink: 0 }}/>
                           <span style={{ flex: 1, minWidth: 0, fontSize: 15, color: T.textSub, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -5264,6 +5612,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                             </button>
                           )}
                           {parPiece(vue.finies, ligneFinie)}
+                          {/* Sélection : la dernière ligne remonte au-dessus de la barre d'actions. */}
+                          {selectionTaches && <div aria-hidden="true" data-selection-espace="" style={{ height: hauteurBarreSelection() }}/>}
                         </div>
                       );
                     };
@@ -5978,10 +6328,15 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             onClose={() => setRepartitionOuvrageId(null)} T={T} accent={acc.accent}/>
         );
       })()}
-      {selectionTaches && (
+      {selectionTaches && !isMobile && (
         <BarreSelectionPieces nb={selectionTaches.size} pieces={pieces}
           onRattacher={rattacherSelection} onAnnuler={() => setSelectionTaches(null)} T={T} accent={acc.accent}/>
       )}
+      {/* Téléphone (projet v2, tâche 3) : barre d'actions groupées (elle
+          reprend « Rattacher à une pièce »), ses feuilles et le message. */}
+      {isMobile && selectionTaches && viewMode === "list" && niveauMobile === "taches" && barreSelectionMobile()}
+      {isMobile && feuilleSelectionMobile()}
+      {isMobile && messageSelectionMobile()}
       {editingTache && (() => {
         const o = ouvrages.find(x => x.id === editingTache.ouvrageId);
         const t = o?.taches?.find(x => x.id === editingTache.tacheId);

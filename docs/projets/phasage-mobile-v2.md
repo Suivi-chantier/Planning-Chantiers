@@ -64,9 +64,9 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Ouvrage dense : lignes fines, à faire / finies, filtres | en cours | automatique | Capture 390 px d'un ouvrage de 40 tâches : ≥ 12 tâches visibles ; compteurs = mêmes règles que la carte actuelle ; ordinateur identique | — |
-| 2 | Chantier sur un écran : lots + ouvrages, recherche élargie, filtres | à faire | automatique | Capture 390 px : tous les lots d'un chantier fictif visibles avec leurs ouvrages ; recherche par pièce et ouvrier | — |
-| 3 | Sélection multiple et actions groupées | à faire | automatique | Base simulée : 3 tâches passées à « Fini » en une action, une seule sauvegarde, relues après rechargement | — |
+| 1 | Ouvrage dense : lignes fines, à faire / finies, filtres | en ligne | automatique | Capture 390 px d'un ouvrage de 40 tâches : ≥ 12 tâches visibles ; compteurs = mêmes règles que la carte actuelle ; ordinateur identique | #851 |
+| 2 | Chantier sur un écran : lots + ouvrages, recherche élargie, filtres | en cours | automatique | Capture 390 px : tous les lots d'un chantier fictif visibles avec leurs ouvrages ; recherche par pièce et ouvrier | #856 |
+| 3 | Sélection multiple et actions groupées | en cours | automatique | Base simulée : 3 tâches passées à « Fini » en une action, une seule sauvegarde, relues après rechargement | — |
 
 ## Journal des décisions
 
@@ -74,7 +74,35 @@ Laisser vide = règle par défaut de `CLAUDE.md`.
   encore « adapté de l'ordinateur ». Maquette de 3 écrans proposée, validée
   (« oui lance le projet… on modifiera »). Découpage en 3 tâches, une par
   écran.
+- 17/12/2026 — François : « lance toutes les tâches qui peuvent être lancées
+  en simultané ». Écart assumé à la règle « une tâche à la fois » : tâches 1
+  et 2 menées en parallèle (copies de travail séparées) ; la tâche 3 attend
+  la 1, car elle coche les tâches dans les lignes fines de la tâche 1.
+- 17/12/2026 — Coupure (limite d'usage) pendant les tâches 1 et 2 ; reprise
+  sans perte.
+- 17/12/2026 — Tâche 1 en ligne (#851). 8 tâches visibles à l'ouverture d'un
+  ouvrage (2 avant), 12 après un court défilement qui efface l'en-tête et le
+  bandeau d'avancement. 12 dès l'ouverture demanderait de retirer le bandeau
+  d'avancement au niveau Tâches : question gardée pour François. Tâche 3
+  lancée.
 
 ## Comptes rendus
 
-_(aucun pour l'instant)_
+### Tâche 1 — Un ouvrage dense (en ligne, #851, 17/12/2026)
+
+- Sur téléphone, une tâche = une ligne : cercle d'avancement, nom, « 2,1 / 3 h »,
+  initiales des ouvriers, date, pièce, % à droite.
+- Tâches à faire en haut ; « ✓ Finies · N — masquer / afficher » puis les
+  finies en lignes fines ; heures dépassées en rouge (même règle qu'avant).
+- Pastilles « À faire · N », « Dépassées · N », « Finies · N ».
+- La page entière défile ; l'en-tête et le bandeau d'avancement s'effacent,
+  le chemin et les pastilles restent collés en haut.
+- Toucher une ligne ouvre la mise à jour rapide (comptes rendus et
+  « Modifier tout » y sont).
+- Tâches visibles, ouvrage fictif de 40 tâches à 390 × 844 (exemple issu des
+  tests, données fictives) : 2 → 8 à l'ouverture, 12 après défilement.
+- Ordinateur inchangé ; contrôles 18/18 verts ; nouveau filet
+  `verif-phasage-mobile-ouvrage-dense` ; 3 filets adaptés à la ligne.
+- Captures : `docs/projets/captures/phasage-mobile-v2-t1/`.
+- Aucun chiffre financier touché. Déploiement Production terminé ;
+  l'application s'ouvre ; la liste dense est dans la version en ligne.
