@@ -76,7 +76,7 @@ test("3. une seule étape dépliée, refermable (second clic ou « Fermer »), p
   assert.ok(FICHE.indexOf("<EtapeDepliee") < FICHE.indexOf("Dossier Invest · {e.reference}"), "fiche : sous le chemin, avant le reste de l'en-tête");
   const dep = corps(UI, "export function EtapeDepliee(", "/** Bloc empilé");
   assert.match(dep, /id="etape-depliee"/); assert.match(dep, /role="region"/);
-  assert.match(dep, /onClick=\{onFermer\}>Fermer<\/button>/, "bouton « Fermer »");
+  assert.match(dep, /onClick=\{onFermer\}[^>]*>Replier ▴<\/button>/, "bouton « Replier » (distinct du « Fermer » du panneau latéral)");
   assert.match(dep, /width: "100%"/, "pleine largeur (mobile compris)");
   assert.match(dep, /borderTop: `3px solid \$\{MARQUE\.or500\}`/, "liée visuellement à sa pastille (même trait doré)");
   const chemin = corps(UI, "export function CheminEtapes(", "export function EtapeDepliee(");

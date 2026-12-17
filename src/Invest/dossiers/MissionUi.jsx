@@ -131,7 +131,7 @@ export function EtapeDepliee({ T, cle, titre, statut, onFermer, onDetail, demand
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           {onDetail && <button type="button" className="inv-btn inv-btn-sm" onClick={onDetail} title="Ouvre le bloc complet plus bas, sur cette page">Tout le détail ↓</button>}
-          <button type="button" className="inv-btn inv-btn-sm" onClick={onFermer}>Fermer</button>
+          <button type="button" className="inv-btn inv-btn-sm" onClick={onFermer} title="Replie l'étape ; le chemin reste affiché">Replier ▴</button>
         </div>
       </div>
       {children}

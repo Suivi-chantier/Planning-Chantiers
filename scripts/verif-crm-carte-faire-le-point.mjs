@@ -197,5 +197,15 @@ test("workflow : une étape dans un lot rapides-*, if: !cancelled()", () => {
   assert.match(WF.slice(WF.lastIndexOf("- name:", i), i), /if: \$\{\{ !cancelled\(\) \}\}/);
 });
 
+// Correctif du 17/12/2026 (capture de Matthieu : panneau « Faire le point » coupé à gauche). Une grille sans
+// colonne bornée s'élargit à la largeur du chemin d'étapes (~1 000 px) : le panneau défilait de côté et la mise
+// au point du champ le décalait vers la droite. La colonne est bornée, le panneau ne défile jamais de côté.
+test("panneau « Faire le point » : jamais plus large que l'écran", () => {
+  const F = readFileSync(new URL("../src/Invest/crm/CrmFriseCartes.jsx", import.meta.url), "utf8");
+  const U = readFileSync(new URL("../src/Invest/crm/ui.jsx", import.meta.url), "utf8");
+  assert.match(F, /data-panneau-faire-le-point=\{point\.dossierId\} style=\{\{ display: "grid", gridTemplateColumns: "minmax\(0,1fr\)"/);
+  assert.match(U, /overflowY: "auto", overflowX: "hidden"/);
+});
+
 if (echecs) { console.error(`\n${echecs} vérification(s) en échec`); process.exit(1); }
 console.log("\nToutes les vérifications réussies (exemple issu des tests, données fictives)");
