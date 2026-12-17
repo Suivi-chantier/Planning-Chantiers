@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Relances du cycle de vie : un responsable par famille (Devis, Facturation, Phasage), réglable dans Réglages → Relances",
+    pages: [{ id: "admin", label: "Réglages" }, { id: "chantiers", label: "Chantiers" }],
+    quoi: "Les relances automatiques du cycle de vie ne partent plus au chargé d'affaires du chantier mais à la personne responsable du type d'étape : la relance « devis envoyé et pas signé » au responsable Devis, la relance « facture d'acompte émise et pas réglée » au responsable Facturation. Un responsable Phasage se règle déjà ; sa relance arrive dans une prochaine mise à jour. Les relances restent éteintes tant que l'interrupteur n'est pas allumé.",
+    comment: "Dans Réglages → Relances, trois listes (Devis, Facturation, Phasage) proposent les comptes actifs (hors ouvriers). Tant que rien n'est enregistré, l'écran propose Loris Bessonneau, Camille Landais et François Huet et l'écrit (« Proposé, pas encore enregistré ») : il faut cliquer « Enregistrer les responsables et le délai » pour que ce soit pris en compte. Sur la fiche chantier, les étapes « Relance devis » et « Relance acompte » indiquent à qui part la relance (par exemple « → Loris Bessonneau (responsable Devis) »). Si personne n'est réglé, ou si le compte est inactif ou sans adresse e-mail, l'étape affiche « relance impossible : … » et rien ne part.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Bilan de semaine : la production des sous-traitants à part, et le € par heure de nos équipes seulement",
     pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }, { id: "dashboard", label: "Tableau de bord" }],
     quoi: "Quand un chantier sous-traité a avancé sur la période, le Bilan de semaine (en semaine, au mois ou sur des dates libres) et le bloc « Bilan de la semaine passée » du tableau de bord gardent la production totale en gros chiffre, et ajoutent dessous « dont nos équipes … € · dont sous-traitance … € ». Le € produits par heure ne compte plus que nos équipes : la production d'un sous-traitant n'a pas d'heures en face et gonflait ce chiffre (semaine 51 : 56 €/h pour nos équipes au lieu de 129 €/h). Dans le tableau des chantiers, la ligne d'un chantier sous-traité porte la mention « sous-traité ».",

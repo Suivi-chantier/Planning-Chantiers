@@ -432,7 +432,12 @@ export function evaluerEtape(etape, ctx = {}) {
       const d = ctx.relances?.[etape.relance];
       if (!d) return { fait: false, auto: true, raison: "État des relances non chargé." };
       const compte = d.nbEnvoyees ? ` ${d.nbEnvoyees} relance${d.nbEnvoyees > 1 ? "s" : ""} envoyée${d.nbEnvoyees > 1 ? "s" : ""}, dernière le ${jj(d.derniereLe)}.` : "";
-      return { fait: d.statut === "terminee", auto: true, raison: `${d.raison}${compte}`, relance: d };
+      // Destinataire affiché (« → Loris Bessonneau (responsable Devis) ») tant
+      // que la relance n'est pas terminée ; sans responsable, la raison dit
+      // déjà « relance impossible : … ».
+      const pour = d.destinataireNom && !["terminee", "perdu", "impossible"].includes(d.statut)
+        ? `→ ${d.destinataireNom} (responsable ${d.libelleFamille || d.famille || ""}). ` : "";
+      return { fait: d.statut === "terminee", auto: true, raison: `${pour}${d.raison}${compte}`, relance: d };
     }
     case "phasage_materiaux": {
       if (!ctx.phasage) return { fait: false, auto: true, raison: "Phasage non chargé." };
