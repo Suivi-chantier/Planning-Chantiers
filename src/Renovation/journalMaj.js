@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "CRM Clients : clôturer un dossier avec son motif, et retrouver les dossiers clos ou abandonnés dans les « Archives »",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Un dossier se termine maintenant par une clôture faite à la main, avec un motif : projet terminé (bien loué ou revendu), client qui renonce, projet abandonné, ou autre avec une précision. Le dossier quitte la frise et part dans une nouvelle vue « Archives » du CRM Clients, où l'on retrouve tous les dossiers clos ou abandonnés avec leur motif, leur date de clôture et leur acte. Rien n'est supprimé, et un dossier clôturé par erreur peut être rouvert.",
+    comment: "Sur la fiche dossier, ou dans « Faire le point » depuis une carte de la frise, le bouton « Clôturer le dossier » demande le motif (obligatoire) ; « Projet terminé » met le dossier « Clos », les autres motifs le mettent « Abandonné ». Un récapitulatif s'affiche avant de confirmer ; la date de clôture est celle du jour. Un dossier décalé peut aussi être clôturé. Dans la barre des vues du CRM, « Archives » (en dernier) liste les dossiers clos et abandonnés : client, référence, motif, date de clôture (« date de clôture non renseignée » pour les anciens dossiers repris sans date), phase atteinte avec sa mini-jauge, « ⬇ Acte » quand l'acte authentique est rangé, « Fiche → » et « Rouvrir… ». On peut chercher un client ou un motif, et filtrer par motif et par année de clôture. Les dossiers clôturés avant cette mise à jour gardent leur motif d'origine, classé « Clôture antérieure (motif libre) ». « Rouvrir le dossier » demande un motif : le dossier reprend le statut qu'il avait avant la clôture et revient dans la frise ; le motif de réouverture est noté dans l'activité du client. Sur la fiche client, les missions archivées restent repliées en bas de l'onglet Suivi, avec leur motif.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : 4 photos obligatoires avant la signature de la fiche de mise en service",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "Une fiche de mise en service clim ne peut plus être signée sans ses 4 photos : l'unité extérieure installée, l'unité (ou les unités) intérieure(s), le manomètre ou vacuomètre pendant le tirage au vide, et la plaque signalétique ou l'étiquette fluide posée. Comme le demande le contrôle de l'attestation de capacité, la valeur et la durée du tirage au vide, la pression de l'essai à l'azote et les kilos chargés (le complément de charge, « 0 » s'il n'y en a pas) restent obligatoires eux aussi. Les photos sont figées avec la fiche signée (elles entrent dans son empreinte) et apparaissent en vignettes dans le PDF, avec leur date.",

@@ -1159,6 +1159,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-decalage.mjs
 
+      # --- CRM : clôture manuelle avec motif et vue « Archives » (projet crm-frise-4-phases, tâche 4)
+      - name: 'CRM Clients — « Clôturer le dossier » / « Rouvrir le dossier » et vue « Archives » : motif obligatoire (« Autre » avec précision), « Clos » pour un projet terminé et « Abandonné » sinon, date de clôture posée, dossier décalé clôturable, réouverture avec motif au statut d''avant (journal), rien supprimé ; archive = dossiers clos et abandonnés seulement, date absente « non renseignée », filtres motif / année ; phase atteinte et acte par les mêmes modules que la frise et la fiche ; frise sans dossier archivé ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-archive.mjs
+
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
         if: ${{ !cancelled() }}

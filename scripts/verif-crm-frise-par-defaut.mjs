@@ -89,11 +89,11 @@ test("liens existants : le filtre « statut » ouvre toujours la Synthèse ; fic
   assert.match(V2, /initialFilter\?\.onglet === "structuration" \? \{ type: "mission", clientId: cible\.id, dossierId: ETUDE \} : \{ type: "client", clientId: cible\.id, onglet: initialFilter\?\.onglet, actionEnAvant: cible\.actionId \|\| null \}/);
 });
 
-test("« Frise & cartes » en premier dans VUES_CRM et dans la barre ; les autres dans leur ordre d'avant ; libellés inchangés", () => {
+test("« Frise & cartes » en premier dans VUES_CRM et dans la barre ; les autres dans leur ordre d'avant, « Archives » en dernier (crm-frise-4-phases, tâche 4) ; libellés inchangés", () => {
   assert.deepEqual(VUES_CRM[0], { cle: "frise", libelle: "Frise & cartes" });
-  assert.deepEqual(VUES_CRM.map((v) => v.libelle), ["Frise & cartes", "Synthèse", "Avancement", "Actions & planning"]);
-  assert.deepEqual(P.vuesOrdonnees(VUES_CRM).map((v) => v.cle), ["frise", "avancement", "synthese", "planning"]);
-  assert.equal(new Set(VUES_CRM.map((v) => v.cle)).size, 4, "aucune vue en double");
+  assert.deepEqual(VUES_CRM.map((v) => v.libelle), ["Frise & cartes", "Synthèse", "Avancement", "Actions & planning", "Archives"]);
+  assert.deepEqual(P.vuesOrdonnees(VUES_CRM).map((v) => v.cle), ["frise", "avancement", "synthese", "planning", "archive"]);
+  assert.equal(new Set(VUES_CRM.map((v) => v.cle)).size, 5, "aucune vue en double");
   assert.match(V2, /vues=\{vuesOrdonnees\(VUES_CRM\)\}/);
 });
 

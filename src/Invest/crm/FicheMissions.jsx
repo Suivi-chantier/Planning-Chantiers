@@ -173,7 +173,7 @@ function MissionTerminee({ T, m, deplie, enAvant, onBasculer, onOuvrirMission, l
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 12, alignItems: "center" }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 13.5, fontWeight: 800, color: T.text }}>{m.libelle || m.offre.libelle} <span style={{ fontWeight: 700, color: T.textMuted, fontSize: 12 }}>· {m.reference}</span> <span style={{ fontWeight: 800, color: T.accent, fontSize: 12 }}>· {m.offre.court ? `${m.offre.court} — ${m.offre.libelle}` : m.offre.libelle}</span></div>
-          <div style={{ fontSize: 12, color: T.textMuted, marginTop: 1 }}>{[m.statutLibelle, m.conseiller ? `Conseiller : ${m.conseiller}` : null, m.ouverture ? `ouverte le ${dateFr(m.ouverture)}` : null, m.cloture ? `close le ${dateFr(m.cloture)}` : null, m.motif ? `Motif : ${m.motif}` : null].filter(Boolean).join(" · ")}</div>
+          <div style={{ fontSize: 12, color: T.textMuted, marginTop: 1 }}>{[m.statutLibelle, m.conseiller ? `Conseiller : ${m.conseiller}` : null, m.ouverture ? `ouverte le ${dateFr(m.ouverture)}` : null, m.cloture ? `close le ${dateFr(m.cloture)}` : "date de clôture non renseignée", `Motif : ${m.motif || "non renseigné"}`].filter(Boolean).join(" · ")}</div>
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           <button type="button" className="inv-btn inv-btn-sm" data-lire-mission="oui" aria-expanded={deplie} onClick={onBasculer}>{deplie ? "Replier" : "Lire la mission"}</button>
@@ -216,7 +216,7 @@ export default function FicheMissions({ T, vue, donnees, cartes, structuration, 
           onCree={(id) => { setNouvelle(false); onCree(id); }} onEtude={() => { setNouvelle(false); onOuvrirEtude(); }} />}
         {introuvable && <div data-mission-introuvable="oui" role="status" style={{ fontSize: 12.5, color: ORANGE, fontWeight: 700, marginBottom: 8 }}>La mission demandée n'apparaît pas dans la fiche de ce client (supprimée ou rattachée à un autre client).</div>}
         {cartes.length === 0
-          ? <Vide T={T} compact titre="Aucune mission en cours" texte={terminees.length ? `${terminees.length} terminée(s), ci-dessous` : "Démarrez une mission pour suivre ce client étape par étape."} />
+          ? <Vide T={T} compact titre="Aucune mission en cours" texte={terminees.length ? `${terminees.length} archivée(s), ci-dessous` : "Démarrez une mission pour suivre ce client étape par étape."} />
           : <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{cartes.map((c) => <CarteMission key={c.cle} T={T} c={c} deplie={!!c.dossierId && deplie === c.dossierId} enAvant={!!c.dossierId && c.dossierId === missionEnAvant}
             onBasculer={() => basculer(c.dossierId)} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} lecture={lecture(c.dossierId, c.reference)} />)}</div>}
         {!nouvelle && !vue.nouvelleMission.possible && cartes.some((c) => c.offre === "offre2") && (
@@ -224,9 +224,9 @@ export default function FicheMissions({ T, vue, donnees, cartes, structuration, 
         )}
       </SectionBloc>
       <Preconisations T={T} structuration={structuration} onChange={onChange} />
-      <SectionBloc T={T} compact titre={`Missions terminées · ${terminees.length}`} action={terminees.length > 0 && <BoutonReplier ouvert={terminesOuvert} onClick={() => setTerminesOuvert((v) => !v)} />}>
-        {terminees.length === 0 ? <Vide T={T} compact titre="Aucune mission terminée" />
-          : !terminesOuvert ? <Discret T={T}>Liste repliée : « Afficher » pour consulter les missions terminées.</Discret>
+      <SectionBloc T={T} compact titre={`Missions archivées (closes ou abandonnées) · ${terminees.length}`} action={terminees.length > 0 && <BoutonReplier ouvert={terminesOuvert} onClick={() => setTerminesOuvert((v) => !v)} />}>
+        {terminees.length === 0 ? <Vide T={T} compact titre="Aucune mission archivée" />
+          : !terminesOuvert ? <Discret T={T}>Liste repliée : « Afficher » pour consulter les missions archivées, avec leur motif de clôture.</Discret>
           : terminees.map((m) => <MissionTerminee key={m.dossierId} T={T} m={m} deplie={deplie === m.dossierId} enAvant={m.dossierId === missionEnAvant}
               onBasculer={() => basculer(m.dossierId)} onOuvrirMission={onOuvrirMission} lecture={lecture(m.dossierId, m.reference)} />)}
       </SectionBloc>
