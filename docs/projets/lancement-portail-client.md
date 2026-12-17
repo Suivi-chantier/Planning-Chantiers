@@ -115,8 +115,8 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | en ligne (15/12/2026) — fonction d'invitation redéployée le 16/12 (v4) | auto (aucune migration nécessaire) | 18 contrôles verts ; captures (`captures/lancement-t5c/`) ; application ouverte après déploiement | #726 |
 | — | **Démonstration étape 4** | faite (16/12/2026) — essai réel non retenu par Matthieu ; fonction d'invitation redéployée (v4) avec son accord | arrêt | essai complet d'invitation sur une fiche d'essai, e-mail reçu par Matthieu seulement | |
 | 4j | Habillage « D — Clarté Profero » de l'espace client (choix de Matthieu et François sur maquettes) : fond ivoire pâle, cartes blanches arrondies, bandeau bleu nuit à filet or, or pour l'étape en cours, police Manrope installée avec l'application ; textes et règles d'affichage inchangés | en ligne (16/12/2026) | auto | 18 contrôles verts ; captures avant / après sur FRANÇOIS TEST (`captures/lancement-t4j/`) ; en production : police Manrope et fond ivoire constatés sur `/espace-client` ; application ouverte, 0 erreur | #749 |
-| 4k | Engagement de réponse aux messages ramené de 72 h à 24 h ouvrées : texte affiché au client, échéance et alertes du bureau, texte de la notification (fonction `invest_portail_messages_alerte`, non SECURITY DEFINER, texte seul) | en cours | auto (migration de texte vérifiée) | contrôles verts ; fonction en base identique hormis le texte ; captures | |
-| 4l | Nouvelle organisation de l'espace client (maquettes du 17/12) : en-tête personnalisé avec « Dernière mise à jour », bloc « À faire de votre côté », « Votre avancement » avec les 11 étapes repliées, « Préparé pour vous », conseiller compact et bouton fixe « Contacter … » sur téléphone, actualités courtes, « Bientôt » replié en dernier ; ajout de la date de mise à jour des étapes à la vue client `portail_etapes` (droits : accord de Matthieu du 17/12) | à faire | arrêt levé par l'accord du 17/12 pour la date ; auto pour le reste | contrôles verts dont étanchéité à deux clients ; captures avant / après ; longueur téléphone mesurée | |
+| 4k | Engagement de réponse aux messages ramené de 72 h à 24 h ouvrées : texte affiché au client, échéance et alertes du bureau, texte de la notification (fonction `invest_portail_messages_alerte`, non SECURITY DEFINER, texte seul) | en ligne (17/12/2026) — fonctions d'e-mail (invitation, récapitulatif) à redéployer : bloqué par le mode automatique, accord de Matthieu demandé | auto (migration de texte vérifiée) | 18 contrôles verts ; migration `20261217233000_portail_messages_engagement_24h_ouvrees` appliquée, fonction identique hormis le texte, toujours non SECURITY DEFINER ; captures (`captures/lancement-t4k/`) ; application ouverte après déploiement | #859 |
+| 4l | Nouvelle organisation de l'espace client (maquettes du 17/12) : en-tête personnalisé avec « Dernière mise à jour », bloc « À faire de votre côté », « Votre avancement » avec les 11 étapes repliées, « Préparé pour vous », conseiller compact et bouton fixe « Contacter … » sur téléphone, actualités courtes, « Bientôt » replié en dernier ; ajout de la date de mise à jour des étapes à la vue client `portail_etapes` (droits : accord de Matthieu du 17/12) | en cours | arrêt levé par l'accord du 17/12 pour la date ; auto pour le reste | contrôles verts dont étanchéité à deux clients ; captures avant / après ; longueur téléphone mesurée | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
 | 7 | Vague pilote (2 à 5 clients choisis par Matthieu) | à faire | arrêt (envoi réel) | connexions des pilotes constatées | |
 | 8 | Lancement général par vagues | à faire | arrêt par vague | tableau d'adoption | |
@@ -332,6 +332,15 @@ Premier découpage, à revoir après la validation de Matthieu.
   passe de 72 h à 24 h ouvrées. Le délai de réponse du client à une
   proposition d'investissement (72 heures, contrainte en base) n'est pas
   concerné. Tâches 4k et 4l ajoutées, 4k d'abord (plus petite).
+
+- **17/12/2026** — Matthieu : « Non, garde 72 h pour les propositions ».
+  Tâche 4k en ligne (#859). Seuil « échéance proche » du bureau : moins de
+  4 h ouvrées (avant : moins d'un jour ouvré, sans objet avec 24 h).
+  Redéploiement de `portail-inviter-client` et `portail-recap-hebdo` (texte
+  « 24 h ouvrées » dans les e-mails) bloqué par le mode automatique de la
+  session : accord demandé à Matthieu. Tant qu'il n'est pas donné, une
+  invitation dirait encore « 72 h ouvrées ». Aucune invitation n'est prévue
+  d'ici là. Tâche 4l lancée.
 
 ## Comptes rendus
 
