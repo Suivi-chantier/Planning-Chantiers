@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Relances par e-mail : jamais deux relances du même sujet à moins de 7 jours",
+    pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
+    quoi: "Une même relance (par exemple « facture d'acompte pas réglée » sur un chantier) pouvait repartir 4 jours après la précédente : le premier envoi tombait un jeudi, et la semaine de relance suivante commençait dès le lundi. Désormais, pour toutes les relances (Devis, Facturation et Phasage), deux relances du même chantier et du même sujet sont toujours espacées d'au moins 7 jours. Le responsable ne reçoit donc plus de rappel en double dans la même semaine.",
+    comment: "Rien à régler. Sur la fiche chantier, l'étape concernée indique « Relance déjà envoyée le … ; prochaine au plus tôt le … » tant que les 7 jours ne sont pas écoulés. Les relances de sujets différents, ou d'autres chantiers, ne sont pas retenues par cette règle. Une relance dont l'envoi a échoué ne compte pas. Le texte de Réglages → Relances et celui des e-mails (« au plus une par semaine ») le précisent.",
+  },
+  {
+    date: "2026-12-17",
     type: "correctif",
     titre: "Cycle de vie : l'étape « Facture de solde » voit aussi les factures ProGBat",
     pages: [{ id: "chantiers", label: "Chantiers" }],
