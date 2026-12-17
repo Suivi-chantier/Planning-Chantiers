@@ -7,15 +7,14 @@ Document source de François (fait foi pour le détail métier) :
 Projet précédent, en ligne : `docs/projets/profero-energie.md` (espace
 Énergie, chantiers clim, fiche de mise en service signée + PDF).
 
-> **Proposition du 17/12/2026, à valider par François.** Les sections de
-> François ci-dessous sont rédigées par Claude à partir de son plan de
-> lancement (partie 2, « Onglet Énergie de l'application »). Elles deviennent
-> les sections de François dès qu'il les valide ou les corrige ; Claude ne les
-> modifie plus ensuite.
+> Sections de François rédigées par Claude à partir de son plan de lancement
+> (partie 2, « Onglet Énergie de l'application »), **validées par François le
+> 17/12/2026** (« Oui, valide et lance le parc d'équipements »). Claude ne les
+> modifie plus.
 
 ---
 
-<!-- Sections de François : Claude ne les modifie jamais (une fois validées). -->
+<!-- Sections de François : Claude ne les modifie jamais. -->
 
 ## Objectif métier
 
@@ -100,7 +99,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | à faire | Arrêt (règle d'accès de la nouvelle table) | Équipements listés avec t éq. CO₂ et prochain contrôle | |
+| 1.1 | Table du parc d'équipements + calcul t éq. CO₂ et fréquence du contrôle d'étanchéité (module pur) + page « Parc » dans Énergie | en cours | Arrêt (règle d'accès de la nouvelle table) | Équipements listés avec t éq. CO₂ et prochain contrôle | |
 | 1.2 | À la signature d'une fiche de mise en service, ses unités entrent dans le parc (une seule fois) | à faire | Contrôles verts | Fiche signée → équipements créés, sans doublon | |
 | 1.3 | Table des interventions rattachées au parc ; la mise en service devient une intervention ; saisie entretien / contrôle / dépannage / récupération | à faire | Arrêt (règle d'accès) | Historique des interventions par équipement | |
 | 2.1 | Photos obligatoires (4) et champs obligatoires avant signature de la fiche | à faire | Arrêt (stockage des photos) | Signature impossible sans les 4 photos | |
@@ -122,10 +121,17 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   François, après la fin du projet `profero-energie` (accord de François :
   « oui »). En attente de validation des sections de François et des
   réponses aux questions ci-dessous.
+- **17/12/2026** — François valide le projet et lance la tâche 1.1 (« Oui,
+  valide et lance le parc d'équipements »). Les trois questions (saisie
+  technicien sur téléphone, accès à Énergie, compte Trackdéchets) restent sans
+  réponse : en attendant, on garde l'existant — accès au parc pour le bureau,
+  pas pour les ouvriers, espace Énergie réservé à l'admin. Les questions seront
+  reposées avant les tâches qu'elles bloquent (1.3 pour la saisie technicien,
+  2.3 pour Trackdéchets).
 
 ## Comptes rendus
 
-### Avant lancement — questions à François (17/12/2026)
+### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
 
 1. Les techniciens saisissent-ils les interventions sur leur téléphone
    (espace ouvrier) ? Aujourd'hui, les ouvriers n'ont pas accès aux fiches de
