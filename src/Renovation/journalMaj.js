@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Phasage sur téléphone : tout un ouvrage d'un coup d'œil, une tâche par ligne",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, un ouvrage de 40 tâches ne se lit plus trois grosses cartes à la fois : chaque tâche tient sur une ligne fine (avancement, nom, heures faites / prévues, ouvriers, %). Les tâches qui restent à faire sont en haut, les tâches finies en dessous, en lignes plus fines, et peuvent être masquées. Les heures dépassées restent en rouge, avec exactement la même règle qu'avant. Rien ne change sur ordinateur, aucun chiffre ne bouge.",
+    comment: "Dans le Phasage sur téléphone, ouvrez un ouvrage. Les pastilles « À faire · N », « Dépassées · N », « Finies · N » filtrent la liste ; touchez à nouveau la même pastille pour revenir à la vue complète. « ✓ Finies · N — masquer / afficher » replie ou déplie les tâches finies (le téléphone s'en souvient). En faisant défiler, le chemin et les pastilles restent en haut de l'écran. Touchez une ligne pour ouvrir la mise à jour rapide (avancement, heures, ouvriers, comptes rendus, « Modifier tout ») : les boutons compte rendu et crayon de chaque carte y sont regroupés. « Choisir plusieurs » (bouton « Pièces ») met une case à cocher sur chaque ligne.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Relance Phasage : le planning donne la date de début quand le phasage n'a pas de date",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
     quoi: "Un chantier dont aucune tâche du phasage n'est datée n'était jamais relancé (« date de début inconnue »). Désormais, la relance Phasage prend comme date de début le premier jour où le chantier est posé au planning de la semaine. La date prévue au phasage reste prioritaire quand elle existe. Le responsable Phasage est donc aussi prévenu pour les chantiers déjà placés au planning mais dont le phasage n'est ni daté ni prêt.",
