@@ -19,9 +19,16 @@
 //   5. SEULEMENT ICI le service_role agit : adresse de dépôt, lecture / suppression du fichier, confirmation.
 //   6. facture reçue → notification des administrateurs (notification.ts → send-push, mode serveur),
 //      après la confirmation, jamais bloquante.
+//   7. "contrat_url" (tâche 4 de espace-sous-traitant-suite) : la BASE, appelée avec le jeton du
+//      sous-traitant (sous_traitant_contrat_chantier), dit si le chantier est le sien et rend le
+//      chemin du contrat ; le chemin est revérifié (dossier du contrat de CE chantier), puis
+//      SEULEMENT ICI le service_role signe une adresse de lecture de 5 minutes vers ce seul fichier.
 //   Aucun bucket ni aucune table n'est ouvert au sous-traitant.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { lireDemande, controlerFichier, empreinteSha256, estUuid, MESSAGES_CONFIRMATION } from "./regles.mjs";
+import {
+  lireDemande, controlerFichier, empreinteSha256, estUuid, MESSAGES_CONFIRMATION,
+  lireChantierContrat, cheminContratValide, BUCKET_CONTRAT, DUREE_URL_CONTRAT,
+} from "./regles.mjs";
 import { doitNotifier } from "./notificationFacture.mjs";
 import { notifierFactureRecue } from "./notification.ts";
 
@@ -115,6 +122,24 @@ Deno.serve(async (req) => {
       else await envoi;
     }
     return json({ ok: true, code: "recu", depotId: depot.id, nature: depot.nature });
+  }
+
+  if (action === "contrat_url") {
+    const chantierId = lireChantierContrat(corps);
+    if (!chantierId) return json({ ok: false, code: "chantier_introuvable", error: "Chantier inconnu." }, 400);
+    // 7. La base décide avec le jeton de l'appelant : son chantier, son contrat, son chemin.
+    const { data: contrat, error: eContrat } = await sbUtilisateur.rpc("sous_traitant_contrat_chantier", { p_chantier_id: chantierId });
+    if (eContrat) {
+      if (eContrat.code === "42501") return json({ ok: false, code: "acces_refuse", error: "Accès non autorisé." }, 403);
+      return json({ ok: false, code: "indisponible", error: "Contrat indisponible pour le moment." }, 503);
+    }
+    if (!contrat) return json({ ok: false, code: "chantier_introuvable", error: "Ce chantier ne vous est pas confié." }, 404);
+    if (!contrat.disponible) return json({ ok: false, code: String(contrat.etat || "absent") }, 404);
+    const chemin = String(contrat.chemin || "");
+    if (!cheminContratValide(chantierId, chemin)) return json({ ok: false, code: "a_verifier_par_profero" }, 404);
+    const { data: signe, error: eSign } = await sbService.storage.from(BUCKET_CONTRAT).createSignedUrl(chemin, DUREE_URL_CONTRAT);
+    if (eSign || !signe?.signedUrl) return json({ ok: false, code: "fichier_absent", error: "Le contrat n'a pas pu être ouvert." }, 404);
+    return json({ ok: true, url: signe.signedUrl, expireDans: DUREE_URL_CONTRAT });
   }
 
   return json({ ok: false, error: "Action inconnue." }, 400);

@@ -65,6 +65,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Contrat de sous-traitance : déposé sur la fiche chantier, consultable par le sous-traitant",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Le contrat de sous-traitance que Profero rédige pour un chantier sous-traité se range maintenant sur la fiche du chantier, à côté du devis du sous-traitant. Le sous-traitant le retrouve dans son espace, sur la fiche de ce chantier, sans qu'il faille le lui envoyer par e-mail. Il ne voit que le contrat de ses propres chantiers : jamais le devis, ni aucun autre document de Profero. Aucun montant n'est lu dans le contrat : le montant HT du contrat se saisit toujours dans le bloc « Exécution ».",
+    comment: "Fiche chantier, bloc « Exécution » (chantier réglé sur « Sous-traité ») : partie « Contrat de sous-traitance », bouton « Déposer le contrat (PDF) ». Une fois déposé, « Ouvrir / télécharger » l'affiche et « Remplacer le contrat » en dépose une nouvelle version, qui remplace l'ancienne pour le sous-traitant aussi. Dans son espace, le sous-traitant voit la carte « Votre contrat de sous-traitance » avec le bouton « Ouvrir le contrat » ; tant que rien n'est déposé, la carte indique « Le contrat n'a pas encore été déposé par Profero ». Le lien d'ouverture qu'il reçoit ne marche que 5 minutes. Signature électronique : pas prévue.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : les chantiers clim ont leur propre espace",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "Un chantier coché « Chantier clim — Profero Énergie » sur sa fiche est maintenant suivi uniquement dans l'espace Profero Énergie : on y retrouve les mêmes pages que dans Rénovation (planning, chantiers, commandes, équipe, bilans, alertes…), mais seulement avec les chantiers clim. Dans Profero Rénovation, ces chantiers n'apparaissent plus. Chaque chantier est dans un seul des deux espaces, jamais compté deux fois. Les chiffres d'un chantier (marge, heures, commandes) ne changent pas : ce sont les mêmes calculs. Il n'y a pas de total commun aux deux espaces : les totaux de Rénovation ne comptent plus les chantiers clim. Les ouvriers restent les mêmes et leur espace sur téléphone ne change pas.",
