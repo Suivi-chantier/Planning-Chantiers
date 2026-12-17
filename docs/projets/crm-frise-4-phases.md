@@ -102,7 +102,8 @@ d'accès (honoraires réservés à la direction).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
 | 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en ligne | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
-| 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en cours | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | #857 |
+| 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en ligne | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | #857 |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
 | 4 | Archive séparée + clôture manuelle avec motif | à faire | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | — |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
 | 6 | Honoraires attendus par phase, réservés à la direction | à faire | **arrêt : droits d'accès** | verif : « non renseigné » si montant absent ; invisible hors direction | — |
@@ -216,10 +217,14 @@ venir = à faire, en cours = non renseigné)
 | 2 | Projet présenté | en ligne |
 | 2 | Offre acceptée | en ligne |
 | 2 | Compromis signé | en ligne |
-| 3 | Dossier bancaire | en cours |
-| 3 | Offre de prêt | en cours |
-| 3 | Conditions levées | en cours |
-| 3 | Acte signé | en cours |
+| 3 | Dossier bancaire | en ligne |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
+| 3 | Offre de prêt | en ligne |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
+| 3 | Conditions levées | en ligne |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
+| 3 | Acte signé | en ligne |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en cours | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | — |
 | 4 | Travaux | onglet Acquisition (fin des travaux) ; « Pas de travaux » = sans objet ; sinon à cocher |
 | 4 | Mise en location | dossier transmis pour mise en location / gestion (date) ; sinon à cocher |
 | 4 | Bien loué | onglet Acquisition (mise en location le) ; sinon à cocher |
@@ -438,3 +443,26 @@ Dossiers de test (à part) :
   `verif-crm-jalons-coches` non lancé en local (PGlite non installé) : il
   tourne sur GitHub.
 - Entrée ajoutée en tête de `src/Renovation/journalMaj.js` (CRM Clients).
+
+### Tâche 3 — mise en ligne (session principale, 17/12/2026)
+
+- #857 fusionnée (18 contrôles verts), déploiement terminé, application
+  ouverte. Comptage réel : Mission & stratégie 4, Recherche 12, Achat 2,
+  Suivi 1 (19 vrais dossiers).
+
+### Nouvelle demande — décalage d'un dossier (17/12/2026)
+
+- Demande de Matthieu : « Nous pouvons également ajouter le concept de
+  décalage d'un dossier. Par exemple, nous avons travaillé sur un dossier, le
+  financement ne passe pas car les clients doivent retravailler leur dossier
+  et cela prend plusieurs semaines ou mois, alors nous décalons le dossier de
+  recherche dans un futur. »
+- Réponses de Matthieu : carte dans sa phase, grisée (« Décalé · reprise le
+  … »), hors « à traiter » ; à la date, rappel « reprise prévue dépassée »
+  mais le dossier reste décalé jusqu'au clic « Reprendre » ; option dans le
+  geste « Le projet ne se fait pas » ; le client voit « en pause » + date de
+  reprise sur son portail (sans le motif).
+- Réponse « Visites » : « Ok, garde les deux pour les visites ».
+- Ajoutée en tâche 3b, avant l'archive (même moment du parcours que la tâche
+  « retour à la recherche » déjà en ligne).
+
