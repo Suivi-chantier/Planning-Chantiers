@@ -1276,6 +1276,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-isolement-sous-traitant.mjs
 
+      # --- verif-contrat-sous-traitance
+      - name: 'Contrat de sous-traitance — le sous-traitant n''ouvre que le contrat de SON chantier (jamais le devis ni un autre fichier), refus pour collaborateurs, clients Invest et comptes désactivés, adresse signée de 5 minutes par la fonction serveur, dépôt PDF au bureau par la même mécanique que le devis, « bientôt disponible » avant la mise à jour, retour arrière (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-contrat-sous-traitance.mjs
+
   base-embarquee-5:
     name: 'Vérifications base embarquée — accès (5/7)'
     runs-on: ubuntu-latest

@@ -18,6 +18,13 @@
 // écrit dans le montant sans un clic « Confirmer ce montant ». Règles :
 // devisSousTraitant.mjs (module pur).
 //
+// Contrat de sous-traitance (projet « Espace sous-traitant, suite », tâche 4) :
+// le PDF du contrat que Profero réalise, déposé par la même mécanique que le
+// devis (même bucket, même circuit d'enregistrement, mêmes composants
+// LigneFichierDepose / BoutonDepot ci-dessous), dossier sous-traitance-contrat/.
+// Aucune lecture de montant. Le sous-traitant l'ouvre dans son espace.
+// Règles : contratSousTraitance.mjs (module pur).
+//
 // Aucun chiffre n'est calculé ni modifié ici : la marge, le phasage et le
 // planning ne lisent pas encore ce réglage (tâches suivantes du projet).
 import React, { useEffect, useRef, useState } from "react";
@@ -35,6 +42,10 @@ import {
   messageEchecLecture, confirmationMontant, devisDuChantier, champsDepotDevis, libelleDepot, montantAffiche,
   MESSAGE_TOTAL_NON_LU, MESSAGE_TYPE_NON_LISIBLE, MESSAGE_FICHIER_REFUSE,
 } from "./devisSousTraitant.js";
+import {
+  ACCEPT_CONTRAT, dossierContratSousTraitance, fichierContratAccepte, contratDuChantier, champsDepotContrat,
+  libelleDepotContrat, MESSAGE_CONTRAT_REFUSE,
+} from "./contratSousTraitance.js";
 
 // ─── Liste des fournisseurs partagée par le bloc et l'indicateur du bandeau ─
 // Une seule lecture par ouverture de page ; relue après une création.
@@ -129,6 +140,54 @@ function ConsignesSousTraitant({ chantier, onEnregistrer, T, bouton }) {
 }
 
 
+// ─── Fichiers déposés dans le bloc (devis du sous-traitant, contrat) ─────────
+// Une seule mécanique : dépôt dans chantier-documents (uploadDocumentChantier),
+// fiche rangée sur le chantier par onEnregistrer, ouverture par URL signée
+// (urlDocumentChantier).
+
+/** Ouvre un fichier du bucket chantier-documents ; rend null ou la raison de l'échec. */
+async function ouvrirDocumentDepose(chemin) {
+  const url = await urlDocumentChantier(chemin);
+  if (!url) return "Ouverture impossible : " + (derniereErreurDocument() || "erreur inconnue");
+  window.open(url, "_blank", "noopener");
+  return null;
+}
+
+/** Dépose le fichier dans le dossier ; rend { depot } ou { erreur }. */
+async function deposerDocument(fichier, dossier, libelle) {
+  if (!dossier) return { erreur: "Chantier non enregistré : dépôt impossible." };
+  const depot = await uploadDocumentChantier(fichier, dossier);
+  if (!depot) return { erreur: `${libelle} non déposé : ` + (derniereErreurDocument() || "erreur inconnue") };
+  return { depot };
+}
+
+/** Ligne « fichier déposé » : nom, date de dépôt, détail éventuel, bouton Ouvrir / télécharger. */
+function LigneFichierDepose({ fichier, libelleDate, detail = null, ouverture, occupe, onOuvrir, T, bouton }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FONT.sm.size, color: T?.text }}>
+      <Icon as={FileText} size={13}/>
+      <span style={{ fontWeight: 600, wordBreak: "break-all" }}>{fichier.nom}</span>
+      {libelleDate && <span style={{ color: T?.textMuted, fontSize: FONT.xs.size + 1 }}>— {libelleDate}</span>}
+      {detail && <span style={{ color: T?.textMuted, fontSize: FONT.xs.size + 1 }}>— {detail}</span>}
+      <button type="button" onClick={onOuvrir} disabled={occupe} style={bouton(false)}>
+        {ouverture ? "Ouverture…" : "Ouvrir / télécharger"}
+      </button>
+    </div>
+  );
+}
+
+/** Bouton de dépôt (sélecteur de fichier caché). */
+function BoutonDepot({ libelle, accept, occupe, onFichier, bouton }) {
+  return (
+    <label style={{ ...bouton(false), marginTop: 8, opacity: occupe ? 0.6 : 1, cursor: occupe ? "default" : "pointer" }}>
+      <Icon as={Upload} size={12}/>
+      {libelle}
+      <input type="file" accept={accept} disabled={occupe} style={{ display: "none" }}
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; onFichier(f); }}/>
+    </label>
+  );
+}
+
 /**
  * Devis du sous-traitant : dépôt (PDF ou photo), consultation, remplacement,
  * et proposition du total HT lu comme montant du contrat — à confirmer.
@@ -152,12 +211,10 @@ function DevisSousTraitant({ chantier, onEnregistrer, auteur, T, bouton }) {
   const deposer = async (fichier) => {
     if (!fichier) return;
     if (!fichierDevisAccepte(fichier)) { setMessage({ type: "err", texte: MESSAGE_FICHIER_REFUSE }); return; }
-    const dossier = dossierDevisSousTraitant(chantier?.id);
-    if (!dossier) { setMessage({ type: "err", texte: "Chantier non enregistré : dépôt impossible." }); return; }
     setMessage(null); setProposition(null);
     setEtape("envoi");
-    const depot = await uploadDocumentChantier(fichier, dossier);
-    if (!depot) { setEtape(null); setMessage({ type: "err", texte: "Devis non déposé : " + (derniereErreurDocument() || "erreur inconnue") }); return; }
+    const { depot, erreur } = await deposerDocument(fichier, dossierDevisSousTraitant(chantier?.id), "Devis");
+    if (!depot) { setEtape(null); setMessage({ type: "err", texte: erreur }); return; }
     // Lecture du total HT : une proposition, jamais une écriture du montant.
     let prop;
     if (!fichierDevisLisible(fichier)) {
@@ -197,10 +254,9 @@ function DevisSousTraitant({ chantier, onEnregistrer, auteur, T, bouton }) {
   const ouvrir = async () => {
     if (!devis) return;
     setEtape("ouverture");
-    const url = await urlDocumentChantier(devis.chemin);
+    const erreur = await ouvrirDocumentDepose(devis.chemin);
     setEtape(null);
-    if (!url) { setMessage({ type: "err", texte: "Ouverture impossible : " + (derniereErreurDocument() || "erreur inconnue") }); return; }
-    window.open(url, "_blank", "noopener");
+    if (erreur) setMessage({ type: "err", texte: erreur });
   };
 
   const occupe = !!etape || saving;
@@ -210,28 +266,16 @@ function DevisSousTraitant({ chantier, onEnregistrer, auteur, T, bouton }) {
     <div data-devis-sous-traitant style={{ marginTop: 14 }}>
       <div style={etiquette(T)}>Devis du sous-traitant</div>
       {devis ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FONT.sm.size, color: T?.text }}>
-          <Icon as={FileText} size={13}/>
-          <span style={{ fontWeight: 600, wordBreak: "break-all" }}>{devis.nom}</span>
-          {libelleDepot(devis) && <span style={{ color: T?.textMuted, fontSize: FONT.xs.size + 1 }}>— {libelleDepot(devis)}</span>}
-          <span style={{ color: T?.textMuted, fontSize: FONT.xs.size + 1 }}>
-            — total HT lu : {devis.montantLu != null ? montantAffiche(devis.montantLu) : "non lu"}
-          </span>
-          <button type="button" onClick={ouvrir} disabled={occupe} style={bouton(false)}>
-            {etape === "ouverture" ? "Ouverture…" : "Ouvrir / télécharger"}
-          </button>
-        </div>
+        <LigneFichierDepose fichier={devis} libelleDate={libelleDepot(devis)}
+          detail={`total HT lu : ${devis.montantLu != null ? montantAffiche(devis.montantLu) : "non lu"}`}
+          ouverture={etape === "ouverture"} occupe={occupe} onOuvrir={ouvrir} T={T} bouton={bouton}/>
       ) : (
         <div style={{ fontSize: FONT.xs.size + 1, color: T?.textMuted }}>Aucun devis déposé.</div>
       )}
 
       {!lectureSeule && (
-        <label style={{ ...bouton(false), marginTop: 8, opacity: occupe ? 0.6 : 1, cursor: occupe ? "default" : "pointer" }}>
-          <Icon as={Upload} size={12}/>
-          {etape === "envoi" ? "Envoi du devis…" : etape === "lecture" ? "Lecture du total HT…" : devis ? "Remplacer le devis" : "Déposer le devis (PDF ou photo)"}
-          <input type="file" accept={ACCEPT_DEVIS} disabled={occupe} style={{ display: "none" }}
-            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; deposer(f); }}/>
-        </label>
+        <BoutonDepot accept={ACCEPT_DEVIS} occupe={occupe} onFichier={deposer} bouton={bouton}
+          libelle={etape === "envoi" ? "Envoi du devis…" : etape === "lecture" ? "Lecture du total HT…" : devis ? "Remplacer le devis" : "Déposer le devis (PDF ou photo)"}/>
       )}
 
       {!lectureSeule && proposition && (
@@ -262,6 +306,62 @@ function DevisSousTraitant({ chantier, onEnregistrer, auteur, T, bouton }) {
 
       {message && (
         <div style={{ marginTop: 6, fontSize: FONT.xs.size + 1, fontWeight: 600, color: couleurMessage(message.type) }}>{message.texte}</div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Contrat de sous-traitance réalisé par Profero : dépôt (PDF), consultation,
+ * remplacement. Le sous-traitant l'ouvre dans son espace. Aucune lecture de
+ * montant. Lecture seule (onEnregistrer absent) : le contrat reste consultable.
+ */
+function ContratSousTraitance({ chantier, onEnregistrer, auteur, T, bouton }) {
+  const lectureSeule = !onEnregistrer;
+  const contrat = contratDuChantier(chantier);
+  const [etape, setEtape] = useState(null);         // null | "envoi" | "ouverture"
+  const [message, setMessage] = useState(null);     // { type: "ok" | "err", texte }
+  useEffect(() => { setMessage(null); }, [chantier?.id]);
+  const enregistrerRef = useRef(onEnregistrer);
+  enregistrerRef.current = onEnregistrer;
+
+  const deposer = async (fichier) => {
+    if (!fichier) return;
+    if (!fichierContratAccepte(fichier)) { setMessage({ type: "err", texte: MESSAGE_CONTRAT_REFUSE }); return; }
+    setMessage(null);
+    setEtape("envoi");
+    const { depot, erreur } = await deposerDocument(fichier, dossierContratSousTraitance(chantier?.id), "Contrat");
+    if (!depot) { setEtape(null); setMessage({ type: "err", texte: erreur }); return; }
+    const r = await enregistrerRef.current?.(champsDepotContrat({ depot, deposeLe: new Date().toISOString(), deposePar: auteur || null }));
+    setEtape(null);
+    if (!r?.ok) { setMessage({ type: "err", texte: "Contrat envoyé mais non rattaché au chantier : " + (r?.erreur || "erreur inconnue") }); return; }
+    setMessage({ type: "ok", texte: "Contrat enregistré : le sous-traitant peut l'ouvrir dans son espace." });
+  };
+
+  const ouvrir = async () => {
+    if (!contrat) return;
+    setEtape("ouverture");
+    const erreur = await ouvrirDocumentDepose(contrat.chemin);
+    setEtape(null);
+    if (erreur) setMessage({ type: "err", texte: erreur });
+  };
+
+  const occupe = !!etape;
+  return (
+    <div data-contrat-sous-traitance style={{ marginTop: 14 }}>
+      <div style={etiquette(T)}>Contrat de sous-traitance (le sous-traitant l'ouvre dans son espace)</div>
+      {contrat ? (
+        <LigneFichierDepose fichier={contrat} libelleDate={libelleDepotContrat(contrat)}
+          ouverture={etape === "ouverture"} occupe={occupe} onOuvrir={ouvrir} T={T} bouton={bouton}/>
+      ) : (
+        <div style={{ fontSize: FONT.xs.size + 1, color: T?.textMuted }}>Aucun contrat déposé : le sous-traitant voit « Le contrat n'a pas encore été déposé par Profero ».</div>
+      )}
+      {!lectureSeule && (
+        <BoutonDepot accept={ACCEPT_CONTRAT} occupe={occupe} onFichier={deposer} bouton={bouton}
+          libelle={etape === "envoi" ? "Envoi du contrat…" : contrat ? "Remplacer le contrat" : "Déposer le contrat (PDF)"}/>
+      )}
+      {message && (
+        <div style={{ marginTop: 6, fontSize: FONT.xs.size + 1, fontWeight: 600, color: message.type === "ok" ? "#22c55e" : "#e15a5a" }}>{message.texte}</div>
       )}
     </div>
   );
@@ -443,9 +543,12 @@ export default function BlocExecutionChantier({ chantier, onEnregistrer = null, 
         </div>
       )}
 
-      {/* Devis et consignes : seulement pour un chantier déjà enregistré comme sous-traité. */}
+      {/* Devis, contrat et consignes : seulement pour un chantier déjà enregistré comme sous-traité. */}
       {initial.mode === MODE_SOUS_TRAITE && sousTraite && (
         <DevisSousTraitant chantier={chantier} onEnregistrer={onEnregistrer} auteur={auteur} T={T} bouton={bouton}/>
+      )}
+      {initial.mode === MODE_SOUS_TRAITE && sousTraite && (
+        <ContratSousTraitance chantier={chantier} onEnregistrer={onEnregistrer} auteur={auteur} T={T} bouton={bouton}/>
       )}
       {initial.mode === MODE_SOUS_TRAITE && sousTraite && (
         <ConsignesSousTraitant chantier={chantier} onEnregistrer={onEnregistrer} T={T} bouton={bouton}/>

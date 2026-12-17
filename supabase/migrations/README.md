@@ -607,3 +607,18 @@ réécrite, aucune table, aucune policy, aucun droit, aucune fonction.
 fonctionne comme avant : seule la notification échoue (journalisée).
 Retour arrière : `sql/202612_notification_facture_sous_traitant_rollback.sql`.
 Vérification : `node scripts/verif-notification-facture-sous-traitant.mjs`.
+
+`20261217180000_sous_traitant_contrat.sql` — NON appliquée (numéro provisoire,
+en attente de l'accord de François : changement de droits) — projet « Espace
+sous-traitant, suite », tâche 4. Crée la fonction protégée
+`public.sous_traitant_contrat_chantier(text)` (SECURITY DEFINER, lecture seule,
+search_path vide, identité en tête par `sous_traitant_fournisseur_id()`,
+42501 sinon) : rend au sous-traitant le chemin du contrat de SON chantier
+sous-traité, et seulement s'il est rangé dans `sous-traitance-contrat/<chantier>/`
+(jamais le devis du sous-traitant ni un autre fichier). Exécution : authenticated
+seulement. Aucune table, aucune policy, aucun bucket, aucune écriture. Le fichier
+est servi par la fonction serveur sous-traitant-depot (action « contrat_url »,
+adresse signée de 5 minutes). Tant qu'elle manque, l'espace sous-traitant affiche
+« Bientôt disponible ».
+Retour arrière : `sql/202612_sous_traitant_contrat_rollback.sql`.
+Vérification : `node scripts/verif-contrat-sous-traitance.mjs`.
