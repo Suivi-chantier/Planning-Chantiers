@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Planning semaine : le total prévu de la semaine dans la fenêtre d'une case",
+    pages: [{ id: "planning", label: "Planning semaine" }],
+    quoi: "En bas de la fenêtre d'une case, après l'argent prévu du chantier et celui de la journée, s'affiche le total prévu de toute la semaine, tous chantiers.",
+    comment: "« Semaine tous chantiers : X € » = toutes les autres cases de la semaine telles qu'enregistrées + la case en cours de modification (le total suit les heures et les ouvriers changés). Une fois la case enregistrée, c'est exactement « Argent prévu · semaine » du planning. Un « + » signale des lignes non chiffrées : le total est alors un minimum.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "CRM Clients : clôturer un dossier avec son motif, et retrouver les dossiers clos ou abandonnés dans les « Archives »",
     pages: [{ id: "crm", label: "CRM Clients" }],
