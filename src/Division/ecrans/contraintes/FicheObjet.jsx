@@ -4,6 +4,9 @@
 // structurelle d'un mur (porteur / non porteur / inconnu, cloison modifiable),
 // confirmation d'un élément proposé, reclassement, contraintes rattachées
 // (dont la hauteur sous plafond d'une pièce). « Porteur » n'est jamais déduit.
+// Tâche 1 du projet plan-decoupe-premiers-retours : nom lisible (nomsPieces.mjs) ;
+// « Ce n'est pas une pièce » : la même opération que « Reclasser… › Aucun de ces
+// types » (classify), en un geste, avec confirmation ; annulable (« Annuler »).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
 import { BY_TYPE } from "../../regles/catalogue.js";
@@ -14,6 +17,7 @@ import {
 } from "../../contraintes/outilsSaisie.js";
 import { Champ, Ligne, Pastille, Section, champStyle, lienStyle } from "./uiContraintes.jsx";
 import { VAR } from "../couleursPlan.js";
+import { AIDE_RETIRER_PIECE, nomElement } from "../nomsPieces.js";
 
 const CLASSEMENT = { IDENTIFIED: ["validated", "Confirmé"], PROPOSED: ["conditional", "Proposé — à confirmer"], UNKNOWN: ["unknown", "Inconnu"] };
 const nombre = (v, d = 2) => (v === null || v === undefined ? null : Number(v).toFixed(d).replace(".", ","));
@@ -29,12 +33,13 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
   const ajoutables = typesRattachables(o, rattachees);
   const inconnu = (t = "inconnue") => <span style={s.inconnu}>{t}</span>;
   const [genre, texte] = CLASSEMENT[o.classification] || CLASSEMENT.UNKNOWN;
-  const nom = o.element_type ? LIBELLE_OBJET[o.element_type] : p.role === "ENVELOPE" ? "Enveloppe" : "Élément non classé";
+  const nom = o.element_type ? nomElement(etat, o.id) || LIBELLE_OBJET[o.element_type] : p.role === "ENVELOPE" ? "Enveloppe" : "Élément non classé";
+  const retirer = () => window.confirm(`« ${nom} » n'est pas une pièce ?\nElle sort de la liste des pièces. Annulable avec « Annuler ».`) && onOps([opReclasser(o.id, "NONE")]);
   const hsp = rattachees.find((c) => c.type === "CEILING_HEIGHT");
   return (
     <div data-plan-v2-fiche-objet={o.id}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <div style={{ fontWeight: 800, fontSize: 15 }}>{nom} <span style={{ color: T.textSub, fontSize: 12, fontWeight: 600 }}>· {o.id}</span></div>
+        <div style={{ fontWeight: 800, fontSize: 15 }}>{nom}</div>
         <span style={{ display: "inline-flex", gap: 4 }}><Pastille genre={genre}>{texte}</Pastille>{o.locked && <Pastille>🔒 verrouillé</Pastille>}</span>
       </div>
       <div style={{ margin: "8px 0" }}>
@@ -80,6 +85,9 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
         {o.classification === "PROPOSED" && o.element_type && (
           <button type="button" disabled={ro} onClick={() => onOps([opConfirmerObjet(o.id)])} style={s.boutonPrincipal(!ro)}>Confirmer « {LIBELLE_OBJET[o.element_type]} »</button>
+        )}
+        {o.element_type === "ROOM" && (
+          <button type="button" disabled={ro} onClick={retirer} data-plan-v2-retirer-piece={o.id} title={AIDE_RETIRER_PIECE} style={s.bouton(!ro)}>Ce n'est pas une pièce</button>
         )}
         <select aria-label="Reclasser" value="" disabled={ro} style={{ ...champStyle(T), width: "auto" }}
           onChange={(e) => e.target.value && onOps([opReclasser(o.id, e.target.value)])}>

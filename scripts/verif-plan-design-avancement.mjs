@@ -139,8 +139,9 @@ jamaisFait(avancement({ lectures: { rdc: lecture({ erreurPreparation: "rapport i
   const av = avancement({ lectures: { rdc: lecture({ bilan: SANS_ENTREE }) } });
   ok(etat(av, "releve").etat === "bloque" && etat(av, "releve").libelleEtat === "bloqué" && etat(av, "releve").detail.includes(NO_ENTRANCE_MSG),
     `blocage du bilan (cas « plateau : aucune entrée ») : « bloqué : ${etat(av, "releve").detail} »`);
-  ok(etat(av, "decoupe").etat === "bloque" && av.suivante.cle === "releve" && av.suivante.etat === "bloque" && av.suivante.texte === "Lever le blocage",
-    "découpe « bloqué » aussi, étape suivante : lever le blocage dans Contraintes");
+  ok(etat(av, "decoupe").etat === "bloque" && av.suivante.cle === "releve" && av.suivante.etat === "bloque" && av.suivante.texte === "Placer l'entrée"
+    && av.suivante.cible.vuePlan === "contraintes" && av.suivante.cible.demande?.choix === "ENTRANCE",
+    "découpe « bloqué » aussi, étape suivante : « Placer l'entrée » (Contraintes, Entrée présélectionnée ; tâche 1 du projet plan-decoupe-premiers-retours)");
   ok(!etat(av, "releve").detail.includes("Géométrie validée sur la version courante"), "blocages déjà portés par les étapes 1–2 non répétés");
   const ref = avancement({ statuts: { rdc: statut("REFUSED") } });
   ok(etat(ref, "geometrie").etat === "bloque" && /refusée/.test(etat(ref, "geometrie").detail), "validation de la géométrie refusée : « bloqué : … », jamais « fait »");

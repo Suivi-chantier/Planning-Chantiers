@@ -4191,12 +4191,12 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             onEnregistrer={setChantiers && saveConfig ? (champs) => enregistrerExecutionChantier(selectedChantier.id, champs) : null}/>
         )}
 
-        {/* ── Profero Énergie (tâche 4) : fiches de mise en service clim
+        {/* ── Profero Énergie (tâches 4 et 5) : fiches de mise en service clim
              (table chantier_mises_en_service_clim), chantier clim seulement.
-             Brouillon ; signature et PDF : tâche 5. ── */}
+             Brouillon, signature du client, fiche figée, PDF. ── */}
         {selectedChantier && selectedChantier.est_clim === true && (
           <BlocMiseEnServiceClim key={`mes-clim-${selectedChantier.id}`} chantier={selectedChantier} T={T} acc={acc}
-            auteur={profil?.nom || null} carte={carteFiche} titre={sectionTitle}
+            auteur={profil?.nom || null} carte={carteFiche} titre={sectionTitle} operation={operationSel}
             peutEnregistrer={!!(setChantiers && saveConfig)}/>
         )}
 

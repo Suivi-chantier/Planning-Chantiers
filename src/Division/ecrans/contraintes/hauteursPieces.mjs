@@ -101,6 +101,26 @@ export function resumeHauteurs(lignes) {
   return parts.join(" · ");
 }
 
+const pieces = (n) => `${n} pièce${n > 1 ? "s" : ""}`;
+
+/**
+ * Compteur des hauteurs de la colonne de droite du plan et de la revue (tâche 1 du projet
+ * plan-decoupe-premiers-retours) : la revue du moteur compte les pièces SANS hauteur propre
+ * (revue.rooms_without_ceiling_height, sortie inchangée) ; l'écran dit ce que cela veut dire.
+ * Une pièce sans hauteur propre prend celle du niveau : « 6 pièces à la hauteur du niveau (2,67 m) » ;
+ * niveau sans hauteur : « 6 pièces : hauteur non mesurée » ; les autres : « 1 pièce avec sa propre hauteur ».
+ * → [{ cle: "niveau" | "non_mesuree" | "propre", texte }] (vide s'il n'y a aucune pièce).
+ */
+export function compteHauteurs({ nbPieces, sansHauteurPropre, niveau }) {
+  const sans = Math.max(0, Math.min(nbPieces, sansHauteurPropre));
+  const avec = nbPieces - sans;
+  const h = texteMetres(hauteurNiveau(niveau || {}));
+  const out = [];
+  if (sans) out.push(h ? { cle: "niveau", texte: `${pieces(sans)} à la hauteur du niveau (${h})` } : { cle: "non_mesuree", texte: `${pieces(sans)} : hauteur ${NON_MESUREE}` });
+  if (avec) out.push({ cle: "propre", texte: `${pieces(avec)} avec ${avec > 1 ? "leur" : "sa"} propre hauteur` });
+  return out;
+}
+
 /**
  * Opérations d'une saisie de hauteur dans la ligne (mêmes opérations que la fiche).
  * `nouvelId` : identifiant donné à la contrainte créée (pièce sans hauteur propre).

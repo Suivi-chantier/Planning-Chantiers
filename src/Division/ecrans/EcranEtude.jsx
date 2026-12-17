@@ -57,6 +57,7 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
   const [appliquees, setAppliquees] = useState(0); // actions de l'assistant appliquées : plan relu
   const [revisionPlan, setRevisionPlan] = useState(0); // plan modifié depuis le relevé technique : il est relu
   const [fichierPropose, setFichierPropose] = useState(null); // { niveauId, fichier } : DXF de la visite à importer
+  const [demande, setDemande] = useState(null); // action demandée par la barre d'avancement (etude/demandesEtude.js)
   const niveaux = useRef(null);
   const plansRef = useRef(plans);
   const auto = useRef(false);
@@ -107,10 +108,10 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
     setPlans(plansRef.current);
   };
   const ouvrirPlan = (n) => { setNiveauOuvert(n); setVuePlan("plan"); setOnglet("plan"); };
-  // Barre d'avancement (« Étape suivante », étapes) : onglet, sous-onglet du plan et niveau où agir.
-  const allerA = ({ onglet: o, vuePlan: v = null, niveauId = null }) => {
-    const n = (niveaux.current || []).find((x) => x.id === niveauId); if (n) setNiveauOuvert(n); if (v) setVuePlan(v); setOnglet(o); };
-
+  // Barre d'avancement (« Étape suivante », étapes, bouton d'un blocage) : onglet, sous-onglet du plan, niveau où agir et `demande` à l'arrivée.
+  const allerA = ({ onglet: o, vuePlan: v = null, niveauId = null, demande: d = null }) => {
+    const n = (niveaux.current || []).find((x) => x.id === niveauId); if (n) setNiveauOuvert(n); if (v) setVuePlan(v); setOnglet(o);
+    if (d) setDemande({ ...d, niveauId: n?.id ?? niveauOuvert?.id ?? null, n: Date.now() }); };
   // « Importer le plan de la visite » : ouvre l'onglet Plan du niveau avec le DXF présélectionné.
   const importerPlanVisite = useCallback((niveauId, fichier) => {
     const n = (niveaux.current || []).find((x) => x.id === niveauId);
@@ -163,7 +164,7 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
       <BarreOngletsEtude T={T} s={s} onglet={onglet} onChoisir={setOnglet} assistantOuvert={assistant.ouvert}
         onAssistant={() => setAssistant((a) => ({ ouvert: !a.ouvert, monte: true }))}/>
       <ContenuOngletEtude T={T} acc={acc} s={s} onglet={onglet} onAller={setOnglet} etude={etude} archivee={archivee}
-        plans={plans} statuts={statuts} rafraichir={rafraichir} revisionPlan={revisionPlan} appliquees={appliquees} fichierPropose={fichierPropose}
+        plans={plans} statuts={statuts} rafraichir={rafraichir} revisionPlan={revisionPlan} appliquees={appliquees} fichierPropose={fichierPropose} demande={demande}
         niveauxEtude={niveauxEtude} niveauOuvert={niveauOuvert} onChoisirNiveau={setNiveauOuvert} vuePlan={vuePlan} onVuePlan={setVuePlan}
         onRepris={() => { setNiveauOuvert(null); setRafraichir((x) => x + 1); }} onImporterPlan={importerPlanVisite}
         onOuvrirPlan={ouvrirPlan} onNiveauxCharges={niveauxCharges}

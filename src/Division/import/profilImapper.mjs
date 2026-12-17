@@ -34,6 +34,15 @@ export { CALQUE_PIECES_IMAPPER, CALQUE_MURS_IMAPPER };
 export const CALQUES_COMPAGNONS_IMAPPER = Object.freeze(["A-AREA", "A-AREA-IDEN", "A-WALL-CNTR", "A-WALL-MERGED", "A-ANNO-DIMS"]);
 export const COMPAGNONS_MINIMUM = 2;
 
+/**
+ * Calques qui répètent, en contours fermés, les pièces ou les murs déjà importés
+ * (A-AREA : mêmes contours que A-AREA-ONE-POLYLINE ; A-WALL-MERGED : emprises
+ * fusionnées). Quand le profil iMapper est appliqué, l'écran ne les présente pas
+ * comme « contours fermés non reconnus » mais comme doublons ignorés (affichage
+ * seulement : l'import et le moteur n'en changent pas).
+ */
+export const CALQUES_DOUBLONS_IMAPPER = Object.freeze(["A-AREA", "A-WALL-MERGED"]);
+
 /** Correspondance iMapper (calque → type du moteur), un seul calque de contour de pièces. */
 export const CORRESPONDANCE_IMAPPER = Object.freeze({ [CALQUE_PIECES_IMAPPER]: "ROOM", [CALQUE_MURS_IMAPPER]: "WALL" });
 
@@ -50,6 +59,17 @@ export function profilImapper(calquesDuFichier) {
   const compagnons = CALQUES_COMPAGNONS_IMAPPER.filter((c) => presents.has(c));
   if (compagnons.length < COMPAGNONS_MINIMUM) return null;
   return { format: "IMAPPER", correspondance: { ...CORRESPONDANCE_IMAPPER }, compagnons };
+}
+
+/**
+ * Vrai si le réglage iMapper a été appliqué à cet état de plan : au moins une
+ * pièce sur le calque des pièces iMapper et la signature iMapper présente dans
+ * les calques des objets.
+ */
+export function profilImapperApplique(objets) {
+  const liste = Array.isArray(objets) ? objets : Object.values(objets || {});
+  const pieceImapper = liste.some((o) => o?.element_type === "ROOM" && maj(o.layer) === CALQUE_PIECES_IMAPPER);
+  return pieceImapper && profilImapper(liste.map((o) => o?.layer)) !== null;
 }
 
 /** Vrai si la correspondance est exactement celle du profil iMapper (casse des calques indifférente). */

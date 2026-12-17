@@ -1,0 +1,157 @@
+# Projet : Issue d'un projet client — retour à la recherche ou clôture chez le notaire
+
+Demandes de Matthieu du 17/12/2026 :
+1. « Lorsque nous validons un projet pour un client mais que celui-ci n'est pas
+   accepté après signature du compromis à cause du financement ou de
+   l'urbanisme par exemple, que le dossier revienne à la recherche de projet
+   sans date fixée. » Plan en 3 étapes proposé par Claude (geste « Le projet ne
+   se fait pas → retour à la recherche », avec modification de la règle de la
+   base) et validé : « Oui, lance le projet en 3 étapes ».
+2. « Il faut également que nous puissions classer le client / projet comme
+   terminé (signature notaire) avec l'acte en archive. » Ajoutée au projet
+   comme étape 3 (voir journal).
+
+> Les sections de François ci-dessous ont été rédigées par Claude à partir des
+> demandes et du plan validé par Matthieu le 17/12/2026.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Un projet d'acquisition peut finir de deux façons, et le CRM doit savoir les
+traiter toutes les deux sans bricolage.
+
+- **Le projet tombe** après le compromis (financement refusé, urbanisme
+  refusé, vendeur qui se retire…). Aujourd'hui le dossier reste bloqué en
+  Financement (cas réels au 17/12/2026 : Bessonneau, Sanyas, MARTIN Thibault)
+  et aucune règle ne permet de revenir en arrière. Objectif : un geste
+  « Le projet ne se fait pas → retour à la recherche » qui remet la mission en
+  Recherche, sans date, avec le motif gardé, le bien abandonné gardé dans
+  l'historique, et les étapes suivantes remises « à venir ».
+- **Le projet aboutit** à la signature chez le notaire. Objectif : un geste
+  « Signature chez le notaire » qui enregistre la date de signature, range
+  l'acte (PDF) dans les documents du client comme acte archivé, termine les
+  étapes d'achat restantes et fait passer le dossier en **Suivi** (travaux,
+  mise en location). Le dossier n'est PAS clôturé à l'acte : la clôture vers
+  l'archive se fait plus tard, à la main, avec un motif (projet
+  `crm-frise-4-phases`). *(Modifié le 17/12/2026 à la demande de Matthieu :
+  « Oui, modifie l'étape 3 et crée le projet ».)*
+
+## Règles et invariants
+
+- Rien ne se fait sans geste explicite d'un conseiller, avec un motif pour le
+  retour à la recherche. Aucune donnée existante n'est modifiée par la mise en
+  ligne : les dossiers Bessonneau, Sanyas, MARTIN Thibault ne sont pas touchés.
+- La règle de la base (`invest_etapes_regles_pilotage`) n'est assouplie que
+  pour ce cas : une étape ne redevient « à venir » qu'avec un motif ; aucun
+  autre enchaînement ne change. Pas de fonction SECURITY DEFINER nouvelle.
+- Rien n'est supprimé : tâches des étapes remises à venir passées « non
+  concerné » ; bien abandonné et acte gardés ; tout est tracé dans le journal
+  de l'étape / du dossier.
+- Une écriture à moitié faite est dite clairement (ex. Recherche rouverte mais
+  une étape suivante non remise « à venir »).
+- L'acte est stocké dans le stockage existant des documents client (même
+  bucket, mêmes droits) ; aucun nouveau bucket sans la policy
+  `profero_collaborateurs_seulement`.
+
+## Hors périmètre
+
+- Les missions Offre 2 (déjà closes par « transmis »), audit patrimonial.
+- La reprise automatique des dossiers déjà bloqués.
+- Le portail client (l'acte n'y est pas montré automatiquement).
+- Le passage du dossier à Profero Rénovation après la signature.
+
+## Description des étapes
+
+1. **Règle de la base** : autoriser le retour d'une étape à « à venir »
+   uniquement avec un motif (commentaire), et rien d'autre ; module pur
+   `transitions.mjs` aligné.
+2. **Geste « Le projet ne se fait pas → retour à la recherche »** dans
+   « Autres actions » des étapes après la Recherche : motif (financement
+   refusé, urbanisme refusé, vendeur, autre + précision) ; Recherche en cours,
+   prochaine action « Relancer la recherche », sans date, Profero qui agit ;
+   étapes suivantes « à venir », tâches ouvertes « non concerné » ; bien
+   abandonné gardé avec le motif.
+3. **Geste « Signature chez le notaire »** : date de signature, dépôt de
+   l'acte (PDF) rangé comme « Acte authentique » dans les documents du
+   client, étapes restantes de l'acquisition terminées, étape Suivi en
+   cours ; le dossier reste dans le CRM (il passe en Suivi) et la fiche client
+   montre « Acte signé le JJ/MM/AAAA » avec un lien vers l'acte. Pas de
+   clôture du dossier à cette étape. *(Modifiée le 17/12/2026 à la demande de
+   Matthieu.)*
+4. **Journal des mises à jour et guide du conseiller.**
+
+## Validation automatique
+
+Règle par défaut de `CLAUDE.md` (mode projet) : mise en ligne si contrôles
+verts ; migration appliquée sans demander une fois vérifiée (relue en entier,
+essayée dans une transaction annulée, enregistrée comme appliquée). Arrêts
+obligatoires de `CLAUDE.md` maintenus.
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en ligne | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | #814 (migration appliquée 17/12/2026, version 20261217103340) |
+| 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | à faire | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | — |
+| 3 | Geste « Signature chez le notaire » : acte archivé, dossier passe en Suivi | à faire | contrôles verts | verif : acte rangé, étapes d'achat terminées, Suivi en cours, dossier non clos | — |
+| 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
+
+## Journal des décisions
+
+- 17/12/2026 — Projet lancé sur accord de Matthieu (« Oui, lance le projet en
+  3 étapes »), modification de la règle de la base comprise. Accord de
+  fusionner chaque étape une fois les contrôles verts (projets précédents).
+- 17/12/2026 — Seconde demande de Matthieu (clôture notaire + acte archivé)
+  arrivée pendant le lancement : ajoutée comme étape 3 car elle porte sur le
+  même moment de la mission (issue du projet) et touche les mêmes écrans ;
+  le journal et le guide passent en étape 4.
+- 17/12/2026 — Vérifié : `invest_etapes_regles_pilotage` est en SECURITY
+  INVOKER (pas DEFINER) ; `invest_transition_etape_autorisee` porte la
+  matrice. Statut de dossier « clos » et colonnes `date_cloture`,
+  `motif_cloture` existent déjà.
+- 17/12/2026 — Matthieu a défini la logique du CRM en 4 phases (Mission &
+  stratégie · Recherche · Achat · Suivi, clôture manuelle vers une archive
+  séparée). L'étape 3 « clôture à l'acte » la contredisait. Proposé :
+  l'acte signé fait passer le dossier en Suivi au lieu de le clôturer.
+  Réponse : « Oui, modifie l'étape 3 et crée le projet ». Objectif et étape 3
+  réécrits en conséquence ; projet `crm-frise-4-phases` créé, il démarre
+  après celui-ci.
+
+## Comptes rendus
+
+### Tâche 1 — 17/12/2026 (sous-agent)
+
+- Demande de fusion #814, branche `claude/issue-projet-t1-1797500789`.
+  Migration `20261217103340_invest_etapes_remise_a_venir.sql` **non
+  appliquée** (la session principale l'applique après contrôles verts).
+- Définitions réelles en base relues : identiques à la migration 2a ; la
+  migration en part. Essai dans une transaction annulée (rôle service_role,
+  soumis aux règles ; l'outil SQL tourne en `postgres`, qui y échappe) :
+  sans motif refusé, motif vide refusé, avec motif accepté (dates, balle,
+  blocage à vide), « à venir → terminée » refusé ; après annulation,
+  fonctions et ligne de test inchangées.
+- Dates : la règle de la base remet `date_debut` et `date_fin` à vide au
+  passage « → à venir » ; `blocage_motif`, `bloquee_depuis` et la balle
+  l'étaient déjà par `invest_etapes_avant_ecriture` (non modifiée).
+- Point pour la tâche 2 : depuis « Bloquée », le journal écrit « débloquée
+  (À venir) » sans le motif dans le résumé (fonction de journal inchangée,
+  security definer) ; le motif reste dans le commentaire de l'étape.
+
+### Tâche 1 — application de la migration (session principale, 17/12/2026)
+
+- SQL relu en entier : deux `create or replace function` (matrice et règles,
+  security invoker conservé) et deux `revoke` identiques à la 2a ; aucune
+  table, policy ni donnée touchée.
+- Appliquée en base, enregistrée sous la version `20261217103340` ; fichier
+  renommé en conséquence (et ses références dans les deux verif et
+  `transitions.mjs`).
+- Contrôle après : « Terminée → À venir » autorisé, « À venir → Terminée »
+  toujours refusé, règles toujours aux droits de l'appelant.
+

@@ -335,7 +335,7 @@ await test("4. bloc « Mise en service clim » dans la fiche chantier, seulement
   assert.match(bloc, /Charge totale : \{charge\.texte\}/);
   assert.match(bloc, /A_RENSEIGNER/, "attestation de capacité signalée « à renseigner »");
   assert.doesNotMatch(sansCommentairesJs(bloc), /supabase/, "le bloc passe par le module de données");
-  assert.doesNotMatch(sansCommentairesJs(bloc), /signature|signer|pdf/i, "pas de signature ni de PDF (tâche 5)");
+  // Signature, verrouillage et PDF (tâche 5) : contrôlés par verif-energie-signature-mes.mjs.
 });
 await test("4. module de données séparé, sans suppression ; access.js non touché", () => {
   const donnees = sansCommentairesJs(lire("src/Renovation/miseEnServiceClimDonnees.js"));
