@@ -58,7 +58,7 @@ Règle par défaut de `CLAUDE.md` (mode projet).
 | 1 | Lisibilité après import : pièces nommées « Pièce à définir N » (numéro stable partout ; nom/usage s'il existe ; code dans « Détails techniques ») ; doublons iMapper (A-AREA, etc.) masqués avec mention ; « Pièces sans hauteur » remplacé par « N pièces à la hauteur du niveau (x m) » / « non mesurée » ; sélection synchronisée plan ↔ colonne de droite, fiche de l'élément en haut à droite ; blocages : un bouton d'action par blocage, pièces en cause nommées et mises en évidence (« Pièce 2 et Pièce 3 se recouvrent sur ~45 m² »), possibilité de retirer une pièce en trop vérifiée | en ligne | défaut | captures sur la fixture iMapper réelle ; vérification : nom stable, sélection, libellés de blocage | #818 |
 | 2 | Import du PDF iMapper avec le DXF (facultatif) : réutilise releveImapperImport.js / releveImapper.mjs ; pièces nommées « Pièce N » d'après le PDF (par surface) ; photos de la pièce affichées en la cliquant ; écart de surface PDF/DXF signalé ; reprise du PDF déposé à la visite terrain | en ligne | défaut ; arrêt si droits du stockage à modifier | vérification sur un PDF iMapper ; photos en stockage privé | #824 |
 | 3 | Écran de recherche « Bien ou opération » (ordinateur et téléphone) : barre de recherche (référence, adresse, ville, nom ; sans accents ni casse), filtres Tous / Biens Invest / Opérations Réno, conseiller (biens : `conseiller_profero`) / chargé d'affaires (opérations : `charge_affaires_nom`) avec « Non renseigné », ville, avis du bien, « avec une étude » ; résultats en cartes avec nombre d'études ; « Études récentes » ; compteur et message « aucun résultat » | en ligne | défaut | vérification : recherche sans accents, filtres combinés, « Non renseigné » ; capture 390 px | #843 |
-| 4 | Pièces qui se recouvrent : zone commune montrée (surface), corrections en un clic avec aperçu et confirmation (zone à l'une des pièces, pièce à part, réunir, retirer une pièce), nouvelle opération de plan annulable et versionnée (DXF jamais modifié), signalement dès l'import, recommandation possible par l'assistant (confirmation obligatoire) | en cours | défaut ; références de découpe inchangées | vérification : surfaces recalculées par le moteur, annulation, références inchangées ; cas Briollay au banc | — |
+| 4 | Pièces qui se recouvrent : zone commune montrée (surface), corrections en un clic avec aperçu et confirmation (zone à l'une des pièces, pièce à part, réunir, retirer une pièce), nouvelle opération de plan annulable et versionnée (DXF jamais modifié), signalement dès l'import, recommandation possible par l'assistant (confirmation obligatoire) | en ligne | défaut ; références de découpe inchangées | vérification : surfaces recalculées par le moteur, annulation, références inchangées ; cas Briollay au banc | #854 |
 
 ## Journal des décisions
 
@@ -265,7 +265,7 @@ Captures (exemple issu des tests, données fictives) :
 `/tmp/claude-0/s/035559896740/scratchpad/retours-t3/` (1440 et 390 px : accueil,
 recherche + filtres, aucun résultat, bien choisi ; aucun débordement horizontal).
 
-### Tâche 4 — pièces qui se recouvrent corrigées dans l'application
+### Tâche 4 — pièces qui se recouvrent corrigées dans l'application (#854)
 
 Ce qui change à l'écran (onglet Plan) :
 - dès l'ouverture du plan (donc juste après l'import), un encadré au-dessus du plan dit quelles pièces se
@@ -306,7 +306,13 @@ Ce qui a changé pour l'équipe (conducteurs, direction) dans Profero Plan :
   qui se recouvrent ») au lieu d'un « Lever le blocage » sans explication ;
 - le PDF iMapper se joint au DXF : les photos de chaque pièce s'affichent en la
   cliquant, pour placer fenêtres, chutes et rampants depuis le bureau ; les
-  surfaces du PDF et du plan sont comparées et tout écart est signalé.
+  surfaces du PDF et du plan sont comparées et tout écart est signalé ;
+- tâche 3 (#843) : le bien ou l'opération se choisit par un vrai écran de
+  recherche (barre, filtres dont le conseiller, études récentes) ;
+- tâche 4 (#854) : deux pièces qui se recouvrent se corrigent dans Profero Plan,
+  sans retoucher iMapper ni le DXF (zone commune à l'une des pièces, pièce à
+  part, réunir, « n'est pas une pièce »), avec aperçu, confirmation et
+  annulation ; signalé dès l'import ; l'assistant peut recommander une correction.
 
 Chiffres : aucun calcul de découpe changé ; sur le relevé de référence, 6 pièces
 sur 6 retrouvées par la surface.
@@ -320,12 +326,19 @@ Points en suspens :
   sur un niveau qui a déjà un plan, joindre le PDF à la main ;
 - ~~l'assistant IA nomme encore les pièces « Pièce à définir N »~~ : réglé le
   17/12/2026, il emploie les noms du plan (PDF du niveau compris) ;
-- le relevé de François (pièces 2 et 3 qui se recouvrent) reste à corriger dans
-  iMapper ou à reprendre avec « Ce n'est pas une pièce ».
+- le relevé de François (pièces 2 et 3 qui se recouvrent) : se corrige maintenant
+  dans l'onglet Plan (tâche 4) ; non vérifié sur son DXF (pas disponible ici) ;
+- une pièce au milieu d'une autre sans toucher ses murs ne peut pas en être
+  « retirée » (le plan ne gère pas les pièces trouées) : « Réunir » ou « n'est pas
+  une pièce » ;
+- la correction est proposée dans la fiche de l'onglet Plan, pas dans celle de
+  l'onglet Contraintes.
 
 Entrées ajoutées dans `src/Renovation/journalMaj.js` (17/12/2026) :
 « Profero Plan : pièces nommées, sélection suivie dans la liste, blocages avec
 leur bouton » et « Profero Plan : le PDF iMapper se joint au DXF, avec les photos
 de chaque pièce ». Suite du 17/12/2026 : « Profero Plan : l'IA appelle les pièces par leur
 nom (Pièce 1, Pièce à définir 2…), comme sur le plan ». Tâche 3 : « Profero Plan :
-choisir le bien ou l'opération par une recherche avec filtres ».
+choisir le bien ou l'opération par une recherche avec filtres ». Tâche 4 :
+« Profero Plan : deux pièces qui se recouvrent se corrigent dans l'application,
+sans retoucher iMapper ni le DXF ».
