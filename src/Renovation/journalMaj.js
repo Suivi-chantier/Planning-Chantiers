@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Planning semaine : l'argent produit par les sous-traitants à part",
+    pages: [{ id: "planning", label: "Planning semaine" }],
+    quoi: "Dans le Planning semaine, la case « Argent produit · semaine » garde le même total, et affiche dessous « dont nos équipes … € · dont sous-traitance … € », exactement comme la case de la page Validation fin de journée (mêmes chiffres, même explication). On voit ainsi ce que nos équipes ont réellement produit, à comparer à l'argent prévu par le planning, qui ne concerne que nos équipes.",
+    comment: "Rien à faire. La ligne « dont » n'apparaît que les semaines où un chantier sous-traité a avancé ; sinon la case reste comme avant. Le détail (chantiers sous-traités et leur montant) est dans la bulle d'aide de la case. Sur chaque jour passé, la pastille « Réel » reste l'argent produit par nos équipes ; une petite pastille grise « Sous-traitance » s'ajoute à côté les jours où un chantier sous-traité a avancé (le samedi, non affiché dans le Planning, n'apparaît que dans le total de la semaine). L'argent prévu ne change pas.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Profero Énergie : signature du client et PDF de la fiche de mise en service clim",
     pages: [{ id: "chantiers", label: "Chantiers" }],
@@ -1127,7 +1135,7 @@ export const JOURNAL_MAJ = [
     date: "2026-12-12",
     type: "correctif",
     titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
-    pages: [{ id: "planning", label: "Planning" }],
+    pages: [{ id: "planning", label: "Planning semaine" }],
     quoi: "Sur téléphone, le bandeau sombre du Planning semaine (semaine, chiffres, boutons) restait figé en haut et occupait plus de la moitié de l'écran : la liste des chantiers défilait dessous, dans un petit espace. Les boutons du haut de l'écran (thème, déconnexion) sortaient aussi de l'écran.",
     comment: "Rien à faire : en faisant glisser vers le haut, le bandeau part avec la page et la liste prend tout l'écran. Le bas de la liste n'est plus caché par le bouton « Mes tâches ». En haut, le logo est un peu plus petit et « En ligne » s'affiche par le seul point vert, pour que tous les boutons tiennent.",
   },

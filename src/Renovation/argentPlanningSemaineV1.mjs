@@ -24,6 +24,8 @@
 
 import { valeurDevisTache } from "../chantierFinance.mjs";
 import { etatLiaisonLigne, lignesDeCellule } from "./liaisonPlanningV1.mjs";
+import { EXPLICATION_PRODUCTION_SEMAINE } from "./productionJourneeV1.mjs";
+import { complementSemaineSousTraitanceV1 } from "./productionSousTraiteeV1.mjs";
 
 const round2 = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
 const str = v => (v == null ? "" : String(v).trim());
@@ -115,4 +117,46 @@ export function argentPrevuCases({ cases = [], phasages = null } = {}) {
     ? `${nbNonChiffrees} ligne${nbNonChiffrees > 1 ? "s" : ""} non chiffrée${nbNonChiffrees > 1 ? "s" : ""} (pas liée${nbNonChiffrees > 1 ? "s" : ""} au phasage ou sans durée) : le total est un minimum.`
     : "";
   return { total, totalConnu, nbNonChiffrees, chantiersIllisibles, texte, detail };
+}
+
+// ── Argent RÉEL affiché par le Planning semaine (projet « production
+// sous-traitée à part », tâche 4a). Aucun calcul ici : les chiffres viennent
+// de productionSemaineV1 / productionJourneeV1 (useArgentPlanningSemaine.js)
+// et la part sous-traitée du module productionSousTraiteeV1, exactement comme
+// la case « Argent produit · semaine » de la Validation fin de journée :
+// même ligne « dont nos équipes X € · dont sous-traitance Y € » (arrondis
+// recomposés du module), même condition d'affichage, même explication.
+
+/**
+ * Case « Argent produit · semaine » et pastille « Réel » de la semaine.
+ * @param {object} p
+ * @param {string[]} p.joursPasses jours de la semaine déjà commencés
+ * @param {object}   p.reel        reel de useArgentPlanningSemaine ({ charge, erreur, semaine })
+ *                                 — semaine.separation = separerProductionSemaineV1(...)
+ * @returns {null|{ texte: string, titre: string, dont: string|null }}
+ */
+export function reelSemainePlanningV1({ joursPasses = [], reel } = {}) {
+  if (!Array.isArray(joursPasses) || joursPasses.length === 0) return null;
+  if (!reel?.charge) return { texte: "…", titre: "Chargement de l'argent produit…", dont: null };
+  if (reel.erreur || !reel.semaine) return { texte: "inconnu", titre: "Lecture des comptes rendus ou des relevés impossible.", dont: null };
+  const s = reel.semaine;
+  const texte = s.nbChantiers === 0 ? "aucun relevé" : fmtEur(s.totalConnu) + (s.nbInconnus > 0 ? " +" : "");
+  const c = complementSemaineSousTraitanceV1(s.separation);
+  return {
+    texte,
+    titre: [s.texteBornes, s.texteInconnus, EXPLICATION_PRODUCTION_SEMAINE, c?.info].filter(Boolean).join("\n\n"),
+    dont: c ? c.texteDont : null,
+  };
+}
+
+/**
+ * Pastille « Sous-traitance » d'un jour, à côté de la pastille « Réel » (nos
+ * équipes, inchangée) : décision de la tâche 2b, mêmes textes que la case
+ * « Sous-traitance du jour » de la Validation (sousTraitanceJourneeV1).
+ * null quand aucun chantier sous-traité n'a avancé ce jour-là.
+ * @returns {null|{ texte: string, titre: string }}
+ */
+export function sousTraitanceJourPlanningV1(stj) {
+  if (!stj?.afficher) return null;
+  return { texte: stj.texteValeur, titre: [stj.texteChantiers, stj.texteIncomplet, stj.explication].filter(Boolean).join("\n\n") };
 }

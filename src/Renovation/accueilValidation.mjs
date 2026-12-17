@@ -9,7 +9,7 @@
 //
 // Règle (CLAUDE.md) : un montant inconnu s'affiche « — » ou « … », jamais 0 €.
 import { fmtEurJour, EXPLICATION_PRODUCTION_JOUR, EXPLICATION_PRODUCTION_SEMAINE } from "./productionJourneeV1.mjs";
-import { afficherLigneDontV1 } from "./productionSousTraiteeV1.mjs";
+import { complementSemaineSousTraitanceV1 } from "./productionSousTraiteeV1.mjs";
 
 export const TONS_VALIDATION = Object.freeze({ NEUTRE: "neutre", ATTENTION: "attention", ALERTE: "alerte", OK: "ok" });
 
@@ -67,11 +67,10 @@ export function tuilesValidationJournee({ resume, productionJour = null, product
     : [ps.texteBornes, ps.texteInconnus && `* ${ps.texteInconnus}`].filter(Boolean).join(" · ");
   // Part sous-traitée : textes et explication du module (même chiffre = même
   // service) ; rien n'est recalculé ici, le chiffre principal reste le total.
-  const sep = ps && !ps.erreur && afficherLigneDontV1(ps.separation) ? ps.separation : null;
+  // Même complément que la case du Planning semaine (tâche 4a).
+  const sep = ps && !ps.erreur ? complementSemaineSousTraitanceV1(ps.separation) : null;
   tuiles.push({ cle: "production_semaine", libelle: ps?.numero ? `Argent produit · semaine ${ps.numero}` : "Argent produit · semaine",
-    info: sep ? [EXPLICATION_PRODUCTION_SEMAINE, sep.explication,
-      sep.texteSousTraitanceChantiers && `Chantiers sous-traités de la semaine : ${sep.texteSousTraitanceChantiers}.`].filter(Boolean).join("\n\n")
-      : EXPLICATION_PRODUCTION_SEMAINE,
+    info: sep ? [EXPLICATION_PRODUCTION_SEMAINE, sep.info].join("\n\n") : EXPLICATION_PRODUCTION_SEMAINE,
     ton: TONS_VALIDATION.NEUTRE,
     valeur: ps == null ? "…" : ps.erreur ? "—" : ps.total != null ? fmtEurJour(ps.total) : `${fmtEurJour(ps.totalConnu)} *`,
     sous: sep ? [sousSemaine, sep.texteDont] : sousSemaine });
