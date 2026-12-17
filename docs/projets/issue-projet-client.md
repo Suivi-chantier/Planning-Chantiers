@@ -93,7 +93,7 @@ obligatoires de `CLAUDE.md` maintenus.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en cours | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | — |
+| 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en cours | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | #814 (migration non appliquée) |
 | 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | à faire | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | — |
 | 3 | Geste « Clôturer : signature chez le notaire » avec acte archivé | à faire | contrôles verts | verif : acte rangé, dossier clos, sort des cartes | — |
 | 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
@@ -113,3 +113,21 @@ obligatoires de `CLAUDE.md` maintenus.
   `motif_cloture` existent déjà.
 
 ## Comptes rendus
+
+### Tâche 1 — 17/12/2026 (sous-agent)
+
+- Demande de fusion #814, branche `claude/issue-projet-t1-1797500789`.
+  Migration `20261217120000_invest_etapes_retour_a_venir.sql` **non
+  appliquée** (la session principale l'applique après contrôles verts).
+- Définitions réelles en base relues : identiques à la migration 2a ; la
+  migration en part. Essai dans une transaction annulée (rôle service_role,
+  soumis aux règles ; l'outil SQL tourne en `postgres`, qui y échappe) :
+  sans motif refusé, motif vide refusé, avec motif accepté (dates, balle,
+  blocage à vide), « à venir → terminée » refusé ; après annulation,
+  fonctions et ligne de test inchangées.
+- Dates : la règle de la base remet `date_debut` et `date_fin` à vide au
+  passage « → à venir » ; `blocage_motif`, `bloquee_depuis` et la balle
+  l'étaient déjà par `invest_etapes_avant_ecriture` (non modifiée).
+- Point pour la tâche 2 : depuis « Bloquée », le journal écrit « débloquée
+  (À venir) » sans le motif dans le résumé (fonction de journal inchangée,
+  security definer) ; le motif reste dans le commentaire de l'étape.
