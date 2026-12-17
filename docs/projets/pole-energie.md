@@ -110,6 +110,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | 3.1 | Fiche compétences par collaborateur (aptitude, catégorie, habilitation électrique, échéances, PDF) | en ligne | Arrêt (stockage des PDF, règle d'accès) — accordé le 17/12 | Technicien non habilité refusé sur une intervention fluides | n° 848 fusionnée (189d5c97), migration appliquée (renommée 20261217233100) |
 | 3.2 | Outillage fluides dans le module Matériel (n° de série, étalonnage) | en ligne | Contrôles verts / migration additive | Détecteur non étalonné signalé | n° 845 (fusionnée le 17/12/2026, migration additive appliquée) |
 | 3.3 | Coffre administratif (attestation de capacité, assurance, Kbis) avec échéances | en ligne | Arrêt (stockage, règle d'accès) — accordé le 17/12 | Attestation expirée → mise en service bloquée | n° 847 fusionnée (0e1b4239), migration appliquée (renommée 20261217233200) |
+| B.1 | Contrôles bloquants sur la fiche de mise en service : signature refusée si technicien non habilité (3.1), outillage fluides non conforme (3.2) ou attestation de capacité expirée (3.3) ; motif affiché | en cours | Contrôles verts (aucune règle d'accès nouvelle attendue) | Fiche refusée avec le motif ; fiche conforme signable | |
 | 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | à faire | Arrêt (règle d'accès) | Bilan par bouteille juste | |
 | 3.5 | Registre et déclaration annuelle des fluides (export) | à faire | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | |
 | 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | à faire | Arrêt (règle d'accès) | Contrat lié aux équipements | |
@@ -282,6 +283,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
   kg chargés = complément de charge, 1.3b planning passé ou futur.
 
 - 17/12/2026 — 1.3a, 3.1, 3.3 et A.1 mises en ligne dans cet ordre (n° 861, 848, 847, 855). Deux migrations renommées (233100, 233200) car leur horodatage 233000 était déjà pris sur main ; garde-fou de la migration coffre adapté (exige 7 buckets, recrée la règle avec 8, refuse de retirer energie-habilitations). Vérifié en base par la session principale : 3 tables avec RLS, chacune `profero_collaborateurs_seulement` (RESTRICTIVE) + règle bureau ; buckets energie-habilitations (admin seul, lecture + dépôt) et energie-coffre (bureau, lecture + dépôt) privés, sans modification ni suppression ; règle commune storage à 8 buckets ; aucune SECURITY DEFINER. src/access.js inchangé.
+
+- 17/12/2026 — François : « D'accord, continue ». Ajout de la tâche B.1 (contrôles bloquants), qui relie 3.1, 3.2 et 3.3 à la fiche ; elle découle des preuves de réussite de 3.1 et 3.3 du tableau.
 
 ## Comptes rendus
 
