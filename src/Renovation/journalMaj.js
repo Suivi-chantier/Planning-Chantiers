@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-17",
+    type: "correctif",
+    titre: "Cycle de vie : l'étape « Facture de solde » voit aussi les factures ProGBat",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Jusqu'ici, l'étape « Facture de solde » de la fiche chantier ne regardait que les factures déposées à la main dans le bloc Facturation de l'application. Une facture de solde émise dans ProGBat restait donc « non émise » pour l'étape, et la relance « facture de solde pas émise » aurait pu partir à tort. L'étape voit maintenant aussi les factures ProGBat, et la relance au responsable Facturation suit exactement la même règle : une fois le solde émis dans ProGBat, plus de relance « pas émise » ; c'est la relance « pas réglée » qui prend le relais jusqu'au règlement constaté dans ProGBat.",
+    comment: "Une facture ProGBat compte dès qu'elle est rattachée à l'échéance « Facture de solde » dans l'onglet Facturation de la fiche chantier (rattachement fait par la synchronisation ProGBat ou à la main). Une facture ProGBat qui n'est rattachée à aucune échéance ne compte pas : l'application ne devine pas quelle facture est le solde. Les avoirs et les factures annulées ne comptent jamais. Pendant le chargement, l'étape indique « factures non lues » plutôt que « non émise ». Les montants du bloc Facturation, l'échéancier et les autres étapes de facturation ne changent pas.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Relance Phasage : le planning donne la date de début quand le phasage n'a pas de date",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
@@ -53,6 +61,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "admin", label: "Réglages" }, { id: "operations", label: "Opérations" }],
     quoi: "Le responsable Devis, Facturation ou Phasage (réglé dans Réglages → Relances) est aussi prévenu sur son téléphone, et dans la cloche de l'application, quand des relances lui sont envoyées par e-mail. Une seule notification par passage, qui liste les chantiers concernés (par exemple « 2 relances envoyées par e-mail : chantier A (devis non signé), chantier B (facture d'acompte non réglée) »).",
     comment: "La notification ne part que pour les relances dont l'e-mail est vraiment parti : pas d'e-mail, pas de notification. Si la notification échoue, l'e-mail reste envoyé. Un seul chantier : la notification ouvre sa fiche ; plusieurs : la page Opérations. Rien ne part tant que l'interrupteur des relances est éteint. Le nouveau type « Relances du cycle de vie » apparaît dans Réglages → Notifications (il peut y être coupé pour tout le monde) et dans « Mon profil » (chacun peut le couper pour lui). Comme les autres notifications : plage de silence respectée (envoi reporté au matin), jamais d'envoi à un ouvrier.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : outillage fluides et étalonnage dans le Matériel",
+    pages: [{ id: "inventaire-equipes", label: "Inventaire des équipes" }],
+    quoi: "L'outillage fluides (détecteur de fuites, station de récupération, pompe à vide, vacuomètre, balance de charge, manifold) se suit dans le Matériel existant, avec son n° de série, la date du dernier étalonnage, sa périodicité et la référence du certificat. Chaque outil affiche son état : à jour, à refaire bientôt (11 mois après le dernier étalonnage pour un détecteur), expiré, ou « date d'étalonnage non renseignée » — jamais « à jour » sans date. En tête de page, une ligne dit si une mise en service est possible côté outillage : sans détecteur de fuites étalonné à jour, elle indique « Mise en service bloquée » et pourquoi.",
+    comment: "Dans l'espace Profero Énergie, menu « Matériel » : le cadre « Outillage fluides — étalonnage » liste ces outils, les plus urgents d'abord ; un clic ouvre l'outil. Dans la fiche d'un outil, la section « Outillage fluides » permet de choisir son type puis de saisir le n° de série, la date du dernier étalonnage, la périodicité (12 mois par défaut pour le détecteur) et la référence du certificat. Le blocage de la signature de la fiche de mise en service viendra avec les contrôles bloquants.",
   },
   {
     date: "2026-12-17",

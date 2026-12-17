@@ -1129,6 +1129,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-relances-phasage.mjs
 
+      - name: 'Facture de solde : l''étape du cycle de vie et les relances solde voient aussi les factures ProGBat rattachées à l''échéance « solde » (une seule règle, aucune devinette, montants inchangés ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-relances-solde-progbat.mjs
+
       - name: 'Relances du cycle de vie sur téléphone : une notification groupée par responsable, seulement si l''e-mail est parti, rien si interrupteur éteint, e-mail conservé si la notification échoue, jamais d''ouvrier (données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-relances-notification.mjs
@@ -1464,6 +1468,11 @@ jobs:
       - name: 'Pôle Énergie — coffre administratif : document valide, échéance proche 60 jours avant (6 mois pour l''attestation de capacité, plafonnée au 12/03/2029), expiré, date de fin vide « date d''échéance non renseignée » jamais « valide », attestation de capacité en vigueur ou mise en service bloquée avec la raison, nouvelle table et bucket privé avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, page « Coffre » seulement dans l''espace Énergie (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-coffre.mjs
+
+      # --- Pôle Énergie : outillage fluides avec étalonnage (projet pole-energie, tâche 3.2)
+      - name: 'Pôle Énergie — outillage fluides dans le Matériel : étalonnage à jour, à refaire bientôt à 11 mois, expiré le jour de l''échéance, « date d''étalonnage non renseignée » (jamais « à jour »), mise en service bloquée sans détecteur de fuites étalonné à jour avec la raison en clair, cinq colonnes ajoutées à materiel sans toucher aux règles d''accès ni aux outils existants (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-outillage.mjs
 
   construction:
     name: 'Construction de l''application'
