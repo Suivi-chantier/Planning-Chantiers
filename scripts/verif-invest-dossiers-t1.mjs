@@ -49,6 +49,7 @@ const MIGRATION_OFFRES = lire("supabase/migrations/20261001100000_invest_mission
 const ROLLBACK_OFFRES = lire("sql/202610_invest_missions_offres_rollback.sql");
 const MIGRATION_PROSPECTS = lire("supabase/migrations/20261001130000_invest_prospects_fermeture.sql");
 const ROLLBACK_PROSPECTS = lire("sql/202610_invest_prospects_fermeture_rollback.sql");
+const MIGRATION_RETOUR = lire("supabase/migrations/20261217120000_invest_etapes_retour_a_venir.sql");
 
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"
@@ -241,7 +242,7 @@ insert into public.invest_mission_actions (id, client_id, step_key, step_label, 
   ('50000000-0000-0000-0000-000000000007', '${C.prospect}', 'signature', 'Signature', 1, 'Envoyer le contrat', 'Camille', null, 'a_faire');
 `;
 
-async function nouvelleBase({ migration = true, t2a = true, t2c = true, t2d = true, t2d1 = true, offres = true, prospects = true } = {}) {
+async function nouvelleBase({ migration = true, t2a = true, t2c = true, t2d = true, t2d1 = true, offres = true, prospects = true, retour = true } = {}) {
   const db = new PGlite();
   await db.exec(SCHEMA_PROD);
   if (migration) await db.exec(MIGRATION);
@@ -251,6 +252,7 @@ async function nouvelleBase({ migration = true, t2a = true, t2c = true, t2d = tr
   if (migration && t2a && t2c && t2d && t2d1) await db.exec(MIGRATION_2D1);
   if (migration && t2a && t2c && t2d && t2d1 && offres) await db.exec(MIGRATION_OFFRES);
   if (migration && prospects) await db.exec(MIGRATION_PROSPECTS);
+  if (migration && t2a && retour) await db.exec(MIGRATION_RETOUR);
   return db;
 }
 
@@ -826,6 +828,7 @@ test("29. migration rejouable sur une base déjà migrée", async () => {
   await db.exec(MIGRATION_2D);
   await db.exec(MIGRATION_2D1);
   await db.exec(MIGRATION_OFFRES);
+  await db.exec(MIGRATION_RETOUR);
   assert.equal((await etapes(db, id)).length, 11);
   ok(await ouvrir(db, C.prospect));
 });
@@ -912,6 +915,67 @@ test("32. 2a : matrice des enchaînements — chaque passage autorisé passe, ch
   assert.equal(TR.transitionAutorisee("a_venir", "terminee"), false);
   assert.equal(TR.transitionAutorisee("bloquee", "terminee"), false, "débloquer d'abord");
   assert.equal(TR.transitionAutorisee("terminee", "non_applicable"), false);
+});
+
+test("32 bis. retour à « À venir » (issue-projet-client, tâche 1) : motif exigé, dates remises à vide, rien d'autre ne change", async () => {
+  const db = await nouvelleBase();
+  const { id } = await ouvrir(db, C.nu);
+  // Seuls les passages « → à venir » ont changé par rapport à la Tranche 2a.
+  const avant = await nouvelleBase({ retour: false });
+  const changes = [];
+  for (const de of STATUTS) for (const vers of STATUTS) {
+    const a = (await q1(avant, `select public.invest_transition_etape_autorisee($1, $2) a`, [de, vers])).a;
+    const b = (await q1(db, `select public.invest_transition_etape_autorisee($1, $2) a`, [de, vers])).a;
+    if (a !== b) changes.push(`${de}>${vers}:${a}>${b}`);
+  }
+  assert.deepEqual(changes.sort(), ["bloquee>a_venir:false>true", "en_attente>a_venir:false>true", "en_cours>a_venir:false>true",
+    "non_applicable>a_venir:false>true", "terminee>a_venir:false>true"]);
+  for (const de of ["en_cours", "en_attente", "bloquee", "terminee", "non_applicable"]) {
+    await placer(db, id, "financement", de);
+    await db.query(`update public.invest_dossier_etapes set date_debut = '2026-10-01', date_fin = $2::date where dossier_id = $1 and etape = 'financement'`,
+      [id, de === "terminee" ? "2026-11-01" : null]);
+    // Sans motif, motif vide, commentaire inchangé : refusé, par le collaborateur comme par la clé serveur.
+    refuse(await majEtape(db, id, "financement", `statut = 'a_venir'`), /À venir.*motif/);
+    refuse(await majEtape(db, id, "financement", `statut = 'a_venir', commentaire = '  '`), /motif/);
+    refuse(await sous(db, "service_role", null, `update public.invest_dossier_etapes set statut = 'a_venir' where dossier_id = '${id}' and etape = 'financement'`), /À venir.*motif/);
+    assert.equal((await etape(db, id, "financement")).statut, de, "rien n'a bougé");
+    // Avec motif (patch préparé par le module pur) : accepté, dates, blocage et balle remis à vide.
+    const ligne = await etape(db, id, "financement");
+    const { patch, erreurs } = TR.preparerRetourAVenir(ligne, "Financement refusé", "2026-12-17");
+    assert.deepEqual(erreurs, []);
+    assert.deepEqual(Object.keys(patch).sort(), ["commentaire", "date_debut", "date_fin", "statut"]);
+    ok(await majEtape(db, id, "financement", `statut = 'a_venir', commentaire = $$${patch.commentaire}$$`), `${de} → à venir avec motif`);
+    const apres = await etape(db, id, "financement");
+    assert.equal(apres.statut, "a_venir");
+    assert.equal(apres.date_debut, null, "une étape à venir n'a pas de début");
+    assert.equal(apres.date_fin, null, "une étape à venir n'a pas de fin");
+    assert.equal(apres.balle, null); assert.equal(apres.blocage_motif, null); assert.equal(apres.bloquee_depuis, null);
+    assert.match(apres.commentaire, /17\/12\/2026 · Remise à venir : Financement refusé$/);
+    assert.ok(apres.commentaire.startsWith("état initial\n"), "l'ancien commentaire est gardé");
+    const ev = (await evenements(db, id)).filter((e) => e.etape_id === apres.id).at(-1);
+    // Journal (fonction Tranche 2a inchangée) : le motif figure dans le résumé, sauf depuis « bloquée »
+    // où l'événement reste « débloquée » ; le motif est alors dans le commentaire de l'étape.
+    if (de === "bloquee") assert.match(ev.resume, /débloquée \(À venir\)/);
+    else assert.match(ev.resume, /→ À venir\. Motif : 17\/12\/2026 · Remise à venir : Financement refusé/);
+  }
+  // Les autres enchaînements interdits le restent.
+  refuse(await majEtape(db, id, "financement", `statut = 'terminee', commentaire = commentaire || 'x'`), /Enchaînement interdit/);
+  refuse(await majEtape(db, id, "financement", `statut = 'en_attente', balle = 'client', commentaire = commentaire || 'x'`), /Enchaînement interdit/);
+  // La maintenance (postgres) reste hors règles, comme avant.
+  await placer(db, id, "suivi", "en_cours");
+  await db.query(`update public.invest_dossier_etapes set statut = 'a_venir', balle = null where dossier_id = $1 and etape = 'suivi'`, [id]);
+  assert.equal((await etape(db, id, "suivi")).statut, "a_venir");
+  // Module : motif obligatoire, étape d'opération et étape déjà à venir refusées.
+  const e = (statut, extra = {}) => ({ id: "e1", etape: "collecte", statut, commentaire: null, reprise_a_confirmer: false, ...extra });
+  assert.deepEqual(TR.preparerRetourAVenir(e("en_cours"), "  ", "2026-12-17").erreurs, ["Un motif est obligatoire."]);
+  assert.match(TR.preparerRetourAVenir(e("a_venir"), "x", "2026-12-17").erreurs[0], /déjà/);
+  assert.match(TR.preparerRetourAVenir(e("en_cours", { operation_id: "o" }), "x", "2026-12-17").erreurs[0], /opération/);
+  // Aucun geste ni « Faire le point » ne propose « à venir » (bouton : tâche 2).
+  for (const s of STATUTS) {
+    const ligne = e(s, { balle: ACTIFS.includes(s) ? "client" : null });
+    assert.ok(!TR.gestesDisponibles(ligne).some((g) => g.vers === "a_venir"), `aucun geste vers à venir depuis ${s}`);
+    assert.ok(!TR.statutsPoint(ligne).some((c) => c.statut === "a_venir" && s !== "a_venir"), `Faire le point ne propose pas à venir depuis ${s}`);
+  }
 });
 
 test("33. 2a : balle obligatoire, motif de blocage, motif « non applicable », motif de réouverture", async () => {

@@ -15,14 +15,24 @@ export const BALLES_AVEC_COLLABORATEUR = Object.freeze(["profero"]);
 export const BALLES_AVEC_TIERS = Object.freeze(["banque", "notaire", "tiers"]);
 
 // Enchaînements de statut autorisés (identiques au contrôle serveur).
+// « → a_venir » (projet issue-projet-client, tâche 1 ; migration
+// 20261217120000_invest_etapes_retour_a_venir.sql) : retour d'une étape à
+// « À venir », TOUJOURS avec un motif (voir preparerRetourAVenir). Aucun geste
+// du catalogue ni « Faire le point » ne le propose.
 export const TRANSITIONS = Object.freeze({
   a_venir:        ["en_cours", "non_applicable"],
-  en_cours:       ["en_attente", "bloquee", "terminee", "non_applicable"],
-  en_attente:     ["en_cours", "bloquee", "terminee", "non_applicable"],
-  bloquee:        ["en_cours", "en_attente"],
-  terminee:       ["en_cours"],
-  non_applicable: ["en_cours"],
+  en_cours:       ["en_attente", "bloquee", "terminee", "non_applicable", "a_venir"],
+  en_attente:     ["en_cours", "bloquee", "terminee", "non_applicable", "a_venir"],
+  bloquee:        ["en_cours", "en_attente", "a_venir"],
+  terminee:       ["en_cours", "a_venir"],
+  non_applicable: ["en_cours", "a_venir"],
 });
+
+/** Passages qui exigent un motif nouveau dans le commentaire (même contrôle que la base). */
+export function exigeMotif(de, vers) {
+  if (de === vers) return false;
+  return vers === "non_applicable" || vers === "a_venir" || de === "terminee" || de === "non_applicable";
+}
 
 export function transitionAutorisee(de, vers) {
   if (de === vers) return true;
@@ -137,6 +147,41 @@ export function preparerGeste(etape, cleGeste, saisie = {}, aujourdhui = "") {
   }
   if (patch.statut && !transitionAutorisee(etape.statut, patch.statut)) erreurs.push("Enchaînement de statut interdit.");
   return erreurs.length ? { patch: null, erreurs } : { patch, erreurs: [] };
+}
+
+// ── Retour à « À venir » (projet issue-projet-client, tâche 1) ─────────────
+// Préparation pure du passage d'une étape à « À venir », utilisée par le geste
+// « Le projet ne se fait pas → retour à la recherche » (tâche 2). Ce n'est PAS
+// un geste du catalogue : il n'apparaît ni dans gestesDisponibles, ni dans
+// « Faire le point ». La base exige le même motif et remet elle aussi les
+// dates à vide (une étape à venir n'a ni début ni fin) ; le blocage et la
+// balle sont remis à vide par la base comme pour tout statut inactif.
+
+export const LIBELLE_RETOUR_A_VENIR = "Remise à venir";
+
+/**
+ * @param {object} etape      ligne invest_dossier_etapes actuelle
+ * @param {string} motif      motif saisi par le conseiller (obligatoire)
+ * @param {string} aujourdhui date AAAA-MM-JJ (fournie par l'appelant)
+ * @returns {{ patch: object|null, erreurs: string[] }}
+ */
+export function preparerRetourAVenir(etape, motif, aujourdhui = "") {
+  if (!etape) return { patch: null, erreurs: ["Étape introuvable."] };
+  if (etape.operation_id) return { patch: null, erreurs: ["Étape d'opération : non concernée."] };
+  if (etape.statut === "a_venir") return { patch: null, erreurs: ["L'étape est déjà « à venir »."] };
+  const erreurs = [];
+  if (!transitionAutorisee(etape.statut, "a_venir")) erreurs.push("Enchaînement de statut interdit.");
+  if (!texte(motif)) erreurs.push("Un motif est obligatoire.");
+  if (erreurs.length) return { patch: null, erreurs };
+  return {
+    patch: {
+      statut: "a_venir",
+      commentaire: commentaireAvecMotif(etape.commentaire, LIBELLE_RETOUR_A_VENIR, motif, aujourdhui),
+      date_debut: null,
+      date_fin: null,
+    },
+    erreurs: [],
+  };
 }
 
 // ── « Faire le point » (projet completion-avancement, tâche 1) ──────────────
