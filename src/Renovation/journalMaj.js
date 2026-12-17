@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Profero Plan : un niveau se crée avec son étage, l'altitude devient facultative",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Le formulaire d'un niveau (onglet « Niveaux » d'une étude, bouton « Ajouter un niveau » ou « Modifier ») demande désormais le nom du niveau, son étage choisi dans une liste (sous-sol −1, −2…, rez-de-chaussée, 1er, 2e… étage, et un raccourci « Combles » qui prend l'étage au-dessus du plus haut étage déjà connu du bâtiment) et la hauteur sous plafond. Une hauteur laissée vide s'affiche « non mesurée » : aucune valeur par défaut n'est inventée. Si la visite terrain du bien a mesuré la hauteur d'un niveau du même nom, un lien « Reprendre 2,62 m mesurés à la visite » (par exemple) la propose ; rien n'est écrit tant que vous n'enregistrez pas. L'altitude et l'épaisseur de plancher passent dans un bloc replié « Détails (facultatif) ». Chaque carte de niveau affiche son étage (« 1er étage », ou « étage inconnu »), et quand tous les niveaux d'un bâtiment ont un étage, ils s'affichent du plus bas au plus haut. Pour la règle « Mutualisation verticale » (superposition des pièces d'eau entre niveaux), l'étage sert maintenant à trouver le niveau voisin quand l'altitude n'est pas saisie : le bilan du relevé ne réclame plus l'altitude pour cette règle si l'étage est connu (elle reste demandée pour la préparation 3D). L'étage n'est jamais transformé en altitude en mètres. Quand une altitude est saisie, les résultats sont exactement les mêmes qu'avant. Les niveaux déjà créés restent « étage inconnu » tant qu'on ne le renseigne pas.",
+    comment: "Dans Profero Plan, ouvrez une étude, onglet « Niveaux », puis « Ajouter un niveau » (ou « Modifier » sur la carte d'un niveau). Saisissez le nom, choisissez l'étage dans la liste, indiquez la hauteur sous plafond si elle a été mesurée (ou cliquez sur le lien qui reprend la mesure de la visite), puis « Créer le niveau ». L'altitude et l'épaisseur de plancher se saisissent, si vous les connaissez, en ouvrant « Détails (facultatif) ». Tant que la base n'a pas été mise à jour, la liste « Étage » reste grisée avec la mention « en attente de mise à jour de la base ».",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Validation fin de journée : l'argent produit par les sous-traitants apparaît à part dans le total de la semaine",
     pages: [{ id: "validation", label: "Validation fin de journée" }],
     quoi: "La case « Argent produit · semaine » comptait déjà l'avancement des chantiers sous-traités (PROD'HOMME, par exemple), mélangé au travail de nos équipes. Le chiffre principal ne change pas, au centime près : c'est toujours le total de la semaine. En dessous, une ligne précise maintenant « dont nos équipes … € · dont sous-traitance … € », pour voir d'un coup d'œil ce que nos équipes ont réellement produit.",

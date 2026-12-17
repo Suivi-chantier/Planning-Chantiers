@@ -39,7 +39,8 @@ const RDC = { id: "n1", libelle: "RDC", altitude_m: 0, epaisseur_plancher_m: nul
 const R1 = { id: "n2", libelle: "R+1", altitude_m: null, epaisseur_plancher_m: undefined, hsp_m: null };
 const h0 = M.hauteursNiveau(RDC);
 ok(h0.map((h) => h.valeur).join(" | ") === "0 m | inconnue | 2,5 m", "hauteurs : 0 reste « 0 m », vide → « inconnue »");
-ok(M.hauteursNiveau(R1).every((h) => h.valeur === "inconnue" && h.inconnue), "hauteurs : toutes inconnues → « inconnue » (jamais vide ni 0)");
+ok(M.hauteursNiveau(R1).every((h) => h.inconnue) && M.hauteursNiveau(R1).map((h) => h.valeur).join(" | ") === "inconnue | inconnue | non mesurée",
+  "hauteurs : toutes inconnues → « inconnue », hauteur sous plafond « non mesurée » (jamais vide ni 0 ; décision du 17/12/2026)");
 ok(M.HAUTEURS_NIVEAU.map((h) => h.libelle).join(",") === "Altitude Z,Épaisseur plancher,Hauteur sous plafond", "hauteurs : altitude, plancher, hauteur sous plafond");
 
 const plans = { charge: true, erreur: null, parNiveau: { n1: { niveau_id: "n1", version: 2, origine: "IMPORT", created_at: "2026-12-14T09:30:00Z" } } };

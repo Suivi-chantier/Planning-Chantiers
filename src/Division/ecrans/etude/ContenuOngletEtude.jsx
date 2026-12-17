@@ -2,7 +2,8 @@
 // Profero Plan — contenu de l'onglet ouvert d'une étude (projet
 // design-profero-plan, tâche 3). Un seul contenu monté à la fois :
 //   - Niveaux : visite terrain du bien (BlocRepriseVisite), bâtiments et
-//     niveaux (BlocBatiments) ;
+//     niveaux (BlocBatiments ; hauteurs mesurées à la visite proposées dans
+//     le formulaire de niveau) ;
 //   - Plan : plan et import, contraintes (PanneauPlan, deux sous-onglets) ;
 //   - Relevé technique : PanneauReleve ;
 //   - Découpes, Usages, Exports : PanneauPlan sur la vue correspondante.
@@ -12,7 +13,7 @@
 // Le panneau du plan garde la même place pour Plan, Découpes, Usages et
 // Exports : passer de l'un à l'autre ne relit pas le plan.
 // ─────────────────────────────────────────────────────────────────────────────
-import React from "react";
+import React, { useState } from "react";
 import BlocBatiments from "../BlocBatiments.jsx";
 import BlocRepriseVisite from "../BlocRepriseVisite.jsx";
 import PanneauPlan from "../plan/PanneauPlan.jsx";
@@ -22,13 +23,16 @@ import { aideAFaire, ongletEtude, VUES_ONGLET_PLAN } from "./ongletsEtude.js";
 
 export default function ContenuOngletEtude(p) {
   const { T, acc, s, onglet, etude, archivee, plans, statuts, niveauxEtude, niveauOuvert, onAller } = p;
+  // Niveaux de la visite terrain du bien (hauteur mesurée) : proposés dans le formulaire de niveau.
+  const [niveauxVisite, setNiveauxVisite] = useState([]);
   if (onglet === "niveaux") {
     return (
       <div data-plan-etude-contenu="niveaux">
         <BlocRepriseVisite T={T} s={s} etude={etude} lectureSeule={archivee} revision={`${p.rafraichir}:${Object.keys(plans.parNiveau).length}`}
-          onRepris={p.onRepris} onImporterPlan={p.onImporterPlan}/>
+          onRepris={p.onRepris} onImporterPlan={p.onImporterPlan} onNiveauxVisite={setNiveauxVisite}/>
         <BlocBatiments T={T} acc={acc} etudeId={etude.id} lectureSeule={archivee} plans={plans} statuts={statuts} rafraichir={p.rafraichir}
-          niveauOuvertId={niveauOuvert?.id || null} onOuvrirPlan={p.onOuvrirPlan} onNiveauxCharges={p.onNiveauxCharges}/>
+          niveauOuvertId={niveauOuvert?.id || null} onOuvrirPlan={p.onOuvrirPlan} onNiveauxCharges={p.onNiveauxCharges}
+          niveauxVisite={niveauxVisite}/>
         {plans.erreur && <div style={{ ...s.card, ...s.erreur }}>Versions des plans illisibles ({plans.erreur}) : l'état des plans par niveau est inconnu.</div>}
       </div>
     );

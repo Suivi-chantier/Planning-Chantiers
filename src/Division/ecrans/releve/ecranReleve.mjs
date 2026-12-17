@@ -75,11 +75,23 @@ export const AIDE_USAGES = "Créez une copie de travail d'un scénario retenu da
 export const MSG_REGLES = "Règles Profero : calcul impossible";
 const BLOCAGE_USAGES = "Une découpe (variante) du niveau";
 
+/**
+ * Étage d'un niveau pour les moteurs : { floor_index } s'il est connu (entier), sinon {} (clé absente).
+ * Préparation des données à l'ENTRÉE des moteurs : l'étage ne sert qu'à ordonner les niveaux quand
+ * l'altitude est inconnue (règle « Mutualisation verticale ») ; il n'est jamais converti en mètres.
+ * Clé absente quand l'étage est inconnu : les entrées restent alors identiques à celles d'avant.
+ */
+export function etageMoteur(niveau) {
+  const e = niveau?.etage;
+  return e !== null && e !== undefined && e !== "" && Number.isInteger(Number(e)) ? { floor_index: Number(e) } : {};
+}
+
 /** Niveau au format du moteur 3A (BuildingLevel de Profero Plan). */
 export function niveauGenerateur(niveau, version) {
   const n = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
   return { level_id: niveau.id, label: niveau.libelle ?? null, elevation_m: n(niveau.altitude_m),
-    ceiling_height_m: n(niveau.hsp_m), plan_version: version.version, state_version: version.version_etat ?? version.version };
+    ceiling_height_m: n(niveau.hsp_m), plan_version: version.version, state_version: version.version_etat ?? version.version,
+    ...etageMoteur(niveau) };
 }
 
 /**
@@ -101,12 +113,13 @@ export function entreesModeB({ niveau, version, statut, fiches, configGammes, mo
   const env = construireEnvironnement(pv.etat, niveauGenerateur(niveau, pv), statut, generation,
     gammeDe(cfg, generation.tier || "EQUILIBREE"), survey);
   const altitude = (id) => { const n = niveaux.find((x) => x.id === id); return n && n.altitude_m != null ? Number(n.altitude_m) : null; };
+  const etage = (id) => etageMoteur(niveaux.find((x) => x.id === id));
   return entreesBilanModeB({
     aPlan: true,
     variantes: variante ? [{ id: variante.id, created_at: variante.created_at, rank: variante.rang, label: variante.libelle }] : [],
     revisionCourante: revision ? { state: etatDepuisBase(revision.etat), evaluation: revision.evaluation } : null,
     env, poids: generation.weights || cfg.score_weights || {}, reglagesPro: modeB.reglagesPro || {},
-    autres: (modeB.autres || []).map((a) => ({ elevation_m: altitude(a.niveauId), state: etatDepuisBase(a.revision.etat), level_id: a.niveauId })),
+    autres: (modeB.autres || []).map((a) => ({ elevation_m: altitude(a.niveauId), state: etatDepuisBase(a.revision.etat), level_id: a.niveauId, ...etage(a.niveauId) })),
   });
 }
 
@@ -144,7 +157,7 @@ export function calculerBilan({ niveau, nbNiveaux, fiches, version, validations,
   const n = (v) => (v === null || v === undefined ? null : Number(v));
   const bilan = bilanPreparation({
     niveau: { id: niveau.id, label: niveau.libelle, elevation_m: n(niveau.altitude_m), ceiling_height_m: n(niveau.hsp_m),
-      floor_thickness_m: n(niveau.epaisseur_plancher_m) },
+      floor_thickness_m: n(niveau.epaisseur_plancher_m), ...etageMoteur(niveau) },
     nbNiveaux, ficheNiveau: fiches.niveau, ficheBatiment: fiches.batiment, plan, statutGeometrie: statut,
     preparation, reglesNonEvaluables: entrees.reglesNonEvaluables, aVariante: Boolean(aVariante),
   });

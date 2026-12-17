@@ -29,7 +29,8 @@ export function statutMur(contraintes, murId) {
 /**
  * Bilan de préparation d'un niveau.
  * @param {object} p
- * @param {object} p.niveau            { id, label, elevation_m, ceiling_height_m, floor_thickness_m }
+ * @param {object} p.niveau            { id, label, elevation_m, ceiling_height_m, floor_thickness_m, floor_index? }
+ *                                     (floor_index : étage entier, présent seulement s'il est connu)
  * @param {number} p.nbNiveaux         nombre de niveaux de l'étude (tous bâtiments)
  * @param {object|null} p.ficheNiveau  fiche du niveau en vigueur { data, alignment } (null = jamais renseignée)
  * @param {object|null} p.ficheBatiment fiche du bâtiment en vigueur { data }
@@ -60,7 +61,10 @@ export function bilanPreparation({ niveau, nbNiveaux = 1, ficheNiveau = null, fi
   const checks = [
     ["B", "plan", "Plan importé", hasPlan, ["3A", "3B", "USAGES"]],
     ["B", "geometry_validated", "Géométrie validée sur la version courante", Boolean(status.available_for_generator), ["3A", "3B"]],
-    ["B", "elevation", "Altitude du niveau", nul(niveau.elevation_m) !== null, ["PRO-008", "3D"]],
+    // Étage connu (floor_index) : la mutualisation verticale (PRO-008) ordonne les niveaux par l'étage,
+    // l'altitude reste demandée pour la 3D seulement. Sans étage : comme Profero Plan.
+    ["B", "elevation", "Altitude du niveau", nul(niveau.elevation_m) !== null,
+      nul(niveau.elevation_m) === null && Number.isInteger(niveau.floor_index) ? ["3D"] : ["PRO-008", "3D"]],
     ["B", "ceiling", "Hauteur sous plafond du niveau", nul(niveau.ceiling_height_m) !== null, ["3B"]],
     ["B", "floor_thickness", "Épaisseur de plancher", nul(niveau.floor_thickness_m) !== null, ["3D"]],
     ["B", "alignment", "Rattachement spatial confirmé", nbNiveaux > 1 ? Boolean(al.confirmed) : null, ["PRO-008"]],

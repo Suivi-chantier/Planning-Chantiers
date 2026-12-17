@@ -309,9 +309,16 @@ function pro008(rule, c) {
     missing.push("confirmation de l'alignement des niveaux (relevé technique : rattachement spatial)");
   }
   const elev = c.env.level.elevation_m ?? null;
-  if (elev === null) missing.push("altitude du niveau");
-  const others = c.others.filter((o) => o.elevation_m !== null && o.elevation_m !== undefined && o.elevation_m !== elev);
-  if (!others.length) missing.push("variante d'un autre niveau, d'altitude connue et distincte");
+  // Étage (floor_index, entier) : seulement quand l'altitude du niveau est inconnue, et seulement pour
+  // ORDONNER les niveaux (choisir le plus proche). Altitude connue : chemin d'origine, inchangé.
+  const etage = elev === null && Number.isInteger(c.env.level.floor_index) ? c.env.level.floor_index : null;
+  const parEtage = etage !== null;
+  if (elev === null && !parEtage) missing.push("altitude du niveau");
+  const others = parEtage
+    ? c.others.filter((o) => Number.isInteger(o.floor_index) && o.floor_index !== etage)
+    : c.others.filter((o) => o.elevation_m !== null && o.elevation_m !== undefined && o.elevation_m !== elev);
+  if (!others.length) missing.push(parEtage ? "variante d'un autre niveau, d'étage connu et distinct"
+    : "variante d'un autre niveau, d'altitude connue et distincte");
   const humides = (st) => {
     const u = usesOf(st);
     return unionMultiple(Object.entries(spacesOf(st)).filter(([k]) => WET_USES.has(u[k])).map(([, p]) => p));
@@ -323,7 +330,8 @@ function pro008(rule, c) {
       + "insuffisantes : aucune superposition mesurée."]);
   }
   let o = others[0];
-  for (const x of others) if (Math.abs(x.elevation_m - elev) < Math.abs(o.elevation_m - elev)) o = x;
+  if (parEtage) { for (const x of others) if (Math.abs(x.floor_index - etage) < Math.abs(o.floor_index - etage)) o = x; }
+  else for (const x of others) if (Math.abs(x.elevation_m - elev) < Math.abs(o.elevation_m - elev)) o = x;
   let theirs = humides(o.state);
   if (surveyOk) {
     const fo = frame(c.env, o.level_id);
@@ -335,7 +343,8 @@ function pro008(rule, c) {
   if (estVide(theirs)) return res(rule, NOT_EVALUABLE, null, 0.0, null, ["usages humides de l'autre niveau"]);
   const ratio = aire(intersection(mine, theirs)) / aire(mine);
   const item = { id: "superposition", score: 100 * Math.min(1.0, ratio / Math.max(v.target_overlap, 1e-9)),
-    overlap_ratio: pyRound(ratio, 4), other_elevation_m: o.elevation_m };
+    overlap_ratio: pyRound(ratio, 4), other_elevation_m: parEtage ? (o.elevation_m ?? null) : o.elevation_m };
+  if (parEtage) item.other_floor_index = o.floor_index; // l'étage n'est jamais présenté comme une altitude
   return finish(rule, [item], [], [], ["La superposition géométrique ne prouve pas la possibilité du raccordement."]);
 }
 

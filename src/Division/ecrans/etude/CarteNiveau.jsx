@@ -2,7 +2,8 @@
 // Profero Plan — carte d'un niveau dans l'onglet « Niveaux » (projet
 // design-profero-plan, tâche 5, constats A2 et F2 de l'audit : le tableau des
 // niveaux sortait de l'écran sur téléphone).
-// Nom du niveau, hauteurs (« inconnue » quand vide), état du plan (version et
+// Nom du niveau, étage (« étage inconnu » quand vide), hauteurs (« inconnue »,
+// hauteur sous plafond « non mesurée » quand vide), état du plan (version et
 // statut de la géométrie en pastille), résumé de la version courante, puis UNE
 // action principale pleine (44 px) : « Importer le relevé » ou « Ouvrir le
 // plan » ; « Modifier » en secondaire. Contenu rangé par etatCarteNiveau
@@ -12,7 +13,7 @@ import React from "react";
 import { Pencil, Map as IconePlan, Upload } from "lucide-react";
 import { Icon } from "../../../ui";
 import { Pastille } from "../plan/ValidationGeometrie.jsx";
-import { etatCarteNiveau, hauteursNiveau } from "./carteNiveau.js";
+import { etatCarteNiveau, etageCarte, hauteursNiveau } from "./carteNiveau.js";
 
 export const GRILLE_CARTES = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 250px), 1fr))", gap: 8, marginTop: 8 };
 const GRAND = { minHeight: 44, width: "100%", justifyContent: "center", boxSizing: "border-box" };
@@ -20,6 +21,7 @@ const GRAND = { minHeight: 44, width: "100%", justifyContent: "center", boxSizin
 export default function CarteNiveau({ T, s, niveau, plans, statuts, lectureSeule = false, actif = false, onOuvrirPlan = null, onModifier = null }) {
   const c = etatCarteNiveau({ niveau, plans, statuts, lectureSeule });
   const a = c.action;
+  const etage = etageCarte(niveau);
   return (
     <div data-plan-v2-carte-niveau={niveau.id} data-plan-v2-carte-plan={c.plan.etat}
       style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, padding: "12px 12px 8px", borderRadius: 12,
@@ -33,6 +35,8 @@ export default function CarteNiveau({ T, s, niveau, plans, statuts, lectureSeule
         )}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 8, rowGap: 2, fontSize: 13 }}>
+        <span style={{ color: T.textSub }}>Étage</span>
+        <span data-plan-v2-etage={niveau.id} style={etage.inconnu ? s.inconnu : { fontWeight: 700 }}>{etage.valeur}</span>
         {hauteursNiveau(niveau).map((h) => (
           <React.Fragment key={h.cle}>
             <span style={{ color: T.textSub }}>{h.libelle}</span>
