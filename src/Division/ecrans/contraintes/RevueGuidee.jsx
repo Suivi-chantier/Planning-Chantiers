@@ -17,6 +17,12 @@ import ContoursInvalides from "../plan/ContoursInvalides.jsx";
 import { contoursInvalides } from "../../niveaux/niveaux.js";
 import { VAR, tonStatut } from "../couleursPlan.js";
 import { traduireTexte } from "../vocabulaire.js";
+import { compteHauteurs } from "./hauteursPieces.js";
+
+// Thème « Hauteurs » : ce que veut dire « sans hauteur propre » (tâche 1 du projet plan-decoupe-premiers-retours).
+const texteTheme = (t, rv, etat, niveau) => (t.nom !== "Hauteurs" || !niveau ? traduireTexte(t.texte)
+  : compteHauteurs({ nbPieces: Object.values(etat.objects).filter((o) => o.element_type === "ROOM" && o.kind === "POLYGON").length,
+    sansHauteurPropre: rv.rooms_without_ceiling_height.length, niveau }).map((h) => h.texte).join(" · ") || traduireTexte(t.texte));
 
 const COULEUR = Object.fromEntries(["blocking", "conditional", "unknown", "info"].map((g) => [g, VAR.etat[tonStatut(g)].bord]));
 
@@ -67,7 +73,7 @@ function ListeContraintes({ T, etat, localiser }) {
   );
 }
 
-export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, localiser, validation, reglagesPro }) {
+export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, localiser, validation, reglagesPro, niveau = null }) {
   const { revue: rv, groupes, themes } = analyse;
   const n = comptesRevue(groupes);
   return (
@@ -96,7 +102,7 @@ export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, 
             <tr key={t.nom} style={{ borderBottom: `1px solid ${T.border}` }}>
               <td style={{ padding: "4px 4px", fontWeight: 700, verticalAlign: "top" }}>{t.nom}</td>
               <td style={{ padding: "4px 4px", verticalAlign: "top" }}><Pastille genre={t.genre}>{LIBELLE_GENRE[t.genre]}</Pastille></td>
-              <td style={{ padding: "4px 4px" }}>{traduireTexte(t.texte)}<div><Refs refs={t.refs} etat={etat} localiser={localiser}/></div></td>
+              <td style={{ padding: "4px 4px" }}>{texteTheme(t, rv, etat, niveau)}<div><Refs refs={t.refs} etat={etat} localiser={localiser}/></div></td>
             </tr>
           ))}
         </tbody></table>

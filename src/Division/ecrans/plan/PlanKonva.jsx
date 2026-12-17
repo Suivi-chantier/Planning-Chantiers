@@ -3,7 +3,8 @@
 // de dessin de Profero Plan (features/editor/PlanCanvas.tsx) : vue en mètres,
 // zoom à la molette et au pincement, déplacement à la souris ou au doigt,
 // « Ajuster à l'écran », grille et barre d'échelle, calques affichables,
-// sélection d'un élément (fiche en dessous du plan), outil « Mesure »
+// sélection d'un élément (fiche sous le plan, ou en haut de la colonne de droite
+// dans l'onglet Plan : sélection contrôlée par VuePlan), outil « Mesure »
 // (deux clics, accrochage aux sommets : useMesure.js, tâche 7).
 // Projet design, tâche 8 : calques derrière le bouton « Calques » et légende
 // courte (Calques.jsx) ; hauteur adaptée à la fenêtre et recadrage automatique
@@ -19,8 +20,10 @@ import { Icon } from "../../../ui";
 import {
   visibiliteParDefaut, calquesMasques, calqueDe, versEcran, versMonde,
   transformationGroupe, zoomerEn, deplacer, pincer, pasRond, lignesGrille, barreEchelle,
-  placerEtiquettes, objetSous, nomPiece, texteSurface,
+  placerEtiquettes, objetSous, piecesEtiquetables,
 } from "./affichagePlan.js";
+import FicheElement from "./FicheElement.jsx";
+import { nomElement } from "../nomsPieces.js";
 import { useHauteurPlan, useVuePlan } from "./useVuePlan.js";
 import { BoutonCalques, LegendeCourte } from "./Calques.jsx";
 import { CoucheObjets, ordreDessin } from "./CouchesPlan.jsx";
@@ -30,13 +33,10 @@ import CoucheMesure from "./CoucheMesure.jsx";
 import { useMesure } from "./useMesure.js";
 import { texteMesure } from "../../niveaux/niveaux.js";
 import { DESSIN, VAR, fondPlan } from "../couleursPlan.js";
-import { NATURES_MUR, TYPES_PLAN } from "../vocabulaire.js";
 import { useEcranEtroit } from "../useEcranEtroit.js";
 
 const SEUIL_GLISSER_PX = 3;
 const TOLERANCE_PX = 6;
-const LIBELLE_CLASSEMENT = { IDENTIFIED: "identifié", PROPOSED: "proposé, à confirmer", UNKNOWN: "inconnu" };
-const LIBELLE_TYPE = TYPES_PLAN; // table des libellés d'affichage (../vocabulaire.mjs)
 
 function Bouton({ T, titre, onClick, actif, children }) {
   return (
@@ -48,36 +48,16 @@ function Bouton({ T, titre, onClick, actif, children }) {
   );
 }
 
-// Fiche de l'élément sélectionné (affichage ; inconnu écrit « inconnu »).
-function FicheElement({ o, T }) {
-  if (!o) return null;
-  const p = o.properties || {};
-  const ligne = (k, v) => (<div style={{ display: "flex", gap: 8 }}><span style={{ color: T.textSub, minWidth: 120 }}>{k}</span><span>{v}</span></div>);
-  const inconnu = <span style={{ color: T.textSub, fontStyle: "italic" }}>inconnu</span>;
-  return (
-    <div data-plan-v2-fiche={o.id} style={{ fontSize: 13, padding: "8px 8px", border: `1px solid ${T.border}`, borderRadius: 10, marginTop: 8 }}>
-      <div style={{ fontWeight: 800, marginBottom: 4 }}>
-        {o.element_type === "ROOM" ? nomPiece(o) : p.role === "ENVELOPE" ? "Enveloppe" : LIBELLE_TYPE[o.element_type] || "Élément non reconnu"} <span style={{ color: T.textSub, fontWeight: 600 }}>· {o.id}</span>
-      </div>
-      {ligne("Classement", LIBELLE_CLASSEMENT[o.classification] || inconnu)}
-      {ligne("Calque du fichier", o.layer || inconnu)}
-      {o.kind === "POLYGON" && ligne("Surface (moteur)", texteSurface(o.area_m2) ?? inconnu)}
-      {o.element_type === "WALL" && ligne("Épaisseur", p.thickness_m != null ? `${String(p.thickness_m).replace(".", ",")} m` : inconnu)}
-      {o.element_type === "WALL" && ligne("Nature du mur", p.structural_status && p.structural_status !== "UNKNOWN" ? (NATURES_MUR[p.structural_status] ?? p.structural_status) : inconnu)}
-      {p.plan_group && ligne("Plan", p.plan_group)}
-      {p.text && ligne("Texte", p.text)}
-      {p.geometry_error && ligne("Contour", <span style={{ color: VAR.etat.bloquant.texte, fontWeight: 700 }}>invalide — {p.geometry_error.message || p.geometry_error.code}</span>)}
-    </div>
-  );
-}
-
 /**
  * objets : [{ id, kind, layer, geometry, area_m2, label_point, element_type, classification, properties }].
  * cleCadrage : recadrage automatique quand elle change (nouvelle version, autre niveau).
  * onMesure({ a, b, distance_m }) : dernière mesure terminée (outil « Mesure »).
  * superposition : lots d'un scénario dessinés par-dessus le plan (écran Découpes), plan atténué ;
  * bandeau : texte affiché au-dessus du dessin.
- * focus : { id, n } — sélectionne l'objet et le centre (lien « Localiser »).
+ * focus : { id, n } — sélectionne l'objet et le centre (lien « Localiser ») ; { ids: [a, b], n } : cadre plusieurs objets.
+ * Sélection contrôlée (onglet Plan, tâche 1 du projet plan-decoupe-premiers-retours) : `selection` + `onSelection(id)` ;
+ * la fiche est alors affichée par le parent (en haut de la colonne de droite). `surlignes` : objets mis en évidence
+ * comme la sélection (ex. deux pièces qui se recouvrent). Sans `onSelection` : sélection interne, fiche sous le plan.
  * Saisie (relevé technique, facultatif) : `onClicMonde(p)` reçoit le point cliqué en mètres (au lieu de
  * la sélection) ; `onDepotMonde(p, dataTransfer)` reçoit un glisser-déposer ; `dessinSaisie(vue)`
  * dessine par-dessus le plan (coordonnées écran : versEcran(vue, p)).
@@ -85,12 +65,15 @@ function FicheElement({ o, T }) {
  * si `onClicMonde` est fourni ; sinon la sélection (« Localiser » ne passe pas par les clics).
  */
 export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteurImposee = null, onMesure = null, superposition = null, bandeau = null, focus = null,
-  onClicMonde = null, onDepotMonde = null, dessinSaisie = null }) {
+  onClicMonde = null, onDepotMonde = null, dessinSaisie = null, selection: selectionControlee = null, onSelection = null, surlignes = null }) {
   const boite = useRef(null);
   const hauteur = useHauteurPlan(hauteurImposee);
   const [visibles, setVisibles] = useState(visibiliteParDefaut);
   const [grille, setGrille] = useState(true);
-  const [selection, setSelection] = useState(null);
+  const [selectionLocale, setSelectionLocale] = useState(null);
+  const controlee = typeof onSelection === "function";
+  const selection = controlee ? selectionControlee : selectionLocale;
+  const setSelection = (id) => (controlee ? onSelection(id) : setSelectionLocale(id));
   const geste = useRef(null);
   const [outil, setOutil] = useState("selection"); // selection | mesure
   const etroit = useEcranEtroit(); // téléphone : aide au doigt (le pincement et le glisser marchent déjà)
@@ -106,8 +89,11 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
   const mesureOutil = useMesure({ actif: outil === "mesure", objets: affiches, vue, onMesure });
 
   useEffect(() => {
-    const o = focus && objets.find((x) => x.id === focus.id);
-    if (o && localiser(o.geometry)) setSelection(focus.id);
+    const ids = focus?.ids || (focus?.id ? [focus.id] : []);
+    const os = ids.map((id) => objets.find((x) => x.id === id)).filter((o) => o?.geometry);
+    if (!os.length) return;
+    const geometrie = os.length === 1 ? os[0].geometry : { type: "GeometryCollection", coordinates: os.map((o) => o.geometry.coordinates) };
+    if (localiser(geometrie) && !focus.ids) setSelection(focus.id);
   }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const position = (e) => {
@@ -174,10 +160,8 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
   const lignes = grille ? lignesGrille(vue, taille.w, taille.h, pas) : { xs: [], ys: [] };
   const barre = barreEchelle(vue.echelle);
   const t = transformationGroupe(vue);
-  const etiquettes = useMemo(() => (superposition ? [] : placerEtiquettes(
-    affiches.filter((o) => o.element_type === "ROOM" && o.kind === "POLYGON" && o.label_point)
-      .map((o) => ({ id: o.id, surface: o.area_m2 ?? null, ancre: o.label_point, anneau: o.geometry.coordinates[0], nom: nomPiece(o) })),
-    vue, taille, selection)), [affiches, vue, taille, selection, superposition]);
+  const etiquettes = useMemo(() => (superposition ? [] : placerEtiquettes(piecesEtiquetables(affiches, objets), vue, taille, selection)),
+    [affiches, objets, vue, taille, selection, superposition]);
   const etiquettesLots = useMemo(() => (superposition ? etiquettesSuperposition(superposition, (p) => versEcran(vue, p)) : []), [superposition, vue]);
   const textes = affiches.filter((o) => o.kind === "TEXT" && o.geometry?.type === "Point");
   const choisi = selection ? objets.find((o) => o.id === selection) : null;
@@ -213,7 +197,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
             {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={y === 0 ? fond.axe : fond.grille} strokeWidth={1}/>; })}
           </Layer>
           <Layer listening={false}>
-            <Group {...t} opacity={superposition ? 0.35 : 1}><CoucheObjets objets={affiches} selection={selection} echelle={vue.echelle}/></Group>
+            <Group {...t} opacity={superposition ? 0.35 : 1}><CoucheObjets objets={affiches} selection={selection} surlignes={surlignes} echelle={vue.echelle}/></Group>
             {superposition && <Group {...t}><CoucheLots items={superposition}/></Group>}
             <Group {...t}><CoucheMesure outil={outil === "mesure" ? mesureOutil : null} echelle={vue.echelle}/></Group>
           </Layer>
@@ -238,7 +222,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur: hauteur
         </Stage>
       </div>
       <LegendeCourte T={T} masques={masques}/>
-      <FicheElement o={choisi} T={T}/>
+      {!controlee && choisi && <FicheElement T={T} o={choisi} nom={nomElement({ objects: Object.fromEntries(objets.map((o) => [o.id, o])) }, choisi.id)}/>}
     </div>
   );
 }

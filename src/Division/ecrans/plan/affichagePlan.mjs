@@ -8,6 +8,8 @@
 // recalculées. Le résumé lit `area_m2` tel que l'import l'a écrit.
 // ─────────────────────────────────────────────────────────────────────────────
 import { DESSIN } from "../couleursPlan.mjs";
+import { nomsPieces } from "../nomsPieces.mjs";
+import { CALQUES_DOUBLONS_IMAPPER, profilImapperApplique } from "../../import/profilImapper.mjs";
 
 // ── Calques d'affichage (layers.ts) ──────────────────────────────────────────
 // Tâche 8 (projet design) : rangés derrière le bouton « Calques ». Par défaut,
@@ -177,8 +179,15 @@ export function texteSurface(v) {
   return `${Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m²`;
 }
 
-/** Nom affiché d'une pièce (calque « Piece__3 » → « Pièce 3 »). */
-export const nomPiece = (o) => String(o.layer || "").replace(/^Piece__/i, "Pièce ");
+/**
+ * Étiquettes des pièces affichées : { id, surface, ancre, anneau, nom }. Noms : nomsPieces.mjs, calculés sur
+ * `tous` les objets du plan (numéros stables, quels que soient les calques affichés).
+ */
+export function piecesEtiquetables(objets, tous = objets) {
+  const noms = nomsPieces({ objects: Object.fromEntries(tous.map((o) => [o.id, o])) });
+  return objets.filter((o) => o.element_type === "ROOM" && o.kind === "POLYGON" && o.label_point)
+    .map((o) => ({ id: o.id, surface: o.area_m2 ?? null, ancre: o.label_point, anneau: o.geometry.coordinates[0], nom: noms[o.id]?.nom ?? null }));
+}
 
 // ── Étiquettes de surface (labels.ts) ────────────────────────────────────────
 const LARG_CAR = 6.6, HAUT_LIGNE = 14;
@@ -247,7 +256,9 @@ export function objetSous(objets, p, tol) {
     } else if (g.type === "Polygon" && dansAnneau(p, g.coordinates[0])) contenants.push(o);
   }
   if (meilleur) return meilleur;
-  contenants.sort((a, b) => (a.area_m2 ?? Infinity) - (b.area_m2 ?? Infinity));
+  // À surface égale (contour iMapper en double d'une pièce), la pièce l'emporte.
+  const piece = (o) => (o.element_type === "ROOM" ? 0 : 1);
+  contenants.sort((a, b) => ((a.area_m2 ?? Infinity) - (b.area_m2 ?? Infinity)) || piece(a) - piece(b));
   return contenants[0]?.id ?? null;
 }
 
@@ -258,11 +269,12 @@ export function objetSous(objets, p, tol) {
  * est la somme des surfaces du moteur, et devient `null` (inconnu) dès qu'une
  * pièce n'a pas de surface. `analyse` : résultat d'analyserPlan (affiché tel quel).
  */
-export function resumePlan(etat, analyse = null) {
+export function resumePlan(etat, analyse = null, { noms = null } = {}) {
   const objets = Object.entries(etat?.objects || {}).map(([id, o]) => ({ id, ...o }));
-  const parNom = (a, b) => nomPiece(a).localeCompare(nomPiece(b), "fr", { numeric: true });
-  const pieces = objets.filter((o) => o.element_type === "ROOM" && o.kind === "POLYGON").sort(parNom)
-    .map((o) => ({ id: o.id, nom: /^Piece__/i.test(o.layer || "") ? nomPiece(o) : `${o.layer} · ${o.id}`, surface: o.area_m2 ?? null, groupe: o.properties?.plan_group ?? null }));
+  const nommees = nomsPieces(etat, { noms });
+  const pieces = objets.filter((o) => o.element_type === "ROOM" && o.kind === "POLYGON").sort((a, b) => nommees[a.id].numero - nommees[b.id].numero)
+    .map((o) => ({ id: o.id, nom: nommees[o.id].nom, numero: nommees[o.id].numero, aDefinir: nommees[o.id].aDefinir, calque: o.layer ?? null,
+      surface: o.area_m2 ?? null, groupe: o.properties?.plan_group ?? null }));
   const sansSurface = pieces.filter((p) => p.surface === null).length;
   // Pièces en double : même contour déclaré sur deux calques (même point d'étiquette et même surface du moteur).
   const vues = new Map();
@@ -273,8 +285,17 @@ export function resumePlan(etat, analyse = null) {
   const doublons = [...vues.values()].filter((ids) => ids.length > 1);
   const enveloppes = objets.filter((o) => o.properties?.role === "ENVELOPE")
     .map((o) => ({ id: o.id, surface: o.area_m2 ?? null, groupe: o.properties?.plan_group ?? null }));
-  const contours = objets.filter((o) => calqueDe(o) === "contours")
+  const tousContours = objets.filter((o) => calqueDe(o) === "contours")
     .map((o) => ({ id: o.id, calque: o.layer, surface: o.area_m2 ?? null, classement: o.classification }));
+  // Relevé iMapper (réglage appliqué) : les contours des calques doublons (A-AREA…) répètent les pièces ;
+  // ils sont mis à part, avec la pièce de même surface quand il y en a une (affichage seulement).
+  const imapper = profilImapperApplique(objets);
+  const estDoublon = (c) => imapper && CALQUES_DOUBLONS_IMAPPER.includes(String(c.calque || "").toUpperCase());
+  const contours = tousContours.filter((c) => !estDoublon(c));
+  const doublonsImapper = tousContours.filter(estDoublon).map((c) => {
+    const p = c.surface === null ? null : pieces.find((x) => x.surface !== null && Math.abs(x.surface - c.surface) < 0.005);
+    return { ...c, pieceId: p?.id ?? null, piece: p?.nom ?? null };
+  });
   const compte = (f) => objets.filter(f).length;
   return {
     pieces,
@@ -283,6 +304,7 @@ export function resumePlan(etat, analyse = null) {
     doublons,
     enveloppes,
     contours,
+    doublonsImapper,
     murs: compte((o) => o.element_type === "WALL"),
     mursProposes: compte((o) => o.element_type === "WALL" && o.classification === "PROPOSED"),
     ouvertures: compte((o) => ["OPENING", "DOOR", "WINDOW"].includes(o.element_type)),

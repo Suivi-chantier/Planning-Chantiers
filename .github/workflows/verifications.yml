@@ -91,6 +91,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-calques-imapper.mjs
 
+      - name: 'Profero Plan — plan lisible après import iMapper (pièces « Pièce à définir N » au numéro stable et partagé, doublons iMapper ignorés sur le relevé réel, compteur des hauteurs, sélection plan ↔ liste, un bouton par blocage, « Ce n''est pas une pièce »)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-retours-lisibilite.mjs
+
       # --- verify-division-ecran-releve.yml
       - name: 'Écran du relevé technique (fiches A–F par la couche de données, bilan, équipements, comparaison aux métrés du relevé réel)'
         if: ${{ !cancelled() }}

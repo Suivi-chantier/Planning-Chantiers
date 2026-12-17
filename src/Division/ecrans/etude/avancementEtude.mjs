@@ -13,6 +13,13 @@
 //     bilanSaisie, le compteur de l'onglet Usages).
 // Rien n'est recalculé ici : on LIT ces statuts et on les range en étapes.
 //
+// Blocages actionnables (projet plan-decoupe-premiers-retours, tâche 1) : chaque
+// blocage de l'étape « Contraintes » porte, quand on sait quoi faire, un bouton
+// (blocagesActions.mjs) ; « Étape suivante » devient l'action du premier blocage
+// (« Placer l'entrée », « Voir les pièces qui se recouvrent ») au lieu de « Lever
+// le blocage ». La lecture d'un niveau peut fournir `preparation` (rapport de
+// préparation) et `plan` (état du plan) pour nommer les pièces en cause.
+//
 // Une impossibilité reste visible : un état qu'on ne peut pas lire est « non
 // lu » (jamais « fait » ni « à faire ») ; un blocage est « bloqué : raison ».
 // L'export n'est jamais « fait » (aucune trace d'export n'est enregistrée) et
@@ -20,6 +27,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { etatDepuisBase } from "../../redecoupage/etatBase.mjs";
 import { bilanSaisie } from "../../usages/catalogue.mjs";
+import { actionsBlocages } from "./blocagesActions.mjs";
 
 // Étapes du parcours. cible : onglet de l'étude (et sous-onglet du plan) où agir.
 export const ETAPES_AVANCEMENT = Object.freeze([
@@ -97,9 +105,10 @@ export function etapesNiveau({ plan = null, statut = null, lecture = null } = {}
   else if (lecture.erreurPreparation || !lecture.bilan?.aptitude?.["3A"]) {
     r.releve = e("inconnu", `bilan de préparation non calculable${lecture.erreurPreparation ? ` (${lecture.erreurPreparation})` : ""}`);
   } else {
-    const blocages = (lecture.bilan.aptitude["3A"].blockers || []).filter((b) => !PREREQUIS_BILAN.has(b));
+    const blocages = actionsBlocages({ blocages: (lecture.bilan.aptitude["3A"].blockers || []).filter((b) => !PREREQUIS_BILAN.has(b)),
+      preparation: lecture.preparation ?? null, plan: lecture.plan ?? null });
     const t = statut.technical?.status;
-    r.releve = blocages.length ? e("bloque", blocages.join(" ; "))
+    r.releve = blocages.length ? { ...e("bloque", blocages.map((b) => b.texte).join(" ; ")), blocages }
       : t === "VALIDATED" || t === "VALIDATED_WITH_RESERVES" ? e("fait", t === "VALIDATED" ? "niveau validé techniquement" : "niveau validé techniquement avec réserves")
         : t === "REFUSED" ? e("bloque", "validation technique refusée : voir les blocages dans l'onglet Plan › Contraintes")
           : e("en_cours", t === "STALE" ? "validation technique à refaire (plan modifié) ; sans elle, résultats provisoires"
@@ -111,7 +120,7 @@ export function etapesNiveau({ plan = null, statut = null, lecture = null } = {}
   else if (lu) r.decoupe = lu;
   else if (lecture.selection) r.decoupe = e("fait", "scénario retenu");
   else if (variantesDecoupe.length) r.decoupe = e("fait", "découpe enregistrée (redécoupage)");
-  else if (r.releve.etat === "bloque" && lecture.bilan) r.decoupe = e("bloque", r.releve.detail);
+  else if (r.releve.etat === "bloque" && lecture.bilan) r.decoupe = { ...e("bloque", r.releve.detail), blocages: r.releve.blocages || [] };
   else if (r.releve.etat === "inconnu") r.decoupe = e("inconnu", r.releve.detail);
   else {
     const gens = lecture.generations || [];
@@ -153,6 +162,7 @@ function regrouper(parNiveau, cle, multi) {
   // Niveau où agir : le premier en retard (bloqué, non lu, puis l'ordre des niveaux).
   const retard = premier("bloque") || premier("inconnu") || liste.find((x) => x.etat !== "fait") || null;
   return { etat, detail, compte, faits, total: liste.length, niveauId: retard ? retard.niveau.id : null, niveauLibelle: retard ? retard.niveau.libelle : null,
+    blocages: etat === "bloque" ? premier("bloque").blocages || [] : [],
     niveaux: liste.map((x) => ({ id: x.niveau.id, libelle: x.niveau.libelle, etat: x.etat, detail: x.detail })) };
 }
 
@@ -168,8 +178,9 @@ const ACTION = {
  * Avancement d'une étude.
  *  niveaux : { charge, liste, erreur } ; plans : { charge, parNiveau, erreur } ; statuts : { charge, parNiveau, erreur } ;
  *  lectures : { [niveauId]: lecture } (voir etapesNiveau).
- * → { vide, accueil, etapes: [{ cle, numero, libelle, court, etat, libelleEtat, ton, detail, compte, niveauId, niveaux, cible }],
- *     suivante: { cle, numero, libelle, etat, texte, detail, cible: { onglet, vuePlan, niveauId } } | null, synthese }.
+ * → { vide, accueil, etapes: [{ cle, numero, libelle, court, etat, libelleEtat, ton, detail, compte, niveauId, niveaux, cible,
+ *       blocages: [{ texte, action: { cle, libelle, aide, cible, demande } | null }] }],
+ *     suivante: { cle, numero, libelle, etat, texte, detail, cible: { onglet, vuePlan, niveauId, demande? } } | null, synthese }.
  */
 export function avancementEtude({ niveaux = {}, plans = {}, statuts = {}, lectures = {} } = {}) {
   const habiller = (et, x) => ({ ...et, ...x, libelleEtat: ETATS_ETAPE[x.etat].libelle, ton: ETATS_ETAPE[x.etat].ton,
@@ -196,8 +207,11 @@ export function avancementEtude({ niveaux = {}, plans = {}, statuts = {}, lectur
   const multi = liste.length > 1;
   const etapes = ETAPES_AVANCEMENT.map((et) => habiller(et, regrouper(parNiveau, et.cle, multi)));
   const s = etapes.find((x) => x.etat !== "fait") || null;
-  const suivante = s && { cle: s.cle, numero: s.numero, libelle: s.libelle, etat: s.etat, detail: s.detail, cible: s.cible,
-    texte: s.etat === "inconnu" ? `Vérifier : ${s.libelle}` : `${ACTION[s.cle](s.etat)}${multi && s.niveauLibelle ? ` (${s.niveauLibelle})` : ""}` };
+  // Étape bloquée avec une action connue : le bouton mène à l'action du premier blocage.
+  const action = s?.etat === "bloque" ? (s.blocages || []).find((b) => b.action)?.action ?? null : null;
+  const suivante = s && { cle: s.cle, numero: s.numero, libelle: s.libelle, etat: s.etat, detail: s.detail,
+    cible: action ? { ...action.cible, niveauId: s.niveauId, demande: action.demande } : s.cible,
+    texte: s.etat === "inconnu" ? `Vérifier : ${s.libelle}` : `${action ? action.libelle : ACTION[s.cle](s.etat)}${multi && s.niveauLibelle ? ` (${s.niveauLibelle})` : ""}` };
   const avantExport = etapes.filter((x) => x.cle !== "export");
   const synthese = avantExport.every((x) => x.etat === "fait") ? `au mieux ${MEILLEUR_STATUT}` : `étape ${s.numero} sur ${etapes.length}`;
   return { vide: false, accueil: null, etapes, suivante, synthese };

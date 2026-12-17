@@ -41,6 +41,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Profero Plan : pièces nommées, sélection suivie dans la liste, blocages avec leur bouton",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Après l'import d'un relevé iMapper, le plan se lit sans connaître les calques du fichier. Les pièces ne portent plus le nom d'un calque (« A-AREA-ONE-POLYLINE · obj-0028 ») : elles s'appellent « Pièce à définir 1, 2, 3… », toujours le même numéro pour la même pièce, partout (liste à droite du plan, fiche, tableau des hauteurs, messages). Les contours qu'iMapper exporte en double ne sont plus listés comme « contours non reconnus » : une seule ligne « 3 doublons iMapper ignorés », dépliable. Le compteur des hauteurs dit ce qu'il veut dire : « 3 pièces à la hauteur du niveau (2,67 m) », ou « hauteur non mesurée » si le niveau n'a pas de hauteur. Quand l'étude est bloquée, chaque blocage a son bouton : « Placer l'entrée », ou, si deux pièces du relevé se recouvrent, « Voir les pièces qui se recouvrent » avec leur nom et la surface recouverte.",
+    comment: "Onglet « Plan » : cliquez un élément sur le plan, sa fiche s'ouvre en haut de la colonne de droite et sa ligne est surlignée (un mur surligne la ligne « Murs ») ; cliquez une pièce ou un contour dans la liste, le plan se centre dessus. La fiche d'une pièce a un bouton « Ce n'est pas une pièce » pour retirer une pièce en trop (annulable dans « Contraintes » avec « Annuler ») ; le code du calque reste dans « Détails techniques ». Dans la barre d'avancement en haut de l'étude, « Étape suivante » mène directement à l'action du premier blocage : « Placer l'entrée » ouvre « Contraintes » avec « Entrée » déjà choisie dans « Que voulez-vous placer ? » ; « Voir les pièces qui se recouvrent » ouvre le plan avec les deux pièces mises en évidence et le conseil : corriger le relevé dans iMapper puis réimporter, ou retirer la pièce en trop. Sur téléphone, la fiche s'affiche juste sous le plan.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Phasage sur téléphone : un en-tête sur une seule ligne et un menu « ⋯ »",
     pages: [{ id: "phasage-v2", label: "Phasage" }],
     quoi: "Sur téléphone, le haut du Phasage (chemin de retour, titre, choix du chantier, cinq vues, boutons PDF, Préparer le chantier, Hors devis, réglages direction, Importer un devis) occupait plus de la moitié de l'écran avant la première tâche. Il tient maintenant sur une seule ligne : on voit les tâches tout de suite. Rien n'est retiré : ce qui sert moins souvent est rangé dans un menu. Sur ordinateur, rien ne change.",

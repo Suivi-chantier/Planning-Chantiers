@@ -15,8 +15,11 @@
 // Tâche 10b : sur téléphone, « Que voulez-vous placer ? » revient, limité aux
 // éléments posés en un point (pose au viseur, « Placer ici ») et au mur porteur
 // (toucher un mur) ; même opération qu'à l'ordinateur (opAjout, opNatureMur).
+// Projet plan-decoupe-premiers-retours, tâche 1 : `demande` { type: "placer",
+// choix: "ENTRANCE", n } (bouton « Placer l'entrée » de la barre d'avancement)
+// présélectionne l'élément dans « Que voulez-vous placer ? ».
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../supabase";
 import { executerActionPlan, comparerVersionsPlan, lireHistoriquePlan } from "../../donnees/editionPlanDonnees.js";
 import { lireVersion, lireVersionCourante } from "../../donnees/planDonnees.js";
@@ -37,6 +40,7 @@ import { champStyle } from "./uiContraintes.jsx";
 import AvisOrdinateur from "../AvisOrdinateur.jsx";
 import BlocHauteursPieces from "./BlocHauteursPieces.jsx";
 import { useEcranEtroit } from "../useEcranEtroit.js";
+import { prendreDemande } from "../etude/demandesEtude.js";
 
 const liste = (dict) => Object.entries(dict || {}).map(([id, x]) => ({ id, ...x }));
 
@@ -53,7 +57,7 @@ function Message({ T, s, m, onFermer, onRecharger }) {
   );
 }
 
-export default function EcranContraintes({ T, s, etude, niveau, version, lectureSeule = false, onVersion }) {
+export default function EcranContraintes({ T, s, etude, niveau, version, lectureSeule = false, onVersion, demande = null }) {
   const etat = version.etat;
   const [selection, setSelection] = useState(null);
   const [focus, setFocus] = useState(null);
@@ -68,6 +72,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   const [consultee, setConsultee] = useState(null);
   const [difference, setDifference] = useState(null);
   const etroit = useEcranEtroit();
+  const refPlacer = useRef(null); // « Placer l'entrée » (barre d'avancement) : « Que voulez-vous placer ? » amené en vue
 
   const chargerHisto = useCallback(async () => setHisto(await lireHistoriquePlan(supabase, niveau.id)), [niveau.id]);
   const chargerValidations = useCallback(async () => {
@@ -162,6 +167,11 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   const choisir = (c) => { setChoix(c); setOutil(c ? outilDe(c) || "select" : "select"); };
   const choisirOutil = (o) => { setOutil(o); if (o === "select" || o === "measure") setChoix(null); };
   useEffect(() => { if (etroit && choix) choisir(null); }, [etroit]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (demande?.type !== "placer" || !demande.choix || lectureSeule || !prendreDemande(demande)) return;
+    setSelection(null); choisir(demande.choix);
+    refPlacer.current?.scrollIntoView?.({ block: "center" });
+  }, [demande?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const designerMur = (id) => {
     if (etatAffiche.objects[id]?.element_type === "WALL") onOps([opNatureMur(id, "BEARING")]);
     else setMessage({ genre: "refus", texte: "Aucun mur à cet endroit : cliquez sur un mur du plan pour le déclarer porteur." });
@@ -188,8 +198,8 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
       {reglages.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Réglages de l'étude illisibles ({reglages.erreur}) : valeurs par défaut.</div>}
       <Message T={T} s={s} m={message} onFermer={() => setMessage(null)} onRecharger={recharger}/>
       {!lectureSeule && !consultee && etroit && <AvisOrdinateur T={T} complement="Sur téléphone : les éléments posés en un point (au viseur) et le mur porteur."/>}
-      {!lectureSeule && !consultee && <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)}
-        desactive={enCours} etroit={etroit}/>}
+      <div ref={refPlacer}>{!lectureSeule && !consultee && <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)}
+        desactive={enCours} etroit={etroit}/>}</div>
       <div data-plan-v2-aide-outil={outil} style={{ fontSize: 12, color: T.textSub, marginBottom: 8 }}>{aide}
         <label style={{ marginLeft: 12 }}>Gamme des règles :{" "}
           <select aria-label="Gamme" value={gamme} onChange={(e) => setGamme(e.target.value)} style={{ ...champStyle(T), width: "auto", padding: "2px 8px" }}>
@@ -209,7 +219,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
               onSelection={localiser} onRetour={() => setSelection(null)} configGammes={reglages.gammes} gamme={gamme} niveau={niveau}/>
           ) : (
             <RevueGuidee T={T} s={s} etat={etatAffiche} analyse={analyse} lectureSeule={ecritureBloquee} onOps={onOps} localiser={localiser}
-              reglagesPro={reglages.pro}
+              reglagesPro={reglages.pro} niveau={niveau}
               validation={{ statut: analyse.statut, derniere, erreur: validations.message || validations.erreur, enCours: validations.enCours, onValider: valider }}/>
           )}
         </div>
