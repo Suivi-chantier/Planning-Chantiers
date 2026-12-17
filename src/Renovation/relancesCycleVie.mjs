@@ -45,7 +45,7 @@
 import { etatsCycleVie, etatAcompteChantier, etatSoldeChantier } from "./cycleVie.mjs";
 import { etatFacturation, lireEcheancierChantier, facturationParLigne } from "./facturationClient.mjs";
 import { chargeAffairesEffectif, estChantierPerdu } from "./statutsChantier.mjs";
-import { estChantierArchive } from "./chantierActif.mjs";
+import { estChantierArchive, STATUT_A_L_ETUDE, STATUT_TERMINE } from "./chantierActif.mjs";
 import { getEtape, evaluerEtape, etatPhasageMateriaux } from "./cycleVie.mjs";
 import { statutChantier, trouverPhasage } from "./factureAEmettre.mjs";
 import { premiereDatePrevuePhasage } from "./securiteAlertesPush.mjs";
@@ -419,6 +419,12 @@ export function referencesRelances({ etats = {}, acompte = null, solde = null } 
  *            « relance impossible », jamais une date de remplacement.
  * → { reference, termine, impossible, sansObjet, debut, statut, etatEtape }
  */
+/** Raison affichée quand la relance phasage n'a pas d'objet, par statut de la fiche. */
+const RAISONS_SANS_OBJET_PHASAGE = Object.freeze({
+  [STATUT_A_L_ETUDE]: "Pas de relance phasage tant que le devis n'est pas signé (chantier à l'étude).",
+  [STATUT_TERMINE]: "Pas de relance phasage : chantier terminé.",
+});
+
 export function referencePhasage({ chantier = null, phasage = null } = {}) {
   const ph = phasage || null;
   const etape = evaluerEtape(getEtape("phasage_cree"), { phasage: etatPhasageMateriaux(ph) });
@@ -426,9 +432,7 @@ export function referencePhasage({ chantier = null, phasage = null } = {}) {
   const debut = ph ? premiereDatePrevuePhasage(ph.ouvrages) : null;
   const concerne = STATUTS_RELANCE_PHASAGE.includes(statut);
   const sansObjet = concerne ? null
-    : statut === "a_l_etude" ? "Pas de relance phasage tant que le devis n'est pas signé (chantier à l'étude)."
-    : statut === "termine" ? "Pas de relance phasage : chantier terminé."
-    : `Pas de relance phasage pour un chantier au statut « ${statut} ».`;
+    : (RAISONS_SANS_OBJET_PHASAGE[statut] || `Pas de relance phasage pour un chantier au statut « ${statut} ».`);
   const impossible = !concerne || debut ? null
     : !ph ? "relance impossible : date de début du chantier inconnue — aucun phasage n'est lié à ce chantier."
     : "relance impossible : date de début du chantier inconnue — aucune tâche du phasage n'a de date prévue (elle se remplit quand les tâches sont posées au planning).";
