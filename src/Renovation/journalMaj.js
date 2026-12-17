@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : une mise en service non conforme ne peut plus être signée",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Pour l'audit de l'attestation de capacité, une fiche de mise en service clim ne peut plus être signée par le client si le technicien n'a pas d'attestation d'aptitude fluides valide (catégorie A1), si aucun détecteur de fuites n'est étalonné à jour dans le Matériel, ou si l'attestation de capacité de l'entreprise est absente ou expirée dans le coffre administratif. Une information manquante bloque aussi : elle est affichée « non renseignée », jamais « conforme ».",
+    comment: "Sur la fiche de mise en service (espace Énergie, page Chantiers), un encadré « Contrôles réglementaires avant signature » indique pour chacun des trois points « Conforme », « Bloquant », « Non renseigné » ou « Lecture impossible », avec le motif précis (par exemple « l'attestation n° … a expiré le 03/11/2026 »). Tant qu'un point n'est pas conforme, le bouton « Faire signer le client » reste grisé et les motifs s'affichent dessous. Les contrôles sont refaits au clic sur le bouton et juste avant d'enregistrer la signature. Pour débloquer : compléter la page Habilitations, l'outillage fluides dans le Matériel ou le coffre administratif.",
+  },
+  {
+    date: "2026-12-17",
     type: "correctif",
     titre: "Profero Plan : le « +41 » des liens Localiser est aligné et cliquable",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],

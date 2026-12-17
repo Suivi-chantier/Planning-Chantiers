@@ -20,6 +20,13 @@
 // (module pur). Lecture / écriture : miseEnServiceClimDonnees.js.
 // Lecture seule quand la fiche ne permet pas d'enregistrer (peutEnregistrer
 // faux) — ce n'est pas un droit d'accès : la base décide.
+//
+// Pôle Énergie, tâche B.1 : contrôles bloquants avant signature (habilitation
+// fluides du technicien, détecteur de fuites étalonné, attestation de capacité
+// du coffre), règles dans src/Energie/controlesMiseEnService.mjs. Vérifiés à
+// l'ouverture de la fiche, de nouveau au clic sur « Faire signer le client » et
+// juste avant d'enregistrer la signature. Tant qu'ils ne sont pas vérifiés, ou
+// si une lecture échoue, la signature reste impossible.
 import React, { useCallback, useEffect, useState } from "react";
 import { Wrench, Plus, AlertTriangle, PenLine, FileDown, RotateCcw, Lock, Printer } from "lucide-react";
 import { Icon } from "../ui";
@@ -40,6 +47,9 @@ import { empreinteCourte } from "./securiteVersion.js";
 import { chargerClients, libelleClient } from "./clientsDonnees.js";
 import { clientEffectifId } from "./progbatAutomatisation.js";
 import SignatureFicheSecurite from "./SignatureFicheSecurite.jsx";
+import { dateDuJour } from "./dateDuJour.js";
+import { controlesMiseEnService, etatSignatureAvecControles, ETATS_CONTROLE } from "../Energie/controlesMiseEnService.js";
+import { chargerDonneesControles } from "../Energie/controlesMiseEnServiceDonnees.js";
 import PhotosMiseEnServiceClim from "./PhotosMiseEnServiceClim.jsx";
 
 export const TITRE_BLOC_MISE_EN_SERVICE = "Mise en service clim";
@@ -69,12 +79,29 @@ export default function BlocMiseEnServiceClim({ chantier, operation = null, peut
   const [clients, setClients] = useState({ charge: false, liste: [], erreur: null });
   const [signature, setSignature] = useState(null);   // null | { etape: "client" | "technicien", client }
   const [avecTechnicien, setAvecTechnicien] = useState(true);
+  const [donneesControles, setDonneesControles] = useState(null); // null = pas encore lues
+
+  // Tâche B.1 : relit habilitations, outillage et coffre, et renvoie les contrôles de la fiche.
+  const verifierControles = useCallback(async (technicienNom) => {
+    const d = await chargerDonneesControles();
+    setDonneesControles(d);
+    return controlesMiseEnService({ ...d, technicienNom, aujourdhui: dateDuJour() });
+  }, []);
 
   const recharger = useCallback(async () => {
     const r = await chargerMisesEnService(chantierId);
     setListe(r.liste);
     setErreurLecture(r.erreur);
   }, [chantierId]);
+
+  // Tâche B.1 : données des contrôles lues à l'ouverture d'une fiche non signée.
+  const ficheOuverteNonSignee = !!edition?.id && edition?.ligne?.statut !== "signee";
+  useEffect(() => {
+    if (!ficheOuverteNonSignee) return;
+    let annule = false;
+    chargerDonneesControles().then((d) => { if (!annule) setDonneesControles(d); });
+    return () => { annule = true; };
+  }, [ficheOuverteNonSignee, edition?.id]);
 
   useEffect(() => {
     setEdition(null); setMessage(null); setListe(null); setErreurLecture(null);
@@ -123,6 +150,8 @@ export default function BlocMiseEnServiceClim({ chantier, operation = null, peut
 
   // ── Tâche 5 : signature ──
   const signerEnBase = async (signatureClient, signatureTechnicien) => {
+    const ctl = await verifierControles(edition.ligne?.technicien?.nom || "");
+    if (!ctl.possible) return "Signature impossible : " + ctl.blocages.join(" ; ");
     const r = await signerMiseEnService({
       id: edition.id, updatedAtAttendu: edition.updatedAt, chantier, client: clientLibelle, adresse,
       signatureClient, signatureTechnicien, auteur,
@@ -171,7 +200,17 @@ export default function BlocMiseEnServiceClim({ chantier, operation = null, peut
   const techniciens = f ? listeTechniciens(referentiel.techniciens, f.technicien.nom) : [];
   const signee = estSignee(edition?.ligne);
   const ro = lectureSeule || signee;
-  const etatSig = f && !signee ? etatSignature({ ligne: edition.ligne, fiche: f, clientErreur }) : null;
+  const nomTechnicienEnregistre = edition?.ligne?.technicien?.nom || "";
+  const controles = f && !signee && donneesControles
+    ? controlesMiseEnService({ ...donneesControles, technicienNom: nomTechnicienEnregistre, aujourdhui: dateDuJour() })
+    : null;
+  const etatSig = f && !signee ? etatSignatureAvecControles(etatSignature({ ligne: edition.ligne, fiche: f, clientErreur }), controles) : null;
+  const faireSigner = async () => {
+    setMessage(null);
+    const ctl = await verifierControles(nomTechnicienEnregistre);
+    if (!ctl.possible) { setMessage({ type: "err", texte: "Signature impossible : " + ctl.blocages.join(" ; ") }); return; }
+    setSignature({ etape: "client", client: null });
+  };
 
   return (
     <div style={carte} data-bloc-mise-en-service-clim>
@@ -364,7 +403,19 @@ export default function BlocMiseEnServiceClim({ chantier, operation = null, peut
                 <input type="checkbox" checked={avecTechnicien} onChange={(e) => setAvecTechnicien(e.target.checked)} style={{ width: 16, height: 16, accentColor: acc.accent }}/>
                 Le technicien signe aussi (après le client)
               </label>
-              <button type="button" disabled={!etatSig.possible || saving} onClick={() => { setMessage(null); setSignature({ etape: "client", client: null }); }}
+              {controles && (
+                <div data-controles-bloquants style={{ marginBottom: 8, padding: "8px 10px", borderRadius: RADIUS.md, border: `1px solid ${T?.border || "#ccc"}` }}>
+                  <div style={{ fontSize: FONT.xs.size + 1, fontWeight: 800, color: T?.text, marginBottom: 4 }}>Contrôles réglementaires avant signature</div>
+                  {controles.controles.map((c) => (
+                    <div key={c.id} data-controle={c.id} data-etat={c.etat} style={{ fontSize: FONT.xs.size + 1, color: T?.textSub, margin: "3px 0" }}>
+                      <span style={{ fontWeight: 700, color: ETATS_CONTROLE[c.etat]?.color }}>{ETATS_CONTROLE[c.etat]?.label}</span>
+                      {" — "}<span style={{ fontWeight: 700 }}>{c.titre}</span> : {c.motif}
+                      {c.avertissement && <div style={{ color: "#f59e0b", fontWeight: 600 }}><Icon as={AlertTriangle} size={12}/> {c.avertissement}</div>}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <button type="button" disabled={!etatSig.possible || saving} onClick={faireSigner}
                 style={{ ...bouton(etatSig.possible), opacity: etatSig.possible ? 1 : 0.5, cursor: etatSig.possible ? "pointer" : "not-allowed" }}>
                 <Icon as={PenLine} size={13}/> Faire signer le client
               </button>
