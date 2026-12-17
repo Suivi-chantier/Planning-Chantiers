@@ -160,7 +160,9 @@ await test("7. l'espace n'appelle que les fonctions sous_traitant_* : aucune tab
   // scripts/verif-envois-sous-traitant.mjs (fonctions de la base et fonction serveur seulement).
   // 17/12/2026 : + le cadre (héro Rénovation, logo du groupe), contrôlé par le contrôle 17.
   assert.deepEqual(imports.sort(), ["../Portail/portailVue.mjs", "../Renovation/PlanViewerOuvrier", "../constants", "../supabase", "./EspaceSousTraitantEcran", "./espaceSousTraitantVue.mjs",
-    "./EnvoisSousTraitant", "./envoisSousTraitantDonnees", "./CadreSousTraitant"].sort());
+    "./EnvoisSousTraitant", "./envoisSousTraitantDonnees", "./CadreSousTraitant",
+    // 17/12/2026 (tâche 4 de espace-sous-traitant-suite) : le contrat, contrôlé par scripts/verif-contrat-sous-traitance.mjs.
+    "./ContratSousTraitant", "./contratSousTraitantDonnees"].sort());
   assert.ok(!/from\s+"[^"]*(access|App|chantierFinance)|MainApp/.test(code));
   // La visionneuse garde la lecture de l'espace ouvrier par défaut ; l'espace lui passe la sienne.
   const viewer = lire("src/Renovation/PlanViewerOuvrier.jsx");
