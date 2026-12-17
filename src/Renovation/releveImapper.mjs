@@ -24,6 +24,12 @@ export const HSP_DEFAUT = 2.5;
 export const HAUTEURS_DEFAUT = { porte: 2.04, porte_fenetre: 2.15, fenetre: 1.45, baie: 2.2, placard: 2.04 };
 export const MSG_DXF_SANS_PIECES = "Lancez le plan automatique sur iMapper avant d'exporter.";
 
+// Calques du DXF iMapper (« pour AutoCAD, plan éditable ») : contour de chaque
+// pièce en une polyligne, et emprise de chaque pan de mur. Seule source de ces
+// noms : Profero Plan (src/Division/import/profilImapper.mjs) les lit ici.
+export const CALQUE_PIECES_IMAPPER = "A-AREA-ONE-POLYLINE";
+export const CALQUE_MURS_IMAPPER = "A-WALL";
+
 // Tolérances de rapprochement PDF ↔ pièce (spécification, étape 6).
 const TOL_AIRE_M2 = 0.02;
 const TOL_LONGUEUR_MM = 5;
@@ -275,14 +281,14 @@ function partSurMurs(polys, murs) {
 // `version` : numéro (1, 2…) de la série de pièces à importer.
 export function releveDepuisDXF(texte, { maintenant = null, version = null } = {}) {
   const dxf = lireDXF(texte);
-  const brutes = dxf.polylignes.filter((p) => p.calque === "A-AREA-ONE-POLYLINE" && p.sommets.length >= 3);
+  const brutes = dxf.polylignes.filter((p) => p.calque === CALQUE_PIECES_IMAPPER && p.sommets.length >= 3);
   if (!brutes.length) return { ok: false, erreur: MSG_DXF_SANS_PIECES };
   // Unités : iMapper exporte en mètres ($INSUNITS = 6). Autre chose = refus,
   // plutôt qu'un plan à la mauvaise échelle présenté comme juste.
   if (dxf.unites != null && dxf.unites !== 6 && dxf.unites !== 0) {
     return { ok: false, erreur: `Le DXF n'est pas en mètres (unité ${dxf.unites}). Réexportez « pour AutoCAD (plan éditable) » depuis iMapper.` };
   }
-  const murs = dxf.polylignes.filter((p) => p.calque === "A-WALL" && p.sommets.length >= 3);
+  const murs = dxf.polylignes.filter((p) => p.calque === CALQUE_MURS_IMAPPER && p.sommets.length >= 3);
 
   // Points bruts et position des scanners, par numéro de scan.
   const pointsParScan = {}, scanners = {}, nomsScan = {};
