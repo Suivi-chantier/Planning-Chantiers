@@ -89,6 +89,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Phasage sur téléphone : tout un ouvrage d'un coup d'œil, une tâche par ligne",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, un ouvrage de 40 tâches ne se lit plus trois grosses cartes à la fois : chaque tâche tient sur une ligne fine (avancement, nom, heures faites / prévues, ouvriers, %). Les tâches qui restent à faire sont en haut, les tâches finies en dessous, en lignes plus fines, et peuvent être masquées. Les heures dépassées restent en rouge, avec exactement la même règle qu'avant. Rien ne change sur ordinateur, aucun chiffre ne bouge.",
+    comment: "Dans le Phasage sur téléphone, ouvrez un ouvrage. Les pastilles « À faire · N », « Dépassées · N », « Finies · N » filtrent la liste ; touchez à nouveau la même pastille pour revenir à la vue complète. « ✓ Finies · N — masquer / afficher » replie ou déplie les tâches finies (le téléphone s'en souvient). En faisant défiler, le chemin et les pastilles restent en haut de l'écran. Touchez une ligne pour ouvrir la mise à jour rapide (avancement, heures, ouvriers, comptes rendus, « Modifier tout ») : les boutons compte rendu et crayon de chaque carte y sont regroupés. « Choisir plusieurs » (bouton « Pièces ») met une case à cocher sur chaque ligne.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Planning semaine : l'argent prévu dans la fenêtre d'une case",
     pages: [{ id: "planning", label: "Planning semaine" }],
     quoi: "En ouvrant une case du planning (un chantier, un jour), on voit ce que rapporteront les tâches posées si elles sont faites : le montant de chaque tâche et le total de la case, en bas de la fenêtre. C'est le même calcul que l'« Argent prévu » affiché sous chaque jour du planning.",

@@ -946,6 +946,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-fenetres.mjs
 
+      - name: 'Phasage sur téléphone : ouvrage dense, tâches à faire puis finies repliables, filtres À faire / Dépassées / Finies (mêmes heures, même rouge, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-ouvrage-dense.mjs
+
       # --- verify-mobile-fenetres.yml
       - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
         if: ${{ !cancelled() }}
