@@ -46,13 +46,13 @@ import {
 import {
   CYCLE_VIE_PHASES, getPhase, etapesTravauxDepuisGroupes,
   computeCycleVie, evaluerEtape, etatsCycleVie, phaseDeclareeCycleVie,
-  etatAcompteChantier, etatSoldeChantier, etatPhasageMateriaux, autorisationPartagee,
+  etatAcompteChantier, etatSoldeChantier, facturationEtapesCycleVie, etatPhasageMateriaux, autorisationPartagee,
 } from "./cycleVie";
 import {
   chargerCycleVie, chargerEtapeSurChantiers, ecrireEtapeCycleVie, ecrirePhaseDeclaree,
   chargerRelances, chargerReglagesRelances, chargerComptesRelances,
 } from "./cycleVieDonnees";
-import { decisionRelance, referencesRelances, referencePhasage, responsableRelance, TYPES_RELANCE } from "./relancesCycleVie";
+import { decisionRelance, referencesRelances, referencePhasage, responsableRelance, TYPES_RELANCE, COLONNES_PLANNING_RELANCE_PHASAGE } from "./relancesCycleVie";
 // Lot 6 : le chargé d'affaires ne valide que les étapes Étude et Contrat.
 import { peutValiderPhase, peutDeclarerPhase, messageLectureSeule } from "./roleChargeAffaires";
 import { lienProgbat } from "./progbatLiens";
@@ -78,7 +78,7 @@ import { MarquerPerduModal, AnnulerPerteModal, ResumePerte } from "./ComposantsC
 // frise du cycle de vie. Remplace les anciennes « factures de situation »
 // indexées sur le seul avancement.
 import {
-  ECHEANCIER_DEFAUT, normaliserEcheancier, etapesFacturationTravaux, facturationParLigne,
+  ECHEANCIER_DEFAUT, normaliserEcheancier, etapesFacturationTravaux,
 } from "./facturationClient";
 // Tâche 11 : la lecture de la facturation (factures ProGBat, croisement,
 // bandeau) est faite une fois par la fiche, pour le bandeau et l'onglet.
@@ -2750,7 +2750,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     let actif = true;
     (async () => {
       const freres = freresIdsSel ? freresIdsSel.split("|") : [];
-      const [cv, auto, rel, reg, fact, lien, ops, comptes] = await Promise.all([
+      const [cv, auto, rel, reg, fact, lien, ops, comptes, plCases] = await Promise.all([
         chargerCycleVie([cvCleChantier]),
         chargerEtapeSurChantiers("autorisation_recue", freres),
         chargerRelances([cvCleChantier]),
@@ -2766,6 +2766,9 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         // ne renvoie que son propre compte aux autres) : sert à vérifier le
         // responsable des relances (actif, adresse e-mail).
         profil?.role === "admin" ? chargerComptesRelances() : Promise.resolve({ utilisateurs: null, erreur: null }),
+        // Relance phasage : cases du planning hebdomadaire DE CE CHANTIER
+        // seulement (premier jour au planning si le phasage n'a aucune date).
+        supabase.from("planning_cells").select(COLONNES_PLANNING_RELANCE_PHASAGE).eq("chantier_id", cvCleChantier),
       ]);
       const factures = fact.error ? [] : (fact.data || []);
       const ids = factures.map(f => f.id).filter(Boolean);
@@ -2788,6 +2791,9 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         erreurFacturation: fact.error?.message || regl.error?.message || null,
         projet: projets.find(p => p.progbat_devis_id) || projets[0] || null,
         operations: ops || [],
+        // null = planning non lu (« relance impossible : planning non lu »,
+        // jamais « aucun jour au planning »).
+        cellulesPlanning: plCases?.error ? null : (plCases?.data || []),
       });
     })();
     return () => { actif = false; };
@@ -2882,24 +2888,34 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   const isMobileFiche = useIsMobile();
   const todayCV = new Date().toISOString().slice(0, 10);
   const acompteCV = cvD.charge ? etatAcompteChantier({ factures: cvD.factures, reglements: cvD.reglements }) : null;
+  // Échéances vues par les étapes du cycle de vie (signal facture_client) :
+  // etatFact du bloc Facturation (factures manuelles) + factures ProGBat
+  // rattachées à l'échéance « solde » (cvD.factures, toutes sources). Une seule
+  // fonction, la même que la relance et la tâche planifiée. Factures pas encore
+  // lues (ou lecture en échec) → « non lue », jamais « pas émise ».
+  const facturationCV = facturesLuesPour === cvChantierId && !erreurFactures
+    ? facturationEtapesCycleVie({ etat: etatFact, factures: cvD.charge && !cvD.erreurFacturation ? cvD.factures : null })
+    : null;
   // Facture de solde (relances « solde pas émis / pas réglé ») : la MÊME
-  // échéance que l'étape « Facture de solde » (etatFact du bloc Facturation),
-  // une fois les factures du chantier lues (sinon « non lue », jamais « pas émise »).
+  // échéance que l'étape « Facture de solde ».
   const soldeCV = cvD.charge ? etatSoldeChantier({
-    facturation: facturesLuesPour === cvChantierId && !erreurFactures ? facturationParLigne(etatFact) : null,
+    facturation: facturationCV,
     reglements: cvD.reglements,
   }) : null;
   // Relance phasage : même phasage que l'étape « Phasage créé » (selectedPhasage),
-  // date de début = première date prévue de ce phasage.
+  // date de début = première date prévue de ce phasage, sinon premier jour
+  // posé au planning (cases du chantier lues ci-dessus, même règle que la
+  // tâche planifiée).
   const refsRelances = {
     ...referencesRelances({ etats: cvEtats, acompte: acompteCV, solde: soldeCV }),
-    phasage: referencePhasage({ chantier: selectedChantier, phasage: selectedPhasage || null }),
+    phasage: referencePhasage({ chantier: selectedChantier, phasage: selectedPhasage || null, cellulesPlanning: cvD.charge ? (cvD.cellulesPlanning ?? null) : null }),
   };
   const relancesCV = cvD.charge ? Object.fromEntries(TYPES_RELANCE.map(type => [type, decisionRelance({
     type, chantierId: cvCleChantier,
     reference: refsRelances[type].reference, termine: refsRelances[type].termine,
     impossible: refsRelances[type].impossible || null,
     sansObjet: refsRelances[type].sansObjet || null,
+    libelleReference: refsRelances[type].libelleReference || null,
     perdu: estChantierPerdu(selectedChantier),
     // Destinataire = responsable de la famille (Réglages → Relances), plus le
     // chargé d'affaires. Hors administrateur, la liste des comptes n'est pas
@@ -2923,7 +2939,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     phasageExiste: !!selectedPhasage,
     groupes: chronoGroupesSelected,
     controles: controlesGroupesSel, // témoins « contrôlé » (Point 2 b)
-    facturation: facturationParLigne(etatFact), // signal "facture_client"
+    facturation: facturationCV, // signal "facture_client" (null = non lue)
     relances: relancesCV,
     autorisation: autorisationCV,
     todayISO: todayCV,

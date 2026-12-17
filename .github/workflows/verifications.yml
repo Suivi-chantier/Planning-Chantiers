@@ -1129,6 +1129,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-relances-phasage.mjs
 
+      - name: 'Facture de solde : l''étape du cycle de vie et les relances solde voient aussi les factures ProGBat rattachées à l''échéance « solde » (une seule règle, aucune devinette, montants inchangés ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-relances-solde-progbat.mjs
+
       - name: 'Relances du cycle de vie sur téléphone : une notification groupée par responsable, seulement si l''e-mail est parti, rien si interrupteur éteint, e-mail conservé si la notification échoue, jamais d''ouvrier (données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-relances-notification.mjs

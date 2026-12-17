@@ -6,8 +6,8 @@
 //     (famille Facturation) ;
 //   - chantier planifié ou en cours sans « Phasage créé » validé (famille
 //     Phasage) : le délai réglé AVANT la date de début du chantier (première
-//     date prévue au phasage), puis chaque semaine ; lien vers la fiche
-//     chantier dans l'application.
+//     date prévue au phasage, sinon premier jour posé au planning), puis
+//     chaque semaine ; lien vers la fiche chantier dans l'application.
 // E-mail au RESPONSABLE de la famille de l'étape (Devis pour le devis,
 // Facturation pour l'acompte), réglé dans Réglages → Relances ; première
 // relance après le délai réglé (7 jours par défaut), puis chaque semaine.
@@ -86,10 +86,12 @@ async function modules() {
   return _modules;
 }
 
-async function lireTout(supabase, table, colonnes) {
+async function lireTout(supabase, table, colonnes, ordre = null) {
   const lignes = [];
   for (let debut = 0; ; debut += 1000) {
-    const { data, error } = await supabase.from(table).select(colonnes).range(debut, debut + 999);
+    let q = supabase.from(table).select(colonnes);
+    if (ordre) q = q.order(ordre); // pages stables quand la table dépasse 1000 lignes
+    const { data, error } = await q.range(debut, debut + 999);
     if (error) throw new Error(`${table} : ${error.message}`);
     lignes.push(...(data || []));
     if (!data || data.length < 1000) break;
@@ -125,6 +127,9 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail, appelerSendPus
     lireTout(supabase, "relances_cycle_vie", "chantier_id, type, reference, periode, statut, envoye_le"),
   ]);
   const reglements = await lireTout(supabase, "chantier_factures_reglements", "id, facture_id, montant, annule");
+  // Planning hebdomadaire (relance phasage : premier jour posé au planning
+  // quand le phasage n'a aucune date prévue). Mêmes colonnes que la fiche.
+  const cellulesPlanning = await lireTout(supabase, "planning_cells", `id, ${R.COLONNES_PLANNING_RELANCE_PHASAGE}`, "id");
   // Échéancier par défaut (Réglages), comme la fiche : facture de solde.
   const { data: cfgEch, error: errEch } = await supabase.from("planning_config")
     .select("value").eq("key", "echeancier_facturation").maybeSingle();
@@ -141,6 +146,7 @@ async function runRelancesCycleVie(req, supabase, t, envoyerMail, appelerSendPus
 
   const dossiers = R.construireDossiersRelances({
     chantiers, operations, lignesCycleVie, phasages, factures, reglements, quoteParChantier, utilisateurs, echeancierDefaut,
+    cellulesPlanning,
   });
   const plan = R.planifierRelances({ dossiers, journal, reglages, todayISO: t.dateIso, utilisateurs });
 

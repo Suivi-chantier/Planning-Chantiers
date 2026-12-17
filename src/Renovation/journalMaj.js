@@ -32,6 +32,22 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-17",
+    type: "correctif",
+    titre: "Cycle de vie : l'étape « Facture de solde » voit aussi les factures ProGBat",
+    pages: [{ id: "chantiers", label: "Chantiers" }],
+    quoi: "Jusqu'ici, l'étape « Facture de solde » de la fiche chantier ne regardait que les factures déposées à la main dans le bloc Facturation de l'application. Une facture de solde émise dans ProGBat restait donc « non émise » pour l'étape, et la relance « facture de solde pas émise » aurait pu partir à tort. L'étape voit maintenant aussi les factures ProGBat, et la relance au responsable Facturation suit exactement la même règle : une fois le solde émis dans ProGBat, plus de relance « pas émise » ; c'est la relance « pas réglée » qui prend le relais jusqu'au règlement constaté dans ProGBat.",
+    comment: "Une facture ProGBat compte dès qu'elle est rattachée à l'échéance « Facture de solde » dans l'onglet Facturation de la fiche chantier (rattachement fait par la synchronisation ProGBat ou à la main). Une facture ProGBat qui n'est rattachée à aucune échéance ne compte pas : l'application ne devine pas quelle facture est le solde. Les avoirs et les factures annulées ne comptent jamais. Pendant le chargement, l'étape indique « factures non lues » plutôt que « non émise ». Les montants du bloc Facturation, l'échéancier et les autres étapes de facturation ne changent pas.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "Relance Phasage : le planning donne la date de début quand le phasage n'a pas de date",
+    pages: [{ id: "chantiers", label: "Chantiers" }, { id: "admin", label: "Réglages" }],
+    quoi: "Un chantier dont aucune tâche du phasage n'est datée n'était jamais relancé (« date de début inconnue »). Désormais, la relance Phasage prend comme date de début le premier jour où le chantier est posé au planning de la semaine. La date prévue au phasage reste prioritaire quand elle existe. Le responsable Phasage est donc aussi prévenu pour les chantiers déjà placés au planning mais dont le phasage n'est ni daté ni prêt.",
+    comment: "Sur la fiche chantier, l'étape « Phasage créé » indique d'où vient la date : « début prévu au phasage le … » ou « premier jour au planning le … » ; l'e-mail le dit aussi. Une case du planning compte dès qu'elle est remplie (ouvriers, véhicule ou texte), comme sur la grille du planning. Si le premier jour au planning est déjà passé, le chantier a commencé : la relance part chaque semaine jusqu'à la validation de l'étape. Sans date au phasage ni jour au planning, la fiche affiche toujours « relance impossible : date de début du chantier inconnue », en précisant les deux raisons.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Profero Plan : l'IA appelle les pièces par leur nom (Pièce 1, Pièce à définir 2…), comme sur le plan",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
