@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "amelioration",
+    titre: "Planning semaine : l'argent prévu dans la fenêtre d'une case",
+    pages: [{ id: "planning", label: "Planning semaine" }],
+    quoi: "En ouvrant une case du planning (un chantier, un jour), on voit ce que rapporteront les tâches posées si elles sont faites : le montant de chaque tâche et le total de la case, en bas de la fenêtre. C'est le même calcul que l'« Argent prévu » affiché sous chaque jour du planning.",
+    comment: "Sous chaque tâche liée au phasage : « prévu X € » = part du prix au devis de la tâche correspondant aux heures posées (durée × nombre d'ouvriers ÷ heures prévues de la tâche), sans dépasser ce qu'il reste à faire sur la tâche. Le montant se met à jour pendant qu'on change la durée ou les ouvriers. Une tâche pas liée au phasage ou sans durée est notée « non chiffrée » (jamais 0 €), et le total porte alors un « + » : c'est un minimum. Une tâche hors devis ou une reprise est notée « 0 € ». Survolez le montant pour l'explication.",
+  },
+  {
+    date: "2026-12-17",
     type: "correctif",
     titre: "Cycle de vie : l'étape « Facture de solde » voit aussi les factures ProGBat",
     pages: [{ id: "chantiers", label: "Chantiers" }],

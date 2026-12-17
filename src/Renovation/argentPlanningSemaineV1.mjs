@@ -161,3 +161,54 @@ export function sousTraitanceJourPlanningV1(stj) {
   if (!stj?.afficher) return null;
   return { texte: stj.texteValeur, titre: [stj.texteChantiers, stj.texteIncomplet, stj.explication].filter(Boolean).join("\n\n") };
 }
+
+// ── Fenêtre d'une case du Planning semaine (demande de François du
+// 17/12/2026) : l'argent prévu de chaque tâche posée et de la case, avec
+// EXACTEMENT les fonctions ci-dessus (argentPrevuLigne / argentPrevuCases),
+// sur le brouillon en cours d'édition : le montant suit les heures et les
+// ouvriers modifiés, et vaut celui de la grille une fois enregistré.
+
+/**
+ * Texte de l'argent prévu d'une ligne (null : rien à afficher — ligne vide
+ * ou ligne libre, déjà expliquée par la fenêtre).
+ * @param {{statut:string, montant:number|null}} r  argentPrevuLigne(...)
+ * @param {object} ligne
+ */
+export function texteArgentLigneV1(r, ligne) {
+  if (!r) return null;
+  const etat = etatLiaisonLigne(ligne);
+  if (etat === "vide" || etat === "libre") return null;
+  switch (r.statut) {
+    case "chiffree": return { texte: `prévu ${fmtEur(r.montant)}`, chiffre: true };
+    case "zero": return { texte: "prévu 0 € (hors devis ou reprise)", chiffre: true };
+    case "non_liee": return { texte: "prévu : non chiffrée (pas liée au phasage)", chiffre: false };
+    case "tache_introuvable": return { texte: "prévu : non chiffrée (tâche introuvable dans le phasage)", chiffre: false };
+    case "sans_heures": return { texte: "prévu : non chiffrée (tâche sans heures prévues)", chiffre: false };
+    case "sans_duree": return { texte: "prévu : non chiffrée (indiquer une durée)", chiffre: false };
+    default: return null;
+  }
+}
+
+/**
+ * Argent prévu d'une case en cours d'édition.
+ * @param {object} p
+ * @param {string} p.chantierId
+ * @param {object} p.draft          brouillon de la case { ouvriers, taches, planifie }
+ * @param {object|null|undefined} p.phasage  { ouvrages } ; undefined = pas encore chargé ; null = illisible
+ * @returns {{ chargement: boolean, case: object|null, parLigne: Function }}
+ */
+export function argentPrevuFenetreV1({ chantierId, draft, phasage } = {}) {
+  const id = str(chantierId);
+  const cell = { chantierId: id, ouvriers: draft?.ouvriers || [], taches: draft?.taches, planifie: draft?.planifie };
+  const aLier = lignesDeCellule(cell).some(l => etatLiaisonLigne(l) === "liee");
+  if (aLier && phasage === undefined) return { chargement: true, case: null, parLigne: () => null };
+  const index = phasage ? indexerTachesPhasage(phasage.ouvrages) : new Map();
+  const res = argentPrevuCases({ cases: [cell], phasages: phasage === null ? null : { [id]: phasage || { ouvrages: [] } } });
+  return {
+    chargement: false,
+    case: res,
+    parLigne: ligne => (phasage === null && etatLiaisonLigne(ligne) === "liee"
+      ? { texte: "prévu : non chiffrée (phasage illisible)", chiffre: false }
+      : texteArgentLigneV1(argentPrevuLigne({ ligne, ouvriersCase: cell.ouvriers, index }), ligne)),
+  };
+}
