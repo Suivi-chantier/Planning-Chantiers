@@ -64,6 +64,9 @@ function ficheFictiveComplete() {
   f.tirage_vide = { valeur: "2", unite: "mbar", duree_min: "20" };
   f.mesures = { froid: { soufflage_c: "12", reprise_c: "24" }, chaud: { soufflage_c: "", reprise_c: "" }, observations: "RAS (fictif)" };
   f.technicien = { nom: "OUVRIER FICTIF", attestation_aptitude: "APT-FICTIF-9", attestation_capacite_entreprise: "CAPACITE-FICTIVE-001" };
+  // 4 photos obligatoires (pôle Énergie, tâche 2.1) : références FICTIVES, aucun fichier.
+  f.photos = ["unite_exterieure", "unites_interieures", "tirage_vide", "plaque_etiquette"]
+    .map((emplacement) => ({ emplacement, path: `mises-en-service-clim/${ID_FICTIF}/${emplacement}-1.jpg`, nom: "photo-fictive.jpg", type: "image/jpeg", taille: 1000 }));
   return f;
 }
 const ID_FICTIF = "11111111-1111-4111-8111-111111111111";

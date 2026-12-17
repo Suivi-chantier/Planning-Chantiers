@@ -23,13 +23,38 @@
 // l'écran, le contenu est figé (contenuSigne) et haché (sha256, fait dans la
 // couche données), la base refuse ensuite toute modification. « Refaire une
 // mise en service » crée une nouvelle fiche (ficheRefaite), l'ancienne reste.
+//
+// Pôle Énergie, tâche 2.1 (docs/projets/pole-energie.md) : 4 photos
+// obligatoires avant signature (PHOTOS_MISE_EN_SERVICE). Chaque photo est un
+// fichier du bucket privé « securite-preuves » rangé sous
+// mises-en-service-clim/{fiche_id}/ ; la fiche n'en garde que la référence
+// (chemin, nom, date du fichier, date de dépôt), dans la colonne photos. Les
+// références font partie du contenu figé à la signature (format v2) et donc
+// de l'empreinte.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const STATUTS_MISE_EN_SERVICE = Object.freeze(["brouillon", "signee"]);
 export const LIBELLE_STATUT = Object.freeze({ brouillon: "Brouillon", signee: "Signée" });
 
 /** Identifiant de la forme du contenu figé à la signature (à changer si la forme change). */
-export const FORMAT_CONTENU_SIGNE = "mise-en-service-clim-v1";
+export const FORMAT_CONTENU_SIGNE = "mise-en-service-clim-v2";
+/** Formes lisibles (v1 : avant les photos obligatoires, tâche 2.1 du pôle Énergie). */
+export const FORMATS_CONTENU_SIGNE_LUS = Object.freeze(["mise-en-service-clim-v1", FORMAT_CONTENU_SIGNE]);
+
+/**
+ * Les 4 photos obligatoires avant signature (proposition soumise à François,
+ * tâche 2.1). L'identifiant est repris tel quel par la base (déclencheur
+ * mise_en_service_clim_photos_signature) : changer un libellé est libre,
+ * changer un identifiant demande une migration.
+ */
+export const PHOTOS_MISE_EN_SERVICE = Object.freeze([
+  Object.freeze({ id: "unite_exterieure", label: "Unité extérieure installée", aide: "vue d'ensemble de l'unité posée, supports et liaisons visibles" }),
+  Object.freeze({ id: "unites_interieures", label: "Unité(s) intérieure(s) installée(s)", aide: "l'unité intérieure posée (une photo ; s'il y en a plusieurs, la plus représentative)" }),
+  Object.freeze({ id: "tirage_vide", label: "Manomètre / vacuomètre pendant le tirage au vide", aide: "la valeur du vide doit être lisible sur l'appareil" }),
+  Object.freeze({ id: "plaque_etiquette", label: "Plaque signalétique ou étiquette fluide posée", aide: "fluide, charge et numéro de série lisibles" }),
+]);
+/** Dossier des photos dans le bucket securite-preuves : {DOSSIER}/{fiche_id}/… */
+export const DOSSIER_PHOTOS_MISE_EN_SERVICE = "mises-en-service-clim";
 
 /** Texte d'engagement affiché au client au-dessus du cadre de signature. */
 export const TEXTE_ENGAGEMENT_CLIENT = "Je reconnais que l'installation décrite ci-dessus a été mise en service en ma présence et que cette fiche m'a été présentée.";
@@ -95,7 +120,70 @@ export function ficheVide({ attestationCapacite = "" } = {}) {
       observations: "",
     },
     technicien: { nom: "", attestation_aptitude: "", attestation_capacite_entreprise: texte(attestationCapacite) },
+    photos: [],
   };
+}
+
+// ─── Photos (tâche 2.1 du pôle Énergie) ─────────────────────────────────────
+
+const ID_PHOTOS = PHOTOS_MISE_EN_SERVICE.map((p) => p.id);
+const dateOuNull = (v) => (texte(v) && !Number.isNaN(Date.parse(texte(v))) ? texte(v) : null);
+
+/**
+ * Références de photos → liste propre : emplacements connus seulement, une
+ * photo par emplacement (la dernière déposée l'emporte), dans l'ordre de
+ * PHOTOS_MISE_EN_SERVICE, sans chemin vide.
+ */
+export function photosNormalisees(liste) {
+  const parEmplacement = new Map();
+  (Array.isArray(liste) ? liste : []).forEach((p) => {
+    const emplacement = texte(p?.emplacement);
+    const path = texte(p?.path);
+    if (!ID_PHOTOS.includes(emplacement) || !path) return;
+    const taille = typeof p?.taille === "number" && Number.isFinite(p.taille) ? p.taille : null;
+    parEmplacement.set(emplacement, {
+      emplacement, path, nom: texte(p?.nom), type: texte(p?.type), taille,
+      prise_le: dateOuNull(p?.prise_le), deposee_le: dateOuNull(p?.deposee_le),
+    });
+  });
+  return ID_PHOTOS.filter((id) => parEmplacement.has(id)).map((id) => parEmplacement.get(id));
+}
+
+/** Photo d'un emplacement (ou null). */
+export function photoDe(photos, emplacement) {
+  return photosNormalisees(photos).find((p) => p.emplacement === emplacement) || null;
+}
+
+/** Emplacements dont la photo manque → [{ id, label, aide }]. */
+export function photosManquantes(photos) {
+  const presentes = new Set(photosNormalisees(photos).map((p) => p.emplacement));
+  return PHOTOS_MISE_EN_SERVICE.filter((p) => !presentes.has(p.id));
+}
+
+/** Préfixe obligatoire du chemin des photos d'une fiche. */
+export function prefixePhotosFiche(ficheId) {
+  return `${DOSSIER_PHOTOS_MISE_EN_SERVICE}/${texte(ficheId)}/`;
+}
+
+/**
+ * Chemin (nouveau à chaque dépôt, jamais de remplacement) d'une photo :
+ * mises-en-service-clim/{fiche_id}/{emplacement}-{horodatage}.{extension}.
+ * L'horodatage est fourni par l'appelant (module pur : pas d'horloge).
+ */
+export function cheminPhotoMiseEnService({ ficheId, emplacement, horodatage, type = "" }) {
+  if (!texte(ficheId)) throw new Error("Enregistrez d'abord la fiche avant de déposer une photo.");
+  if (!ID_PHOTOS.includes(emplacement)) throw new Error("Emplacement de photo inconnu.");
+  const h = texte(horodatage).replace(/[^0-9]/g, "");
+  if (!h) throw new Error("Horodatage manquant.");
+  const ext = /png/i.test(type) ? "png" : /webp/i.test(type) ? "webp" : "jpg";
+  return `${prefixePhotosFiche(ficheId)}${emplacement}-${h}.${ext}`;
+}
+
+/** Photos rangées hors du dossier de la fiche (référence copiée d'une autre fiche) → libellés. */
+export function photosHorsFiche(photos, ficheId) {
+  const prefixe = prefixePhotosFiche(ficheId);
+  return photosNormalisees(photos).filter((p) => !p.path.startsWith(prefixe))
+    .map((p) => PHOTOS_MISE_EN_SERVICE.find((x) => x.id === p.emplacement)?.label || p.emplacement);
 }
 
 /** Valeur de configuration de l'attestation de capacité (planning_config.societe) ou "". */
@@ -184,6 +272,8 @@ export function champsManquants(fiche) {
   if (!texte(te.nom)) m.push("technicien");
   if (!texte(te.attestation_aptitude)) m.push("n° d'attestation d'aptitude du technicien");
   if (!texte(te.attestation_capacite_entreprise)) m.push("n° d'attestation de capacité de l'entreprise");
+
+  photosManquantes(f.photos).forEach((p) => m.push(`photo « ${p.label} »`));
   return m;
 }
 
@@ -248,6 +338,7 @@ export function versLigne(fiche) {
       attestation_aptitude: texte(te.attestation_aptitude),
       attestation_capacite_entreprise: texte(te.attestation_capacite_entreprise),
     },
+    photos: photosNormalisees(f.photos),
   };
 }
 
@@ -272,6 +363,7 @@ export function depuisLigne(ligne) {
     tirage_vide: { valeur: versSaisie(tv.valeur), unite: UNITES_VIDE.includes(tv.unite) ? tv.unite : "mbar", duree_min: versSaisie(tv.duree_min) },
     mesures: { froid: mode(me.froid), chaud: mode(me.chaud), observations: texte(me.observations) },
     technicien: { nom: texte(te.nom), attestation_aptitude: texte(te.attestation_aptitude), attestation_capacite_entreprise: texte(te.attestation_capacite_entreprise) },
+    photos: photosNormalisees(l.photos),
   };
 }
 
@@ -319,6 +411,8 @@ export function etatSignature({ ligne = null, fiche = null, clientErreur = null 
   }
   const manquants = champsManquants(enregistree);
   if (manquants.length) raisons.push(`champs manquants : ${manquants.join(" ; ")}`);
+  const ailleurs = photosHorsFiche(enregistree.photos, ligne.id);
+  if (ailleurs.length) raisons.push(`photo rangée hors de cette fiche, à déposer à nouveau : ${ailleurs.join(" ; ")}`);
   if (clientErreur) raisons.push(`client du chantier illisible (${clientErreur})`);
   return { possible: raisons.length === 0, raisons, manquants };
 }
@@ -351,6 +445,8 @@ export function contenuSigne({ ligne, chantier = {}, client = null, adresse = nu
     tirage_vide: ligne.tirage_vide && typeof ligne.tirage_vide === "object" ? ligne.tirage_vide : {},
     mesures: ligne.mesures && typeof ligne.mesures === "object" ? ligne.mesures : {},
     technicien: ligne.technicien && typeof ligne.technicien === "object" ? ligne.technicien : {},
+    // Repris tel quel de la colonne (la base vérifie l'égalité à la signature).
+    photos: Array.isArray(ligne.photos) ? ligne.photos : [],
   };
 }
 
@@ -369,7 +465,8 @@ export function valeurSignature({ nom, image } = {}) {
  * « Refaire une mise en service » : contenu de la NOUVELLE fiche (brouillon),
  * créée à partir d'une fiche signée. Repris : matériel, fluide, technicien
  * (même installation). Remis à blanc : date d'intervention, essai
- * d'étanchéité, tirage au vide et mesures, qui doivent être refaits.
+ * d'étanchéité, tirage au vide, mesures et les 4 photos, qui doivent être
+ * refaits (une photo est rangée sous le dossier de sa fiche).
  * L'ancienne fiche n'est pas touchée.
  */
 export function ficheRefaite(ligneSignee, { attestationCapacite = "" } = {}) {

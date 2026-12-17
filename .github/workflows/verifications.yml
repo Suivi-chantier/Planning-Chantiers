@@ -1022,7 +1022,7 @@ jobs:
         run: node scripts/verif-portail-connexion.mjs
 
       # --- première connexion guidée de l'espace client (lancement du portail, tâche 4f)
-      - name: 'Première connexion guidée de l''espace client (ouverte une seule fois par téléphone et par compte, jamais dans l''aperçu « Voir comme le client » ; téléphone qui ne peut rien mémoriser : seulement juste après la création du mot de passe, jamais en boucle ; rien en base, aucun e-mail ; conseiller avec les mêmes règles que sa carte, jamais un bouton mort ; « Réponse sous 72 h ouvrées » ; gestes iPhone / Android / ordinateur, retirés quand l''espace est ouvert depuis l''icône ; fenêtre accessible : focus piégé, Échap ferme ; « Revoir la présentation » en bas de page ; données fictives)'
+      - name: 'Première connexion guidée de l''espace client (ouverte une seule fois par téléphone et par compte, jamais dans l''aperçu « Voir comme le client » ; téléphone qui ne peut rien mémoriser : seulement juste après la création du mot de passe, jamais en boucle ; rien en base, aucun e-mail ; conseiller avec les mêmes règles que sa carte, jamais un bouton mort ; « Réponse sous 24 h ouvrées » ; gestes iPhone / Android / ordinateur, retirés quand l''espace est ouvert depuis l''icône ; fenêtre accessible : focus piégé, Échap ferme ; « Revoir la présentation » en bas de page ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-accueil.mjs
 
@@ -1482,6 +1482,11 @@ jobs:
       - name: 'Pôle Énergie — parc d''équipements clim : 1 kg de R32 = 0,675 t éq. CO₂ donc aucun contrôle, seuils 5, 50 et 500 t (annuel, semestriel, trimestriel), fluide inconnu ou charge non renseignée « t éq. CO₂ non calculable » (jamais 0), nouvelle table créée seule avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, page « Parc » visible seulement dans l''espace Énergie (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-parc.mjs
+
+      # --- Pôle Énergie : 4 photos et champs obligatoires avant signature de la fiche de mise en service (projet pole-energie, tâche 2.1)
+      - name: 'Pôle Énergie — fiche de mise en service : signature impossible sans valeur et durée du tirage au vide, pression azote, kg chargés (0 accepté s''il est saisi) et les 4 photos, refusée aussi par la base, photos figées dans le contenu signé et l''empreinte, vignettes dans le PDF, photos rangées dans le bucket existant securite-preuves sans aucune règle nouvelle (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-photos-mes.mjs
 
       # --- Pôle Énergie : les unités d'une fiche signée entrent dans le parc (projet pole-energie, tâche 1.2)
       - name: 'Pôle Énergie — alimentation du parc : signer une fiche de mise en service crée un équipement par unité depuis le contenu signé, une seule fois, charge du circuit sur l''unité extérieure (« à répartir » s''il y en a plusieurs, « portée par l''unité extérieure » pour les intérieures), fiche refaite → anciens équipements retirés du parc, un brouillon n''alimente rien, déclencheur ordinaire sans règle d''accès ajoutée, retour arrière (base embarquée, données fictives)'
@@ -2201,7 +2206,7 @@ jobs:
       - name: 'Proposition « Sans réponse » (une relance et une notification par envoi, rien au 2e passage, rattrapage après panne, aucun responsable = 0 notification et bandeau visible, « Confier à un autre conseiller » réservé au responsable désigné, cible active Invest, mission + fiche + carte client + historique, jamais invest_dossier_etapes, retour arrière avec sauvegarde)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-sans-reponse.mjs
-      - name: 'Fil de messages client ↔ conseiller (« Réponse sous 72 h ouvrées », chaque client ne voit et n''écrit que son fil, message vide / trop long / piégé / e-mail / lien refusés, téléphone permis, même règle à l''écran et en base, 30 messages par heure, double envoi = un message, réponse du bureau signée du nom, refus hors droits, aucune écriture directe, aperçu identique sans rien marquer comme lu, retour arrière avec sauvegarde)'
+      - name: 'Fil de messages client ↔ conseiller (« Réponse sous 24 h ouvrées », chaque client ne voit et n''écrit que son fil, message vide / trop long / piégé / e-mail / lien refusés, téléphone permis, même règle à l''écran et en base, 30 messages par heure, double envoi = un message, réponse du bureau signée du nom, refus hors droits, aucune écriture directe, aperçu identique sans rien marquer comme lu, retour arrière avec sauvegarde)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-messages.mjs
       - name: 'Alerte au bureau à chaque message d''un client (une notification au conseiller, sinon au responsable d''équipe, sinon personne et c''est affiché ; une seule notification non lue par client en cas de rafale ; lue quand le bureau a lu ou répondu ; panne de notification = message enregistré quand même et trace visible ; déclencheurs sans SECURITY DEFINER ; heures ouvrées avec week-ends et jours fériés ; bandeau aux états distincts ; retour arrière avec sauvegarde)'
