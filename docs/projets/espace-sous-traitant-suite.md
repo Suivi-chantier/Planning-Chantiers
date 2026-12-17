@@ -218,3 +218,45 @@ Rien n'est appliqué ni déployé : la demande de fusion #811 est en brouillon.
   jour 2026-2028, libellés, « déjà envoyé », écrans, journal).
 - Journal des MAJ : « Espace sous-traitant : un compte rendu par semaine au
   lieu d'un par jour » (17/12/2026, amélioration).
+
+## Synthèse de fin de projet (17/12/2026)
+
+Les quatre tâches sont en ligne (#801, #802, #805, #811).
+
+**Pour le sous-traitant**
+- Son espace a le style des pages Rénovation : héro sombre en haut avec le
+  logo du groupe Profero, cartes blanches, statuts en couleur.
+- Il envoie un compte rendu par semaine (semaine en cours ou précédente), avec
+  ses photos.
+- Il ouvre son contrat de sous-traitance depuis la fiche de son chantier, et
+  seulement le sien (lien valable 5 minutes).
+
+**Pour le bureau et la direction**
+- Les administrateurs reçoivent une notification (cloche de l'application et
+  téléphone si activé) à chaque facture déposée par un sous-traitant ; elle
+  ouvre Rapprochement factures › À attribuer.
+- Le bloc « Exécution » d'un chantier sous-traité permet de déposer, ouvrir et
+  remplacer le contrat de sous-traitance (PDF).
+- Le bloc « Envois du sous-traitant » affiche les comptes rendus « Semaine du
+  … au … ».
+
+**Base et droits**
+- Migration `20261217091513_notification_facture_sous_traitant` : type de
+  notification F3 ajouté (aucune ligne touchée).
+- Migration `20261217100548_sous_traitant_contrat` (accord de François) :
+  fonction protégée en lecture seule `sous_traitant_contrat_chantier`, le
+  sous-traitant n'obtient que le contrat de ses chantiers.
+- Fonctions serveur redéployées : send-push, notifications-boite,
+  notifications-pilotage, sous-traitant-depot.
+
+**Chiffres** : aucun chiffre financier touché.
+
+**Points en suspens**
+- Rien n'a encore été essayé avec un vrai dépôt : premier compte rendu, première
+  facture (notification) et premier contrat de NOVACAZA serviront de test.
+
+**Entrées ajoutées dans le journal des mises à jour**
+- Espace sous-traitant : même présentation que la Rénovation, avec le logo du groupe Profero
+- Espace sous-traitant : un compte rendu par semaine au lieu d'un par jour
+- Une notification quand un sous-traitant dépose une facture
+- Contrat de sous-traitance : déposé sur la fiche chantier, consultable par le sous-traitant
