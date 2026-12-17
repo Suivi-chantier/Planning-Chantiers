@@ -50,16 +50,16 @@ import {
 } from "./cycleVie";
 import {
   chargerCycleVie, chargerEtapeSurChantiers, ecrireEtapeCycleVie, ecrirePhaseDeclaree,
-  chargerRelances, chargerReglagesRelances,
+  chargerRelances, chargerReglagesRelances, chargerComptesRelances,
 } from "./cycleVieDonnees";
-import { decisionRelance, referencesRelances } from "./relancesCycleVie";
+import { decisionRelance, referencesRelances, responsableRelance } from "./relancesCycleVie";
 // Lot 6 : le chargé d'affaires ne valide que les étapes Étude et Contrat.
 import { peutValiderPhase, peutDeclarerPhase, messageLectureSeule } from "./roleChargeAffaires";
 import { lienProgbat } from "./progbatLiens";
 import { lienGoogleAgenda, adresseChantierAgenda } from "./agendaGoogle";
 import {
   STATUTS_AFFICHAGE, STATUTS_CHOIX_MANUEL, decisionBasculeSignature, preparerPerte, preparerAnnulationPerte,
-  peutMarquerPerdu, estChantierPerdu, estChantierAEtude, chargeAffairesEffectif, entreeJournalChangementStatut,
+  peutMarquerPerdu, estChantierPerdu, estChantierAEtude, entreeJournalChangementStatut,
 } from "./statutsChantier";
 import { journaliserStatut } from "./chantiersDonnees";
 // Tâche 7 du projet fiche-securite-chantier : la fiche sécurité dans le cycle
@@ -2750,7 +2750,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     let actif = true;
     (async () => {
       const freres = freresIdsSel ? freresIdsSel.split("|") : [];
-      const [cv, auto, rel, reg, fact, lien, ops] = await Promise.all([
+      const [cv, auto, rel, reg, fact, lien, ops, comptes] = await Promise.all([
         chargerCycleVie([cvCleChantier]),
         chargerEtapeSurChantiers("autorisation_recue", freres),
         chargerRelances([cvCleChantier]),
@@ -2762,6 +2762,10 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           .eq("chantier_id", cvCleChantier),
         supabase.from("chantier_projets").select("projet_id").eq("chantier_id", cvCleChantier),
         loadOperations().catch(() => []),
+        // Liste COMPLÈTE des comptes pour un administrateur seulement (la base
+        // ne renvoie que son propre compte aux autres) : sert à vérifier le
+        // responsable des relances (actif, adresse e-mail).
+        profil?.role === "admin" ? chargerComptesRelances() : Promise.resolve({ utilisateurs: null, erreur: null }),
       ]);
       const factures = fact.error ? [] : (fact.data || []);
       const ids = factures.map(f => f.id).filter(Boolean);
@@ -2779,7 +2783,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         chantierId: cvCleChantier, charge: true,
         lignes: cv.lignes, erreur: cv.erreur,
         autorisations: auto.lignes, relances: rel.lignes, erreurRelances: rel.erreur,
-        reglages: reg.reglages,
+        reglages: reg.reglages, comptesRelances: comptes.utilisateurs,
         factures, reglements: regl.error ? [] : (regl.data || []),
         erreurFacturation: fact.error?.message || regl.error?.message || null,
         projet: projets.find(p => p.progbat_devis_id) || projets[0] || null,
@@ -2787,7 +2791,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
       });
     })();
     return () => { actif = false; };
-  }, [cvCleChantier, freresIdsSel, rechargeCV]);
+  }, [cvCleChantier, freresIdsSel, rechargeCV, profil?.role]);
   const cvD = cvDonnees.chantierId === cvCleChantier ? cvDonnees : { charge: false };
   const { etats: cvEtats, nonReprises: cvNonReprises } = etatsCycleVie({ meta: metaSelected, lignes: cvD.lignes || [] });
   const cvPhaseDeclaree = phaseDeclareeCycleVie({ meta: metaSelected, lignes: cvD.lignes || [] });
@@ -2878,15 +2882,15 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   const isMobileFiche = useIsMobile();
   const todayCV = new Date().toISOString().slice(0, 10);
   const acompteCV = cvD.charge ? etatAcompteChantier({ factures: cvD.factures, reglements: cvD.reglements }) : null;
-  const chargeCV = selectedChantier ? chargeAffairesEffectif(selectedChantier, operationSel) : { id: null };
   const refsRelances = referencesRelances({ etats: cvEtats, acompte: acompteCV });
   const relancesCV = cvD.charge ? Object.fromEntries(["devis", "acompte"].map(type => [type, decisionRelance({
     type, chantierId: cvCleChantier,
     reference: refsRelances[type].reference, termine: refsRelances[type].termine,
     perdu: estChantierPerdu(selectedChantier),
-    // L'adresse e-mail n'est pas lue ici (liste des comptes réservée à
-    // l'administrateur) : la tâche planifiée la vérifie avant d'envoyer.
-    chargeAffaires: chargeCV.id ? { id: chargeCV.id, nom: chargeCV.nom } : null,
+    // Destinataire = responsable de la famille (Réglages → Relances), plus le
+    // chargé d'affaires. Hors administrateur, la liste des comptes n'est pas
+    // lisible : nom enregistré affiché, adresse vérifiée par la tâche planifiée.
+    responsable: responsableRelance({ type, reglages: cvD.reglages, utilisateurs: cvD.comptesRelances ?? null }),
     journal: cvD.relances, reglages: cvD.reglages, todayISO: todayCV,
   })])) : null;
   const autorisationCV = cvD.charge ? autorisationPartagee({

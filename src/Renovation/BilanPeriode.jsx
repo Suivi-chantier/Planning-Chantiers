@@ -496,6 +496,8 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
   const [export_, setExport] = useState({ enCours: false, message: null });
   const donneesExport = () => ({
     periode, bornes: donnees.bornes, bandeau: calcul.bandeau, synthese: calcul.synthese,
+    // Production sous-traitée à part (tâche 3b) : la même séparation que l'écran.
+    separation: calcul.separation,
     ligneSansActivite: calcul.ligneSansActivite, resumeSansActivite: calcul.resumeSansActivite, avertissements: calcul.avertissements,
     alertes: calcul.alertes.releveDisponible ? calcul.alertes.lignes : null, seuilsMarges: reglages.seuilsMarges,
     decisions: decisionsRetenues,
