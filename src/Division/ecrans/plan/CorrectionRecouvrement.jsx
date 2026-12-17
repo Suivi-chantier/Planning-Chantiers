@@ -46,6 +46,7 @@ export default function CorrectionRecouvrement({ T, s, etat, paire, noms = null,
             <ul style={{ margin: "4px 0 0", paddingLeft: 16 }}>
               {ap.pieces.map((p) => <li key={p.id} data-plan-v2-correction-piece={p.id} data-role={p.role}>{texteLigneApercu(p)}</li>)}
             </ul>
+            {ap.texteEclats && <div data-plan-v2-correction-eclats="" style={{ marginTop: 4 }}>{ap.texteEclats}</div>}
             {ap.recouvrementsRestants.length > 0 && <div style={{ marginTop: 4 }}>D'autres recouvrements restent à corriger ensuite, paire par paire.</div>}
           </>) : <div data-plan-v2-correction-refus="" style={{ color: VAR.etat.bloquant.texte, fontWeight: 700 }}>{ap.message}</div>}
         </div>

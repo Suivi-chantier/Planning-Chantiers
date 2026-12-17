@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "correctif",
+    titre: "Profero Plan : deux pièces presque superposées se corrigent malgré les petits défauts de tracé",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Sur un relevé iMapper, deux pièces dont les contours ne tombent pas exactement l'un sur l'autre (quelques centimètres d'écart le long des murs) ne pouvaient presque pas être corrigées : la plupart des choix étaient « impossibles » car le résultat laissait de minuscules bouts de pièce. Ces petits éclats de tracé sont maintenant retirés, et une pièce qui est presque entièrement dans l'autre peut en être retirée.",
+    comment: "Dans l'onglet Plan, « Corriger les pièces qui se recouvrent » : quand une pièce est à 95 % ou plus dans l'autre, « Retirer Pièce 3 de Pièce 2 » est proposé en premier, avec la part réelle (« presque entièrement dans Pièce 2 (97 %) »). L'aperçu dit ce qui est enlevé, par exemple « 1 petit éclat de tracé retiré (0,03 m² au total) » : seuls les morceaux de moins de 0,5 m² ou de moins de 10 cm de large sont retirés, et seulement s'il reste une seule vraie pièce. Si plusieurs vrais morceaux restent, la correction reste impossible et le message donne leurs surfaces. Confirmer puis « Annuler la correction » fonctionnent comme avant ; le DXF n'est pas modifié.",
+  },
+  {
+    date: "2026-12-17",
     type: "nouveaute",
     titre: "Phasage sur téléphone : mettre à jour plusieurs tâches d'un coup",
     pages: [{ id: "phasage-v2", label: "Phasage" }],

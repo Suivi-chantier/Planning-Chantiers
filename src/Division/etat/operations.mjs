@@ -32,7 +32,9 @@ export class EditError extends Error {
     this.refs = refs || [];
   }
   get erreur() {
-    return { code: this.code, message: this.message, field: this.field, refs: [...this.refs] };
+    const e = { code: this.code, message: this.message, field: this.field, refs: [...this.refs] };
+    if (this.morceaux_m2) e.morceaux_m2 = [...this.morceaux_m2]; // correction en morceaux seulement
+    return e;
   }
 }
 
@@ -135,14 +137,19 @@ function corrigerRecouvrement(st, op) {
   const r = calculerCorrection(oa, ob, op.resolution);
   if (!r.ok) {
     const cible = r.cle === "a" ? a : r.cle === "b" ? b : null;
-    throw new EditError(r.code, `Correction refusée : ${MSG_CORRECTION[r.code] || r.code}${cible ? ` (${pyStr(cible)})` : ""}.`,
+    const err = new EditError(r.code, `Correction refusée : ${MSG_CORRECTION[r.code] || r.code}${cible ? ` (${pyStr(cible)})` : ""}.`,
       r.code === "BAD_RESOLUTION" ? "resolution" : null, cible ? [cible] : [a, b]);
+    // Surfaces des morceaux significatifs, pour le message à l'écran (correctif du 17/12/2026).
+    if (r.code === "CORRECTION_SPLIT") err.morceaux_m2 = r.detail.morceaux;
+    throw err;
   }
+  // Éclats de tracé retirés à côté du morceau principal : gardés dans la trace (aperçu, fiche).
+  const eclats = (c) => (c.eclats?.nombre ? { eclats_retires: { nombre: c.eclats.nombre, surface_m2: c.eclats.surface_m2 } } : {});
   const origine = (o) => ({ surface_origine_m2: o.properties?.correction_contour?.surface_origine_m2 ?? o.area_m2 });
   const remplacer = (o, c) => {
     const trace = origine(o);
     Object.assign(o, { geometry: c.geometry, area_m2: c.area_m2, label_point: c.label_point });
-    o.properties = { ...(o.properties || {}), correction_contour: { ...trace, correction: op.resolution } };
+    o.properties = { ...(o.properties || {}), correction_contour: { ...trace, correction: op.resolution, ...eclats(c) } };
   };
   if (r.contours.a) remplacer(oa, r.contours.a);
   if (r.contours.b) remplacer(ob, r.contours.b);
@@ -155,7 +162,7 @@ function corrigerRecouvrement(st, op) {
     st.objects[idObjetSuivant(st)] = {
       kind: "POLYGON", layer: null, geometry: c.geometry, area_m2: c.area_m2, label_point: c.label_point,
       element_type: "ROOM", classification: "IDENTIFIED", classification_source: "USER_CONFIRMATION",
-      properties: { correction_contour: { creee: true, correction: op.resolution, depuis: [a, b] } }, locked: false, comment: null,
+      properties: { correction_contour: { creee: true, correction: op.resolution, depuis: [a, b], ...eclats(c) } }, locked: false, comment: null,
     };
   }
 }
