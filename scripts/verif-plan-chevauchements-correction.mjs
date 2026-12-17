@@ -131,7 +131,7 @@ ok(!/supabase|fetch\(|Date\.now|new Date|Math\.random|storage|dxf/i.test(src.rep
   "opération pure : aucune base, aucun réseau, aucune horloge, aucun fichier DXF touché");
 
 // ── 3. Pièce contenue, résultats refusés ─────────────────────────────────────
-const bord = G.intersection(poly(P3, ETAT0), rect(5, 9.7, 8, 12)); // dans la pièce 3, contre ses murs (fabriqué)
+const bord = G.intersection(poly(P3, ETAT0), rect(5, 9.7, 100, 12)); // dans la pièce 3, jusqu'à son bord (fabriqué : le rectangle dépasse la pièce, l'intersection touche donc son contour)
 const EC = geler(avecPiece(bord));
 const cc = CR.correctionsPaire(EC, P3, X);
 ok(cc.contenue === X && cc.options[0].cle === "COMMON_TO_B" && cc.options[0].libelle === "Retirer Pièce à définir 7 de Pièce à définir 3" && cc.options[0].apercu.ok,

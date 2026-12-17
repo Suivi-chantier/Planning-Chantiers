@@ -129,7 +129,7 @@ const PK = SRC("plan/PlanKonva.jsx");
 ok(/selection=\{selection\.id\} onSelection=\{\(id\) => setSelection\(\{ id, source: "plan" \}\)\} surlignes=\{idsSurlignes\}/.test(VP)
   && /const controlee = typeof onSelection === "function";/.test(PK) && /\{!controlee && choisi && <FicheElement /.test(PK),
   "plan de l'onglet Plan : sélection partagée avec la colonne de droite ; ailleurs (Découpe, Usages, Relevé) fiche sous le plan comme avant");
-ok(/actives=\{actives\}/.test(VP) && /onChoisir=\{localiser\}/.test(VP) && /fiche=\{fiche\}/.test(VP) && /data-plan-v2-ligne/.test(RP) && /aria-current/.test(RP)
+ok(/actives=\{actives\}/.test(VP) && /onChoisir=\{localiser\}/.test(VP) && /fiche=\{(?:fiche|<>\{panneauCorrection\}\{fiche\}<\/>)\}/.test(VP) && /data-plan-v2-ligne/.test(RP) && /aria-current/.test(RP)
   && /scrollIntoView\?\.\(\{ block: "nearest" \}\)/.test(RP), "ligne de l'élément choisi surlignée et amenée en vue ; clic sur une ligne = sélection et centrage");
 ok(RP.indexOf("{fiche}") > 0 && RP.indexOf("{fiche}") < RP.indexOf("Pièces ({r.pieces.length})"), "fiche de l'élément sélectionné en haut de la colonne de droite");
 ok(/c === "murs" \|\| c === "ouvertures" \? c : id/.test(VP) && /cle="murs"/.test(RP), "un mur sélectionné surligne la ligne « Murs », une ouverture « Ouvertures »");
