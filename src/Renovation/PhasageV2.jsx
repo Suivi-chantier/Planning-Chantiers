@@ -2905,6 +2905,17 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           .p2-root div:has(> .p2-hero-choix) { flex-wrap: wrap; }
           .p2-root .p2-hero-choix { min-width: 0 !important; flex: 1 1 100%; }
           .p2-root .p2-hero-choix select { padding-left: 32px !important; padding-right: 32px !important; }
+          /* Carte de tâche (projet « Phasage sur téléphone », tâche 2).
+             La grille « 1fr » d'App.jsx prenait la largeur MINIMALE de son
+             contenu (en-tête des tâches non repliable) : la colonne Tâches
+             mesurait ~700 px dans un écran de 390. minmax(0, 1fr) la tient
+             dans l'écran ; l'en-tête passe à la ligne. */
+          .p2-root .p2-cols { grid-template-columns: minmax(0, 1fr) !important; }
+          .p2-root .p2-cols > .p2-pane { min-width: 0; }
+          .p2-root .p2-pane-taches > .p2-col-entete-taches { flex-wrap: wrap; row-gap: 6px; }
+          .p2-root .p2-carte-mobile { padding: 12px; margin: 8px 0; }
+          .p2-root .p2-carte-mobile:hover { transform: none; }
+          .p2-root .p2-carte-mobile .p2-carte-piece > span { font-size: 13px !important; max-width: 100% !important; }
         }
         ${cssLisibiliteMobile("p2-root")}
         .p2-bubble {
@@ -3989,7 +4000,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
 
           {/* ── Colonne 3 : Tâches (absente pour un chantier sous-traité) ── */}
           {!sousTraite && <div className="p2-pane p2-pane-taches" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
-            <div style={colHeader}>
+            <div className="p2-col-entete-taches" style={colHeader}>
               <button className="mobile-only" onClick={() => setSelectedOuvrageId(null)}
                 style={{ alignItems: "center", gap: 4, background: "transparent", border: `1px solid ${T.border}`, color: T.textSub, borderRadius: RADIUS.sm, padding: "3px 9px", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
                 ‹ Ouvrages
@@ -4046,13 +4057,124 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   ? emptyColMsg("Aucune tâche — clique « + Tâche »")
                   : (() => {
                     const tacheColor = lots.find(l => l.id === selectedOuvrage.lot_id)?.couleur || acc.accent;
+                    // Téléphone (projet « Phasage sur téléphone », tâche 2) :
+                    // tête de carte dans la largeur de l'écran. Mêmes données,
+                    // mêmes sources et mêmes couleurs que la ligne ordinateur
+                    // ci-dessous ; seuls la disposition et les libellés changent.
+                    const heureCourte = (h) => fmtH(Math.round((parseFloat(h) || 0) * 10) / 10);
+                    const enteteTacheMobile = (t, av) => {
+                      const hr = tacheHeuresReelles(t);
+                      const hv = tacheHeuresVendues(t);
+                      const crs = rapportsPourTache(t);
+                      const n = crs.length;
+                      const noms = Array.isArray(t.ouvriers) ? t.ouvriers : [];
+                      const d = t.date_prevue ? new Date(t.date_prevue) : null;
+                      const dateValide = d && !isNaN(d.getTime());
+                      const bouton = {
+                        background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+                        color: T.text, borderRadius: RADIUS.sm, minWidth: 44, height: 44, padding: "0 10px",
+                        cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center",
+                        gap: 5, fontFamily: "inherit", fontSize: 14, fontWeight: 800, flexShrink: 0,
+                      };
+                      return (
+                        <div data-carte-mobile="tete" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+                          <div style={{ display: "flex", alignItems: "flex-start", gap: 10, minWidth: 0 }}>
+                            {selectionTaches && (
+                              <input type="checkbox" checked={selectionTaches.has(String(t.id))}
+                                onClick={e => e.stopPropagation()} onChange={() => basculerSelection(t.id)}
+                                aria-label="Choisir cette tâche" style={{ marginTop: 4, flexShrink: 0 }}/>
+                            )}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <LibelleEditable T={T} taille={15} lignes={2} tailleDevis={13}
+                                affiche={nomTache(t)} devis={nomTacheDevis(t)} perso={aNomPerso(t)}
+                                onSave={v => updateTache(selectedOuvrage.id, t.id, patchNomTache(t, v))}/>
+                              {t.piece_id && nomPiece.get(t.piece_id) && (
+                                <div className="p2-carte-piece" style={{ marginTop: 4, display: "flex", minWidth: 0 }}>
+                                  <BadgePiece nom={nomPiece.get(t.piece_id)} T={T}/>
+                                </div>
+                              )}
+                            </div>
+                            <InfoBulle contenu={avancementTacheDetail(t, selectedOuvrage)} T={T} style={{ flexShrink: 0 }}>
+                              <span data-carte-mobile="avancement" aria-label={`Avancement ${av} %`}
+                                style={{ fontSize: 22, lineHeight: "28px", fontWeight: 800, color: av >= 100 ? "#22c55e" : T.text, whiteSpace: "nowrap" }}>
+                                {av} %
+                              </span>
+                            </InfoBulle>
+                          </div>
+                          {tacheHorsDevis(t) ? (
+                            <span data-carte-mobile="heures" style={{ fontSize: 14, color: "#2563eb", fontWeight: 700 }}>
+                              {hr > 0 ? `${heureCourte(hr)} h faites · ` : ""}hors devis
+                            </span>
+                          ) : (hr > 0 || hv > 0) ? (() => {
+                            const col = couleurDepassement(hr, hv);
+                            return (
+                              <InfoBulle contenu={hv > 0 ? `Réalisé ${fmtH(hr)}h sur ${fmtH(hv)}h prévues (${Math.round(hr/hv*100)}%)` : `${fmtH(hr)}h réelles`} T={T}>
+                                <span data-carte-mobile="heures" style={{ fontSize: 14, color: col || T.textSub, fontWeight: col ? 700 : 500 }}>
+                                  {heureCourte(hr)} h faites / {hv > 0 ? `${heureCourte(hv)} h prévues` : "— h prévues"}
+                                </span>
+                              </InfoBulle>
+                            );
+                          })() : null}
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
+                            {dateValide && (
+                              <span title={`Planifié le ${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`}
+                                style={{
+                                  display: "inline-flex", alignItems: "center", gap: 4, height: 28,
+                                  fontSize: 13, fontWeight: 700, padding: "0 8px", borderRadius: RADIUS.sm,
+                                  background: "rgba(91,138,245,0.16)", color: "#5b8af5",
+                                  border: "1px solid rgba(91,138,245,0.35)", whiteSpace: "nowrap",
+                                }}>
+                                📅 {d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+                              </span>
+                            )}
+                            {noms.length > 0 && (
+                              <div data-carte-mobile="ouvriers" title={noms.join(", ")} aria-label={`Ouvriers : ${noms.join(", ")}`}
+                                style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                {noms.slice(0, 3).map(nom => (
+                                  <span key={nom} style={{
+                                    width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+                                    background: `color-mix(in srgb, ${tacheColor} 60%, transparent)`,
+                                    border: `1.5px solid ${T.surface}`,
+                                    color: T.text, fontSize: 13, fontWeight: 800,
+                                    display: "inline-flex", alignItems: "center", justifyContent: "center",
+                                  }}>{initiales(nom)}</span>
+                                ))}
+                                {noms.length > 3 && (
+                                  <span style={{ fontSize: 13, fontWeight: 800, color: T.textSub }}>+{noms.length - 3}</span>
+                                )}
+                              </div>
+                            )}
+                            <div style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 8 }}>
+                              {n > 0 && (
+                                <button
+                                  className="p2-cr-btn"
+                                  onClick={e => { e.stopPropagation(); setRapportsModal({ tacheNom: nomTache(t), tacheId: t.id, rapports: crs }); }}
+                                  title={`${n} compte${n > 1 ? "s" : ""} rendu${n > 1 ? "s" : ""} lié${n > 1 ? "s" : ""} à cette tâche`}
+                                  aria-label={`${n} compte${n > 1 ? "s" : ""} rendu${n > 1 ? "s" : ""} lié${n > 1 ? "s" : ""} à cette tâche`}
+                                  style={bouton}>
+                                  <Icon as={FileText} size={18}/>{n > 1 && <span>{n}</span>}
+                                </button>
+                              )}
+                              <button
+                                className="p2-edit-btn"
+                                onClick={e => { e.stopPropagation(); setEditingTache({ ouvrageId: selectedOuvrage.id, tacheId: t.id }); }}
+                                title="Modifier la tâche" aria-label="Modifier la tâche"
+                                style={{ ...bouton, padding: 0, width: 44 }}>
+                                <Icon as={Pencil} size={18}/>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    };
                     const rendreTache = (t) => {
                       const av = Math.max(0, Math.min(100, parseInt(t.avancement) || 0));
                       const bubbleColor = av >= 100 ? "#22c55e" : tacheColor;
                       return (
-                        <div key={t.id} className="p2-bubble"
+                        <div key={t.id} className={isMobile ? "p2-bubble p2-carte-mobile" : "p2-bubble"}
                           style={{ "--bubble-color": bubbleColor, "--av": `${av}%`, display: "flex", flexDirection: "column", gap: 0 }}
                           onClick={() => (selectionTaches ? basculerSelection(t.id) : setEditingTache({ ouvrageId: selectedOuvrage.id, tacheId: t.id }))}>
+                          {isMobile ? enteteTacheMobile(t, av) : (
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
@@ -4172,6 +4294,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                             <Icon as={Pencil} size={12}/>
                           </button>
                           </div>
+                          )}
                           {/* ── Panneau d'accès rapide (déplié au hover) ── */}
                           <div className="p2-tache-expand" onClick={e => e.stopPropagation()}>
                             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
