@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : interventions sur le parc, validées par le bureau",
+    pages: [{ id: "energie-interventions", label: "Interventions" }, { id: "energie-parc", label: "Parc d'équipements" }],
+    quoi: "Chaque équipement du parc a maintenant son historique d'interventions : mise en service, entretien, contrôle d'étanchéité, dépannage, récupération de fluide, avec le technicien, les kg de fluide chargés ou récupérés, le résultat du contrôle d'étanchéité (et l'endroit de la fuite s'il y en a une), les mesures, les observations et le n° de BSFF. Une intervention saisie est validée (ou rejetée avec un motif) par le bureau ; une fois validée, elle ne se modifie plus. C'est la base du registre des fluides et des relances de contrôle.",
+    comment: "Page « Parc » : bouton « Interventions » sur la ligne d'un équipement pour voir son historique et « Nouvelle intervention » pour en saisir une (au bureau, la case « Valider tout de suite » évite un second clic). Page « Interventions » : toutes les interventions, filtre « À valider », boutons « Valider » et « Rejeter » (motif obligatoire). Tant qu'une intervention n'est pas validée, elle est affichée « en attente de validation » et ne compte pas : ni dans les kg de fluide, ni dans le calcul du prochain contrôle d'étanchéité. Le prochain contrôle part du dernier contrôle d'étanchéité validé, sinon de la mise en service. Quand le client signe une fiche de mise en service, chaque unité entrée au parc reçoit automatiquement sa première intervention « Mise en service », déjà validée, avec les mesures de la fiche ; le complément de charge ajouté sur place est compté sur l'unité extérieure. Rien ne se supprime. Les photos ne sont pour l'instant que des références écrites ; la saisie sur téléphone par les techniciens viendra ensuite.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Planning semaine : l'argent prévu dans la fenêtre d'une case",
     pages: [{ id: "planning", label: "Planning semaine" }],

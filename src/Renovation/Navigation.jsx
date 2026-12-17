@@ -204,6 +204,7 @@ const ALL_NAV_ITEMS = [
   // si App.jsx la met dans rolePages (src/Energie/pagesEnergie.mjs), donc
   // jamais dans Rénovation.
   { id:"energie-parc",     icon:Snowflake,       label:"Parc",       longLabel:"Parc d'équipements"  },
+  { id:"energie-interventions", icon:Wrench,     label:"Interv.",    longLabel:"Interventions"       },
   { id:"admin",            icon:Settings,        label:"Réglages",   longLabel:"Réglages"            },
 ];
 
@@ -443,6 +444,7 @@ const allNav = [
   { id:"guide-ouvrages",   icon:BookMarked,      label:"Guide ouvrages"   },
   { id:"journal-maj",      icon:Newspaper,       label:"Journal des MAJ"  },
   { id:"energie-parc",     icon:Snowflake,       label:"Parc d'équipements" },   // espace Énergie seulement (pagesEnergie.mjs)
+  { id:"energie-interventions", icon:Wrench,     label:"Interventions" },        // espace Énergie seulement (pagesEnergie.mjs)
   { id:"admin",            icon:Settings,        label:"Réglages"         },
 ];
 const LABELS_PAGES = Object.fromEntries(allNav.map(n => [n.id, n.label]));
