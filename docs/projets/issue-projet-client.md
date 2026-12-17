@@ -101,7 +101,7 @@ obligatoires de `CLAUDE.md` maintenus.
 | 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en ligne | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | #814 (migration appliquée 17/12/2026, version 20261217103340) |
 | 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | en ligne | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | #826 |
 | 3 | Geste « Signature chez le notaire » : acte archivé, dossier passe en Suivi | en ligne | contrôles verts | verif : acte rangé, étapes d'achat terminées, Suivi en cours, dossier non clos | #830 (non fusionnée) |
-| 4 | Journal des mises à jour + guide du conseiller | en cours | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
+| 4 | Journal des mises à jour + guide du conseiller | en ligne | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
 
 ## Journal des décisions
 
@@ -260,4 +260,28 @@ obligatoires de `CLAUDE.md` maintenus.
 
 - #830 fusionnée (18 contrôles verts), déploiement terminé, application
   ouverte.
+
+### Tâche 4 — journal et guide (session principale, 17/12/2026)
+
+- Deux entrées ajoutées en tête de `src/Renovation/journalMaj.js` :
+  « Signature chez le notaire » et « Le projet ne se fait pas → retour à la
+  recherche ».
+- Guide du conseiller (Claude Doc « CRM Clients — guide du conseiller ») :
+  section sur l'issue d'un projet ajoutée.
+
+## Synthèse finale (17/12/2026)
+
+- **Conseillers** : deux nouveaux gestes dans « Autres actions » d'une
+  étape. « Le projet ne se fait pas → retour à la recherche » (motif
+  obligatoire ; étapes suivantes « à venir », tâches ouvertes « non
+  concerné », Recherche rouverte sans date). « Signature chez le notaire »
+  (date + acte PDF rangé « Acte authentique » ; étapes d'achat terminées ;
+  dossier en Suivi, non clôturé ; bandeau « Acte signé le … » avec lien).
+- **Base** : une étape peut redevenir « à venir », seulement avec un motif
+  (migration 20261217103340). Aucun autre enchaînement changé, aucun droit
+  modifié.
+- **Données** : aucun dossier réel modifié par la mise en ligne.
+- **En suspens** : l'onglet Acquisition est vide pour tous les dossiers ;
+  les gestes le disent en clair. Où saisir le bien en cours d'achat sera
+  traité dans le projet `crm-frise-4-phases`.
 
