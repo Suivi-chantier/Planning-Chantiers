@@ -618,6 +618,8 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
         ouvriers={ouvriers} vehicules={vehicules} saving={saving} onClose={closeModal}
         T={T} weekId={weekId} year={year} week={week}
         autresHeuresJour={heuresJourAutresChantiers(modal.jour, modal.cId)}
+        argentAutresChantiersJour={argent.prevuJourSans(modal.jour, modal.cId)}
+        argentAutresCasesSemaine={argent.prevuSemaineSans(modal.jour, modal.cId)}
         lierLigneUid={modal.lierUid || null}
       />}
 

@@ -412,7 +412,7 @@ await test("5. access.js non touché ; page et module de données sans suppressi
   const page = lire("src/Energie/PageParcEquipements.jsx");
   assert.match(page, /TITRE_PAGE_PARC = "Parc d'équipements"/);
   assert.doesNotMatch(sansCommentairesJs(page), /supabase/, "la page passe par le module de données");
-  assert.match(page, /filtrerEquipements\(liste \|\| \[\], filtres, aujourdhui\)/);
+  assert.match(page, /filtrerEquipements\(liste \|\| \[\], filtres, aujourdhui(, \{ datesDernierControle \})?\)/);
   assert.match(page, /Retiré du parc/);
   const donnees = sansCommentairesJs(lire("src/Energie/parcEquipementsDonnees.js"));
   assert.match(donnees, /TABLE_PARC = "energie_equipements"/);

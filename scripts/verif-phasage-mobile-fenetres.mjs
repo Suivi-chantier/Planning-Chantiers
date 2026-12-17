@@ -157,11 +157,20 @@ exiger(/<div className="p2-ecran-visible" style=\{\{\s*position: "fixed", inset:
   "contrôle de groupe (déjà plein écran) : suit la zone visible (clavier)");
 // Aucune fenêtre oubliée : chaque fond du Phasage est recensé.
 const fonds = [...P.matchAll(/className="(fenetre-mobile-fond[^"]*)"/g)].map(m => m[1]);
-const nonTraites = fonds.filter(c => !/\bp2-fenetre-fond\b/.test(c) && !/\bp2-menu-mobile-fond\b/.test(c) && !/\bp2-saisie-mobile-fond\b/.test(c));
+// Projet v2, tâche 2 : feuille « ⋯ » d'un lot ou d'un ouvrage de la liste du
+// chantier (p2-actions-chantier-mobile-fond) — feuille du bas comme le menu
+// « ⋯ », sans champ de saisie (rien à protéger du clavier).
+const nonTraites = fonds.filter(c => !/\bp2-fenetre-fond\b/.test(c) && !/\bp2-menu-mobile-fond\b/.test(c) && !/\bp2-saisie-mobile-fond\b/.test(c)
+  && !/\bp2-actions-chantier-mobile-fond\b/.test(c));
 exiger(nonTraites.length === 0, `PhasageV2.jsx : fenêtre non recensée (${nonTraites.join(" | ")})`);
 exiger(fonds.filter(c => /\bp2-fenetre-fond\b/.test(c)).length === 12, `PhasageV2.jsx : 12 fenêtres plein écran attendues (trouvé ${fonds.filter(c => /\bp2-fenetre-fond\b/.test(c)).length})`);
 const overlays = (P.match(/position: "fixed", inset: 0/g) || []).length;
-exiger(overlays === 14, `PhasageV2.jsx : 14 fonds de fenêtre attendus (12 + menu « ⋯ » + mise à jour rapide), trouvé ${overlays} — nouvelle fenêtre à recenser ?`);
+// Projet v2, tâche 3 : feuille des actions groupées (ouvrier, date, pièce),
+// même présentation que la mise à jour rapide (p2-saisie-mobile-fond).
+exiger(overlays === 16, `PhasageV2.jsx : 16 fonds de fenêtre attendus (12 + menu « ⋯ » + mise à jour rapide + feuille « ⋯ » de la liste du chantier + feuille des actions groupées), trouvé ${overlays} — nouvelle fenêtre à recenser ?`);
+exiger(/<div className="fenetre-mobile p2-saisie-mobile" data-selection-mobile="feuille"/.test(P), "feuille des actions groupées : présentation commune des feuilles du bas, suit la zone visible");
+exiger(/className="fenetre-mobile-fond p2-actions-chantier-mobile-fond"/.test(P) && /className="fenetre-mobile p2-actions-chantier-mobile"/.test(P),
+  "feuille « ⋯ » de la liste du chantier : présentation commune des feuilles du bas (fenetre-mobile)");
 
 // ─── 4. Bulle « Mes tâches » ──────────────────────────────────────────────
 const bulle = lire("src/Renovation/BulleTodo.jsx").match(/export const BULLE_MOBILE = \{ taille: (\d+), basMin: (\d+),/);

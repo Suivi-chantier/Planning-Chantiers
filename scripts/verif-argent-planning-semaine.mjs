@@ -1,7 +1,7 @@
 // Vérifie l'argent PRÉVU du Planning semaine (argentPlanningSemaineV1.mjs).
 // Exemples issus des tests, données fictives.
 import { readFileSync } from "node:fs";
-import { argentPrevuLigne, argentPrevuCases, indexerTachesPhasage, argentPrevuFenetreV1, texteArgentLigneV1 } from "../src/Renovation/argentPlanningSemaineV1.mjs";
+import { argentPrevuLigne, argentPrevuCases, indexerTachesPhasage, argentPrevuFenetreV1, texteArgentLigneV1, totalJourneeFenetreV1, totalAvecFenetreV1 } from "../src/Renovation/argentPlanningSemaineV1.mjs";
 import { valeurDevisTache } from "../src/chantierFinance.mjs";
 
 let ko = 0;
@@ -73,6 +73,49 @@ eq("aucune ligne : « — »", argentPrevuCases({ cases: [], phasages }).texte, 
   eq("texte : statut inconnu → rien", texteArgentLigneV1({ statut: "autre" }, L()), null);
   const cm = readFileSync(new URL("../src/Renovation/CellModal.jsx", import.meta.url), "utf8");
   eq("CellModal branche argentPrevuFenetreV1", /argentPrevuFenetreV1\(/.test(cm) && /EXPLICATION_ARGENT_PREVU/.test(cm), true);
+}
+
+// ── Total prévu de la journée, tous chantiers, dans la fenêtre (17/12/2026)
+// Exemple issu des tests, données fictives : chantier c1 (fenêtre) + c2.
+{
+  const o2 = { id: "o2", prix_ht: 2000, heures_devis: 10, taches: [{ id: "Z", nom: "Tâche Z", ratio: 100, avancement: 0 }] };
+  const phas2 = { c1: { ouvrages: [o] }, c2: { ouvrages: [o2] } };
+  const caseC2 = { chantierId: "c2", ouvriers: ["Ouvrier 3"], taches: [{ text: "z", tache_id: "Z", duree: 2, ouvriers: ["Ouvrier 3"] }] };
+  const draft = { ouvriers: ["Ouvrier 1"], taches: [L()] };
+  const autres = argentPrevuCases({ cases: [caseC2], phasages: phas2 });
+  const f = argentPrevuFenetreV1({ chantierId: "c1", draft, phasage: phas2.c1 });
+  const j = totalJourneeFenetreV1({ autres, fenetre: f });
+  const grille = argentPrevuCases({ cases: [{ chantierId: "c1", ...draft }, caseC2], phasages: phas2 });
+  eq("journée : autres chantiers + case = total de la grille une fois enregistré", [j.total, j.texte], [grille.total, grille.texte]);
+  eq("journée : 300 € (c1) + 400 € (c2)", j.total, 700);
+  const fNon = argentPrevuFenetreV1({ chantierId: "c1", draft: { ouvriers: [], taches: [L(), { text: "Pose", duree: 2 }] }, phasage: phas2.c1 });
+  const jNon = totalJourneeFenetreV1({ autres, fenetre: fNon });
+  eq("journée : ligne non chiffrée → total minimum « + »", [jNon.total, jNon.texte.endsWith("+")], [null, true]);
+  eq("journée : autres pas encore lus → chargement", totalJourneeFenetreV1({ autres: undefined, fenetre: f }), null);
+  eq("journée : autres illisibles → jamais 0 €", totalJourneeFenetreV1({ autres: null, fenetre: f }).texte, "prévu : phasage illisible");
+  const vide = totalJourneeFenetreV1({ autres: argentPrevuCases({ cases: [], phasages: phas2 }), fenetre: argentPrevuFenetreV1({ chantierId: "c1", draft: { taches: [] }, phasage: undefined }) });
+  eq("journée : rien de planifié → « — »", vide.texte, "—");
+  const pl = readFileSync(new URL("../src/Renovation/Planning.jsx", import.meta.url), "utf8");
+  eq("Planning passe l'argent des autres chantiers du jour à la fenêtre", /argentAutresChantiersJour=\{argent\.prevuJourSans\(/.test(pl), true);
+}
+
+// ── Total prévu de la semaine dans la fenêtre (17/12/2026) ──────────────────
+// Exemple issu des tests, données fictives : c1 lundi (fenêtre) + c1 mardi + c2 lundi.
+{
+  const o2 = { id: "o2", prix_ht: 2000, heures_devis: 10, taches: [{ id: "Z", nom: "Tâche Z", ratio: 100, avancement: 0 }] };
+  const phas2 = { c1: { ouvrages: [o] }, c2: { ouvrages: [o2] } };
+  const c2Lundi = { chantierId: "c2", ouvriers: ["Ouvrier 3"], taches: [{ text: "z", tache_id: "Z", duree: 2, ouvriers: ["Ouvrier 3"] }] };
+  const c1Mardi = { chantierId: "c1", ouvriers: ["Ouvrier 1"], taches: [L({ tache_id: "B", duree: 1 })] };
+  const draft = { ouvriers: ["Ouvrier 1"], taches: [L()] };
+  const autresSemaine = argentPrevuCases({ cases: [c2Lundi, c1Mardi], phasages: phas2 });
+  const f = argentPrevuFenetreV1({ chantierId: "c1", draft, phasage: phas2.c1 });
+  const s = totalAvecFenetreV1({ autres: autresSemaine, fenetre: f });
+  const grilleSemaine = argentPrevuCases({ cases: [{ chantierId: "c1", ...draft }, c2Lundi, c1Mardi], phasages: phas2 });
+  eq("semaine : autres cases + case = total de la grille une fois enregistré", [s.total, s.texte], [grilleSemaine.total, grilleSemaine.texte]);
+  eq("semaine : 300 € + 400 € + 100 €", s.total, 800);
+  eq("semaine : même règle que la journée", totalJourneeFenetreV1({ autres: autresSemaine, fenetre: f }), s);
+  const pl = readFileSync(new URL("../src/Renovation/Planning.jsx", import.meta.url), "utf8");
+  eq("Planning passe l'argent des autres cases de la semaine à la fenêtre", /argentAutresCasesSemaine=\{argent\.prevuSemaineSans\(/.test(pl), true);
 }
 
 const planning = readFileSync(new URL("../src/Renovation/Planning.jsx", import.meta.url), "utf8");

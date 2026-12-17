@@ -302,7 +302,7 @@ export const TEXTES_RECAP = Object.freeze({
   intro: "Voici ce qui s'est passé pour vous cette semaine dans votre espace client.",
   attentes: "Ce qui vous attend :",
   detail: "Retrouvez le détail dans votre espace client.",
-  messagerie: "Pour échanger avec votre conseiller, utilisez la messagerie de votre espace client : réponse sous 72 h ouvrées.",
+  messagerie: "Pour échanger avec votre conseiller, utilisez la messagerie de votre espace client : réponse sous 24 h ouvrées.",
   bouton: "Ouvrir mon espace client",
   raison: "Vous recevez ce récapitulatif parce que vous disposez d'un espace client Profero Invest. Il ne vous est envoyé que les semaines où votre dossier a évolué.",
   apercu: "Aperçu envoyé à un collaborateur Profero : ce message n'a pas été envoyé au client.",

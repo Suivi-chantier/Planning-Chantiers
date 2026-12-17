@@ -114,7 +114,7 @@ export function conseillerInvitation({ utilisateur, carte } = {}) {
 export const CONTENU_ESPACE = Object.freeze([
   "l'avancement de votre projet, étape par étape, et ce qui vous attend ensuite ;",
   "les biens que nous sélectionnons pour vous et nos propositions ;",
-  "vos documents, et une messagerie directe avec votre conseiller (réponse sous 72 h ouvrées).",
+  "vos documents, et une messagerie directe avec votre conseiller (réponse sous 24 h ouvrées).",
 ]);
 
 /**

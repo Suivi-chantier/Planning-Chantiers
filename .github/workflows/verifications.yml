@@ -103,6 +103,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-assistant-noms.mjs
 
+      - name: 'Profero Plan — pièces qui se recouvrent corrigées dans l''application (contours calculés par le moteur, surfaces exactes, plus de recouvrement, version annulable, pièce contenue proposée en premier, résultat vide refusé, PDF « modifiée dans l''application », assistant, références inchangées)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-chevauchements-correction.mjs
+
       - name: 'Profero Plan — écran de recherche « Bien ou opération » (recherche sans accents ni casse, filtres combinés, « Non renseigné », compteur, études récentes, archivés masqués)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-recherche.mjs
@@ -942,6 +946,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-fenetres.mjs
 
+      - name: 'Phasage sur téléphone : ouvrage dense, tâches à faire puis finies repliables, filtres À faire / Dépassées / Finies (mêmes heures, même rouge, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-ouvrage-dense.mjs
+
+      - name: 'Phasage sur téléphone : plusieurs tâches d''un coup (appui long, Tout choisir, 25/50/75 %/Fini, ouvrier, date, pièce ; mêmes écritures, une seule sauvegarde, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-selection.mjs
+
+      - name: 'Phasage sur téléphone : tout le chantier sur un écran (lots et ouvrages, recherche tâche / pièce / ouvrier, filtres ; ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-chantier-ecran.mjs
+
       # --- verify-mobile-fenetres.yml
       - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
         if: ${{ !cancelled() }}
@@ -1022,7 +1038,7 @@ jobs:
         run: node scripts/verif-portail-connexion.mjs
 
       # --- première connexion guidée de l'espace client (lancement du portail, tâche 4f)
-      - name: 'Première connexion guidée de l''espace client (ouverte une seule fois par téléphone et par compte, jamais dans l''aperçu « Voir comme le client » ; téléphone qui ne peut rien mémoriser : seulement juste après la création du mot de passe, jamais en boucle ; rien en base, aucun e-mail ; conseiller avec les mêmes règles que sa carte, jamais un bouton mort ; « Réponse sous 72 h ouvrées » ; gestes iPhone / Android / ordinateur, retirés quand l''espace est ouvert depuis l''icône ; fenêtre accessible : focus piégé, Échap ferme ; « Revoir la présentation » en bas de page ; données fictives)'
+      - name: 'Première connexion guidée de l''espace client (ouverte une seule fois par téléphone et par compte, jamais dans l''aperçu « Voir comme le client » ; téléphone qui ne peut rien mémoriser : seulement juste après la création du mot de passe, jamais en boucle ; rien en base, aucun e-mail ; conseiller avec les mêmes règles que sa carte, jamais un bouton mort ; « Réponse sous 24 h ouvrées » ; gestes iPhone / Android / ordinateur, retirés quand l''espace est ouvert depuis l''icône ; fenêtre accessible : focus piégé, Échap ferme ; « Revoir la présentation » en bas de page ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-accueil.mjs
 
@@ -1154,6 +1170,11 @@ jobs:
       - name: 'CRM Clients — « Décaler le dossier » / « Reprendre le dossier » : date de reprise obligatoire et future, motif obligatoire (« Autre » avec précision) ; carte grisée dans sa phase, en fin de colonne, hors « à traiter » avant la date, rappel rouge compté à traiter à partir de la date, reste décalée jusqu''à la reprise manuelle ; dossier suspendu sans date = « non renseignée » ; option « Reprendre la recherche plus tard » du retour à la recherche (échéance = date de reprise, décalage écrit en dernier) ; migration purement additive ; motif jamais exposé au portail ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-decalage.mjs
+
+      # --- CRM : clôture manuelle avec motif et vue « Archives » (projet crm-frise-4-phases, tâche 4)
+      - name: 'CRM Clients — « Clôturer le dossier » / « Rouvrir le dossier » et vue « Archives » : motif obligatoire (« Autre » avec précision), « Clos » pour un projet terminé et « Abandonné » sinon, date de clôture posée, dossier décalé clôturable, réouverture avec motif au statut d''avant (journal), rien supprimé ; archive = dossiers clos et abandonnés seulement, date absente « non renseignée », filtres motif / année ; phase atteinte et acte par les mêmes modules que la frise et la fiche ; frise sans dossier archivé ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-archive.mjs
 
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
@@ -1405,6 +1426,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-consultations-urgence-base.mjs
 
+      # --- Pôle Énergie : fiche compétences par collaborateur (projet pole-energie, tâche 3.1)
+      - name: 'Pôle Énergie — habilitations des techniciens : attestation A1 valide = peut intervenir sur les fluides, A2 ou expirée ou sans date de fin refusée avec la raison (jamais « valide »), alerte 6 mois avant l''échéance, fin au plus tard le 12/03/2029, nouvelle table « réservé aux collaborateurs » + accès bureau sans suppression, justificatifs lisibles par les seuls administrateurs et jamais effacés, règle commune du stockage étendue sans perdre de bucket, page « Habilitations » seulement dans l''espace Énergie (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-habilitations.mjs
+
   base-embarquee-6:
     name: 'Vérifications base embarquée — réservé aux collaborateurs, schéma Invest, tables de la division (6/7)'
     runs-on: ubuntu-latest
@@ -1483,6 +1509,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-parc.mjs
 
+      # --- Pôle Énergie : 4 photos et champs obligatoires avant signature de la fiche de mise en service (projet pole-energie, tâche 2.1)
+      - name: 'Pôle Énergie — fiche de mise en service : signature impossible sans valeur et durée du tirage au vide, pression azote, kg chargés (0 accepté s''il est saisi) et les 4 photos, refusée aussi par la base, photos figées dans le contenu signé et l''empreinte, vignettes dans le PDF, photos rangées dans le bucket existant securite-preuves sans aucune règle nouvelle (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-photos-mes.mjs
+
       # --- Pôle Énergie : coffre administratif (projet pole-energie, tâche 3.3)
       - name: 'Pôle Énergie — coffre administratif : document valide, échéance proche 60 jours avant (6 mois pour l''attestation de capacité, plafonnée au 12/03/2029), expiré, date de fin vide « date d''échéance non renseignée » jamais « valide », attestation de capacité en vigueur ou mise en service bloquée avec la raison, nouvelle table et bucket privé avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, page « Coffre » seulement dans l''espace Énergie (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
@@ -1497,6 +1528,11 @@ jobs:
       - name: 'Pôle Énergie — outillage fluides dans le Matériel : étalonnage à jour, à refaire bientôt à 11 mois, expiré le jour de l''échéance, « date d''étalonnage non renseignée » (jamais « à jour »), mise en service bloquée sans détecteur de fuites étalonné à jour avec la raison en clair, cinq colonnes ajoutées à materiel sans toucher aux règles d''accès ni aux outils existants (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-outillage.mjs
+
+      # --- Pôle Énergie : interventions rattachées au parc (projet pole-energie, tâche 1.3a)
+      - name: 'Pôle Énergie — interventions sur le parc : une intervention saisie est validée ou rejetée (motif) par le bureau puis figée, jamais supprimée, une intervention en attente ne compte ni dans les kg de fluide ni dans le prochain contrôle d''étanchéité (qui part du dernier contrôle validé, sinon de la mise en service), la mise en service signée devient la première intervention de chaque équipement, nouvelle table avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-interventions.mjs
 
   construction:
     name: 'Construction de l''application'
@@ -2201,7 +2237,7 @@ jobs:
       - name: 'Proposition « Sans réponse » (une relance et une notification par envoi, rien au 2e passage, rattrapage après panne, aucun responsable = 0 notification et bandeau visible, « Confier à un autre conseiller » réservé au responsable désigné, cible active Invest, mission + fiche + carte client + historique, jamais invest_dossier_etapes, retour arrière avec sauvegarde)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-sans-reponse.mjs
-      - name: 'Fil de messages client ↔ conseiller (« Réponse sous 72 h ouvrées », chaque client ne voit et n''écrit que son fil, message vide / trop long / piégé / e-mail / lien refusés, téléphone permis, même règle à l''écran et en base, 30 messages par heure, double envoi = un message, réponse du bureau signée du nom, refus hors droits, aucune écriture directe, aperçu identique sans rien marquer comme lu, retour arrière avec sauvegarde)'
+      - name: 'Fil de messages client ↔ conseiller (« Réponse sous 24 h ouvrées », chaque client ne voit et n''écrit que son fil, message vide / trop long / piégé / e-mail / lien refusés, téléphone permis, même règle à l''écran et en base, 30 messages par heure, double envoi = un message, réponse du bureau signée du nom, refus hors droits, aucune écriture directe, aperçu identique sans rien marquer comme lu, retour arrière avec sauvegarde)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-messages.mjs
       - name: 'Alerte au bureau à chaque message d''un client (une notification au conseiller, sinon au responsable d''équipe, sinon personne et c''est affiché ; une seule notification non lue par client en cas de rafale ; lue quand le bureau a lu ou répondu ; panne de notification = message enregistré quand même et trace visible ; déclencheurs sans SECURITY DEFINER ; heures ouvrées avec week-ends et jours fériés ; bandeau aux états distincts ; retour arrière avec sauvegarde)'

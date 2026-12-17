@@ -2135,8 +2135,10 @@ function ModaleRapport({
   const removeIndirect = (idx) => setIndirectes(prev => prev.filter((_, i) => i !== idx));
   const updateIndirect = (idx, patch) => setIndirectes(prev => prev.map((x, i) => i === idx ? { ...x, ...patch } : x));
 
+  // zIndex 210 : au-dessus du menu du bas du téléphone (200), sinon il cache
+  // les boutons « Valider » de la barre fixée en bas de l'écran.
   return (
-    <div data-validation-detail-defilement style={{ position: "fixed", inset: 0, zIndex: 200, background: T.bg, color: T.text, overflowY: "auto", WebkitOverflowScrolling: "touch",
+    <div data-validation-detail-defilement style={{ position: "fixed", inset: 0, zIndex: 210, background: T.bg, color: T.text, overflowY: "auto", WebkitOverflowScrolling: "touch",
       ...(isMobile ? { overflowX: "hidden" } : null) }}>
       <div>
         <EnteteDetail

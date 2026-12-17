@@ -225,7 +225,9 @@ const fichiers = readdirSync(join(racine, "supabase/migrations")).filter((f) => 
 const MIGRATION = fichiers.length === 1 ? lire(`supabase/migrations/${fichiers[0]}`) : "";
 const ROLLBACK = lire("sql/202612_energie_coffre_entreprise_rollback.sql");
 const sql = sansCommentairesSql(MIGRATION).toLowerCase().replace(/\s+/g, " ");
-const SIX = "'chantier-documents', 'invest-documents', 'photos', 'securite-confidentiel', 'securite-preuves', 'invest-opportunites'";
+// Buckets couverts par la règle commune AVANT cette migration : les six d'origine
+// + energie-habilitations (tâche 3.1, appliquée avant). Aucun ne doit disparaître.
+const AVANT = "'chantier-documents', 'invest-documents', 'photos', 'securite-confidentiel', 'securite-preuves', 'invest-opportunites', 'energie-habilitations'";
 await test("3. une seule migration <horodatage>_energie_coffre_entreprise.sql", () => {
   assert.equal(fichiers.length, 1);
 });
@@ -238,7 +240,7 @@ await test("3. création seule : une table, un bucket ; seule réécriture : la 
   assert.deepEqual([...sql.matchAll(/\bdrop [^;]*;/g)].map((m) => m[0]), ["drop policy if exists profero_collaborateurs_seulement on storage.objects;"], "seul drop : la policy restrictive recréée");
   assert.deepEqual([...sql.matchAll(/insert into ([\w.]+)/g)].map((m) => m[1]), ["storage.buckets"]);
   assert.match(sql, /values \('energie-coffre', 'energie-coffre', false, 10485760, array\['application\/pdf', 'image\/jpeg', 'image\/png'\]\)/, "bucket PRIVÉ");
-  assert.match(sql, new RegExp(`using \\(bucket_id not in \\(${SIX}, 'energie-coffre'\\) or \\(select public\\.est_collaborateur_actif\\(\\)\\)\\) with check \\(bucket_id not in \\(${SIX}, 'energie-coffre'\\)`), "six buckets existants + energie-coffre");
+  assert.match(sql, new RegExp(`using \\(bucket_id not in \\(${AVANT}, 'energie-coffre'\\) or \\(select public\\.est_collaborateur_actif\\(\\)\\)\\) with check \\(bucket_id not in \\(${AVANT}, 'energie-coffre'\\)`), "sept buckets existants + energie-coffre");
   const alters = [...sql.matchAll(/alter table ([\w.]+)/g)].map((m) => m[1]);
   assert.deepEqual(alters, ["public.energie_documents_entreprise"]);
   const grants = [...sql.matchAll(/\b(grant|revoke) [^;]*;/g)].map((m) => m[0]);
@@ -255,10 +257,10 @@ await test("3. policies : RESTRICTIVE + bureau sur la table ; bucket : lecture e
   assert.doesNotMatch(sql, /on storage\.objects for (update|delete|all)/);
   assert.doesNotMatch(sql, /to anon\b/);
 });
-await test("3. retour arrière : table, règles du bucket, policy restrictive d'avant (six buckets), bucket s'il est vide", () => {
+await test("3. retour arrière : table, règles du bucket, policy restrictive d'avant (sept buckets), bucket s'il est vide", () => {
   const r = sansCommentairesSql(ROLLBACK).toLowerCase().replace(/\s+/g, " ");
   assert.match(r, /drop table if exists public\.energie_documents_entreprise;/);
-  assert.match(r, new RegExp(`bucket_id not in \\(${SIX}\\) or`));
+  assert.match(r, new RegExp(`bucket_id not in \\(${AVANT}\\) or`));
   assert.doesNotMatch(r, /'energie-coffre'\) or/);
   assert.match(r, /delete from storage\.buckets where id = 'energie-coffre' and not exists/);
 });
@@ -293,27 +295,30 @@ const PREPARATION = (buckets) => `
   grant select, insert, update, delete on storage.objects to authenticated;
   insert into storage.buckets (id, name, public) values ('chantier-documents','chantier-documents',false), ('invest-documents','invest-documents',false),
     ('photos','photos',true), ('securite-confidentiel','securite-confidentiel',false), ('securite-preuves','securite-preuves',false),
-    ('invest-opportunites','invest-opportunites',false);
+    ('invest-opportunites','invest-opportunites',false), ('energie-habilitations','energie-habilitations',false);
   create policy profero_collaborateurs_seulement on storage.objects as restrictive for all to authenticated
     using (bucket_id not in (${buckets}) or (select public.est_collaborateur_actif()))
     with check (bucket_id not in (${buckets}) or (select public.est_collaborateur_actif()));
   create policy "photos tout" on storage.objects for all to authenticated using (bucket_id = 'photos') with check (bucket_id = 'photos');
 `;
 if (PGlite) {
-  await test("4. garde-fou : si la policy de Storage couvre un autre bucket que les six connus, rien n'est appliqué", async () => {
+  await test("4. garde-fou : si la policy de Storage couvre un autre bucket que les sept connus, rien n'est appliqué", async () => {
     const db = new PGlite();
-    await db.exec(PREPARATION(`${SIX}, 'bucket-ajoute-par-ailleurs'`));
-    await assert.rejects(db.exec(MIGRATION), /ne couvre pas exactement les six buckets attendus/);
+    await db.exec(PREPARATION(`${AVANT}, 'bucket-ajoute-par-ailleurs'`));
+    await assert.rejects(db.exec(MIGRATION), /ne couvre pas exactement les sept buckets attendus/);
     assert.equal((await db.query(`select count(*)::int n from pg_class where relname = 'energie_documents_entreprise'`)).rows[0].n, 0, "table non créée");
     assert.equal((await db.query(`select count(*)::int n from storage.buckets where id = 'energie-coffre'`)).rows[0].n, 0, "bucket non créé");
     assert.match((await db.query(`select qual from pg_policies where policyname = 'profero_collaborateurs_seulement'`)).rows[0].qual, /bucket-ajoute-par-ailleurs/, "policy intacte");
     const db2 = new PGlite();
     await db2.exec(PREPARATION(`'chantier-documents', 'photos'`));
     await assert.rejects(db2.exec(MIGRATION), /ne couvre pas exactement/);
+    const db3 = new PGlite();
+    await db3.exec(PREPARATION(AVANT.replace(", 'energie-habilitations'", "")));
+    await assert.rejects(db3.exec(MIGRATION), /ne couvre pas exactement/, "règle sans energie-habilitations : la migration s'arrête plutôt que de le retirer");
   });
 
   const db = new PGlite();
-  await db.exec(PREPARATION(SIX));
+  await db.exec(PREPARATION(AVANT));
   const empreinte = async () => JSON.stringify((await db.query(`
     select 'table' k, s.nspname || '.' || c.relname n, c.relrowsecurity::text || coalesce(c.relacl::text, '') d from pg_class c join pg_namespace s on s.oid = c.relnamespace
      where s.nspname in ('public','auth','storage') and c.relkind = 'r' and c.relname <> 'energie_documents_entreprise'

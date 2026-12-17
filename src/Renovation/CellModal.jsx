@@ -12,7 +12,7 @@ import { explicationLigne } from "./motifsCompteRendu";
 import { creerAllocationUid } from "./planningBaselineModelV1.js";
 import { PropositionLiaison } from "./LiaisonLignePlanning";
 import { ouvriersPourTacheAjoutee } from "./ouvriersTacheAjoutee";
-import { argentPrevuFenetreV1, EXPLICATION_ARGENT_PREVU } from "./argentPlanningSemaineV1";
+import { argentPrevuFenetreV1, totalJourneeFenetreV1, totalAvecFenetreV1, EXPLICATION_ARGENT_PREVU } from "./argentPlanningSemaineV1";
 import { etatLiaisonLigne, natureLibre, tachesPourLiaisonDepuisPhasage, propositionsPourLigne, lierLignePlanning, marquerHorsPhasage } from "./liaisonPlanningV1";
 import { chargerVerrousAllocationsV1, indexerVerrousAllocationsV1, verrouillerAllocationV1, deverrouillerAllocationV1 } from "./planningAllocationLockDataV1.js";
 
@@ -24,7 +24,7 @@ const arrondiQuart = (h) => {
   return Math.round(n * 4) / 4;
 };
 
-function CellModal({chantier,jour,draft,setDraft,commande,note,ouvriers,vehicules=[],saving,onClose,T,weekId,year,week,autresHeuresJour={},lierLigneUid=null}){
+function CellModal({chantier,jour,draft,setDraft,commande,note,ouvriers,vehicules=[],saving,onClose,T,weekId,year,week,autresHeuresJour={},argentAutresChantiersJour=undefined,argentAutresCasesSemaine=undefined,lierLigneUid=null}){
   if(!chantier)return null;
 
   // La journée se sauvegarde à la fermeture (onClose) : tant que l'éditeur est
@@ -188,6 +188,11 @@ function CellModal({chantier,jour,draft,setDraft,commande,note,ouvriers,vehicule
     chantierId: chantier?.id, draft,
     phasage: phasageErreur ? null : (phasageData || undefined),
   });
+  // Total prévu de la journée, tous chantiers : les autres cases du jour
+  // (enregistrées) + cette case en cours d'édition.
+  const argentJournee = totalJourneeFenetreV1({ autres: argentAutresChantiersJour, fenetre: argentFenetre });
+  // Total prévu de la semaine, tous chantiers : même règle (autres cases + brouillon).
+  const argentSemaine = totalAvecFenetreV1({ autres: argentAutresCasesSemaine, fenetre: argentFenetre });
   // Retrouve la tâche du phasage liée à un tache_id.
   const tacheDuPhasage = (tacheId) => {
     if (!phasageData) return null;
@@ -1050,6 +1055,20 @@ function CellModal({chantier,jour,draft,setDraft,commande,note,ouvriers,vehicule
                 style={{marginLeft:10,padding:"3px 10px",borderRadius:999,background:"rgba(139,92,246,.12)",
                   border:"1px solid rgba(139,92,246,.35)",color:"#8b5cf6",fontWeight:800,fontSize:12.5,cursor:"help",whiteSpace:"nowrap"}}>
                 💶 Argent prévu : {argentFenetre.chargement?"…":argentFenetre.case.texte}
+              </span>
+            )}
+            {(!argentJournee||argentJournee.texte!=="—")&&(
+              <span title={["Total prévu de la journée, tous chantiers : les autres chantiers du jour tels qu'enregistrés + cette case en cours de modification. Une fois enregistré, c'est le total affiché sous le jour dans le planning.",EXPLICATION_ARGENT_PREVU,argentJournee?.detail].filter(Boolean).join("\n\n")}
+                style={{marginLeft:6,padding:"3px 10px",borderRadius:999,background:"transparent",
+                  border:"1px dashed rgba(139,92,246,.45)",color:"#8b5cf6",fontWeight:700,fontSize:12.5,cursor:"help",whiteSpace:"nowrap"}}>
+                {jour} tous chantiers : {argentJournee?argentJournee.texte:"…"}
+              </span>
+            )}
+            {(!argentSemaine||argentSemaine.texte!=="—")&&(
+              <span title={["Total prévu de la semaine, tous chantiers : les autres cases de la semaine telles qu'enregistrées + cette case en cours de modification. Une fois enregistré, c'est le total « Argent prévu · semaine » du planning.",EXPLICATION_ARGENT_PREVU,argentSemaine?.detail].filter(Boolean).join("\n\n")}
+                style={{marginLeft:6,padding:"3px 10px",borderRadius:999,background:"transparent",
+                  border:"1px dashed rgba(139,92,246,.45)",color:"#8b5cf6",fontWeight:700,fontSize:12.5,cursor:"help",whiteSpace:"nowrap"}}>
+                Semaine tous chantiers : {argentSemaine?argentSemaine.texte:"…"}
               </span>
             )}
           </div>

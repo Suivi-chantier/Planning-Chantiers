@@ -12,9 +12,11 @@
 -- réécriture : la policy RESTRICTIVE profero_collaborateurs_seulement de
 -- storage.objects, recréée À L'IDENTIQUE avec « energie-coffre » en plus
 -- (même méthode que 20261130190000_invest_opportunites_bucket.sql). Garde-fou :
--- si la définition en base ne couvre pas EXACTEMENT les six buckets connus au
--- 17/12/2026, la migration s'arrête sans rien changer (un autre bucket ajouté
--- entre-temps ne peut pas être perdu).
+-- si la définition en base ne couvre pas EXACTEMENT les sept buckets connus au
+-- 17/12/2026 (les six d'origine + « energie-habilitations », ajouté par la
+-- tâche 3.1, 20261217233100_energie_habilitations.sql, appliquée avant), la
+-- migration s'arrête sans rien changer (un autre bucket ajouté entre-temps ne
+-- peut pas être perdu ; aucun bucket n'est jamais retiré de la liste).
 --
 -- Choix :
 --   - une ligne = un document (attestation de capacité fluides, assurance
@@ -45,12 +47,12 @@
 -- ============================================================================
 
 -- 0. Garde-fou Storage : la policy restrictive actuelle doit couvrir exactement
---    les six buckets connus ; sinon on ne la réécrit pas.
+--    les sept buckets connus ; sinon on ne la réécrit pas.
 do $do$
 declare
   v_qual text;
   v_buckets text[];
-  v_attendus text[] := array['chantier-documents', 'invest-documents', 'invest-opportunites', 'photos', 'securite-confidentiel', 'securite-preuves'];
+  v_attendus text[] := array['chantier-documents', 'energie-habilitations', 'invest-documents', 'invest-opportunites', 'photos', 'securite-confidentiel', 'securite-preuves'];
 begin
   select qual into v_qual from pg_policies
    where schemaname = 'storage' and tablename = 'objects'
@@ -61,7 +63,7 @@ begin
   select array_agg(distinct m[1] order by m[1]) into v_buckets
     from regexp_matches(v_qual, '''([a-z0-9-]+)''', 'g') as m;
   if v_buckets is distinct from v_attendus then
-    raise exception 'La policy profero_collaborateurs_seulement de storage.objects ne couvre pas exactement les six buckets attendus (trouvé : %) : migration arrêtée, rien modifié.', v_buckets;
+    raise exception 'La policy profero_collaborateurs_seulement de storage.objects ne couvre pas exactement les sept buckets attendus (trouvé : %) : migration arrêtée, rien modifié.', v_buckets;
   end if;
 end
 $do$;
@@ -128,12 +130,13 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('energie-coffre', 'energie-coffre', false, 10485760, array['application/pdf', 'image/jpeg', 'image/png'])
 on conflict (id) do nothing;
 
--- Verrou commun (deny by default) : définition en place au 17/12/2026, recréée
--- à l'identique avec 'energie-coffre' en plus. Rien d'autre.
+-- Verrou commun (deny by default) : définition en place au 17/12/2026 (sept
+-- buckets, dont 'energie-habilitations'), recréée à l'identique avec
+-- 'energie-coffre' en plus. Rien d'autre, aucun bucket retiré.
 drop policy if exists profero_collaborateurs_seulement on storage.objects;
 create policy profero_collaborateurs_seulement on storage.objects as restrictive for all to authenticated
-  using (bucket_id not in ('chantier-documents', 'invest-documents', 'photos', 'securite-confidentiel', 'securite-preuves', 'invest-opportunites', 'energie-coffre') or (select public.est_collaborateur_actif()))
-  with check (bucket_id not in ('chantier-documents', 'invest-documents', 'photos', 'securite-confidentiel', 'securite-preuves', 'invest-opportunites', 'energie-coffre') or (select public.est_collaborateur_actif()));
+  using (bucket_id not in ('chantier-documents', 'invest-documents', 'photos', 'securite-confidentiel', 'securite-preuves', 'invest-opportunites', 'energie-habilitations', 'energie-coffre') or (select public.est_collaborateur_actif()))
+  with check (bucket_id not in ('chantier-documents', 'invest-documents', 'photos', 'securite-confidentiel', 'securite-preuves', 'invest-opportunites', 'energie-habilitations', 'energie-coffre') or (select public.est_collaborateur_actif()));
 
 -- Bureau : lecture et ajout. Aucune policy UPDATE ni DELETE : un fichier
 -- déposé ne s'écrase ni ne s'efface (un upsert est refusé).
