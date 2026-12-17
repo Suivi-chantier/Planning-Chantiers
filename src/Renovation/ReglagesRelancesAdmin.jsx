@@ -1,8 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Réglages → Relances (Refonte Opérations, lot 3 ; projet
 // « relances-cycle-vie-responsables », tâche 1).
-// Interrupteur des relances e-mail automatiques (devis non signé, facture
-// d'acompte non réglée), délai avant la première relance, et RESPONSABLE de
+// Interrupteur des relances e-mail automatiques (devis non signé ; facture
+// d'acompte non émise ou non réglée, facture de solde non émise ou non réglée
+// — tâche 2), délai avant la première relance, et RESPONSABLE de
 // chaque famille (Devis, Facturation, Phasage) : c'est lui qui reçoit les
 // relances de sa famille. LIVRÉ ÉTEINT : tant que l'interrupteur est éteint,
 // la tâche planifiée n'envoie rien.
@@ -23,7 +24,7 @@ import {
 
 const ROLE_FAMILLE = {
   devis: "devis envoyé et toujours pas signé.",
-  facturation: "facture d'acompte émise et toujours pas réglée.",
+  facturation: "facture d'acompte pas émise ou pas réglée, facture de solde pas émise ou pas réglée.",
   phasage: "pas encore de relance : elle arrive dans une prochaine mise à jour (chantier qui approche sans « Phasage créé »).",
 };
 
@@ -83,8 +84,12 @@ export default function ReglagesRelancesAdmin({ T, profil }) {
       <div style={{ fontSize: FONT.sm.size, color: T.textSub, lineHeight: 1.6, marginBottom: 12 }}>
         Chaque relance part au <strong>responsable de sa famille</strong> choisi ci-dessous (et non plus au chargé d'affaires du chantier), avec le lien « Ouvrir dans ProGBat » :
         <br/>• <strong>Devis</strong> — devis non signé : après le délai ci-dessous suivant l'import du devis envoyé, puis chaque semaine jusqu'à la signature ;
-        <br/>• <strong>Facturation</strong> — facture d'acompte non réglée : après le délai suivant son émission, puis chaque semaine jusqu'à l'encaissement.
-        <br/>Aucune relance pour un chantier perdu. Sans responsable, ou si son compte est inactif ou sans adresse e-mail, rien ne part et la fiche chantier affiche « relance impossible ». Une même relance n'est jamais envoyée deux fois.
+        <br/>• <strong>Facturation</strong> — quatre relances, chacune après le délai ci-dessous puis chaque semaine :
+        <br/>&nbsp;&nbsp;– facture d'acompte pas émise : à partir de la date de signature du devis (étape « Devis signé »), jusqu'à l'émission de la facture d'acompte ;
+        <br/>&nbsp;&nbsp;– facture d'acompte pas réglée : à partir de son émission, jusqu'à l'encaissement ;
+        <br/>&nbsp;&nbsp;– facture de solde pas émise : à partir de la date de réception (étape « Réception + PV »), jusqu'à l'émission de la facture de solde ;
+        <br/>&nbsp;&nbsp;– facture de solde pas réglée : à partir de son émission, jusqu'à son règlement.
+        <br/>Aucune relance pour un chantier perdu. Sans responsable, ou si son compte est inactif ou sans adresse e-mail, ou si la date de signature ou de réception n'est pas saisie sur l'étape, rien ne part et la fiche chantier affiche « relance impossible ». Une même relance n'est jamais envoyée deux fois.
       </div>
       {!etat.charge ? (
         <div style={{ color: T.textMuted, fontStyle: "italic" }}>Chargement…</div>
