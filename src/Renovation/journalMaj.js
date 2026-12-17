@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Phasage sur téléphone : un en-tête sur une seule ligne et un menu « ⋯ »",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur téléphone, le haut du Phasage (chemin de retour, titre, choix du chantier, cinq vues, boutons PDF, Préparer le chantier, Hors devis, réglages direction, Importer un devis) occupait plus de la moitié de l'écran avant la première tâche. Il tient maintenant sur une seule ligne : on voit les tâches tout de suite. Rien n'est retiré : ce qui sert moins souvent est rangé dans un menu. Sur ordinateur, rien ne change.",
+    comment: "En haut de l'écran : la flèche ramène à la fiche du chantier (ou, à défaut, à l'opération), comme avant ; toucher le nom du chantier ouvre la liste des chantiers pour en changer ; la petite pastille dit où en est la sauvegarde (« Sauvegardé », « Sauvegarde… », « Modif en cours », et toujours en rouge « Erreur » ou « Sauvegarde suspendue » quand il y a un problème). Le bouton « ⋯ » ouvre un menu qui monte du bas de l'écran : les vues (Liste, Chronologique, Rang, Gantt, Prévisionnel — celle affichée est cochée), le PDF de la vue affichée, Préparer le chantier, Hors devis avec son nombre de tâches, les réglages direction, Importer un devis, et les liens vers la fiche chantier et l'opération. Chaque entrée fait exactement la même chose que le bouton de l'ordinateur ; un chantier sous-traité garde la seule vue Liste, comme sur ordinateur.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Validation fin de journée : tout le contenu des comptes rendus, photos comprises, sans avoir à les ouvrir",
     pages: [{ id: "validation", label: "Validation fin de journée" }],
     quoi: "Chaque compte rendu de la Validation fin de journée montre maintenant tout ce que l'ouvrier a envoyé, directement dans la liste : toutes ses photos (avant, seules les 4 premières apparaissaient), sa remarque générale, ce qu'il a écrit sur chaque tâche (remarque, motif, quantité posée, dépassement, photo « après » manquante) et le matériel qu'il a demandé ce jour-là sur ce chantier. Plus besoin d'ouvrir chaque compte rendu pour tout lire.",
