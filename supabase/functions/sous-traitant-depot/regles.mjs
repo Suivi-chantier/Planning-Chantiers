@@ -83,3 +83,37 @@ export const MESSAGES_CONFIRMATION = Object.freeze({
   chantier_introuvable: "Ce chantier ne vous est plus confié.",
   facture_deja_recue: "Cette facture a déjà été reçue par Profero (même fichier).",
 });
+
+// ─── Contrat de sous-traitance (projet « Espace sous-traitant, suite », tâche 4) ──
+// Le sous-traitant OUVRE le contrat que Profero a déposé sur son chantier (bloc Exécution,
+// bucket chantier-documents, dossier sous-traitance-contrat/<chantier>/). La base
+// (sous_traitant_contrat_chantier, appelée avec SON jeton) dit si le chantier est le sien et
+// rend le chemin ; la fonction serveur revérifie ici que ce chemin est bien dans le dossier du
+// contrat de CE chantier, puis fabrique une adresse signée courte vers ce seul fichier.
+
+/** Seul bucket d'où un contrat peut être servi. */
+export const BUCKET_CONTRAT = "chantier-documents";
+/** Durée de vie de l'adresse signée du contrat (secondes) : 5 minutes. */
+export const DUREE_URL_CONTRAT = 300;
+
+/** Dossier du contrat d'un chantier (même règle que src/Renovation/contratSousTraitance.mjs et la base). */
+export function dossierContrat(chantierId) {
+  const id = String(chantierId ?? "").trim().replace(/[^A-Za-z0-9_-]+/g, "_");
+  return id ? `sous-traitance-contrat/${id}/` : null;
+}
+
+/** Le chemin rendu par la base est-il bien le contrat de CE chantier (un fichier, aucun sous-dossier) ? */
+export function cheminContratValide(chantierId, chemin) {
+  const dossier = dossierContrat(chantierId);
+  const c = String(chemin ?? "");
+  if (!dossier || !c.startsWith(dossier) || c.length > 300) return false;
+  const fichier = c.slice(dossier.length);
+  return /^[A-Za-z0-9._-]+$/.test(fichier) && !/^\.+$/.test(fichier);
+}
+
+/** Identifiant de chantier lu dans le corps (texte court), ou null. */
+export function lireChantierContrat(corps) {
+  const c = corps && typeof corps === "object" ? corps : {};
+  const id = c.chantierId == null ? "" : String(c.chantierId).trim();
+  return id && id.length <= 200 ? id : null;
+}
