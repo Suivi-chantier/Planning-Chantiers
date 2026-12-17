@@ -1,0 +1,115 @@
+# Projet : Issue d'un projet client — retour à la recherche ou clôture chez le notaire
+
+Demandes de Matthieu du 17/12/2026 :
+1. « Lorsque nous validons un projet pour un client mais que celui-ci n'est pas
+   accepté après signature du compromis à cause du financement ou de
+   l'urbanisme par exemple, que le dossier revienne à la recherche de projet
+   sans date fixée. » Plan en 3 étapes proposé par Claude (geste « Le projet ne
+   se fait pas → retour à la recherche », avec modification de la règle de la
+   base) et validé : « Oui, lance le projet en 3 étapes ».
+2. « Il faut également que nous puissions classer le client / projet comme
+   terminé (signature notaire) avec l'acte en archive. » Ajoutée au projet
+   comme étape 3 (voir journal).
+
+> Les sections de François ci-dessous ont été rédigées par Claude à partir des
+> demandes et du plan validé par Matthieu le 17/12/2026.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Un projet d'acquisition peut finir de deux façons, et le CRM doit savoir les
+traiter toutes les deux sans bricolage.
+
+- **Le projet tombe** après le compromis (financement refusé, urbanisme
+  refusé, vendeur qui se retire…). Aujourd'hui le dossier reste bloqué en
+  Financement (cas réels au 17/12/2026 : Bessonneau, Sanyas, MARTIN Thibault)
+  et aucune règle ne permet de revenir en arrière. Objectif : un geste
+  « Le projet ne se fait pas → retour à la recherche » qui remet la mission en
+  Recherche, sans date, avec le motif gardé, le bien abandonné gardé dans
+  l'historique, et les étapes suivantes remises « à venir ».
+- **Le projet aboutit** à la signature chez le notaire. Objectif : un geste
+  « Clôturer : signature chez le notaire » qui enregistre la date de signature,
+  range l'acte (PDF) dans les documents du client comme acte archivé, termine
+  les étapes restantes concernées et classe le dossier « clos », motif
+  « Signature notaire le JJ/MM/AAAA ».
+
+## Règles et invariants
+
+- Rien ne se fait sans geste explicite d'un conseiller, avec un motif pour le
+  retour à la recherche. Aucune donnée existante n'est modifiée par la mise en
+  ligne : les dossiers Bessonneau, Sanyas, MARTIN Thibault ne sont pas touchés.
+- La règle de la base (`invest_etapes_regles_pilotage`) n'est assouplie que
+  pour ce cas : une étape ne redevient « à venir » qu'avec un motif ; aucun
+  autre enchaînement ne change. Pas de fonction SECURITY DEFINER nouvelle.
+- Rien n'est supprimé : tâches des étapes remises à venir passées « non
+  concerné » ; bien abandonné et acte gardés ; tout est tracé dans le journal
+  de l'étape / du dossier.
+- Une écriture à moitié faite est dite clairement (ex. Recherche rouverte mais
+  une étape suivante non remise « à venir »).
+- L'acte est stocké dans le stockage existant des documents client (même
+  bucket, mêmes droits) ; aucun nouveau bucket sans la policy
+  `profero_collaborateurs_seulement`.
+
+## Hors périmètre
+
+- Les missions Offre 2 (déjà closes par « transmis »), audit patrimonial.
+- La reprise automatique des dossiers déjà bloqués.
+- Le portail client (l'acte n'y est pas montré automatiquement).
+- Le passage du dossier à Profero Rénovation après la signature.
+
+## Description des étapes
+
+1. **Règle de la base** : autoriser le retour d'une étape à « à venir »
+   uniquement avec un motif (commentaire), et rien d'autre ; module pur
+   `transitions.mjs` aligné.
+2. **Geste « Le projet ne se fait pas → retour à la recherche »** dans
+   « Autres actions » des étapes après la Recherche : motif (financement
+   refusé, urbanisme refusé, vendeur, autre + précision) ; Recherche en cours,
+   prochaine action « Relancer la recherche », sans date, Profero qui agit ;
+   étapes suivantes « à venir », tâches ouvertes « non concerné » ; bien
+   abandonné gardé avec le motif.
+3. **Geste « Clôturer : signature chez le notaire »** : date de signature,
+   dépôt de l'acte (PDF) rangé comme « Acte authentique » dans les documents
+   du client, étapes restantes de l'acquisition terminées, dossier « clos »
+   avec motif et date de clôture ; le dossier sort des cartes et apparaît
+   comme terminé sur la fiche client avec un lien vers l'acte.
+4. **Journal des mises à jour et guide du conseiller.**
+
+## Validation automatique
+
+Règle par défaut de `CLAUDE.md` (mode projet) : mise en ligne si contrôles
+verts ; migration appliquée sans demander une fois vérifiée (relue en entier,
+essayée dans une transaction annulée, enregistrée comme appliquée). Arrêts
+obligatoires de `CLAUDE.md` maintenus.
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en cours | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | — |
+| 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | à faire | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | — |
+| 3 | Geste « Clôturer : signature chez le notaire » avec acte archivé | à faire | contrôles verts | verif : acte rangé, dossier clos, sort des cartes | — |
+| 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
+
+## Journal des décisions
+
+- 17/12/2026 — Projet lancé sur accord de Matthieu (« Oui, lance le projet en
+  3 étapes »), modification de la règle de la base comprise. Accord de
+  fusionner chaque étape une fois les contrôles verts (projets précédents).
+- 17/12/2026 — Seconde demande de Matthieu (clôture notaire + acte archivé)
+  arrivée pendant le lancement : ajoutée comme étape 3 car elle porte sur le
+  même moment de la mission (issue du projet) et touche les mêmes écrans ;
+  le journal et le guide passent en étape 4.
+- 17/12/2026 — Vérifié : `invest_etapes_regles_pilotage` est en SECURITY
+  INVOKER (pas DEFINER) ; `invest_transition_etape_autorisee` porte la
+  matrice. Statut de dossier « clos » et colonnes `date_cloture`,
+  `motif_cloture` existent déjà.
+
+## Comptes rendus
