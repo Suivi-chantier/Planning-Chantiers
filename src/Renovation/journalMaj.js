@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Portail : les conducteurs de travaux peuvent ouvrir l'espace Profero Énergie",
+    pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
+    quoi: "Jusqu'ici, seul l'administrateur entrait dans Profero Énergie. Les conducteurs de travaux y ont maintenant accès eux aussi : ils retrouvent les chantiers clim (qui ne s'affichent plus dans Profero Rénovation) et le parc d'équipements. Les commerciaux, la comptabilité, les chargés d'affaires et les ouvriers n'ont toujours pas accès à cet espace.",
+    comment: "À la connexion, le conducteur arrive sur le portail : la carte « Profero Énergie » est maintenant cliquable (« Accéder → »). Dans l'espace, il voit les mêmes pages que dans Rénovation (selon les réglages d'accès de son rôle), appliquées aux chantiers clim, plus la page « Parc ». Le bouton « Portail » permet de repasser d'un espace à l'autre. Les prochaines pages d'Énergie (habilitations, coffre administratif, interventions) préciseront chacune qui peut les voir.",
+  },
+  {
+    date: "2026-12-17",
     type: "amelioration",
     titre: "Planning semaine : l'argent prévu dans la fenêtre d'une case",
     pages: [{ id: "planning", label: "Planning semaine" }],

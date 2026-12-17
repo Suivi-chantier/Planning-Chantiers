@@ -606,8 +606,8 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
               : <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>
             }
           </div>
-          {/* Profero Énergie : ouvert au seul admin (décision de François du 16/12/2026,
-              aAccesProferoEnergie). Pour les autres rôles, la carte reste « Bientôt
+          {/* Profero Énergie : ouvert à l'admin et au conducteur (décisions de François
+              du 16/12/2026 et du 17/12/2026, aAccesProferoEnergie). Pour les autres rôles, la carte reste « Bientôt
               disponible » et ne s'ouvre pas. */}
           <div data-portail-carte="energie" className={`portal-card portal-card-energie${!hasEnergie?" disabled":""}`} title={hasEnergie?"Ouvrir l'espace Profero Énergie":"Espace Profero Énergie bientôt disponible"} onClick={()=>hasEnergie&&onSelectBranche(BRANCHE_ENERGIE)}>
             <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#FDBA74,#EA6C14)", borderRadius:"20px 20px 0 0" }}/>
@@ -820,7 +820,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
   // propre à Énergie n'est jamais écrit en base ni dans access.js.
   const rolePages = useMemo(() => rolePagesPourEspace(rolePagesEnBase, espace), [rolePagesEnBase, espace]);
   // Pages propres à Énergie : ouvertes seulement dans l'espace Énergie, aux
-  // rôles qui y entrent (admin seul aujourd'hui). Jamais dans Rénovation.
+  // rôles déclarés pour chaque page (pagesEnergie.mjs). Jamais dans Rénovation.
   const canAccess = (r, p) => estPageEnergie(p)
     ? peutOuvrirPageEnergie(r, p, espace)
     : estPageRenovation(p) && _canAccess(rolePages, r, p);
@@ -1595,8 +1595,8 @@ export default function App() {
     </ErrorBoundary>
   );
 
-  // Espace Profero Énergie (projet profero-energie, tâche 2) : admin seul
-  // (aAccesProferoEnergie). Pour l'instant, la coquille de Rénovation avec le
+  // Espace Profero Énergie (projet profero-energie, tâche 2) : admin et
+  // conducteur depuis le 17/12/2026 (aAccesProferoEnergie). Pour l'instant, la coquille de Rénovation avec le
   // logo et la couleur d'Énergie, et un bandeau « en construction ». Rôle non
   // autorisé → portail.
   if (authState === BRANCHE_ENERGIE) return aAccesProferoEnergie(profil) ? (
