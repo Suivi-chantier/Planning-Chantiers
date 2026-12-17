@@ -107,16 +107,45 @@ export function argentPrevuCases({ cases = [], phasages = null } = {}) {
       else { totalConnu = round2(totalConnu + r.montant); if (r.statut === "chiffree") nbChiffrees += 1; }
     }
   }
-  const chantiersIllisibles = illisibles.size;
+  const aDesLignes = (Array.isArray(cases) ? cases : []).some(c => lignesDeCellule(c).length);
+  return resultatArgentPrevu({ totalConnu, nbNonChiffrees, nbChiffrees, chantiersIllisibles: illisibles.size, aDesLignes });
+}
+
+// Mise en forme commune d'un total d'argent prévu (une case, un jour, la
+// semaine, ou un jour recomposé dans la fenêtre d'une case).
+function resultatArgentPrevu({ totalConnu, nbNonChiffrees, nbChiffrees, chantiersIllisibles, aDesLignes }) {
   const total = chantiersIllisibles === 0 && nbNonChiffrees === 0 ? totalConnu : null;
   let texte;
   if (chantiersIllisibles > 0) texte = "prévu : phasage illisible";
-  else if (nbChiffrees === 0 && nbNonChiffrees === 0) texte = totalConnu === 0 && cases.some(c => lignesDeCellule(c).length) ? fmtEur(0) : "—";
+  else if (nbChiffrees === 0 && nbNonChiffrees === 0) texte = totalConnu === 0 && aDesLignes ? fmtEur(0) : "—";
   else texte = fmtEur(totalConnu) + (nbNonChiffrees > 0 ? " +" : "");
   const detail = nbNonChiffrees > 0
     ? `${nbNonChiffrees} ligne${nbNonChiffrees > 1 ? "s" : ""} non chiffrée${nbNonChiffrees > 1 ? "s" : ""} (pas liée${nbNonChiffrees > 1 ? "s" : ""} au phasage ou sans durée) : le total est un minimum.`
     : "";
-  return { total, totalConnu, nbNonChiffrees, chantiersIllisibles, texte, detail };
+  return { total, totalConnu, nbNonChiffrees, nbChiffrees, chantiersIllisibles, aDesLignes, texte, detail };
+}
+
+/**
+ * Total prévu de la JOURNÉE, tous chantiers, vu depuis la fenêtre d'une case
+ * (demande de François du 17/12/2026) : les autres chantiers du jour tels
+ * qu'enregistrés (argentPrevuCases, même chiffre que sous le jour dans la
+ * grille) + la case en cours d'édition (brouillon). Une fois la case
+ * enregistrée, c'est exactement le total affiché sous le jour.
+ * @param {object|null|undefined} autres  argentPrevuCases des autres chantiers du jour (undefined = pas encore prêt)
+ * @param {object|null} fenetre           argentPrevuFenetreV1(...)
+ * @returns {null|object} null = chargement
+ */
+export function totalJourneeFenetreV1({ autres, fenetre } = {}) {
+  if (autres === undefined || !fenetre || fenetre.chargement || !fenetre.case) return null;
+  if (autres === null) return { ...resultatArgentPrevu({ totalConnu: 0, nbNonChiffrees: 0, nbChiffrees: 0, chantiersIllisibles: 1, aDesLignes: true }) };
+  const c = fenetre.case;
+  return resultatArgentPrevu({
+    totalConnu: round2((autres.totalConnu || 0) + (c.totalConnu || 0)),
+    nbNonChiffrees: (autres.nbNonChiffrees || 0) + (c.nbNonChiffrees || 0),
+    nbChiffrees: (autres.nbChiffrees || 0) + (c.nbChiffrees || 0),
+    chantiersIllisibles: (autres.chantiersIllisibles || 0) + (c.chantiersIllisibles || 0),
+    aDesLignes: !!(autres.aDesLignes || c.aDesLignes),
+  });
 }
 
 // ── Argent RÉEL affiché par le Planning semaine (projet « production

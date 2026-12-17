@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "amelioration",
+    titre: "Planning semaine : le total prévu de la journée, tous chantiers, dans la fenêtre d'une case",
+    pages: [{ id: "planning", label: "Planning semaine" }],
+    quoi: "En bas de la fenêtre d'une case, à côté de l'argent prévu du chantier, s'affiche le total prévu de la journée pour tous les chantiers : on voit tout de suite ce que la journée entière rapportera si le planning est tenu.",
+    comment: "« Lundi tous chantiers : X € » = les autres chantiers du jour tels qu'enregistrés + la case en cours de modification (le total suit les heures et les ouvriers changés). Une fois la case enregistrée, c'est exactement le total « Prévu » affiché sous le jour dans le planning. Un « + » signale des lignes non chiffrées (pas liées au phasage ou sans durée) : le total est alors un minimum.",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
     titre: "Planning semaine : l'argent prévu dans la fenêtre d'une case",
     pages: [{ id: "planning", label: "Planning semaine" }],
     quoi: "En ouvrant une case du planning (un chantier, un jour), on voit ce que rapporteront les tâches posées si elles sont faites : le montant de chaque tâche et le total de la case, en bas de la fenêtre. C'est le même calcul que l'« Argent prévu » affiché sous chaque jour du planning.",
