@@ -99,7 +99,7 @@ obligatoires de `CLAUDE.md` maintenus.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Migration : retour « → à venir » permis seulement avec motif ; `TRANSITIONS` aligné | en ligne | contrôles verts + migration vérifiée (transaction annulée) | verif : matrice SQL = module ; sans motif refusé | #814 (migration appliquée 17/12/2026, version 20261217103340) |
-| 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | en cours | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | #826 |
+| 2 | Geste « retour à la recherche » (module pur + panneau d'étape) | en ligne | contrôles verts | verif : écritures dans l'ordre, rien supprimé, échec partiel dit | #826 |
 | 3 | Geste « Signature chez le notaire » : acte archivé, dossier passe en Suivi | à faire | contrôles verts | verif : acte rangé, étapes d'achat terminées, Suivi en cours, dossier non clos | — |
 | 4 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
 
@@ -192,3 +192,13 @@ obligatoires de `CLAUDE.md` maintenus.
   verif-crm-faire-le-point, verif-crm-carte-faire-le-point,
   verif-invest-retour-a-venir, verif-regroupement-verifications,
   verif-invest-opportunites-retour-arriere : toutes vertes.
+
+### Tâche 2 — mise en ligne (session principale, 17/12/2026)
+
+- #826 fusionnée (18 contrôles verts), déploiement terminé, application
+  ouverte. Une correction avait été nécessaire : `verif-crm-etape-depliee`
+  figeait la liste des paramètres de `PanneauEtape` ; élargi au seul
+  paramètre facultatif `lignesDossier`.
+- Point à suivre : la table des acquisitions est vide (0 ligne) ; pour les
+  dossiers réels, le geste dira « aucun bien marqué abandonné ».
+
