@@ -10,6 +10,9 @@
 // et le bouton passe dessous. « Détail » déplie l'état de chaque niveau.
 // Écran étroit ≤ 600 px (tâche 10a) : les 6 étapes en grille de 3 × 2, toutes
 // visibles sans défilement de côté.
+// Projet plan-decoupe-premiers-retours, tâche 1 : un bouton par blocage connu
+// (« Placer l'entrée », « Voir les pièces qui se recouvrent ») et son aide ;
+// « Étape suivante » mène à l'action du premier blocage.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useMemo, useState } from "react";
 import { AlertOctagon, ArrowRight, Check, ChevronDown, ChevronUp, Circle, Clock, HelpCircle, Info } from "lucide-react";
@@ -37,6 +40,20 @@ function Etape({ s, x, onAller, grille = false }) {
         {x.total > 1 && x.faits > 0 && x.etat !== "fait" && <span style={{ fontWeight: 600 }}>{x.faits}/{x.total}</span>}
         {ecrit && <span style={{ fontWeight: 600 }}>· {x.libelleEtat}</span>}
       </button>
+    </li>
+  );
+}
+
+// Un blocage écrit en toutes lettres, avec le bouton qui mène à l'action quand on la connaît (blocagesActions.mjs).
+function Blocage({ T, s, b, niveauId, onAller }) {
+  return (
+    <li data-plan-avancement-blocage={b.action?.cle || ""} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      <span style={{ flex: "1 1 240px", fontWeight: 600 }}>{traduireTexte(b.texte)}</span>
+      {b.action && (
+        <button type="button" data-plan-avancement-action={b.action.cle} onClick={() => onAller({ ...b.action.cible, niveauId, demande: b.action.demande })}
+          style={{ ...s.bouton(), minHeight: 32, padding: "4px 12px" }}>{b.action.libelle} <Icon as={ArrowRight} size={13}/></button>
+      )}
+      {b.action?.aide && <div style={{ flex: "1 1 100%", fontSize: 12, color: T.textSub }}>{b.action.aide}</div>}
     </li>
   );
 }
@@ -70,6 +87,8 @@ export default function BarreAvancement({ T, s, avancement, onAller, etroit = fa
     );
   }
   const alerte = suivante && (suivante.etat === "bloque" || suivante.etat === "inconnu");
+  const etapeBloquee = suivante?.etat === "bloque" ? avancement.etapes.find((x) => x.cle === suivante.cle) : null;
+  const blocages = etapeBloquee?.blocages || [];
   return (
     <div data-plan-avancement="" style={{ ...s.card, padding: "8px 12px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: etroit ? "wrap" : "nowrap" }}>
@@ -83,7 +102,14 @@ export default function BarreAvancement({ T, s, avancement, onAller, etroit = fa
         </button>
         {boutonSuivante}
       </div>
-      {(alerte || /préfaisable/.test(avancement.synthese)) && (
+      {alerte && blocages.length > 0 ? (
+        <div data-plan-avancement-message="" style={{ marginTop: 8, fontSize: 13, color: s.etats[ETATS_ETAPE[suivante.etat].ton].texte }}>
+          <div style={{ fontWeight: 700 }}>{suivante.numero}. {suivante.libelle} — {ETATS_ETAPE[suivante.etat].libelle} :</div>
+          <ul data-plan-avancement-blocages={blocages.length} style={{ margin: "4px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 8 }}>
+            {blocages.map((b, i) => <Blocage key={i} T={T} s={s} b={b} niveauId={etapeBloquee.niveauId} onAller={onAller}/>)}
+          </ul>
+        </div>
+      ) : (alerte || /préfaisable/.test(avancement.synthese)) && (
         <div data-plan-avancement-message="" style={{ marginTop: 8, fontSize: 13, fontWeight: 600,
           color: alerte ? s.etats[ETATS_ETAPE[suivante.etat].ton].texte : T.textSub }}>
           {alerte ? `${suivante.numero}. ${suivante.libelle} — ${ETATS_ETAPE[suivante.etat].libelle} : ${traduireTexte(suivante.detail)}`

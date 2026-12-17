@@ -17,6 +17,7 @@ import { BY_ID, effective, PRO_RULESET_VERSION, ReglagesError, USE_LABELS } from
 import { normaliserParametres, ParametresInvalides } from "../generateur/modele.mjs";
 import { appliquerOperations, statutMur } from "../etat/operations.mjs";
 import { differenceEtats } from "../etat/difference.mjs";
+import { nomElement } from "../ecrans/nomsPieces.mjs";
 import { appliquer as appliquerOperationB, normaliserParametresB, parametresBEnregistres } from "../redecoupage/generateurB.mjs";
 import { ErreurOperation } from "../redecoupage/operations.mjs";
 import { ErreurParametresUsages, normaliserParametresUsages } from "../usages/generateurUsages.mjs";
@@ -352,9 +353,10 @@ function texteContrainte(c) {
   const vals = Object.entries(c.values || {}).map(([k, v]) => `${k} ${texteValeur(v)}`).join(", ");
   return `${c.type}${vals ? ` (${vals})` : ""}${c.comment ? ` — « ${c.comment} »` : ""}${c.locked ? " · verrouillée" : ""}`;
 }
+// Nom lisible (« Pièce à définir 2 », « Mur 27 ») : le même que dans l'écran du plan (ecrans/nomsPieces.mjs).
 function libelleObjet(etat, sid) {
   const o = etat.objects?.[sid];
-  return o ? `${ELEMENT[o.element_type] || "Élément"} ${court(sid)}${o.layer ? ` (calque ${o.layer})` : ""}` : `Élément ${court(sid)}`;
+  return o ? nomElement(etat, sid) || `${ELEMENT[o.element_type] || "Élément"} ${court(sid)}` : `Élément ${court(sid)}`;
 }
 
 /** Aperçu avant / après des opérations sur le plan (différence d'états du moteur). */

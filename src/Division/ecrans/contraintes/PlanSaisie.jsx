@@ -21,7 +21,7 @@ import { ZoomIn, ZoomOut, Maximize } from "lucide-react";
 import { Icon } from "../../../ui";
 import {
   calqueDe, versEcran, versMonde, transformationGroupe, zoomerEn, deplacer, pincer, pasRond, lignesGrille, barreEchelle,
-  placerEtiquettes, nomPiece,
+  placerEtiquettes, piecesEtiquetables,
 } from "../plan/affichagePlan.js";
 import { useHauteurPlan, useVuePlan } from "../plan/useVuePlan.js";
 import { LegendeSymboles } from "./QuePlacer.jsx";
@@ -163,8 +163,7 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
   const lignes = lignesGrille(vue, taille.w, taille.h, pas);
   const barre = barreEchelle(vue.echelle);
   const t = transformationGroupe(vue);
-  const etiquettes = placerEtiquettes(affiches.filter((o) => o.element_type === "ROOM" && o.kind === "POLYGON" && o.label_point)
-    .map((o) => ({ id: o.id, surface: o.area_m2 ?? null, ancre: o.label_point, anneau: o.geometry.coordinates[0], nom: nomPiece(o) })), vue, taille, selection);
+  const etiquettes = placerEtiquettes(piecesEtiquetables(affiches, objets), vue, taille, selection);
   return (
     <div data-plan-v2-saisie="">
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
