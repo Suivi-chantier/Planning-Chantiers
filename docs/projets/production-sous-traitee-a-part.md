@@ -69,7 +69,7 @@ chantiers pour chaque tâche qui touche un chiffre.)
 | 2b | Validation fin de journée, la journée : ligne « Sous-traitance » avec les chantiers sous-traités qui ont avancé ce jour-là (lus dans les relevés du jour, ils n'ont pas de compte rendu), le chiffre du jour de nos équipes reste inchangé, la ligne s'affiche à côté (décision du 17/12) | en ligne (#810) | Auto | Vraies journées du 12/12 et du 16/12 : ligne PROD'HOMME ; journée sans avancement sous-traité : « 0 € » seulement si les relevés sont lus | #810 |
 | 3a | Bilan de période (écran) et bloc « Bilan de la semaine passée » de l'accueil : tuile « Production de la période » = total + « dont nos équipes / dont sous-traitance » ; « € produits / h » du bandeau calculé sur nos équipes (`bandeauV3`) ; mention « sous-traité » sur la ligne du chantier | en ligne (#816) | Auto (chiffres : tableau avant / après) | Vraies semaines 49 à 51 et mois de décembre : production totale identique au centime ; € / h équipes = production équipes ÷ heures ; chantiers internes inchangés | #816 |
 | 3b | Exports du Bilan : PDF direction et détaillé (`bilanPdfV3`, bandeau et bloc « Généré cette semaine ») et notification push « synthèse de la semaine » (cron D3 : ajout de `warnings` aux colonnes lues) ; les Bilans déjà exportés restent figés | en ligne (#822) | Auto | PDF de la semaine 50 régénéré : mêmes chiffres que l'écran (3a) ; texte de la notification sur la semaine 50 | #822 |
-| 4a | Planning semaine : tuile « Argent produit · semaine » total + « dont » ; pastille « Réel » du jour alignée sur la décision de la tâche 2b | en cours (demande de fusion ouverte) | Auto | Semaines 50 et 51 : même total et même partage que la tuile de la Validation (même module) | #PRNUM |
+| 4a | Planning semaine : tuile « Argent produit · semaine » total + « dont » ; pastille « Réel » du jour alignée sur la décision de la tâche 2b | en cours (demande de fusion ouverte) | Auto | Semaines 50 et 51 : même total et même partage que la tuile de la Validation (même module) | #825 |
 | 4b | Ancien Bilan, onglet « Détail des comptes rendus » : « Généré semaine », documents Word / PDF et résumé e-mail (« Valeur générée ») avec la part sous-traitée à part | abandonnée (François ne l'utilise plus, 17/12) | Auto ; **à confirmer** : ce chiffre est recalculé depuis le journal d'avancement et non lu dans les relevés (tension déjà existante, voir compte rendu) | Semaine 50 : total identique au centime, part sous-traitée = PROD'HOMME | — |
 
 Aucune migration prévue : la marque « chantier sous-traité » est déjà écrite dans chaque relevé journalier et hebdomadaire d'un chantier sous-traité depuis le 12/12 (vérifié en base, voir compte rendu tâche 0).
@@ -562,7 +562,7 @@ le cron n'a pas été appelé, même en simulation) ; les cases de marge
 représentatives (export réduit), mais elles sont identiques avant / après
 et ne dépendent pas de cette tâche.
 
-### Tâche 4a — Planning semaine (17/12/2026, demande de fusion #PRNUM)
+### Tâche 4a — Planning semaine (17/12/2026, demande de fusion #825)
 
 **Ce qui change à l'écran.** Planning semaine, case « Argent produit ·
 semaine » du bandeau : le total ne change pas ; dessous, après « comptes
