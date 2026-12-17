@@ -1515,6 +1515,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-outillage.mjs
 
+      # --- Pôle Énergie : interventions rattachées au parc (projet pole-energie, tâche 1.3a)
+      - name: 'Pôle Énergie — interventions sur le parc : une intervention saisie est validée ou rejetée (motif) par le bureau puis figée, jamais supprimée, une intervention en attente ne compte ni dans les kg de fluide ni dans le prochain contrôle d''étanchéité (qui part du dernier contrôle validé, sinon de la mise en service), la mise en service signée devient la première intervention de chaque équipement, nouvelle table avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-interventions.mjs
+
   construction:
     name: 'Construction de l''application'
     runs-on: ubuntu-latest
