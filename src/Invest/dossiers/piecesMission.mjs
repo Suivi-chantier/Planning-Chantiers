@@ -8,7 +8,11 @@ export const CATEGORIES_PIECES = Object.freeze([
   ["identite", "Identité et situation familiale"], ["revenus", "Revenus et activité"], ["engagements", "Crédits et engagements"],
   ["immobilier", "Patrimoine immobilier"], ["financier", "Patrimoine financier et retraite"], ["bancaire", "Épargne et étude bancaire"],
   ["structures", "Structures, fiscalité et transmission"], ["mission", "Mission et conformité"], ["autre", "Autres pièces"],
+  // Projet issue-projet-client, tâche 3 : acte rangé par le geste « Signature chez le notaire » (signatureNotaire.mjs).
+  ["acte_authentique", "Acte authentique"],
 ]);
+/** Catégories qui ne sont pas des pièces ATTENDUES du client (hors avancement « X / Y reçues »). */
+export const CATEGORIES_HORS_AVANCEMENT = Object.freeze(["acte_authentique"]);
 export const CATEGORIES_DOCUMENTS = Object.freeze([
   ["lettre_mission", "Lettre de mission"], ["rapport_restitution", "Rapport de restitution"], ["compte_rendu", "Compte rendu"],
   ["analyse", "Analyse patrimoniale"], ["strategie", "Stratégie d'investissement"], ["autre", "Autre document"],
@@ -28,7 +32,7 @@ const OUVERTES = new Set(["a_demander", "demandee"]);  // pièce encore attendue
  * (jamais « 100 % » sur une liste vide).
  */
 export function avancementPieces(pieces = []) {
-  const attendues = pieces.filter((p) => p.genre === "piece_client" && p.statut !== "sans_objet");
+  const attendues = pieces.filter((p) => p.genre === "piece_client" && p.statut !== "sans_objet" && !CATEGORIES_HORS_AVANCEMENT.includes(p.categorie));
   const recues = attendues.filter((p) => POSSEDEES.has(p.statut)).length;
   const manquantesObligatoires = attendues.filter((p) => p.obligatoire && OUVERTES.has(p.statut)).length;
   return { total: attendues.length, recues, manquantesObligatoires, pourcentage: attendues.length ? Math.round((recues / attendues.length) * 100) : null };

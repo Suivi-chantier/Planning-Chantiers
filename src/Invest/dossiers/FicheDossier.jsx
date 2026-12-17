@@ -37,6 +37,7 @@ import StrategieMission from "./StrategieMission";
 import FinancementMission from "./FinancementMission";
 import AcquisitionMission from "./AcquisitionMission";
 import MissionOffre2 from "./MissionOffre2";
+import ActeSigne from "./ActeSigne";
 
 const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engagements", "invest_actifs_patrimoniaux", "invest_structures"];
 const COULEUR_ETAPE = { a_venir: "#94a3b8", en_cours: "#2563eb", en_attente: "#d97706", bloquee: "#dc2626", terminee: "#16a34a", non_applicable: "#cbd5e1" };
@@ -179,6 +180,8 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
       <div id="fiche-dossier" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {message && <div style={{ fontSize: 12.5, padding: "8px 12px", borderRadius: 10, background: T.accentBg, color: T.text }}>{message}</div>}
         {etat.erreur && <div style={{ fontSize: 12, color: "#be123c" }}>Lecture incomplète : {etat.erreur}</div>}
+        {/* Projet issue-projet-client, tâche 3 : date de l'acte + lien vers l'acte (ligne de document « Acte authentique »). */}
+        <ActeSigne T={T} dossierId={fiche.dossier.id} version={rev} />
         {geste && <GesteMission T={T} geste={geste} fiche={fiche} aujourdhui={aujourdhui} onFermer={() => setGeste(null)} onEnregistre={(txt) => { setGeste(null); setMessage(txt); rafraichir(); }} />}
         <MissionOffre2 T={T} client={client} profil={profil} fiche={fiche} donnees={donnees} onRafraichir={rafraichir} onMessage={setMessage}
           etapeEnLigne={etapeEnLigne} onGeste={setGeste} onClientOnglet={onClientOnglet} onOpenBien={onOpenBien}
@@ -233,6 +236,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
         </div>
         {demarrage && <div style={{ marginTop: 10 }}><DemarrerMission T={T} client={client} utilisateurs={donnees.utilisateurs} monId={monId} onAnnuler={() => setDemarrage(false)} onCree={(id) => { setDemarrage(false); setIdChoisi(id); rafraichir(); }} /></div>}
         {e.clos && <div style={{ marginTop: 10, fontSize: 12.5, color: T.textMuted }}>Dossier clos{e.motifCloture ? ` : ${e.motifCloture}` : ""}. Consultation seule.</div>}
+        <ActeSigne T={T} dossierId={fiche.dossier.id} version={rev} style={{ marginTop: 10 }} />
         {p && (
           <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${T.border}` }}>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr)", gap: 14, alignItems: "start" }} className="fiche-dossier-bandeau">
