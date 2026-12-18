@@ -52,7 +52,7 @@ ok(RULES.every((r) => V.TITRES_REGLES[r.id] === r.title && V.libelleRegle(r.id) 
   `règles d'aménagement : ${RULES.length} titres lus dans le référentiel (PRO-001 → « ${V.TITRES_REGLES["PRO-001"]} »), jamais recopiés`);
 ok(Object.keys(USE_LABELS).every((u) => V.USAGES_PIECES[u] && V.USAGES_PIECES[u].replace("’", "'") === USE_LABELS[u]),
   `usages des pièces : ${Object.keys(USE_LABELS).length} codes (BEDROOM → ${V.libelleCode("BEDROOM")}, LIVING → ${V.libelleCode("LIVING")})`);
-ok(TYPES.every((t) => V.libelleCode(t.type) === t.label), `équipements du relevé : ${TYPES.length} types (SOIL_STACK → ${V.libelleCode("SOIL_STACK")})`);
+ok(TYPES.every((t) => V.libelleCode(t.type) === (V.TYPES_RENOMMES[t.type]?.libelle ?? t.label)), `équipements du relevé : ${TYPES.length} types (SOIL_STACK → ${V.libelleCode("SOIL_STACK")})`);
 ok(["WALL", "ROOM", "OPENING", "DOOR", "WINDOW"].every((t) => V.libelleCode(t) !== t) && V.libelleCode("ROOM:PROPOSED") === "Pièce (proposé)"
   && V.libelleCode("PASS") === "satisfaite" && V.libelleCode("UNKNOWN") === "inconnu", "éléments du plan, classements (ROOM:PROPOSED → « Pièce (proposé) ») et états (PASS, UNKNOWN)");
 ok(V.libelleCode("CODE_INCONNU_X") === "CODE_INCONNU_X", "code absent de la table : affiché tel quel (une donnée inconnue n'est jamais masquée)");

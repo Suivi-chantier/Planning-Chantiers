@@ -101,8 +101,42 @@ export const LIBELLES_OPTIONS = Object.freeze({
 /** Libellé d'une option de liste (table ci-dessus ; à défaut « 1948_1974 » → « 1948 1974 »). */
 export const libelleOption = (o) => LIBELLES_OPTIONS[String(o)] ?? String(o).replace(/_/g, " ").toLowerCase();
 
-/** Équipements et contraintes du relevé (référentiel regles/catalogue.mjs). */
-export const libelleEquipement = (type) => BY_TYPE[type]?.label ?? null;
+/**
+ * Types du référentiel renommés à l'écran (17/12/2026, retour de François) : « Porte intérieure / passage »
+ * laissait croire qu'il fallait dessiner les portes du FUTUR projet. Il s'agit des passages qui EXISTENT dans le
+ * bâtiment relevé (utilisés par « Regrouper les pièces ») ; « Redécouper avec de nouvelles cloisons » crée
+ * lui-même cloisons, portes et circulations. Le code (INTERIOR_DOOR), le libellé et le symbole du référentiel
+ * (regles/catalogue.mjs) ne changent pas : réponses de référence tests/division/ inchangées.
+ */
+export const TYPES_RENOMMES = Object.freeze({
+  INTERIOR_DOOR: Object.freeze({
+    libelle: "Passage existant entre pièces", symbole: "PAS",
+    aide: "Une porte ou une ouverture qui existe aujourd'hui entre deux pièces.",
+  }),
+});
+
+/** Équipements et contraintes du relevé (référentiel regles/catalogue.mjs, sauf types renommés ci-dessus). */
+export const libelleEquipement = (type) => TYPES_RENOMMES[type]?.libelle ?? BY_TYPE[type]?.label ?? null;
+/** Abréviation dessinée sur le plan (« EU », « PAS »…) ; null si le type est inconnu du référentiel. */
+export const symboleEquipement = (type) => TYPES_RENOMMES[type]?.symbole ?? BY_TYPE[type]?.symbol ?? null;
+/** Ligne d'aide sous un bouton de « Que voulez-vous placer ? » (null : pas d'aide). */
+export const aideEquipement = (type) => TYPES_RENOMMES[type]?.aide ?? null;
+
+/**
+ * Étiquette d'une contrainte sur le plan (contraintes/outilsSaisie.etiquetteContrainte : « PI? 🔒 ») avec
+ * l'abréviation affichée (« PAS? 🔒 ») ; le reste de l'étiquette est gardé tel quel.
+ */
+export function etiquettePlan(etiquette, type) {
+  const e = String(etiquette ?? "");
+  const brut = BY_TYPE[type]?.symbol;
+  const affiche = TYPES_RENOMMES[type]?.symbole;
+  return brut && affiche && e.startsWith(brut) ? affiche + e.slice(brut.length) : e;
+}
+
+/** Libellé d'un élément de la bibliothèque du relevé (releve/bibliotheque.mjs) : nom du type renommé s'il l'est. */
+export const libelleBibliotheque = (item) => TYPES_RENOMMES[item?.type]?.libelle ?? item?.label ?? "";
+/** Abréviation d'un élément de la bibliothèque du relevé. */
+export const symboleBibliotheque = (item) => TYPES_RENOMMES[item?.type]?.symbole ?? item?.symbol ?? "";
 
 /** Règle Profero en clair : « règle « Lumière naturelle » ». Code inconnu : rendu tel quel. */
 export const libelleRegle = (id) => (TITRES_REGLES[id] ? `règle « ${TITRES_REGLES[id]} »` : String(id));
@@ -130,7 +164,16 @@ export function libelleCode(code) {
 export const libelleDebloque = (codes) => (codes || []).map(libelleCode).join(", ");
 
 // Codes en majuscules reconnus dans un texte libre (usages, équipements, éléments du plan, états).
-const MOTS = Object.freeze({ ...ETATS, ...TYPES_PLAN, ...USAGES_PIECES, ...Object.fromEntries(Object.keys(BY_TYPE).map((t) => [t, BY_TYPE[t].label])) });
+const MOTS = Object.freeze({ ...ETATS, ...TYPES_PLAN, ...USAGES_PIECES, ...Object.fromEntries(Object.keys(BY_TYPE).map((t) => [t, libelleEquipement(t)])) });
+
+/**
+ * Message du rapport de préparation (code NO_KNOWN_CONNECTION, generateur/preparation.mjs, sortie comparée aux
+ * références : inchangée) et sa traduction à l'écran : il s'agit des passages EXISTANTS, et seule la découpe
+ * « Regrouper les pièces » en dépend.
+ */
+export const MESSAGE_SANS_PASSAGE_MOTEUR = "Aucun passage entre pièces connu : chaque lot sera limité à une pièce desservie directement.";
+export const MESSAGE_SANS_PASSAGE = "Aucun passage existant entre pièces : « Regrouper les pièces » sera limité à une pièce par logement. "
+  + "Pour un plateau à réaménager, choisissez « Redécouper avec de nouvelles cloisons » (onglet Découpe).";
 
 /**
  * Texte produit par un module (explication du bilan, réserve, message de résultat) mis en langage métier :
@@ -141,6 +184,9 @@ const MOTS = Object.freeze({ ...ETATS, ...TYPES_PLAN, ...USAGES_PIECES, ...Objec
 export function traduireTexte(texte) {
   if (texte === null || texte === undefined) return texte;
   return String(texte)
+    .split(MESSAGE_SANS_PASSAGE_MOTEUR).join(MESSAGE_SANS_PASSAGE)
+    .replace(/porte intérieure confirmée/g, "passage existant entre pièces confirmé")
+    .replace(/Porte intérieure \/ passage/g, libelleEquipement("INTERIOR_DOOR"))
     .replace(/onglet « Découpes \(modes? A(?: et B)?\) »|onglet « Découpes », mode B|onglet « Découpes \(mode B\) »|onglet « Découpes »|onglet Découpes/g, "onglet « Découpe »")
     .replace(/ \((?:mode [AB]|modes A et B)\)/g, "")
     .replace(/\bscénario 3A\b/g, "scénario de regroupement")
@@ -160,7 +206,7 @@ export const CHOIX_PLACER = Object.freeze([
   Object.freeze({ cle: "WATER_SUPPLY", libelle: "Arrivée d'eau" }),
   Object.freeze({ cle: "WATER_METER", libelle: "Compteur d'eau" }),
   Object.freeze({ cle: "ENTRANCE", libelle: "Entrée" }),
-  Object.freeze({ cle: "INTERIOR_DOOR", libelle: "Porte intérieure" }),
+  Object.freeze({ cle: "INTERIOR_DOOR", libelle: TYPES_RENOMMES.INTERIOR_DOOR.libelle, aide: TYPES_RENOMMES.INTERIOR_DOOR.aide }),
   Object.freeze({ cle: "MUR_PORTEUR", libelle: "Mur porteur" }),
   Object.freeze({ cle: "WINDOW", libelle: "Fenêtre" }),
   Object.freeze({ cle: "CORRIDOR", libelle: "Couloir" }),
@@ -177,7 +223,24 @@ export function legendeSymboles(contraintes) {
   for (const c of contraintes || []) if (c?.geometry) n.set(c.type, (n.get(c.type) || 0) + 1);
   const rang = (t) => { const i = TYPES.findIndex((x) => x.type === t); return i < 0 ? TYPES.length : i; };
   return [...n.keys()].sort((a, b) => rang(a) - rang(b) || String(a).localeCompare(String(b)))
-    .map((t) => ({ type: t, symbole: BY_TYPE[t]?.symbol ?? String(t), libelle: BY_TYPE[t]?.label ?? String(t), nombre: n.get(t) }));
+    .map((t) => ({ type: t, symbole: symboleEquipement(t) ?? String(t), libelle: libelleEquipement(t) ?? String(t), nombre: n.get(t) }));
+}
+
+/**
+ * Revue guidée telle qu'affichée (écran Contraintes). La sortie du module (contraintes/revueGuidee.mjs :
+ * NO_KNOWN_CONNECTION parmi « à confirmer ») ne change pas ; à l'écran, l'absence de passage existant est une
+ * information (« Informations complémentaires »), non comptée dans « À confirmer » : elle ne bloque rien et
+ * ne limite que « Regrouper les pièces ». Le critère du bilan (aptitude « possible avec limitations ») reste.
+ */
+export function revueAffichee(groupes) {
+  if (!groupes) return groupes;
+  const deplaces = (groupes.confirm || []).filter((it) => it.cle === "NO_KNOWN_CONNECTION");
+  if (!deplaces.length) return groupes;
+  return {
+    ...groupes,
+    confirm: groupes.confirm.filter((it) => it.cle !== "NO_KNOWN_CONNECTION"),
+    info: [...deplaces.map((it) => ({ ...it, texte: MESSAGE_SANS_PASSAGE })), ...(groupes.info || [])],
+  };
 }
 
 /** Codes que l'écran ne doit plus montrer hors « Détails techniques » (scripts/verif-plan-design-vocabulaire.mjs). */

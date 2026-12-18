@@ -152,7 +152,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, impor
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <input ref={entree} type="file" accept=".dxf" disabled={occupe} style={{ display: "none" }}
           onChange={(e) => choisirFichier(e.target.files?.[0])} data-plan-v2-fichier=""/>
-        <button onClick={() => entree.current?.click()} disabled={occupe} style={versionCourante || (fichier && etat.etape === "repos") ? s.bouton(!occupe) : s.boutonPrincipal(!occupe)}>
+        <button onClick={() => entree.current?.click()} disabled={occupe} data-plan-cible-action="importer-releve" style={versionCourante || (fichier && etat.etape === "repos") ? s.bouton(!occupe) : s.boutonPrincipal(!occupe)}>
           <Icon as={Upload} size={14}/> {versionCourante ? "Réimporter un relevé iMapper (DXF)" : "Importer le relevé iMapper (DXF)"}
         </button>
         {fichier && fichier === fichierPropose && <span style={{ fontSize: 13, fontWeight: 700 }} data-plan-v2-fichier-visite="">Plan de la visite terrain :</span>}

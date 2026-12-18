@@ -23,6 +23,30 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-18",
+    type: "correctif",
+    titre: "Profero Plan : « Étape suivante » amène au bouton à utiliser, même s'il était replié",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Sur une étude à l'étape 3 (Contraintes « en cours »), appuyer sur « Étape suivante : Compléter et valider les contraintes » semblait ne rien faire : on était déjà sur l'onglet Plan › Contraintes, et le bouton qui fait avancer l'étude, « Valider techniquement le niveau », était caché dans une section repliée en bas de la page, sans que rien ne le dise.",
+    comment: "Chaque bouton de la barre d'avancement (« Étape suivante », les étapes 1 à 6, les boutons des blocages) ouvre l'onglet et le niveau où agir, puis fait défiler la page jusqu'au bouton à utiliser, ouvre sa section si elle était repliée et l'entoure quelques instants — même s'il est déjà à l'écran, y compris sur téléphone sous la barre d'onglets. À l'étape 3, tant que la validation technique n'a jamais été faite, le bouton dit « Étape suivante : Valider techniquement le niveau », et une ligne sous la barre explique ce qu'elle regarde : elle est refusée tant qu'un élément proposé ou une contrainte n'est pas confirmé ; les inconnues (nature des murs, hauteurs sous plafond, valeurs) n'empêchent pas de valider, le niveau est alors validé avec réserves. Étape 4 après une recherche refusée : « Revoir les paramètres et relancer la recherche ».",
+  },
+  {
+    date: "2026-12-17",
+    type: "amelioration",
+    titre: "Profero Plan : « Porte intérieure » devient « Passage existant entre pièces »",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Le bouton « Porte intérieure » laissait croire qu'il fallait dessiner les portes du futur projet avant toute découpe. Il s'agit en réalité des portes et ouvertures qui existent aujourd'hui dans le bâtiment : elles servent à « Regrouper les pièces ». « Redécouper avec de nouvelles cloisons » crée lui-même cloisons, portes et circulations, sans rien dessiner à l'avance. Le bouton s'appelle donc maintenant « Passage existant entre pièces » (abréviation PAS sur le plan), avec une ligne d'aide : « Une porte ou une ouverture qui existe aujourd'hui entre deux pièces. »",
+    comment: "Onglet Plan › Contraintes, « Que voulez-vous placer ? » : même bouton, même tracé qu'avant (une ligne en travers du mur, d'une pièce à l'autre). Le nouveau nom apparaît aussi dans la liste « Autre… », les fiches, la légende sous le plan et la bibliothèque de la visite. Dans la revue du plan, le message « aucun passage » ne figure plus parmi les informations à confirmer : il est rangé dans « Informations complémentaires » et dit « Aucun passage existant entre pièces : « Regrouper les pièces » sera limité à une pièce par logement. Pour un plateau à réaménager, choisissez « Redécouper avec de nouvelles cloisons » (onglet Découpe). » Aucun calcul n'est changé.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
+    titre: "Profero Énergie : stock de bouteilles de fluide frigorigène",
+    pages: [{ id: "energie-stock-fluides", label: "Stock fluides" }],
+    quoi: "L'espace Profero Énergie a une nouvelle page « Stock fluides » : chaque bouteille de fluide frigorigène (fluide, numéro, fournisseur, neuve ou de récupération, tare, poids à l'entrée) est suivie de son arrivée à son retour chez le distributeur. Chaque sortie vers un chantier, un équipement du parc ou une intervention, chaque retour pesé et le retour au fournisseur sont notés. Le kilo de fluide restant dans chaque bouteille est calculé à partir de la dernière pesée moins la tare : s'il manque une pesée ou la tare, la page l'écrit « non calculable » avec la raison, jamais 0. C'est la base du futur registre annuel des fluides demandé par l'organisme agréé.",
+    comment: "Dans l'espace Profero Énergie, menu « Fluides ». « Nouvelle bouteille » : fluide, numéro, fournisseur, type, tare (bouteille vide) et poids pesé à l'arrivée. Sur chaque bouteille, les boutons proposés suivent son état : « Sortie » (date, poids pesé au départ, chantier, équipement ou intervention), puis « Retour au dépôt » avec le poids pesé ; « Pesée de contrôle » ; « Retour au fournisseur ». « Historique » montre tous les mouvements et, pour chaque sortie, les kilos sortis de la bouteille (ou récupérés dedans pour une bouteille de récupération) ; si une intervention est rattachée, les kilos qu'elle déclare s'affichent à côté, avec l'écart éventuel. En haut, le stock par fluide ; une bouteille sans pesée exploitable le rend « total partiel ». Rien ne se supprime : une erreur se corrige avec « Modifier ».",
+  },
+  {
     date: "2026-12-17",
     type: "nouveaute",
     titre: "Profero Énergie : contrats d'entretien rattachés au parc",

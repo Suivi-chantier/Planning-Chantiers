@@ -152,7 +152,7 @@ export default function PanneauUsages({ T, s, etude, niveau, lectureSeule = fals
           </select>
         ) : <span style={s.vide}>aucune variante pour ce niveau</span>}
         {ctx.selection && !lectureSeule && (
-          <button type="button" data-plan-v2-copie-travail="" disabled={occupe} onClick={creerCopie} style={s.boutonDiscret}>
+          <button type="button" data-plan-v2-copie-travail="" data-plan-cible-action="copie-travail" disabled={occupe} onClick={creerCopie} style={s.boutonDiscret}>
             Nouvelle copie de travail du scénario retenu</button>)}
       </div>
       {!ctx.variantes.length && !ctx.selection && (
@@ -167,7 +167,7 @@ export default function PanneauUsages({ T, s, etude, niveau, lectureSeule = fals
             <PlanKonva T={T} objets={objets} cleCadrage={`usages:${v.id}`} superposition={superposition}
               bandeau={<div style={{ fontSize: 13, marginBottom: 8 }}><b>{v.label}</b> · version {v.version} · affectation d’usages : aucune géométrie modifiée.</div>}/>
           </div>
-          <div style={{ flex: "2 1 320px", minWidth: 300, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ flex: "2 1 320px", minWidth: 300, display: "flex", flexDirection: "column", gap: 12 }} data-plan-cible-action="affecter-usages">
             <div style={{ ...s.titre, fontSize: 14, marginBottom: 0 }}>Usages des pièces</div>
             <SaisieUsages T={T} s={s} variante={v} choisie={piece} occupe={occupe} lectureSeule={lectureSeule} onChoisir={setPiece}
               onOp={appliquer} onEnregistrer={enregistrer}/>

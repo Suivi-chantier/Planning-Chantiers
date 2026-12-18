@@ -77,7 +77,7 @@ export default function CarteScenario({ T, s, sc, objets, affiche, onAfficher, c
       <Constats T={T} titre="Réserves" liste={sc.reserves} genre="reserve"/>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }} data-plan-v2-actions-scenario={sc.rank}>
         {!lectureSeule && sc.id && !retenu && (
-          <button type="button" onClick={onRetenir} style={s.boutonPrincipal()} data-plan-v2-retenir={sc.rank}>Retenir ce scénario</button>
+          <button type="button" data-plan-cible-action="retenir-scenario" onClick={onRetenir} style={s.boutonPrincipal()} data-plan-v2-retenir={sc.rank}>Retenir ce scénario</button>
         )}
         <button type="button" onClick={onAfficher} style={s.bouton()} aria-pressed={affiche} data-plan-v2-afficher={sc.rank}>{affiche ? "Masquer du plan" : "Afficher sur le plan"}</button>
         <MenuPlus T={T} s={s} rang={sc.rank}>

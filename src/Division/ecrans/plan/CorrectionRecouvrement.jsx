@@ -23,7 +23,7 @@ export default function CorrectionRecouvrement({ T, s, etat, paire, noms = null,
   useEffect(() => () => onApercu?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const ap = choisie?.apercu;
   return (
-    <div data-plan-v2-correction={`${paire.a},${paire.b}`} style={{ fontSize: 13, padding: 8, border: `1px solid ${VAR.etat.bloquant.bord}`, borderRadius: 10, marginBottom: 8 }}>
+    <div data-plan-v2-correction={`${paire.a},${paire.b}`} data-plan-cible-action="corriger-recouvrement" style={{ fontSize: 13, padding: 8, border: `1px solid ${VAR.etat.bloquant.bord}`, borderRadius: 10, marginBottom: 8 }}>
       <div style={{ fontWeight: 800, fontSize: 14 }}>{TITRE_CORRECTION}</div>
       <div style={{ fontWeight: 700, marginTop: 4 }} data-plan-v2-correction-titre="">{corr.titre}</div>
       <div style={{ color: T.textSub, marginTop: 4 }}>{AIDE_CORRECTION}</div>

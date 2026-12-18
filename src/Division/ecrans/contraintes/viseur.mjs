@@ -13,7 +13,7 @@
 // Module pur : aucun accès à la base, aucune horloge. Façade : viseur.js.
 // ─────────────────────────────────────────────────────────────────────────────
 import { BY_TYPE, CATEGORIES, TYPES } from "../../regles/catalogue.mjs";
-import { CHOIX_PLACER } from "../vocabulaire.mjs";
+import { CHOIX_PLACER, libelleEquipement } from "../vocabulaire.mjs";
 import { versMonde } from "../plan/affichagePlan.mjs";
 import { TOLERANCE_ACCROCHAGE_PX, accrocher, geometrieSaisie, opAjout } from "../../contraintes/outilsSaisie.mjs";
 import { MUR_PORTEUR, nomChoix } from "./placer.mjs";
@@ -31,7 +31,7 @@ export const CHOIX_TELEPHONE = Object.freeze(CHOIX_PLACER.filter((c) => choixTel
 export function typesPonctuels() {
   return Object.entries(CATEGORIES).map(([categorie, libelle]) => ({
     categorie, libelle,
-    types: TYPES.filter((t) => t.category === categorie && estPonctuel(t.type)).map((t) => ({ type: t.type, label: t.label })),
+    types: TYPES.filter((t) => t.category === categorie && estPonctuel(t.type)).map((t) => ({ type: t.type, label: libelleEquipement(t.type) })),
   })).filter((g) => g.types.length);
 }
 

@@ -11,6 +11,7 @@ import { Circle, Group, Line, Rect, Text } from "react-konva";
 import { aplatir, versEcran } from "../plan/affichagePlan.js";
 import { STYLE_CATEGORIE, STYLE_MUR, etiquetteContrainte, pointsForme } from "../../contraintes/outilsSaisie.js";
 import { DESSIN } from "../couleursPlan.js";
+import { etiquettePlan } from "../vocabulaire.js";
 
 export const SEL = DESSIN.selection;
 
@@ -67,7 +68,7 @@ export function EtiquettesContraintes({ contraintes, vue, attenue = false }) {
     const pt = g.type === "Point";
     return <Text key={`s${c.id}`} x={sx + (pt ? -14 : 4)} y={sy + (pt ? -5 : 4)} width={pt ? 28 : undefined} align={pt ? "center" : "left"}
       fontSize={pt ? 9 : 11} fontStyle="bold" fill={(STYLE_CATEGORIE[c.category] || STYLE_CATEGORIE.GEOMETRY).couleur}
-      opacity={attenue ? 0.4 : 1} text={etiquetteContrainte(c)} listening={false}/>;
+      opacity={attenue ? 0.4 : 1} text={etiquettePlan(etiquetteContrainte(c), c.type)} listening={false}/>;
   });
 }
 

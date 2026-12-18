@@ -169,6 +169,40 @@ Règle par défaut de `CLAUDE.md` (mode projet).
   archivées et des liens opération → bien pour les nombres d'études et
   « Études récentes » (date de mise à jour de l'étude, pas de nouvelle table).
   Études illisibles : « études non lues », jamais « aucune étude ».
+- 17/12/2026 — François : « comment je peux placer des portes intérieures sans avoir fait
+  de découpe ? » puis « Oui, renomme en passage existant entre pièces » (demande isolée,
+  une demande de fusion). Le type INTERIOR_DOOR décrit les passages qui EXISTENT dans le
+  bâtiment relevé (lus par « Regrouper les pièces ») ; « Redécouper avec de nouvelles
+  cloisons » crée lui-même cloisons, portes et circulations. Renommage à l'affichage
+  seulement (vocabulaire.mjs, table `TYPES_RENOMMES`) : code, libellé « Porte intérieure /
+  passage » et symbole « PI » du référentiel inchangés (réponse de référence
+  `catalogue-contraintes.json`) ; abréviation affichée « PAS » (« PE » est déjà la porte
+  extérieure).
+- 17/12/2026 — Message « Aucun passage entre pièces connu » : reclassé en information À
+  L'ÉCRAN seulement (`revueAffichee`). Le module de revue (`revueGuidee.mjs`) le garde parmi
+  « à confirmer » et le message du moteur (`preparation.mjs`, comparé aux références) est
+  inchangé. Vérifié : ce classement ne sert qu'aux compteurs et sections de la revue ; la
+  barre d'avancement lit les blocages, pas ce point. En revanche, le BILAN s'en sert comme
+  vrai critère : sans passage connu, « Regrouper les pièces » et le redécoupage sont
+  « possibles avec limitations » (`bilan.mjs`, références `cas-releve.json`) ; ce critère
+  n'est pas changé.
+- 18/12/2026 — François, sur téléphone, étude TEST à l'étape 3 (Contraintes « en cours »),
+  onglet Plan › Contraintes déjà ouvert : « j'ai beau appuyer sur Étape suivante, il ne se
+  passe rien ». Cause : le bouton visait l'onglet où il était déjà ; ce qui fait passer
+  l'étape 3 à « fait » (validation technique du niveau) était dans une section repliée en bas
+  de l'onglet, sans que rien ne le dise. Décision (correctif isolé, une demande de fusion) :
+  règle générale, un clic de la barre d'avancement n'est jamais sans effet visible — chaque
+  destination nomme l'élément d'action à atteindre (`etude/ciblesAction.mjs`), qui est amené
+  en vue sous la barre d'onglets, ouvert s'il est replié, reçoit le focus et est mis en
+  évidence ~1,5 s (`etude/atteindreCible.js`), même s'il est déjà à l'écran. Étape 3 : texte
+  « Valider techniquement le niveau » tant que la validation n'a jamais été faite (statut
+  `NONE` déjà calculé). Règle affichée lue dans `contraintes/validationNiveau.mjs` :
+  bloquant = élément proposé ou contrainte non confirmés (et géométrie non validée) ;
+  réserves = nature des murs, hauteurs sous plafond, valeurs inconnues → « validé avec
+  réserves ». Étape 4 après une recherche refusée : « Voir la recherche refusée » ne montrait
+  rien (une recherche refusée n'est pas affichée dans l'onglet Découpe) → « Revoir les
+  paramètres et relancer la recherche » (onglet Paramètres). Aucun calcul, aucune donnée,
+  aucun droit changés.
 
 ## Comptes rendus
 
@@ -325,6 +359,44 @@ Vérification : `scripts/verif-plan-chevauchements-correction.mjs` complété (c
 superposées avec 4 cm de décalage » : éclat retiré et annoncé, « Retirer » dès 95 %, morceaux
 significatifs refusés avec leurs surfaces, seuils ; références tests/division inchangées).
 
+### Suite : « Passage existant entre pièces » (#870)
+
+Ce qui change à l'écran (onglet Plan › Contraintes) : « Porte intérieure » devient
+« Passage existant entre pièces » (bouton de « Que voulez-vous placer ? », liste « Autre… »,
+fiches, liste des contraintes, message « Contrainte ajoutée », légende sous le plan avec
+l'abréviation PAS, bibliothèque de la visite), avec la ligne d'aide « Une porte ou une ouverture
+qui existe aujourd'hui entre deux pièces. ». Le message de la revue devient « Aucun passage
+existant entre pièces : « Regrouper les pièces » sera limité à une pièce par logement. Pour un
+plateau à réaménager, choisissez « Redécouper avec de nouvelles cloisons » (onglet Découpe). »
+et il est rangé dans « Informations complémentaires » (le compteur « À confirmer » baisse d'un).
+Même texte dans le rapport de préparation de l'onglet Découpe.
+
+Non changé : code et libellé du référentiel, sorties des moteurs, classement du module de revue,
+critère du bilan (« possible avec limitations » sans passage connu). Aucune migration, aucun droit.
+
+Vérification : `scripts/verif-plan-passage-existant.mjs` (lot rapides-2) ;
+`verif-plan-design-plan` et `verif-plan-design-vocabulaire` mis à jour.
+
+### Correctif : « Étape suivante » jamais sans effet (18/12/2026, #873)
+
+Ce qui change : chaque bouton de la barre d'avancement (« Étape suivante », étapes 1 à 6,
+boutons des blocages) ouvre l'onglet et le niveau où agir, puis amène en vue le bouton à
+utiliser, ouvre sa section si elle est repliée, lui donne le focus et l'entoure ~1,5 s (sans
+animation si « réduire les animations » est demandé) ; sur téléphone, il s'arrête sous la barre
+d'onglets collée en haut. Cibles : 1 « Importer le relevé iMapper », 2 « Valider la géométrie »,
+3 section « Validation technique du niveau » (ou « Que voulez-vous placer ? » / correction des
+pièces qui se recouvrent pour un blocage), 4 « Lancer la recherche » (onglet Paramètres) ou
+« Retenir ce scénario » (onglet Résultats), 5 colonne des usages ou « Nouvelle copie de travail »,
+6 cartes d'export ; étude vide : « Ajouter un niveau ». Étape 3 jamais validée : « Étape suivante :
+Valider techniquement le niveau », et une ligne sous la barre dit ce que la validation regarde.
+Étape 4 refusée : « Revoir les paramètres et relancer la recherche ».
+
+Capture au banc (exemple issu des tests, données fictives, étude de démonstration, 390 px) :
+avant le clic, bouton et ligne d'explication ; après, section ouverte, 16 px sous la barre
+d'onglets, contour, focus sur « Valider techniquement le niveau » ; 2e clic : même effet.
+
+Vérification : `scripts/verif-plan-etape-suivante.mjs` (lot rapides-2). Aucune migration, aucun droit.
+
 ## Synthèse finale
 
 Ce qui a changé pour l'équipe (conducteurs, direction) dans Profero Plan :
@@ -373,4 +445,6 @@ de chaque pièce ». Suite du 17/12/2026 : « Profero Plan : l'IA appelle les pi
 nom (Pièce 1, Pièce à définir 2…), comme sur le plan ». Tâche 3 : « Profero Plan :
 choisir le bien ou l'opération par une recherche avec filtres ». Tâche 4 :
 « Profero Plan : deux pièces qui se recouvrent se corrigent dans l'application,
-sans retoucher iMapper ni le DXF ».
+sans retoucher iMapper ni le DXF ». Suite : « Profero Plan : « Porte intérieure » devient
+« Passage existant entre pièces » ». Correctif du 18/12/2026 : « Profero Plan : « Étape
+suivante » amène au bouton à utiliser, même s'il était replié ».

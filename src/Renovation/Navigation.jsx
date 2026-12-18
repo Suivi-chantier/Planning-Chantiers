@@ -6,7 +6,7 @@ import {
   ChevronLeft, ChevronRight, Sun, Moon, LogOut, LayoutGrid, Menu, X, ShoppingCart,
   Calculator, CheckCircle2, Camera, Receipt, Wallet, Hourglass, Landmark,
   Pencil, Check, RotateCcw, GripVertical, Clock, ChartBar, Newspaper, Wrench, Building2, Lightbulb, Bell, NotebookPen,
-  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus, Snowflake, FolderLock, FileSignature,
+  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus, Snowflake, FolderLock, FileSignature, Cylinder,
 } from "lucide-react";
 import { LOGO_RENO_H, LOGO_RENO_V, LOGO_ENERGIE_H, LOGO_ENERGIE_V, getBranchAccent, RADIUS, FONT } from "../constants";
 
@@ -207,6 +207,7 @@ const ALL_NAV_ITEMS = [
   { id:"energie-interventions", icon:Wrench,     label:"Interv.",    longLabel:"Interventions"       },
   { id:"energie-habilitations", icon:ShieldCheck, label:"Habilit.", longLabel:"Habilitations"   },
   { id:"energie-coffre",   icon:FolderLock,      label:"Coffre",     longLabel:"Coffre administratif" },
+  { id:"energie-stock-fluides", icon:Cylinder,   label:"Fluides",    longLabel:"Stock fluides"       },
   { id:"energie-contrats", icon:FileSignature,   label:"Contrats",   longLabel:"Contrats d'entretien" },
   { id:"admin",            icon:Settings,        label:"Réglages",   longLabel:"Réglages"            },
 ];
@@ -450,6 +451,7 @@ const allNav = [
   { id:"energie-interventions", icon:Wrench,     label:"Interventions" },        // espace Énergie seulement (pagesEnergie.mjs)
   { id:"energie-habilitations", icon:ShieldCheck, label:"Habilitations" },        // espace Énergie seulement (pagesEnergie.mjs)
   { id:"energie-coffre",   icon:FolderLock,      label:"Coffre administratif" }, // espace Énergie seulement (pagesEnergie.mjs)
+  { id:"energie-stock-fluides", icon:Cylinder,   label:"Stock fluides" },        // espace Énergie seulement (pagesEnergie.mjs)
   { id:"energie-contrats", icon:FileSignature,   label:"Contrats d'entretien" }, // espace Énergie seulement (pagesEnergie.mjs)
   { id:"admin",            icon:Settings,        label:"Réglages"         },
 ];
