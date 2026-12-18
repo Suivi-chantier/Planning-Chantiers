@@ -1543,6 +1543,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-interventions.mjs
 
+      # --- Pôle Énergie : stock de bouteilles de fluide frigorigène (projet pole-energie, tâche 3.4)
+      - name: 'Pôle Énergie — stock de bouteilles de fluide : kg restant = dernière pesée moins la tare, tare, poids d''entrée ou pesée manquants « non calculable » (jamais 0), kg sortis à chaque sortie (chargés pour une neuve, récupérés pour une bouteille de récupération), kg déclarés par l''intervention lus et comparés sans recalcul, anomalies de mouvements visibles, stock par fluide « partiel », deux nouvelles tables avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, page « Stock fluides » seulement dans l''espace Énergie, retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-stock-bouteilles.mjs
+
   construction:
     name: 'Construction de l''application'
     runs-on: ubuntu-latest

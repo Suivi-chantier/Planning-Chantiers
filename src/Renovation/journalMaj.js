@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : stock de bouteilles de fluide frigorigène",
+    pages: [{ id: "energie-stock-fluides", label: "Stock fluides" }],
+    quoi: "L'espace Profero Énergie a une nouvelle page « Stock fluides » : chaque bouteille de fluide frigorigène (fluide, numéro, fournisseur, neuve ou de récupération, tare, poids à l'entrée) est suivie de son arrivée à son retour chez le distributeur. Chaque sortie vers un chantier, un équipement du parc ou une intervention, chaque retour pesé et le retour au fournisseur sont notés. Le kilo de fluide restant dans chaque bouteille est calculé à partir de la dernière pesée moins la tare : s'il manque une pesée ou la tare, la page l'écrit « non calculable » avec la raison, jamais 0. C'est la base du futur registre annuel des fluides demandé par l'organisme agréé.",
+    comment: "Dans l'espace Profero Énergie, menu « Fluides ». « Nouvelle bouteille » : fluide, numéro, fournisseur, type, tare (bouteille vide) et poids pesé à l'arrivée. Sur chaque bouteille, les boutons proposés suivent son état : « Sortie » (date, poids pesé au départ, chantier, équipement ou intervention), puis « Retour au dépôt » avec le poids pesé ; « Pesée de contrôle » ; « Retour au fournisseur ». « Historique » montre tous les mouvements et, pour chaque sortie, les kilos sortis de la bouteille (ou récupérés dedans pour une bouteille de récupération) ; si une intervention est rattachée, les kilos qu'elle déclare s'affichent à côté, avec l'écart éventuel. En haut, le stock par fluide ; une bouteille sans pesée exploitable le rend « total partiel ». Rien ne se supprime : une erreur se corrige avec « Modifier ».",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : une mise en service non conforme ne peut plus être signée",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "Pour l'audit de l'attestation de capacité, une fiche de mise en service clim ne peut plus être signée par le client si le technicien n'a pas d'attestation d'aptitude fluides valide (catégorie A1), si aucun détecteur de fuites n'est étalonné à jour dans le Matériel, ou si l'attestation de capacité de l'entreprise est absente ou expirée dans le coffre administratif. Une information manquante bloque aussi : elle est affichée « non renseignée », jamais « conforme ».",
