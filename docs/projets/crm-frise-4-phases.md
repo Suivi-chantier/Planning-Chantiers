@@ -715,4 +715,10 @@ Dossiers de test (à part) :
   les contrôles de rendu échouent faute d'esbuild en local (npm ci), ils tournent sur GitHub.
 - Entrée en tête de `src/Renovation/journalMaj.js` (amélioration, page CRM Clients).
   `src/access.js` inchangé.
+- Correction 1 (contrôle rouge « Vérifications avec dépendances (4/4) ») :
+  `verif-portail-apercu` contrôle 5 comparait les colonnes de l'écran du client à la
+  définition de l'aperçu de la tâche 12 (sans la date). Il lit désormais la définition en
+  vigueur (20261218083236) et un nouveau contrôle 4c vérifie qu'elle ne diffère de la
+  tâche 12 que par la date de reprise. En local : 30/31 (le seul écart, rendu React,
+  demande npm ci et tourne sur GitHub).
 
