@@ -97,8 +97,8 @@ maintenus, notamment l'étape 8 (droits du portail client).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Inventaire des données de la fiche (requête réelle, lecture seule) + module pur `ficheClientVue.mjs` | en ligne | contrôles verts | tableau source par information ; « non renseigné » jamais 0 | #879 fusionnée le 18/12/2026 (commit f1c995b3, déploiement vérifié) |
 | 2 | En-tête chiffré + chemin en chevrons + bouton jalon | en ligne | contrôles verts | verif : mêmes chiffres que la frise | #881 fusionnée le 18/12/2026 (commit 3af3295d, déploiement vérifié) |
-| 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | en cours | contrôles verts + migration additive vérifiée (colonne courtier, appliquée) | verif : Financement coche les jalons ; rien supprimé | #883 |
-| 4 | Colonne Activité + onglet Historique | à faire | contrôles verts | verif : saisie en une fois, À venir / Passé | — |
+| 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | en ligne | contrôles verts + migration additive vérifiée (colonne courtier, appliquée) | verif : Financement coche les jalons ; rien supprimé | #883 fusionnée le 18/12/2026 (commit 43d61e53, déploiement vérifié, migration 20261218111113 appliquée) |
+| 4 | Colonne Activité + onglet Historique | en cours | contrôles verts | verif : saisie en une fois, À venir / Passé | #885 |
 | 5 | Onglet Biens | à faire | contrôles verts | verif : statuts et avis des propositions | — |
 | 6 | Onglet Documents | à faire | contrôles verts | verif : acte via `signatureNotaire.mjs` | — |
 | 7 | Onglet Profil (saisie conseiller) | à faire | contrôles verts + migration additive vérifiée | verif : « non renseigné » visible | — |
@@ -391,4 +391,61 @@ réponse à la question 1 change la source de l'apport, seul `besoinClient` /
   journal existant pour missions et étapes ; aucune nouvelle trace créée.
 - L'onglet Suivi garde la liste des missions (formulaire « Nouvelle mission »,
   préconisations Offre 3, lecture des étapes) tant que son contenu n'a pas déménagé.
+
+### Tâche 4 — 18/12/2026 (sous-agent)
+
+- Demande de fusion #885, branche `claude/fiche-client-t4-1797593395`. Aucune migration, aucune écriture
+  nouvelle (deux chemins existants réutilisés), aucun droit modifié, `src/access.js` inchangé (fiche dans la page
+  « CRM Clients », mêmes personnes qu'avant).
+- Ce que voit le conseiller : la colonne de droite a deux onglets. « Activité » : « Noter un échange » (type appel,
+  rendez-vous, relance, note interne, document, autre ; compte rendu ; prochaine action + « Pour le » ; un seul
+  « Enregistrer »), puis « À venir » (prochaine action des missions, tâches ouvertes, pièces à demander,
+  vérifications, rendez-vous notés à une date future ; gestes C'est fait / Reporter / Ouvrir / Demander) et « Passé »
+  (5 derniers événements, « Tout l'historique »). « Historique » : tout l'historique du plus récent au plus ancien
+  (notes, événements des missions, jalons atteints), filtres Tout / Notes / Appels / Emails / RDV / Missions,
+  « Journal système », « Afficher plus ». L'onglet « Activité » du bas disparaît (onglets : Dossier · Suivi ·
+  Patrimoine & documents).
+- Fichiers : `FicheColonneActivite.jsx` (réécrit : onglets, saisie d'un échange, À venir, Passé),
+  `FicheActivite.jsx` (devient `HistoriqueFiche` + `ecrireNote`, seule écriture de note ; `SaisieNote` retirée),
+  `FicheClientV2.jsx` (colonne à côté de tous les onglets, `historiqueFiche`, état de l'onglet de colonne, « ＋ Note »
+  et « Journal système »), `ficheClientVue.mjs` (`TYPES_SAISIE`, `estEchange`, `cibleProchaineAction`,
+  `preparerEchange`, `aVenirFiche`, `historiqueFiche`, `passeFiche`), `ficheDossierEcriture.js`
+  (`enregistrerEtapeEchange`), `crmV2Vue.mjs` (onglet Activité retiré ; anciennes clés `activite` / `historique` →
+  onglet Dossier, colonne « Historique » : `COLONNE_ONGLET`), `scripts/verif-fiche-client-activite.mjs` (8 contrôles,
+  lot `rapides-3`), entrée `journalMaj.js`. Vérifications adaptées : `verif-crm-suivi-sur-place`,
+  `verif-crm-fiche-client-bandeau`, `verif-invest-crm-v2`, `verif-invest-crm-fiche-coherence`,
+  `verif-fiche-client-v1`, `verif-fiche-client-entete`. En local : ces scripts, les autres verifs CRM / fiche et
+  `verif-regroupement-verifications` verts.
+
+**Choix faits**
+
+- Saisie en une fois : `preparerEchange` prépare tout avant d'écrire (un refus n'écrit rien) ; la note est écrite par
+  `ecrireNote` (mêmes colonnes qu'avant : client, auteur, type, contenu), puis la prochaine action et la date par
+  `preparerChampMission` → `preparerGeste` (gestes « prochaine_action » et « echeance » de l'étape où agir), le
+  chemin des Informations de la mission de l'onglet Dossier : même ligne, même journal d'étape. Les deux patchs de la
+  même ligne sont réunis en une mise à jour. Note écrite mais étape refusée : « Compte rendu enregistré. Prochaine
+  action non enregistrée : … », la fiche est relue.
+- Mission visée : celle de l'en-tête (mission montrée) si elle est en cours ; sinon les champs prochaine action sont
+  grisés avec la raison (aucune mission en cours, mission close, aucune étape en cours, lecture impossible). Prochaine
+  action laissée vide : rien ne change, rien n'est effacé. On peut aussi n'écrire que la prochaine action.
+- Type par défaut : « Appel » (le type présélectionné par « Noter l'échange » sur téléphone est gardé). « Note » est
+  renommée « Note interne » (même valeur `commentaire`) ; sous le compte rendu, une ligne rappelle qu'une note
+  interne, un document ou « autre » ne compte pas comme échange. Règle du dernier échange inchangée (vérifiée :
+  `estEchange` = `derniersContacts` de la Synthèse).
+- À venir : les actions de `actionsAFaire` telles quelles (déjà calculées, mêmes gestes). Rendez-vous à venir :
+  l'application n'a pas d'agenda ; seuls les rendez-vous notés à une date future seraient montrés — il n'y en a aucun
+  en base (lecture du 18/12/2026) et la saisie ne permet pas de dater une note dans le futur, la ligne n'apparaît donc
+  pas aujourd'hui.
+- Colonne allégée : le bloc « Prochaine action » mis en évidence est retiré (l'en-tête la montre déjà, en rouge si
+  en retard) ; elle reste en tête de « À venir » avec ses boutons (« Terminer » au lieu de « C'est fait »). Le grand
+  formulaire « Ajouter une note » de l'ancien onglet est remplacé par la saisie de la colonne.
+- Historique : `historiqueClient` (notes + événements des missions, inchangé) + un élément « Jalon » par jalon atteint
+  de chaque mission, lu par `vueJalons` (mêmes états et dates que le chemin des 4 phases) ; jalon atteint sans date
+  rangé en dernier. Jalons illisibles : « Jalons des missions : lecture impossible » ; notes illisibles : signalé.
+- « ••• → Journal système » ouvre l'onglet Historique avec les événements techniques ; « ＋ Note » revient sur
+  Activité et place le curseur dans le compte rendu ; un lien ancien vers l'onglet « activite » / « historique » ouvre
+  la fiche sur Dossier, colonne sur Historique.
+
+**Points en suspens** : aucun pour Matthieu. Les rendez-vous à venir n'ont pas de source réelle (pas d'agenda) :
+à décider plus tard si besoin (date d'une note de rendez-vous, ou tâche datée).
 
