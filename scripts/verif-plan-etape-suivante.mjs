@@ -78,7 +78,7 @@ for (const [nom, f] of Object.entries(ATTENDU)) ok(ou(nom).includes(f), `cible �
 ok(/data-plan-cible-action="importer-releve"[^>]*>|onClick=\{\(\) => entree\.current\?\.click\(\)\} disabled=\{occupe\} data-plan-cible-action="importer-releve"/.test(SRC("plan/BlocImport.jsx"))
   && /data-plan-v2-valider-geometrie="" data-plan-cible-action="valider-geometrie"/.test(SRC("plan/ValidationGeometrie.jsx"))
   && /data-plan-v2-lancer="" data-plan-cible-action="lancer-recherche"/.test(SRC("decoupes/ParametresGeneration.jsx"))
-  && /data-plan-v2-retenir=\{sc\.rank\} data-plan-cible-action="retenir-scenario"/.test(SRC("decoupes/CarteScenario.jsx")),
+  && /data-plan-cible-action="retenir-scenario" onClick=\{onRetenir\}/.test(SRC("decoupes/CarteScenario.jsx")),
   "les cibles des étapes 1, 2 et 4 sont les boutons d'action eux-mêmes (Importer, Valider la géométrie, Lancer la recherche, Retenir ce scénario)");
 
 // ── 1. Chaque étape mène à une cible réelle ──────────────────────────────────

@@ -27,6 +27,9 @@ import { traduireTexte } from "../vocabulaire.js";
 import { REGLE_VALIDATION_TECHNIQUE } from "../../contraintes/validationNiveau.js";
 import { useEcranEtroit } from "../useEcranEtroit.js";
 
+// Après un clic de la barre, l'écran (EcranEtude) amène l'élément d'action en vue : même mécanisme pour tous.
+export { demanderCible } from "./atteindreCible.js";
+
 const MANQUE_VALIDATION = new Set(["validation_jamais_faite", "validation_a_refaire", "validation_refusee"]);
 const ICONE = { fait: Check, en_cours: Clock, a_faire: Circle, bloque: AlertOctagon, inconnu: HelpCircle };
 

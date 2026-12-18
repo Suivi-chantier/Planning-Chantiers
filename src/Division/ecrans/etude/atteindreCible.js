@@ -18,7 +18,7 @@ import {
 
 let enAttente = null; // { noms, n } : demande pas encore atteinte
 let compteur = 0;
-const abonnes = new Set();
+let abonnes = []; // écrans qui ouvrent une cible repliée
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), a[href]';
 const STYLE_ID = "plan-cible-atteinte-style";
 
@@ -108,8 +108,8 @@ export function useOuvrirSiCible(noms, ouvrir) {
     const vise = (d) => !!d && d.noms.some((x) => miens.includes(x));
     if (vise(enAttente)) rappel.current();
     const f = (d) => { if (vise(d)) rappel.current(); };
-    abonnes.add(f);
-    return () => { abonnes.delete(f); };
+    abonnes = [...abonnes, f];
+    return () => { abonnes = abonnes.filter((x) => x !== f); };
   }, [cle]);
 }
 

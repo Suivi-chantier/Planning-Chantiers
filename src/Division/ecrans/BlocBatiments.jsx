@@ -95,7 +95,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
         <div style={s.titre}>Bâtiments et niveaux</div>
         {!lectureSeule && nouveauBat === null && donnees.charge && !donnees.erreurBat && (
-          <button onClick={() => { setNouveauBat(""); setEnvoi({ enCours: false, erreurs: [] }); }} style={donnees.batiments.length === 0 ? s.boutonPrincipal() : s.bouton()} data-plan-v2-ajouter-batiment="" data-plan-cible-action="ajouter-batiment"><Icon as={Plus} size={14}/> Ajouter un bâtiment</button>
+          <button data-plan-cible-action="ajouter-batiment" onClick={() => { setNouveauBat(""); setEnvoi({ enCours: false, erreurs: [] }); }} style={donnees.batiments.length === 0 ? s.boutonPrincipal() : s.bouton()} data-plan-v2-ajouter-batiment=""><Icon as={Plus} size={14}/> Ajouter un bâtiment</button>
         )}
       </div>
       {lectureSeule && <div style={{ fontSize: 13, color: T.textSub, marginBottom: 8 }}>Étude archivée : consultation seule.</div>}
@@ -130,7 +130,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                   <div style={{ fontWeight: 800, fontSize: 15 }}>{b.libelle}</div>
                   {!lectureSeule && !donnees.erreurNiv && !edition && (
-                    <button onClick={() => ouvrirEdition(b.id)} style={niveaux.length === 0 ? s.boutonPrincipal() : s.bouton()} data-plan-v2-ajouter-niveau={b.id} data-plan-cible-action="ajouter-niveau"><Icon as={Plus} size={13}/> Ajouter un niveau</button>
+                    <button data-plan-cible-action="ajouter-niveau" onClick={() => ouvrirEdition(b.id)} style={niveaux.length === 0 ? s.boutonPrincipal() : s.bouton()} data-plan-v2-ajouter-niveau={b.id}><Icon as={Plus} size={13}/> Ajouter un niveau</button>
                   )}
                 </div>
                 {formOuvert(b.id, null) && form("Créer le niveau")}
