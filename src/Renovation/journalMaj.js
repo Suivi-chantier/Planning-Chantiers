@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-18",
+    type: "amelioration",
+    titre: "Écran de choix d'espace : la carte Profero Invest présente ses vraies activités",
+    pages: [],
+    quoi: "La carte Profero Invest n'affiche plus la mention « En cours de développement ». Comme les autres espaces du groupe, elle décrit ce que l'on y fait réellement : prospection et suivi des clients investisseurs, sourcing et analyse des biens, simulation de rentabilité, structuration et suivi financier des projets.",
+    comment: "À l'ouverture de l'application, sur l'écran « Choisissez votre espace », la carte Profero Invest montre sa description, ses étiquettes (Prospection, CRM Clients, Sourcing, Biens, Simulateur, Suivi financier) et le lien « Accéder ». Rien ne change sur les droits : une personne sans accès à l'espace Invest voit toujours « Accès non autorisé ».",
+  },
+  {
+    date: "2026-12-18",
     type: "nouveaute",
     titre: "Profero Énergie : tableau « À faire » des relances en tête du Parc",
     pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
