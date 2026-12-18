@@ -95,7 +95,7 @@ maintenus, notamment l'étape 8 (droits du portail client).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Inventaire des données de la fiche (requête réelle, lecture seule) + module pur `ficheClientVue.mjs` | en cours | contrôles verts | tableau source par information ; « non renseigné » jamais 0 | — |
+| 1 | Inventaire des données de la fiche (requête réelle, lecture seule) + module pur `ficheClientVue.mjs` | en cours | contrôles verts | tableau source par information ; « non renseigné » jamais 0 | #879 |
 | 2 | En-tête chiffré + chemin en chevrons + bouton jalon | à faire | contrôles verts | verif : mêmes chiffres que la frise | — |
 | 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | à faire | contrôles verts (+ migration additive vérifiée si besoin) | verif : Financement coche les jalons ; rien supprimé | — |
 | 4 | Colonne Activité + onglet Historique | à faire | contrôles verts | verif : saisie en une fois, À venir / Passé | — |
@@ -128,3 +128,133 @@ maintenus, notamment l'étape 8 (droits du portail client).
   finit ses contrôles : la tâche 1 est en lecture seule et ne touche que de
   nouveaux fichiers, aucun risque de collision.
 
+### Tâche 1 — 18/12/2026 (sous-agent)
+
+- Demande de fusion #879, branche `claude/fiche-client-t1-1797583314`. Aucune
+  migration, aucune écriture en base, aucun droit modifié, `src/access.js`
+  inchangé, **rien de visible** (le module n'est branché nulle part : tâche 2).
+  Pas d'entrée `journalMaj.js` (rien de visible).
+- Fichiers : `src/Invest/crm/ficheClientVue.mjs` (+ façade `.js`, module pur),
+  `scripts/verif-fiche-client-vue.mjs` (7 contrôles, lot `rapides-3`, après
+  l'archive). En local : `verif-fiche-client-vue` 7/7, `verif-crm-frise-cartes`,
+  `verif-crm-phases` 10/10, `verif-regroupement-verifications` verts.
+
+**Fiche actuelle (inventaire)** — `FicheClientV2.jsx` charge `invest_clients`,
+`invest_dossiers`, `utilisateurs`, `invest_mission_actions`, `invest_notes`,
+`invest_dossier_evenements`, `invest_structuration_patrimoniale`,
+`invest_dossier_acquisitions`, les 5 tables du patrimoine (`invest_personnes`,
+`invest_postes_financiers`, `invest_engagements`, `invest_actifs_patrimoniaux`,
+`invest_structures`), les étapes, et à part les réponses / dépôts / téléphone du
+portail. Affichage :
+- bandeau `FicheEntete` (`bandeauClient`, `ficheOffres.mjs`) : téléphone,
+  e-mail, budget, étape en cours + qui doit agir, prochaine action + échéance ;
+  gestes Nouvelle mission, Note, Appeler, E-mail, ••• ;
+- onglet Suivi : missions (`FicheMissions` : chemin d'étapes, étape sur place,
+  champs `champsOffre2` : projet, bien, budget, apport, capacité bancaire,
+  secteur, objectif, prix ; missions terminées repliées), `FicheEnsemble`
+  (commentaire général, tuiles patrimoine / documents / portail),
+  opportunités, propositions envoyées, sans réponse, messages, récapitulatif
+  hebdomadaire, bloc Rénovation ;
+- onglet Patrimoine & documents : `FichePatrimoine` (tables du patrimoine),
+  `FicheDocuments` (liste de pièces de `strategie_data.documents_checklist`) ;
+- onglet Activité : historique (notes + journal des missions) ;
+- colonne de droite `FicheColonneActivite` : saisie rapide d'une note,
+  « À faire » (`actionsAFaire`), activité récente.
+- Aujourd'hui, la fiche ne montre **ni la phase / les jalons, ni le
+  financement (banques), ni les biens proposés au client** (les biens sont sur la
+  page Recherche ; seules les « propositions envoyées » du portail y sont).
+
+**Source de chaque information de la maquette B** (✓ existe ; ✗ n'existe pas)
+
+| Élément | Source | Tâche |
+|---|---|---|
+| Nom, référence | ✓ `invest_clients.nom/prenom`, `invest_dossiers.reference` | 2 |
+| Budget | ✓ `besoinClient` : `strategie_data.budget_max`, sinon `invest_clients.budget` (0 = non renseigné) | 2 |
+| Apport | ✓ `besoinClient` : `strategie_data.apport` (voir question 1) | 2 |
+| Capacité d'emprunt | ✓ `capaciteBancaire` : étude patrimoniale, `analyse.analyse_bancaire` / `capacite_emprunt` (texte libre) | 2 (saisie : 7) |
+| Conseiller | ✓ carte de la frise (`lignesAvancement` : conseiller de la mission) | 2 |
+| Qui agit | ✓ carte de la frise (`ouEnEstOn` : « balle » de l'étape en cours) | 2 |
+| Prochaine action + retard | ✓ carte de la frise (`lignesAvancement` → `missionPilotee`) ; jours de retard `joursDeRetard` | 2 |
+| Bouton Décaler | ✓ `decalageDossier.mjs` (déjà en ligne) | 2 |
+| Chemin des 4 phases, jalon en cours, jauge | ✓ `vueJalons` → `jaugePhase` (`invest_dossier_jalons` + 8 sources) ; archivé : `lignesArchive` | 2 |
+| Bouton « Cocher « jalon » » | ✓ `jalonCochable` + `preparerJalon` (`invest_dossier_jalons`) | 2 |
+| Dernier échange | ✓ `invest_notes` de type appel / rendez-vous / relance (`derniersContacts`, même date que la Synthèse) | 2 |
+| Dossier : informations de la mission (projet, signée le, compromis, prochaine action, échéance) | ✓ `invest_dossiers.libelle`, `type_mission`, `lettre_mission_signee_le` ; `invest_dossier_acquisitions.compromis_signe_le` ; étape en cours | 3 |
+| Modification sur place tracée | ✓ déclencheur de journal `invest_dossiers_journal` (dossier) ; ✗ pas de trace pour `invest_clients` (budget, apport) | 3 / 7 |
+| Financement : banques, statut, montant, taux, depuis | ✓ `invest_dossier_banques` (banque, statut dont « accord de principe » / « offre reçue », montant demandé / accordé, taux_pct, demande_le / reponse_le) | 3 |
+| Financement : statut du dossier bancaire | ✓ `invest_dossier_financements.dossier_statut`, `transmis_le` | 3 |
+| Financement : courtier | ✓ seulement dans le questionnaire de la mission (`questionnaire_data.banque__courtier`, `banque__courtier_nom`) ; ✗ aucune colonne dans le financement | 3 (question 2) |
+| Accord de principe / offre de prêt | ✓ statut de chaque banque (`accord_principe`, `offre_recue`, `offre_acceptee`), date `reponse_le`, validité `validite_offre_le` | 3 |
+| Tâches de l'étape | ✓ `invest_mission_actions` (`etape`, `status`, `due_date`) | 3 |
+| Missions empilées + motif de clôture | ✓ `invest_dossiers` (statut, dates, `motif_cloture`) via `lignesArchive` / `categorieMotif` | 3 |
+| Biens proposés | ✓ `invest_propositions` (+ `invest_biens`) | 5 |
+| Biens visités | ✓ statut « visité » de `invest_propositions` (via `statutBien`) — 0 aujourd'hui | 5 |
+| Avis du client | ✓ en partie : `invest_propositions.commentaire` (note du conseiller), réponse du client aux envois du portail (`invest_opportunite_envois_suivi`) ; ✗ pas de champ « avis du client » par bien | 5 |
+| Raison du refus | ✓ `invest_propositions.motif_ecart` / `motif_ecart_precision` | 5 |
+| Documents de la mission, acte authentique | ✓ `invest_dossier_pieces` ; acte : `acteSigneVue` (`signatureNotaire.mjs`) ; liste de pièces du client : `strategie_data.documents_checklist` | 6 |
+| Profil : situation | ✓ `invest_personnes` (étude patrimoniale) | 7 |
+| Profil : revenus, épargne | ✓ `invest_postes_financiers` (calculés par `calculerSituation`) | 7 |
+| Profil : apport, capacité d'emprunt, objectifs | ✓ en partie : `strategie_data` (apport, objectif, zones, rendement_min), questionnaire de la mission ; capacité en texte libre ; ✗ pas de profil investisseur structuré ni validé par le conseiller | 7 (+ 8 portail) |
+| Activité : saisie (type, compte rendu) | ✓ `invest_notes` (type, contenu, auteur, date) | 4 |
+| Activité : saisie « prochaine action + date » | ✓ étape en cours (`prochaine_action`, `echeance`, geste « Faire le point ») — même source que la frise | 4 |
+| Activité : À venir | ✓ prochaine action de l'étape + `invest_mission_actions` datées | 4 |
+| Activité : Passé | ✓ `historiqueClient` (notes + `invest_dossier_evenements`) ; jalons cochés : `invest_dossier_jalons` | 4 |
+
+**Taux de remplissage réels** (lecture seule du 18/12/2026, 19 vrais dossiers
+non clos ; dossiers de test INV-2026-0023 et 0026 à part)
+
+| Information | Dossiers renseignés |
+|---|---|
+| Budget (> 0) | 17 / 19 (manquent : Bessonneau, budget 0 ; Marcheix, vide) |
+| Apport | 1 / 19 (LUCIENNE MARTIN, 10 000 €) ; questionnaire de mission : 0 |
+| Capacité d'emprunt | 0 / 19 (5 clients ont une étude patrimoniale, aucune capacité saisie) |
+| Conseiller de la mission | 19 / 19 |
+| Lettre de mission signée avec date | 12 / 21 (tous dossiers non clos) |
+| Dernier échange (appel / rendez-vous / relance noté) | 15 / 19 ; le plus récent du 29/09/2026 (MARTIN Thibault) ; aucun noté depuis le 30/09 sur ces 19 dossiers ; aucun pour Martin Laurent, Marcheix, Marius and co, MARET |
+| Financement : dossier bancaire | 0 / 19 |
+| Financement : banque | 0 / 19 |
+| Courtier (questionnaire) | 0 / 19 |
+| Acquisition (compromis, acte…) | 0 / 19 |
+| Biens proposés | 9 / 19 (15 biens : 4 proposé, 3 intéressé, 4 offre en cours, 5 refusé au total base) ; avec commentaire : 8 biens ; motif de refus renseigné : 0 |
+| Documents de mission (`invest_dossier_pieces`) | 1 / 19 ; liste de pièces du client : 5 / 19 |
+| Jalons cochés à la main | 0 / 19 |
+| Tâches de mission | 10 / 19 |
+| Profil : situation, revenus, épargne (patrimoine) | 0 / 19 |
+| Dossier décalé | 1 / 19 (RABINEAU, sans date de reprise) |
+
+**Choix faits**
+
+- Prochaine action, échéance, retard, qui agit, conseiller, décalage : le
+  module appelle `friseCartes` sur la seule ligne du dossier et relit la carte :
+  la fiche affiche exactement la carte de la frise (vérifié par la
+  vérification, carte identique). Le retard vient de `joursDeRetard`.
+- Apport : `besoinClient` (fiche client), comme le budget ; la carte de mission
+  actuelle lit l'apport du questionnaire (`champsOffre2`) : deux sources
+  aujourd'hui (question 1).
+- Bouton « Cocher « jalon » » : affiché seulement si le dossier est en cours,
+  non décalé, phase lisible et déterminée, un jalon de la phase reste à
+  atteindre et `jalonCochable` le permet (pas déjà prouvé par les données).
+  Absent pour un dossier décalé (à reprendre d'abord), clos ou abandonné
+  (consultation seule), hors frise, phase indéterminée ou illisible ; le motif
+  d'absence est rendu (`boutonAbsent`) pour l'infobulle.
+- Dossier décalé : garde sa phase dans le chemin (comme la carte grisée dans sa
+  colonne). Dossier archivé : phase atteinte figée, par `lignesArchive`.
+- Dernier échange : seules les notes appel / rendez-vous / relance (même date
+  que la colonne « Dernier échange » de la Synthèse) ; une note interne n'est
+  pas un échange ; résumé = première ligne, 80 caractères au plus.
+- Missions empilées : en cours d'abord, la plus récente (date d'ouverture) en
+  haut, dépliées ; puis archivées, repliées, clôture la plus récente d'abord,
+  avec motif et « date de clôture non renseignée » si absente.
+- En-tête sans mission en cours : « aucune mission en cours » ; lecture
+  impossible : « lecture impossible » ; budget / apport / capacité absents :
+  « non renseigné » (un budget à 0 compte comme absent).
+
+**Questions pour Matthieu** (ne bloquent pas la tâche 2)
+
+1. L'apport est noté à deux endroits (fiche client et questionnaire de la
+   mission) : l'en-tête prend celui de la fiche client, d'accord ?
+2. Le courtier n'existe que dans le questionnaire de la mission : on ajoute un
+   champ « courtier » au bloc Financement (tâche 3) ?
+3. Aucun échange n'est noté depuis le 30/09 sur les dossiers en cours : les
+   échanges sont-ils notés ailleurs (commentaire d'étape, « Faire le point ») et
+   faut-il les compter comme « dernier échange » ?
