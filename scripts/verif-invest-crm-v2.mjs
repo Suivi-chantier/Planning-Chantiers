@@ -171,7 +171,7 @@ test("8. page Client : missions en cours, terminées, à faire (5 max), synthès
 
 test("9. navigation : 5 vues CRM (Frise & cartes en premier et par défaut depuis la tâche 3 du projet crm-frise-cartes ; Archives depuis la tâche 4 de crm-frise-4-phases), 3 onglets Client (simplification-crm, tâche 2) ; pas de frise V20.4 dans la V2", () => {
   assert.deepEqual(V.VUES_CRM.map((v) => v.libelle), ["Frise & cartes", "Synthèse", "Avancement", "Actions & planning", "Archives"]);
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Suivi", "Patrimoine & documents", "Activité"], "fiche-client-salesforce, tâche 3 : Dossier en premier");
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Suivi", "Patrimoine & documents"], "fiche-client-salesforce, tâche 3 : Dossier en premier ; tâche 4 : Activité dans la colonne de droite");
   assert.ok(!/Frise d'avancement|renderCrmTimeline/.test(CRMV2 + FICHE));
 });
 
@@ -249,9 +249,10 @@ test("14. refonte : écran CRM — trois vues compactes, aucune écriture, pilot
 test("15. structuration : plus d'onglet à part, l'étude s'ouvre depuis les missions du Suivi ; anciennes clés d'onglet redirigées", () => {
   const trois = V.ONGLETS_CLIENT.map((o) => o.cle);
   for (const c of [{ sujet_structuration: false }, null, { sujet_structuration: "true" }, { sujet_structuration: true }]) assert.deepEqual(V.ongletsClient(c).map((o) => o.cle), trois);
-  assert.deepEqual(trois, ["dossier", "ensemble", "patrimoine_documents", "activite"]);
+  assert.deepEqual(trois, ["dossier", "ensemble", "patrimoine_documents"]);
   assert.deepEqual(["historique", "structuration", "operations", "ensemble", "missions", "patrimoine", "documents", "activite", "inconnu", undefined].map(V.ongletValide),
-    ["activite", "ensemble", "ensemble", "ensemble", "ensemble", "patrimoine_documents", "patrimoine_documents", "activite", "dossier", "dossier"]);
+    ["dossier", "ensemble", "ensemble", "ensemble", "ensemble", "patrimoine_documents", "patrimoine_documents", "dossier", "dossier", "dossier"]);
+  assert.equal(V.cibleOnglet("historique").colonne, "historique", "fiche-client-salesforce, tâche 4 : l'ancien onglet Activité = onglet Historique de la colonne");
   assert.ok(!/SujetStructuration/.test(FICHE), "plus de bouton « Sujet de structuration » dans la fiche");
 });
 
@@ -293,7 +294,8 @@ test("19. refonte fiche Client : À faire maintenant d'abord, l'action d'une mis
   // Tâche 3 (simplification-crm) : « À faire maintenant » est en tête de la colonne de droite, à côté des missions, et n'est
   // plus répété au centre du Suivi.
   const col = lire("src/Invest/crm/FicheColonneActivite.jsx"), ens = lire("src/Invest/crm/FicheEnsemble.jsx");
-  assert.ok(col.indexOf("<AFaireMaintenant ") > 0 && col.indexOf("<AFaireMaintenant ") < col.indexOf("<ActiviteRecente "), "colonne : À faire avant l'activité");
+  // fiche-client-salesforce, tâche 4 : « À venir » (mêmes actions) avant « Passé ».
+  assert.ok(col.indexOf("<AVenir ") > 0 && col.indexOf("<AVenir ") < col.indexOf("<Passe "), "colonne : À venir avant le passé");
   assert.ok(!/<AFaireMaintenant|<ProchaineAction|Activité récente/.test(ens) && /titre="État du dossier"/.test(ens), "centre du Suivi : plus de doublon de la colonne");
   assert.ok(!/titre="Opérations"|Plus d'informations|Autres actions à venir/.test(FICHE), "blocs vides ou redondants retirés");
   // les données ne changent pas : le modèle de la page Client produit toujours les mêmes actions

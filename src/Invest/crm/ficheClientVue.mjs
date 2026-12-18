@@ -24,7 +24,7 @@
 
 import { friseCartes, joursDeRetard } from "./friseCartes.mjs";
 import { besoinClient, lignesAvancement } from "./avancementVue.mjs";
-import { capaciteBancaire } from "./ficheOffres.mjs";
+import { capaciteBancaire, filtrerActivite } from "./ficheOffres.mjs";
 import { vueJalons } from "./jalonsCoches.mjs";
 import { PHASES_CRM } from "./phasesCrm.mjs";
 import { derniersContacts } from "./crmV2Vue.mjs";
@@ -585,4 +585,125 @@ export function tachesEtape({ dossier = null, etapes = [], taches = [], utilisat
   return { etape: info.etape, taches: lignes, faites: comptees.filter((t) => t.faite).length, total: comptees.length,
     autresOuvertes: siennes.filter((t) => t.etape !== info.etape.cle && ouverte(t)).length,
     texte: lignes.length ? null : "aucune tâche pour cette étape" };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Colonne « Activité » et onglet « Historique » (projet fiche-client-salesforce, tâche 4). Toujours aucun recalcul :
+//   · saisie d'un échange : la note est écrite comme toutes les notes de la fiche (invest_notes, SaisieNote) ; la
+//     prochaine action et sa date passent par preparerChampMission → preparerGeste, le geste d'étape déjà utilisé par
+//     les Informations de la mission (onglet Dossier, tâche 3) — même étape (etapeAAgir), même table, mêmes refus ;
+//   · échange ou non : seules les notes appel / rendez-vous / relance sont des échanges (LIBELLES_ECHANGE, la règle de
+//     dernierEchange et de la Synthèse, confirmée par Matthieu le 18/12/2026) ; une note interne n'en est pas un ;
+//   · À venir : les actions déjà calculées par actionsAFaire (ficheOffres.mjs : prochaine action des missions, tâches
+//     ouvertes, pièces, vérifications) + les rendez-vous notés à une date future ;
+//   · Passé / Historique : historiqueClient (notes + événements des missions) + les jalons atteints lus par vueJalons
+//     (mêmes états et dates que le chemin des 4 phases), du plus récent au plus ancien.
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Types proposés à la saisie (mêmes valeurs que les notes existantes). `echange` : compte comme « dernier échange ». */
+export const TYPES_SAISIE = Object.freeze([
+  ["appel", "Appel"], ["rendez-vous", "Rendez-vous"], ["relance", "Relance"], ["commentaire", "Note interne"], ["document", "Document"], ["autre", "Autre"],
+].map(([cle, libelle]) => Object.freeze({ cle, libelle, echange: !!LIBELLES_ECHANGE[cle] })));
+
+/** Une note est-elle un échange avec le client ? (appel, rendez-vous, relance — jamais une note interne). */
+export const estEchange = (type) => !!LIBELLES_ECHANGE[type];
+
+export const PASSE_NOMBRE = 5;
+
+/**
+ * Où la saisie rapide écrit la prochaine action : l'étape où agir de la mission montrée (même champ que les
+ * Informations de la mission). @returns {{ possible, raison, etape, action, echeance, champs }}
+ */
+export function cibleProchaineAction({ dossier = null, etapes = [], taches = [], utilisateurs = [], illisible = false } = {}, aujourdhui) {
+  const non = (raison) => ({ possible: false, raison, etape: null, action: null, echeance: null, champs: {} });
+  if (illisible) return non(`missions du client : ${LECTURE_IMPOSSIBLE}`);
+  if (!dossier?.id) return non(AUCUNE_MISSION);
+  const info = informationsMission({ dossier, etapes, taches, utilisateurs }, aujourdhui);
+  if (!info.modifiable) return non(info.raison || "mission close : consultation seule");
+  const action = info.champs.find((c) => c.cle === "prochaine_action");
+  const echeance = info.champs.find((c) => c.cle === "echeance");
+  if (!info.etape) return non("aucune étape en cours");
+  if (!action?.modifiable && !echeance?.modifiable) return non(`étape ${info.etape.libelle} : prochaine action non modifiable dans son état actuel`);
+  return { possible: true, raison: null, etape: info.etape, action: action?.valeur ?? null, echeance: echeance?.modifiable?.valeur || null,
+    champs: { prochaine_action: action?.modifiable ? action : null, echeance: echeance?.modifiable ? echeance : null } };
+}
+
+/**
+ * Saisie d'un échange en une fois : type + compte rendu (note) et/ou prochaine action + date (étape). Rien n'est écrit
+ * si `erreurs` n'est pas vide. Une prochaine action laissée vide ne change rien (rien n'est effacé).
+ * @returns {{ note: object|null, etape: { table, id, patch }|null, erreurs: string[], echange: boolean }}
+ */
+export function preparerEchange({ client = null, auteur = "", type = "commentaire", contenu = "", prochaineAction = "", echeance = "",
+  dossier = null, etapes = [], taches = [], utilisateurs = [], illisible = false } = {}, aujourdhui) {
+  const erreurs = [];
+  const t = TYPES_SAISIE.find((x) => x.cle === type);
+  const cr = texte(contenu), pa = texte(prochaineAction), ech = texte(echeance);
+  if (!client?.id) erreurs.push("Client inconnu.");
+  if (!t) erreurs.push("Type d'échange inconnu.");
+  if (!cr && !pa && !ech) erreurs.push("Écrivez un compte rendu ou une prochaine action.");
+  let etape = null;
+  if (pa || ech) {
+    const cible = cibleProchaineAction({ dossier, etapes, taches, utilisateurs, illisible }, aujourdhui);
+    if (!cible.possible) erreurs.push(`Prochaine action non enregistrable : ${cible.raison}.`);
+    else {
+      let patch = {}, id = null;
+      for (const [cle, saisie] of [["prochaine_action", pa], ["echeance", ech]]) {
+        if (!saisie) continue;
+        const c = cible.champs[cle];
+        if (!c) { erreurs.push(cle === "echeance" ? "La date n'est pas modifiable pour cette étape." : "La prochaine action n'est pas modifiable pour cette étape."); continue; }
+        const p = preparerChampMission({ dossier, etapes, champ: c, saisie }, aujourdhui);
+        if (p.erreurs.length) erreurs.push(...p.erreurs);
+        else { patch = { ...patch, ...p.patch }; id = p.id; }
+      }
+      if (id && !erreurs.length) etape = { table: "invest_dossier_etapes", id, patch };
+    }
+  }
+  if (erreurs.length) return { note: null, etape: null, erreurs, echange: false };
+  const note = cr ? { client_id: client.id, auteur: texte(auteur), type: t.cle, contenu: cr } : null;
+  return { note, etape, erreurs: [], echange: !!note && t.echange };
+}
+
+/**
+ * « À venir » de la colonne Activité : actions de actionsAFaire (déjà triées) + rendez-vous notés à une date future.
+ * @returns {{ etat: "ok"|"illisible", actions, total, rendezVous, rendezVousEtat: "ok"|"illisible" }}
+ */
+export function aVenirFiche({ actions = null, illisible = false, notes = [], notesIllisibles = false } = {}, aujourdhui) {
+  const toutes = illisible || !actions ? [] : liste(actions.tout);
+  const rendezVous = notesIllisibles ? [] : liste(notes)
+    .filter((n) => n.type === "rendez-vous" && jour(String(n.date || "")) && jour(String(n.date)) > aujourdhui)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .map((n) => ({ id: n.id, date: jour(String(n.date)), texte: resumeCourt(n.contenu) || "Rendez-vous", auteur: texte(n.auteur) || null }));
+  return { etat: illisible || !actions ? "illisible" : "ok", actions: toutes, total: toutes.length, rendezVous, rendezVousEtat: notesIllisibles ? "illisible" : "ok" };
+}
+
+/**
+ * Historique complet du client : historiqueClient (notes + événements des missions) et jalons atteints de chaque
+ * mission (vueJalons), du plus récent au plus ancien ; un jalon atteint sans date est rangé en dernier.
+ * @returns {{ items, jalonsEtat: "ok"|"chargement"|"illisible"|"aucun" }} — « chargement » : phases pas encore lues.
+ */
+export function historiqueFiche({ historique = [], dossiers = [], phases = null } = {}) {
+  const ph = phasesNormalisees(phases);
+  const tous = liste(dossiers).filter((d) => d.id);
+  let jalonsEtat = tous.length ? "ok" : "aucun";
+  const jalons = [];
+  if (tous.length && !ph) jalonsEtat = "chargement";
+  else if (tous.length && ph.erreurs.length) jalonsEtat = "illisible";
+  else for (const d of tous) {
+    const lu = ph.parDossier.get(d.id);
+    if (!lu?.donnees) { jalonsEtat = "illisible"; continue; }
+    for (const j of vueJalons(lu.donnees, lu.lignes || []).phases.flatMap((p) => p.jalons)) {
+      if (j.etat !== "fait") continue;
+      jalons.push({ id: `j-${d.id}-${j.cle}`, genre: "mission", typeEvenement: "jalon_atteint", quand: jour(j.date) ?? null, type: "Jalon",
+        texte: `${j.libelle} atteint${j.date ? "" : " (date non renseignée)"}${j.source ? ` — ${j.source}` : ""}`, auteur: null, mission: d.reference || "sans référence", ordre: 0 });
+    }
+  }
+  const items = [...liste(historique), ...jalons]
+    .sort((a, b) => String(b.quand || "").localeCompare(String(a.quand || "")) || (b.ordre || 0) - (a.ordre || 0));
+  return { items, jalonsEtat };
+}
+
+/** « Passé » : les derniers événements (hors événements techniques), PASSE_NOMBRE au plus. */
+export function passeFiche(items = [], nombre = PASSE_NOMBRE) {
+  const visibles = filtrerActivite(liste(items), { filtre: "tout", technique: false });
+  return { items: visibles.slice(0, nombre), total: visibles.length, reste: Math.max(0, visibles.length - nombre) };
 }

@@ -94,11 +94,13 @@ ok("documents : un seul statut par pièce (liste modifiable), plus d'étiquette 
   assert.equal(s.categories.flatMap((c) => c.lignes).find((l) => l.cle === "avis_imposition").demandeLe, "2026-12-01");
 });
 
-ok("prochaine action en évidence avec « C'est fait » et « Reporter » (même mise à jour que l'action existante)", () => {
+ok("prochaine action avec « Terminer » et « Reporter » dans « À venir » (même mise à jour que l'action existante)", () => {
   const src = lire("src/Invest/crm/FicheEnsemble.jsx"), col = lire("src/Invest/crm/FicheColonneActivite.jsx");
-  assert.match(col, /function ProchaineAction/, "tâche 3 (simplification-crm) : en tête de la colonne de droite");
-  assert.match(col, /<ProchaineAction /);
-  assert.match(col, /import \{ LigneAction, COULEUR_PRIORITE \} from "\.\/FicheEnsemble";/, "même ligne d'action, donc même mise à jour");
+  // fiche-client-salesforce, tâche 4 : le bloc « Prochaine action » en évidence est retiré de la colonne (l'en-tête la
+  // montre déjà, en rouge si en retard) ; la prochaine action reste en tête de « À venir », avec les mêmes gestes.
+  assert.ok(!/function ProchaineAction/.test(col), "plus de doublon de l'en-tête");
+  assert.match(col, /<LigneAction key=\{a\.id\} T=\{T\} a=\{a\} empile \{\.\.\.gestes\} \/>/);
+  assert.match(col, /import \{ LigneAction \} from "\.\/FicheEnsemble";/, "même ligne d'action, donc même mise à jour");
   assert.match(src, /enEvidence \? "C'est fait" : "Terminer"/);
   assert.equal((src.match(/from\("invest_mission_actions"\)\.update/g) || []).length, 1, "une seule logique de mise à jour d'une action");
   assert.match(src, /code === "reporter"/);
