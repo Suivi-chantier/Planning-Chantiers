@@ -294,6 +294,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 - 17/12/2026 — 3.4 prête (n° 872) : arrêt pour la règle d'accès de 2 nouvelles tables (energie_bouteilles, energie_bouteilles_mouvements), même modèle que energie_equipements, page « Stock fluides » admin seul. Limites : correction d'un mouvement pas encore à l'écran ; n° de bouteille non unique (relivraison possible).
 - **Question en attente (17/12/2026)** : « J'applique pour le stock de bouteilles (n° 872) et les contrats d'entretien (n° 871) la même règle d'accès que pour le parc (bureau oui, ouvriers non, aucune suppression), avec les pages Stock fluides et Contrats visibles par vous seul, et je mets en ligne ? »
 
+- 18/12/2026 — François : « Oui » à la question ci-dessus (règle d'accès bureau pour 3.4 et 4.1, pages admin seul, mise en ligne).
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
