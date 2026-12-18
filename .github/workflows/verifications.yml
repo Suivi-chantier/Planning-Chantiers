@@ -2243,6 +2243,9 @@ jobs:
       - name: 'Accueil « Où en est votre projet ? » (textes par étape, étape inconnue, cas sans étape en cours, qui agit, aperçu identique)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-ou-en-est.mjs
+      - name: 'Portail client — dossier décalé : « en pause, reprise prévue le … » (date passée : rien de promis ; sans date : texte d''avant, jamais une date inventée) ; seule la date de reprise est ajoutée à la vue des dossiers et à l''aperçu administrateur (mêmes droits, aucune policy) ; deux clients fictifs : chacun lit sa date, jamais celle de l''autre ; motif jamais lisible ; retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-date-reprise.mjs
       - name: 'Carte « Votre conseiller » (champs publics seulement, étanchéité, sans photo / sans lien / sans conseiller / erreur, aucun bouton mort, aperçu identique, retour arrière)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-conseiller.mjs
