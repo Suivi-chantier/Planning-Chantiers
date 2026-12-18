@@ -1187,6 +1187,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-archive.mjs
 
+      # --- Fiche client style Salesforce : module de la nouvelle fiche (projet fiche-client-salesforce, tâche 1)
+      - name: 'Fiche client (maquette B) — en-tête chiffré : donnée absente « non renseigné », jamais 0 € ; même prochaine action, retard, qui agit, conseiller et phase que la carte de la frise ; bouton « Cocher « jalon » » absent si le jalon est prouvé, le dossier décalé, clos, hors frise ou la phase illisible ; dernier échange à la même date que la Synthèse ; missions empilées (en cours d''abord, archivées repliées avec motif) ; module pur ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fiche-client-vue.mjs
+
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
         if: ${{ !cancelled() }}
