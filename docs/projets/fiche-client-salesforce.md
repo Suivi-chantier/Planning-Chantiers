@@ -97,7 +97,7 @@ maintenus, notamment l'étape 8 (droits du portail client).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Inventaire des données de la fiche (requête réelle, lecture seule) + module pur `ficheClientVue.mjs` | en ligne | contrôles verts | tableau source par information ; « non renseigné » jamais 0 | #879 fusionnée le 18/12/2026 (commit f1c995b3, déploiement vérifié) |
 | 2 | En-tête chiffré + chemin en chevrons + bouton jalon | en ligne | contrôles verts | verif : mêmes chiffres que la frise | #881 fusionnée le 18/12/2026 (commit 3af3295d, déploiement vérifié) |
-| 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | en cours | contrôles verts + migration additive vérifiée (colonne courtier, appliquée) | verif : Financement coche les jalons ; rien supprimé | PR_T3 |
+| 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | en cours | contrôles verts + migration additive vérifiée (colonne courtier, appliquée) | verif : Financement coche les jalons ; rien supprimé | #883 |
 | 4 | Colonne Activité + onglet Historique | à faire | contrôles verts | verif : saisie en une fois, À venir / Passé | — |
 | 5 | Onglet Biens | à faire | contrôles verts | verif : statuts et avis des propositions | — |
 | 6 | Onglet Documents | à faire | contrôles verts | verif : acte via `signatureNotaire.mjs` | — |
@@ -334,4 +334,61 @@ non clos ; dossiers de test INV-2026-0023 et 0026 à part)
 **Points en suspens** : questions 1 à 3 de la tâche 1 (Matthieu). Si la
 réponse à la question 1 change la source de l'apport, seul `besoinClient` /
 `SOURCE_APPORT` est à revoir.
+
+### Tâche 3 — 18/12/2026 (sous-agent)
+
+- Demande de fusion #883, branche `claude/fiche-client-t3-1797586524`. `src/access.js`
+  inchangé, aucune policy ni fonction SECURITY DEFINER touchée (la fiche est dans la
+  page « CRM Clients », mêmes personnes qu'avant).
+- **Migration** `20261218111113_fiche_client_courtier_financement` (purement additive) :
+  colonne facultative `courtier` (texte) sur `invest_dossier_financements`. Vérifié
+  avant : SQL relu (un seul `alter table … add column if not exists` + un commentaire),
+  colonne absente, policies de la table existantes (`invest_dossier_financements_crm`
+  + `profero_collaborateurs_seulement`) ; essai dans une transaction annulée ;
+  `apply_migration` ; version 20261218111113 lue dans
+  `supabase_migrations.schema_migrations` ; fichier renommé. Aucune reprise de données :
+  le courtier du questionnaire n'est pas recopié.
+- Ce que voit le conseiller : la fiche s'ouvre sur l'onglet « Dossier » (onglets :
+  Dossier · Suivi · Patrimoine & documents · Activité). Missions empilées (en cours
+  d'abord, la plus récente en haut, dépliées ; archivées repliées avec date et motif) ;
+  blocs repliables « Informations de la mission » (projet, lettre signée le, compromis,
+  étape en cours, prochaine action, échéance — clic ou ✎, Entrée enregistre),
+  « Financement » (dossier bancaire, courtier, banques, accord de principe, offre de
+  prêt, jalons) et « Tâches de l'étape » (case à cocher).
+- Fichiers : `OngletDossierFiche.jsx` (nouveau, écran), `ficheDossierEcriture.js`
+  (nouveau, écritures), `ficheClientVue.mjs` (`informationsMission`,
+  `preparerChampMission`, `financementMission`, `courtierFinancement`, `preparerBanque`,
+  `preparerFinancement`, `tachesEtape`), `crmV2Vue.mjs` (onglet Dossier par défaut),
+  `FicheClientV2.jsx` (branchement ; phases lues pour toutes les missions du client),
+  `sourcesPhases.mjs` (colonnes financement / banques élargies, dont `courtier`),
+  `calculFinancement.mjs` (`ligneBanqueAEcrire`, utilisée aussi par
+  `FinancementMission.jsx`), migration, `scripts/verif-fiche-client-dossier.mjs`
+  (8 contrôles, lot `rapides-3`), entrée `journalMaj.js`. Vérifications adaptées :
+  `verif-crm-fiche-client-bandeau`, `verif-invest-crm-v2`, `verif-fiche-client-v1`,
+  `verif-fiche-client-entete`, `verif-fiche-client-vue`, `verif-invest-financement-ecran`.
+
+**Choix faits**
+
+- Jalons du financement : rien de nouveau, phasesCrm les déduisait déjà (dossier
+  « prêt » / « transmis » → Dossier bancaire ; banque « offre reçue » / « offre
+  acceptée » → Offre de prêt). Le bloc affiche les lignes lues par le chargement des
+  phases (colonnes élargies) et relit les jalons par `vueJalons` ; après chaque
+  enregistrement la fiche relit tout. Aucun cochage par `jalonsEcriture.js`.
+- Financement visible à partir de la phase Achat du chemin ; avant Achat il reste
+  visible si des données existent déjà (rien n'est caché), sinon une ligne dit
+  pourquoi il est masqué. Lecture impossible ≠ absence.
+- Prochaine action / échéance : celles de l'étape où agir (`etapeAAgir`), la même
+  étape dont la carte de la frise tire sa prochaine action ; modification par le geste
+  d'étape `preparerGeste`. Compromis : le jalon « Compromis signé » (lecture seule,
+  saisie dans l'onglet Acquisition de la mission). Projet : `libelle` de la mission
+  (tracé par le journal existant des missions). Une valeur vide est refusée : rien
+  n'est effacé.
+- Banques : modification ligne par ligne (nom, statut, demandé, accordé, taux, date de
+  réponse) et ajout ; seules ces colonnes sont envoyées, contact / garantie /
+  conditions restent intacts. Pas de retrait depuis la fiche. Plan de financement,
+  garanties, conditions : « Saisie détaillée dans la mission ».
+- Trace : `updated_by` / `updated_at` du financement (comme l'onglet Financement) ;
+  journal existant pour missions et étapes ; aucune nouvelle trace créée.
+- L'onglet Suivi garde la liste des missions (formulaire « Nouvelle mission »,
+  préconisations Offre 3, lecture des étapes) tant que son contenu n'a pas déménagé.
 
