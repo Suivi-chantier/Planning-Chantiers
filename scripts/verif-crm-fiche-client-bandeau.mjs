@@ -34,19 +34,21 @@ const test = (nom, f) => {
 };
 const CLES = V.ONGLETS_CLIENT.map((o) => o.cle);
 
-test("1. trois onglets : Suivi · Patrimoine & documents · Activité (les mêmes pour tous les clients)", () => {
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Suivi", "Patrimoine & documents", "Activité"]);
-  assert.deepEqual(CLES, ["ensemble", "patrimoine_documents", "activite"], "clé « ensemble » conservée pour Suivi (fil d'Ariane, écrans mission)");
+test("1. onglets : Dossier (par défaut, fiche-client-salesforce tâche 3) · Suivi · Patrimoine & documents · Activité (les mêmes pour tous les clients)", () => {
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Suivi", "Patrimoine & documents", "Activité"]);
+  assert.deepEqual(CLES, ["dossier", "ensemble", "patrimoine_documents", "activite"], "clé « ensemble » conservée pour Suivi (fil d'Ariane, écrans mission)");
+  assert.equal(V.ONGLET_PAR_DEFAUT, "dossier");
   assert.deepEqual(V.ongletsClient({ sujet_structuration: true }), V.ONGLETS_CLIENT);
   assert.match(FICHE, /<Onglets T=\{T\} compact onglets=\{ONGLETS_CLIENT\} actif=\{onglet\} onChange=\{allerA\} \/>/);
 });
 
-test("2. chaque ancien nom d'onglet → nouvel onglet + bloc visé ; nom inconnu ou absent → Suivi", () => {
+test("2. chaque ancien nom d'onglet → nouvel onglet + bloc visé ; nom inconnu ou absent → Dossier (onglet par défaut)", () => {
   const attendu = {
     ensemble: ["ensemble", null], missions: ["ensemble", "missions"], structuration: ["ensemble", "missions"], operations: ["ensemble", null],
     patrimoine: ["patrimoine_documents", "patrimoine"], documents: ["patrimoine_documents", "documents"],
     activite: ["activite", null], historique: ["activite", null], patrimoine_documents: ["patrimoine_documents", null],
-    inconnu: ["ensemble", null], "": ["ensemble", null], undefined: ["ensemble", null], null: ["ensemble", null],
+    dossier: ["dossier", null],
+    inconnu: ["dossier", null], "": ["dossier", null], undefined: ["dossier", null], null: ["dossier", null],
   };
   for (const [cle, [onglet, ancre]] of Object.entries(attendu)) {
     const c = cle === "undefined" ? undefined : cle === "null" ? null : cle;

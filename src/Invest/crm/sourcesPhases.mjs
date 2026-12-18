@@ -17,8 +17,10 @@ export const SOURCES_PHASES = Object.freeze([
   { cle: "pieces", table: "invest_dossier_pieces", nom: "documents", colonnes: "dossier_id,categorie,statut,recu_le,chemin,nom_fichier", par: "dossier_id" },
   { cle: "propositions", table: "invest_propositions", nom: "biens proposés", colonnes: "client_id,statut,date_proposition,montrer_client,bien:invest_biens(visite_data)", par: "client_id" },
   { cle: "acquisitions", table: "invest_dossier_acquisitions", nom: "acquisition", colonnes: "*", par: "dossier_id" },
-  { cle: "financements", table: "invest_dossier_financements", nom: "financement", colonnes: "dossier_id,dossier_statut,transmis_le", par: "dossier_id" },
-  { cle: "banques", table: "invest_dossier_banques", nom: "banques", colonnes: "dossier_id,statut,reponse_le", par: "dossier_id" },
+  // Financement et banques : colonnes élargies (projet fiche-client-salesforce, tâche 3) — le bloc « Financement » de la
+  // fiche client s'affiche à partir de CES lignes, celles-là mêmes qui cochent « Dossier bancaire » et « Offre de prêt ».
+  { cle: "financements", table: "invest_dossier_financements", nom: "financement", colonnes: "dossier_id,dossier_statut,transmis_le,courtier,updated_by,updated_at", par: "dossier_id" },
+  { cle: "banques", table: "invest_dossier_banques", nom: "banques", colonnes: "id,dossier_id,banque,statut,montant_demande,montant_accorde,taux_pct,demande_le,reponse_le,validite_offre_le,retenue,created_at", par: "dossier_id" },
   { cle: "jalons", table: "invest_dossier_jalons", nom: "jalons cochés", colonnes: "*", par: "dossier_id" },
 ]);
 

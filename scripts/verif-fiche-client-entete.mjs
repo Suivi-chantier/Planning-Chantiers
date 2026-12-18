@@ -191,8 +191,9 @@ test("5. écran : tout vient de ficheClientVue, gestes existants, rien de l'anci
   assert.match(fc, /const tete = enTeteFiche\(\{ client: donnees\.client, ligne, structuration: donnees\.structuration, phases: phasesFiche, illisible: donnees\.dossiersIllisibles \}, aujourdhui\);/);
   assert.match(fc, /cheminFiche\(\{ dossier: choixFiche\.dossier, phases: phasesFiche, aujourdhui \}\)/);
   assert.match(fc, /const echange = dernierEchange\(donnees\.notesIllisibles \? null : donnees\.notes, /, "notes illisibles : « lecture impossible »");
-  assert.match(fc, /chargerSourcesPhases\(\[dossierFiche\]\)/, "même lecture groupée que la frise, pour la mission montrée");
-  assert.match(fc, /donneesPhasesParDossier\(\{ dossiers: \[dossierFiche\], etapes: donnees\.etapes, sources \}\)/);
+  // Tâche 3 : la lecture couvre toutes les missions du client (onglet Dossier), la mission montrée comprise.
+  assert.match(fc, /chargerSourcesPhases\(donnees\.dossiers\)/, "même lecture groupée que la frise, pour les missions du client");
+  assert.match(fc, /donneesPhasesParDossier\(\{ dossiers: donnees\.dossiers, etapes: donnees\.etapes, sources \}\)/);
   // Aucun recalcul dans l'en-tête : ni montant, ni retard, ni phase.
   assert.ok(!/besoinClient|capaciteBancaire|joursDeRetard|vueJalons|jaugePhase|friseCartes|derniersContacts|pilotageDossier|missionPilotee|supabase/.test(ent), "l'en-tête ne calcule ni ne lit rien");
   assert.match(ent, /tete\.chiffres\.map\(\(c\) => <Chiffre /);
@@ -212,8 +213,10 @@ test("5. écran : tout vient de ficheClientVue, gestes existants, rien de l'anci
 
 test("6. journal des mises à jour ; une étape dans un lot « rapides-* »", () => {
   const j = lire("src/Renovation/journalMaj.js");
-  const premier = j.slice(j.indexOf("JOURNAL_MAJ = ["), j.indexOf("\n  },", j.indexOf("JOURNAL_MAJ = [")));
-  assert.match(premier, /titre: "Fiche client Invest : nouvel en-tête chiffré et chemin des 4 phases/, "entrée en tête du journal");
+  // Tâche 3 : l'entrée de l'onglet Dossier passe en tête ; celle de l'en-tête reste dans le journal, juste après.
+  const debut = j.indexOf("titre: \"Fiche client Invest : nouvel en-tête chiffré et chemin des 4 phases");
+  assert.ok(debut > 0, "entrée présente dans le journal");
+  const premier = j.slice(debut, j.indexOf("\n  },", debut));
   assert.match(premier, /pages: \[\{ id: "crm", label: "CRM Clients" \}\]/);
   const wf = lire(".github/workflows/verifications.yml");
   const i = wf.indexOf("run: node scripts/verif-fiche-client-entete.mjs");

@@ -46,6 +46,26 @@ export function erreursBanque(b = {}) {
   return e;
 }
 
+/** Colonnes chiffrées d'une banque (invest_dossier_banques). */
+export const CHAMPS_CHIFFRES_BANQUE = Object.freeze(["montant_demande", "montant_accorde", "taux_pct", "duree_ans", "assurance_mensuelle", "frais_dossier", "frais_garantie"]);
+const texteOuNull = (v) => String(v ?? "").trim() || null;
+
+/**
+ * Ligne écrite dans invest_dossier_banques pour une banque saisie : LA préparation unique, utilisée par l'onglet
+ * Financement de la mission (FinancementMission.jsx) et par le bloc Financement de la fiche client (projet
+ * fiche-client-salesforce, tâche 3). Texte vide → null ; nombre illisible → null ; « retenue » seulement si la banque
+ * est retenable (accord / offre et montant accordé).
+ */
+export function ligneBanqueAEcrire(b = {}, { dossierId, clientId, maintenant }) {
+  const retenable = STATUTS_RETENABLES.includes(b.statut) && nombre(b.montant_accorde) !== null;
+  return {
+    id: b.id, dossier_id: dossierId, client_id: clientId, banque: String(b.banque || "").trim(), contact: texteOuNull(b.contact), statut: b.statut,
+    garantie: texteOuNull(b.garantie), conditions: texteOuNull(b.conditions), commentaire: texteOuNull(b.commentaire),
+    demande_le: b.demande_le || null, reponse_le: b.reponse_le || null, validite_offre_le: b.validite_offre_le || null, retenue: !!b.retenue && retenable,
+    ...Object.fromEntries(CHAMPS_CHIFFRES_BANQUE.map((cle) => [cle, nombre(b[cle])])), updated_at: maintenant,
+  };
+}
+
 /** Lignes libres du plan : lignes vides ignorées, montant positif exigé. */
 export function nettoyerLignes(lignes = []) {
   return (Array.isArray(lignes) ? lignes : []).map((l) => ({ libelle: String(l?.libelle || "").trim(), montant: nombre(l?.montant) }))
