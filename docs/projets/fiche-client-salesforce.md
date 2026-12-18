@@ -96,7 +96,7 @@ maintenus, notamment l'étape 8 (droits du portail client).
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Inventaire des données de la fiche (requête réelle, lecture seule) + module pur `ficheClientVue.mjs` | en ligne | contrôles verts | tableau source par information ; « non renseigné » jamais 0 | #879 fusionnée le 18/12/2026 (commit f1c995b3, déploiement vérifié) |
-| 2 | En-tête chiffré + chemin en chevrons + bouton jalon | en cours | contrôles verts | verif : mêmes chiffres que la frise | PR_T2 |
+| 2 | En-tête chiffré + chemin en chevrons + bouton jalon | en cours | contrôles verts | verif : mêmes chiffres que la frise | #881 |
 | 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | à faire | contrôles verts (+ migration additive vérifiée si besoin) | verif : Financement coche les jalons ; rien supprimé | — |
 | 4 | Colonne Activité + onglet Historique | à faire | contrôles verts | verif : saisie en une fois, À venir / Passé | — |
 | 5 | Onglet Biens | à faire | contrôles verts | verif : statuts et avis des propositions | — |
@@ -263,7 +263,7 @@ non clos ; dossiers de test INV-2026-0023 et 0026 à part)
 
 ### Tâche 2 — 18/12/2026 (sous-agent)
 
-- Demande de fusion PR_T2, branche `BRANCHE_T2`. Aucune migration, aucune
+- Demande de fusion #881, branche `claude/fiche-client-t2-1797585259`. Aucune migration, aucune
   écriture nouvelle en base, aucun droit modifié, `src/access.js` inchangé
   (la fiche client est dans la page « CRM Clients », déjà ouverte aux mêmes
   personnes qu'avant).
