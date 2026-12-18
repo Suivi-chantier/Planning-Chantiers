@@ -245,9 +245,10 @@ const CAS = {
   erreur: S(null, { message: "relation portail_recherche does not exist" }),
   chargement: undefined,
 };
-test("14. carte juste après celle du conseiller ; critères complets lisibles ; renvoi vers le conseiller", () => {
+test("14. carte en tête de « Préparé pour vous » (lancement 4l) ; critères complets lisibles ; renvoi vers le conseiller", () => {
   const h = html(CAS.complet);
-  assert.match(h, /id="pc-conseiller"[\s\S]*?<\/section><section class="pc-carte" id="pc-recherche"/, "juste après la carte du conseiller");
+  assert.match(h, /<h2 class="pc-groupe">Préparé pour vous<\/h2><section class="pc-carte" id="pc-recherche"/, "en tête de « Préparé pour vous »");
+  assert.ok(h.indexOf('id="pc-recherche"') < h.indexOf('id="pc-conseiller"'), "avant la carte du conseiller");
   const c = texteVisible(carte(h));
   for (const t of ["Votre recherche", "Budget", "250 000 €", "Zone recherchée", "Ville fictive", "Rendement visé", "6,5 % minimum", "Stratégie", "Patrimoine", "Sans travaux", "Apport prévu", "40 000 €", "Un changement ? Parlez-en à votre conseiller."])
     assert.ok(c.includes(t), `attendu : ${t}`);
