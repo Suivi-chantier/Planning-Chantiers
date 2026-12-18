@@ -10,6 +10,8 @@
 //   - bandeau clés : téléphone en tel:, e-mail en mailto:, budget / étape / prochaine action relus des calculs existants,
 //     donnée absente écrite « Non renseigné » (jamais 0), échéance en rouge si en retard ;
 //   - boutons rapides Appeler / E-mail désactivés avec explication quand la coordonnée manque.
+// Projet fiche-client-salesforce, tâche 4 : l'onglet « Activité » est absorbé par la colonne de droite (Activité ·
+// Historique) ; ses anciennes clés ouvrent l'onglet par défaut, colonne sur « Historique ».
 // Données fictives uniquement.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -34,9 +36,9 @@ const test = (nom, f) => {
 };
 const CLES = V.ONGLETS_CLIENT.map((o) => o.cle);
 
-test("1. onglets : Dossier (par défaut, fiche-client-salesforce tâche 3) · Suivi · Patrimoine & documents · Activité (les mêmes pour tous les clients)", () => {
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Suivi", "Patrimoine & documents", "Activité"]);
-  assert.deepEqual(CLES, ["dossier", "ensemble", "patrimoine_documents", "activite"], "clé « ensemble » conservée pour Suivi (fil d'Ariane, écrans mission)");
+test("1. onglets : Dossier (par défaut, fiche-client-salesforce tâche 3) · Suivi · Patrimoine & documents ; Activité dans la colonne (tâche 4)", () => {
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Suivi", "Patrimoine & documents"]);
+  assert.deepEqual(CLES, ["dossier", "ensemble", "patrimoine_documents"], "clé « ensemble » conservée pour Suivi (fil d'Ariane, écrans mission)");
   assert.equal(V.ONGLET_PAR_DEFAUT, "dossier");
   assert.deepEqual(V.ongletsClient({ sujet_structuration: true }), V.ONGLETS_CLIENT);
   assert.match(FICHE, /<Onglets T=\{T\} compact onglets=\{ONGLETS_CLIENT\} actif=\{onglet\} onChange=\{allerA\} \/>/);
@@ -46,14 +48,14 @@ test("2. chaque ancien nom d'onglet → nouvel onglet + bloc visé ; nom inconnu
   const attendu = {
     ensemble: ["ensemble", null], missions: ["ensemble", "missions"], structuration: ["ensemble", "missions"], operations: ["ensemble", null],
     patrimoine: ["patrimoine_documents", "patrimoine"], documents: ["patrimoine_documents", "documents"],
-    activite: ["activite", null], historique: ["activite", null], patrimoine_documents: ["patrimoine_documents", null],
+    activite: ["dossier", "historique", "historique"], historique: ["dossier", "historique", "historique"], patrimoine_documents: ["patrimoine_documents", null],
     dossier: ["dossier", null],
     inconnu: ["dossier", null], "": ["dossier", null], undefined: ["dossier", null], null: ["dossier", null],
   };
-  for (const [cle, [onglet, ancre]] of Object.entries(attendu)) {
+  for (const [cle, [onglet, ancre, colonne]] of Object.entries(attendu)) {
     const c = cle === "undefined" ? undefined : cle === "null" ? null : cle;
     assert.equal(V.ongletValide(c), onglet, `ongletValide(${cle})`);
-    assert.deepEqual(V.cibleOnglet(c), { onglet, ancre }, `cibleOnglet(${cle})`);
+    assert.deepEqual(V.cibleOnglet(c), colonne ? { onglet, ancre, colonne } : { onglet, ancre }, `cibleOnglet(${cle})`);
   }
   for (const [ancienne, nouvelle] of Object.entries(V.ONGLET_HERITE)) assert.ok(CLES.includes(nouvelle), `${ancienne} → ${nouvelle} doit être un onglet existant`);
 });
@@ -80,7 +82,7 @@ test("4. valeurs envoyées par les écrans mission (onClientOnglet) et le fil d'
   assert.match(FICHE, /useState\(\(\) => cibleOnglet\(ongletInitial\)\.onglet\)/, "onglet de départ traduit par cibleOnglet (donc ongletValide)");
 });
 
-test("5. aucun bloc perdu : Suivi = vue d'ensemble + missions ; Patrimoine puis Documents ; Activité inchangée", () => {
+test("5. aucun bloc perdu : Suivi = vue d'ensemble + missions ; Patrimoine puis Documents ; Activité dans la colonne", () => {
   for (const k of (FICHE.match(/onglet === "([a-z_]+)"/g) || []).map((x) => x.match(/"([a-z_]+)"/)[1])) assert.ok(CLES.includes(k), `onglet === "${k}" : clé d'onglet inexistante`);
   const suivi = FICHE.indexOf('onglet === "ensemble" && <FicheEnsemble');
   const missions = FICHE.search(/onglet === "ensemble" && \(\s*<div id="fiche-missions"[\s\S]*?<FicheMissions /);
@@ -88,7 +90,7 @@ test("5. aucun bloc perdu : Suivi = vue d'ensemble + missions ; Patrimoine puis 
   for (const bloc of ["CarteOpportunitesCrm", "PropositionsEnvoyeesClient", "SansReponseClient", "MessagesClient", "RecapHebdoClient", "BlocRenovationInvest"]) assert.ok(FICHE.includes(`<${bloc} `), bloc);
   const pd = FICHE.slice(FICHE.indexOf('onglet === "patrimoine_documents"'));
   assert.ok(pd.indexOf('id="fiche-patrimoine"') < pd.indexOf("<FichePatrimoine ") && pd.indexOf("<FichePatrimoine ") < pd.indexOf('id="fiche-documents"') && pd.indexOf('id="fiche-documents"') < pd.indexOf("<FicheDocuments "), "patrimoine puis documents, chacun avec son ancre");
-  assert.match(FICHE, /\{onglet === "activite" && <FicheActivite /);
+  assert.match(lire("src/Invest/crm/FicheColonneActivite.jsx"), /<HistoriqueFiche T=\{T\} historique=\{historique\}/, "l'ancien onglet Activité = onglet Historique de la colonne");
   assert.ok(!/onglet === "(missions|patrimoine|documents)"/.test(FICHE), "plus d'ancien onglet affiché seul");
 });
 

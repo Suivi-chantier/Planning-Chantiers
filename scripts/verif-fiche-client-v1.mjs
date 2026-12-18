@@ -181,8 +181,9 @@ test("12. missions : Offre 2 et Offre 3 coexistent ; une étude sans dossier d'O
   assert.deepEqual([rien.enCours.length, rien.terminees.length], [0, 0], "client sans mission : états vides, pas d'erreur");
 });
 test("13. onglets : Dossier (fiche-client-salesforce, tâche 3, par défaut) puis les trois de simplification-crm, anciennes clés redirigées, plus de bouton « Sujet de structuration » ni d'onglet Structuration", () => {
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Suivi", "Patrimoine & documents", "Activité"]);
-  assert.equal(V.ongletValide("historique"), "activite"); assert.equal(V.ongletValide("structuration"), "ensemble"); assert.equal(V.ongletValide(undefined), "dossier");
+  // fiche-client-salesforce, tâche 4 : l'onglet Activité passe dans la colonne de droite (Activité · Historique).
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Suivi", "Patrimoine & documents"]);
+  assert.equal(V.ongletValide("historique"), "dossier"); assert.equal(V.cibleOnglet("historique").colonne, "historique"); assert.equal(V.ongletValide("structuration"), "ensemble"); assert.equal(V.ongletValide(undefined), "dossier");
   assert.equal(V.ongletValide("missions"), "ensemble"); assert.equal(V.ongletValide("patrimoine"), "patrimoine_documents"); assert.equal(V.ongletValide("documents"), "patrimoine_documents");
   assert.deepEqual(V.cibleOnglet("structuration"), { onglet: "ensemble", ancre: "missions" }, "l'ancienne clé mène au bloc des missions, où s'ouvre l'étude");
 });
@@ -194,10 +195,10 @@ test("14. câblage : en-tête, ordre de la vue d'ensemble, aucun envoi sans conf
   assert.ok(e.indexOf('libelle="Appeler"') > 0 && e.indexOf('libelle="Appeler"') < e.indexOf("•••"));
   assert.ok(fc.indexOf('libelle: "＋ Nouvelle mission"') > 0 && fc.indexOf('libelle: "＋ Nouvelle mission"') < fc.indexOf('libelle: "＋ Note"'));
   for (const l of ["Modifier le client", "Gérer l'accès au portail", "Archiver le client", "Journal système"]) assert.ok(tout.includes(l), l);
-  // Tâche 3 (simplification-crm) : colonne de droite = Saisie rapide · Prochaine action · À faire · Activité récente ;
+  // fiche-client-salesforce, tâche 4 : colonne de droite = Noter un échange · À venir · Passé (+ onglet Historique) ;
   // centre du Suivi = Missions en cours (FicheMissions) puis État du dossier (FicheEnsemble).
-  const col = f("FicheColonneActivite"), q = col.indexOf('titre="Saisie rapide"'), p = col.indexOf("<ProchaineAction "), u = col.indexOf("<AFaireMaintenant "), a = col.indexOf("<ActiviteRecente ");
-  assert.ok(q > 0 && p > q && u > p && a > u, "colonne : Saisie rapide · Prochaine action · À faire · Activité récente");
+  const col = f("FicheColonneActivite"), q = col.indexOf('titre="Noter un échange"'), u = col.indexOf("<AVenir "), a = col.indexOf("<Passe ");
+  assert.ok(q > 0 && u > q && a > u, "colonne : Noter un échange · À venir · Passé");
   assert.ok(f("FicheMissions").includes('titre="Aucune mission en cours"') && f("FicheEnsemble").includes('titre="État du dossier"'));
   const fiche = f("FicheClientV2");
   assert.ok(fiche.indexOf('<div id="fiche-missions"') < fiche.indexOf("<FicheEnsemble ") && fiche.indexOf("<FicheEnsemble ") < fiche.indexOf("<FicheColonneActivite "), "Missions · État du dossier · colonne de droite");

@@ -40,3 +40,13 @@ export async function enregistrerFinancement({ dossier, saisie, auteur, aujourdh
   if (p.erreurs.length) return p.erreurs.join(" ");
   return resultat(await supabase.from("invest_dossier_financements").upsert(p.ligne, { onConflict: "dossier_id" }).select("dossier_id"));
 }
+
+/**
+ * Prochaine action + date saisies avec un échange (colonne Activité, tâche 4) : la préparation vient de preparerEchange,
+ * qui applique preparerChampMission → preparerGeste (gestes « prochaine_action » et « echeance » de l'étape), exactement
+ * comme les Informations de la mission ci-dessus. Même table, même ligne, même journal d'étape.
+ */
+export async function enregistrerEtapeEchange(etape) {
+  if (!etape?.id || etape.table !== "invest_dossier_etapes") return "Étape introuvable : rechargez la fiche.";
+  return resultat(await supabase.from(etape.table).update(etape.patch).eq("id", etape.id).select("id"));
+}

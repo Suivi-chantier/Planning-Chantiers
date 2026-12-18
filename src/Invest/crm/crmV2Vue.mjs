@@ -33,12 +33,13 @@ export const VUES_CRM = Object.freeze([
 // pour « Suivi » : c'est celle qu'envoient déjà le fil d'Ariane de la mission et les écrans mission.
 // Projet fiche-client-salesforce, tâche 3 : « Dossier » (missions empilées, maquette B) devient l'onglet par défaut.
 // Les autres onglets restent tant que leur contenu n'a pas déménagé (Biens, Documents, Profil : tâches 5 à 7).
+// Tâche 4 : l'ancien onglet « Activité » est absorbé par la colonne de droite (Activité · Historique) ; ses anciennes
+// clés (« activite », « historique ») ouvrent la fiche sur l'onglet par défaut, colonne sur « Historique ».
 export const ONGLET_PAR_DEFAUT = "dossier";
 export const ONGLETS_CLIENT = Object.freeze([
   { cle: "dossier", libelle: "Dossier" },
   { cle: "ensemble", libelle: "Suivi" },
   { cle: "patrimoine_documents", libelle: "Patrimoine & documents" },
-  { cle: "activite", libelle: "Activité" },
 ]);
 
 /**
@@ -46,14 +47,16 @@ export const ONGLETS_CLIENT = Object.freeze([
  * Missions est regroupé dans Suivi ; Patrimoine et Documents dans « Patrimoine & documents ».
  */
 export const ONGLET_HERITE = Object.freeze({
-  historique: "activite", structuration: "ensemble", operations: "ensemble",
+  historique: ONGLET_PAR_DEFAUT, activite: ONGLET_PAR_DEFAUT, structuration: "ensemble", operations: "ensemble",
   missions: "ensemble", patrimoine: "patrimoine_documents", documents: "patrimoine_documents",
 });
 export const ongletValide = (cle) => (ONGLETS_CLIENT.some((o) => o.cle === cle) ? cle : ONGLET_HERITE[cle] ?? ONGLET_PAR_DEFAUT);
 
 /** Bloc visé par une ancienne clé, dans son nouvel onglet : la fiche s'y place directement (aucun bloc perdu). */
-export const ANCRE_ONGLET = Object.freeze({ missions: "missions", structuration: "missions", patrimoine: "patrimoine", documents: "documents" });
-export const cibleOnglet = (cle) => ({ onglet: ongletValide(cle), ancre: ANCRE_ONGLET[cle] ?? null });
+export const ANCRE_ONGLET = Object.freeze({ missions: "missions", structuration: "missions", patrimoine: "patrimoine", documents: "documents", activite: "historique", historique: "historique" });
+/** Onglet de la colonne de droite ouvert par une ancienne clé (l'ancien onglet Activité = « Historique »). */
+export const COLONNE_ONGLET = Object.freeze({ activite: "historique", historique: "historique" });
+export const cibleOnglet = (cle) => ({ onglet: ongletValide(cle), ancre: ANCRE_ONGLET[cle] ?? null, ...(COLONNE_ONGLET[cle] ? { colonne: COLONNE_ONGLET[cle] } : {}) });
 
 /** Les onglets sont les mêmes pour tous les clients : la structuration s'ouvre depuis les missions du Suivi (Offre 3). */
 export function ongletsClient() {

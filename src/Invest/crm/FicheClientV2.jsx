@@ -17,6 +17,9 @@
 // Projet fiche-client-salesforce, tâche 3 : onglet « Dossier », onglet par défaut (OngletDossierFiche : missions empilées,
 // Informations de la mission modifiables sur place, Financement à partir de la phase Achat, Tâches de l'étape). Les
 // phases sont lues pour toutes les missions du client (même chargement groupé que la frise).
+// Projet fiche-client-salesforce, tâche 4 : colonne de droite de la maquette B (FicheColonneActivite) en deux onglets,
+// « Activité » (saisie d'un échange en une fois, À venir, Passé) et « Historique » (tout l'historique, filtres, journal
+// système, jalons) ; l'ancien onglet « Activité » des onglets du bas y est absorbé (ses clés ouvrent « Historique »).
 // Tâche 3 (simplification-crm) : colonne de droite permanente « À faire & activité » (FicheColonneActivite : saisie rapide, prochaines actions,
 // activité récente) à côté des onglets Suivi et Patrimoine & documents ; sous ~1100 px elle passe sous le contenu.
 // Patrimoine et Documents s'ouvrent dans un panneau latéral sur place (PanneauLateral) au lieu de changer d'onglet ;
@@ -28,7 +31,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
 import { clientStrategy } from "../_shared";
 import { ONGLETS_CLIENT, cibleOnglet, construireClient } from "./crmV2Vue";
-import { construireMissions, completudePatrimoine, syntheseDocuments, actionsAFaire, etatDossier, filtrerActivite, piecesEtude, bandeauClient } from "./ficheOffres";
+import { construireMissions, completudePatrimoine, syntheseDocuments, actionsAFaire, etatDossier, piecesEtude, bandeauClient } from "./ficheOffres";
 import AccesPortail, { ROLES_GESTIONNAIRES } from "./AccesPortail";
 import ApercuClient from "./ApercuClient";
 import DemandeTelephoneClient from "./DemandeTelephoneClient";
@@ -39,7 +42,6 @@ import FicheEnsemble from "./FicheEnsemble";
 import FicheMissions from "./FicheMissions";
 import FichePatrimoine from "./FichePatrimoine";
 import FicheDocuments from "./FicheDocuments";
-import FicheActivite from "./FicheActivite";
 import FicheColonneActivite from "./FicheColonneActivite";
 import { ETUDE } from "./MissionPleinePage";
 import CarteOpportunitesCrm from "../opportunites/CarteOpportunitesCrm";
@@ -50,7 +52,7 @@ import RecapHebdoClient from "./RecapHebdoClient";
 import PretPortailClient from "./PretPortailClient";
 import RelanceClient from "./RelanceClient";
 import { pilotageDossier } from "../dossiers/pilotage";
-import { enTeteFiche, cheminFiche, dernierEchange, dossierDeLaFiche, ligneDuDossier, autresMissionsTexte } from "./ficheClientVue";
+import { enTeteFiche, cheminFiche, dernierEchange, dossierDeLaFiche, ligneDuDossier, autresMissionsTexte, historiqueFiche } from "./ficheClientVue";
 import { chargerSourcesPhases } from "./phasesChargement";
 import { donneesPhasesParDossier } from "./sourcesPhases";
 import { STATUTS_CLOTURABLES } from "./clotureDossier";
@@ -75,6 +77,8 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   // Onglet affiché + bloc où se placer (ancienne clé « documents » → onglet Patrimoine & documents, bloc Documents).
   const [onglet, setOnglet] = useState(() => cibleOnglet(ongletInitial).onglet);
   const [ancre, setAncre] = useState(() => (cibleOnglet(ongletInitial).ancre ? { cle: cibleOnglet(ongletInitial).ancre, n: 0 } : null));
+  // Onglet de la colonne de droite : "activite" | "historique" (anciennes clés « activite » / « historique » → Historique).
+  const [colonne, setColonne] = useState(() => cibleOnglet(ongletInitial).colonne || "activite");
   const [rev, setRev] = useState(0);
   const [modifie, setModifie] = useState(false);
   const [portailOuvert, setPortailOuvert] = useState(false);
@@ -104,7 +108,7 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const onOuvrirMission = (dossierId) => ouvrirMissionCrm?.(dossierId);
   const onOuvrirEtude = () => ouvrirMissionCrm?.(ETUDE);
   // Toute navigation interne passe par cibleOnglet : les anciennes clés restent valables (missions, patrimoine, documents…).
-  const allerA = (cle) => { const c = cibleOnglet(cle); setOnglet(c.onglet); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
+  const allerA = (cle) => { const c = cibleOnglet(cle); setOnglet(c.onglet); if (c.colonne) setColonne(c.colonne); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
   // « Nouvelle mission » : le formulaire s'ouvre dans la liste des missions du Suivi.
   const onNouvelleMission = () => { setSignalNouvelle((n) => n + 1); allerA("missions"); };
   // « Compléter », « Demander », tuiles Patrimoine / Documents : panneau latéral sur place. Déjà dans l'onglet
@@ -147,7 +151,7 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
     if (!ancre || !pret) return;
     const el = typeof document !== "undefined" ? document.getElementById(`fiche-${ancre.cle}`) : null;
     if (el?.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [ancre, onglet, pret]);
+  }, [ancre, onglet, colonne, pret]);
   const rafraichir = () => setRev((x) => x + 1);
   // Arrivée depuis « Noter l'échange » d'une liste (téléphone) : une fois la fiche affichée, le curseur se place dans la
   // saisie de note existante, comme après « ＋ Note ».
@@ -188,7 +192,9 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       : (() => { const v = cheminFiche({ dossier: null }); return { ...v, etat: "hors_frise", phases: v.phases.map((p) => ({ ...p, etat: "a_venir" })), raison: "aucune mission", boutonAbsent: "aucune mission : rien à cocher" }; })();
     // Notes illisibles : « lecture impossible », jamais « aucun échange noté ».
     const echange = dernierEchange(donnees.notesIllisibles ? null : donnees.notes, donnees.client?.id ?? clientId);
-    return { missions, docs, completude, actions, etat, bandeau, tete, chemin, echange, activite: filtrerActivite(vue.historique, { filtre: "tout", technique: false }), piecesEtude: piecesEtude(donnees.structuration?.donnees) };
+    // Historique de la colonne : notes + événements des missions + jalons atteints (mêmes jalons que le chemin des phases).
+    const historique = historiqueFiche({ historique: vue.historique, dossiers: donnees.dossiers, phases: phasesFiche });
+    return { missions, docs, completude, actions, etat, bandeau, tete, chemin, echange, historique, piecesEtude: piecesEtude(donnees.structuration?.donnees) };
   }, [donnees, vue, depotsClient, reponsesClient, telephoneAVerifier, portail, aujourdhui, choixFiche, phasesFiche, clientId]);
 
   if (erreur) return (<><FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: "Client" }]} /><Vide T={T} titre="Client illisible" texte={erreur} /></>);
@@ -210,12 +216,12 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const missionsEnCoursFiche = donnees.dossiers.filter((d) => choixFiche?.enCoursIds.includes(d.id)).map((d) => ({ id: d.id, reference: d.reference || "sans référence", libelle: d.libelle || null }));
   const menu = [
     { cle: "nouvelle", libelle: "＋ Nouvelle mission", onClick: onNouvelleMission },
-    { cle: "note", libelle: "＋ Note", onClick: () => setSignalNote((n) => n + 1) },
+    { cle: "note", libelle: "＋ Note", onClick: () => { setColonne("activite"); setSignalNote((n) => n + 1); } },
     dossierFiche && STATUTS_CLOTURABLES.includes(dossierFiche.statut) && { cle: "cloturer", libelle: "Clôturer le dossier (projet terminé, client renonce, projet abandonné…)" },
     renderModifierClient && { cle: "modifier", libelle: "Modifier le client", onClick: () => setModifie(true) },
     gestionnaire && { cle: "portail", libelle: "Gérer l'accès au portail", onClick: () => setPortailOuvert(true) },
     admin && { cle: "apercu", libelle: "Voir comme le client", onClick: () => setApercu(true) },
-    { cle: "journal", libelle: "Journal système", onClick: () => { setJournal(true); setOnglet("activite"); } },
+    { cle: "journal", libelle: "Journal système", onClick: () => { setJournal(true); allerA("historique"); } },
     { cle: "archiver", libelle: "Archiver le client", indisponible: "Pas encore disponible : demande une évolution de la base" },
   ].filter(Boolean);
 
@@ -244,7 +250,7 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       {donnees.lectureIncomplete && <Discret T={T} style={{ color: ROUGE, marginBottom: 14 }}>Lecture incomplète : {donnees.lectureIncomplete}</Discret>}
 
       <style>{CSS_FICHE}</style>
-      <div className={onglet === "activite" ? undefined : "fiche-grille"}>
+      <div className="fiche-grille">
       <div className="fiche-centre">
       {/* Dossier (tâche 3, onglet par défaut) : missions empilées, Informations · Financement · Tâches de l'étape. */}
       {onglet === "dossier" && (
@@ -293,15 +299,16 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
         </>
       )}
       </div>
-      {/* Colonne de droite « À faire & activité » : sur Suivi et Patrimoine & documents (l'onglet Activité est sa version complète). */}
-      {onglet !== "activite" && (
-        <aside className="fiche-colonne" aria-label="À faire et activité">
-          <FicheColonneActivite T={T} client={client} profil={profil} actions={modele.actions} illisible={illisible} activite={modele.activite} signalNote={signalNote} typeNote={noteAOuvrir}
-            onAjoute={rafraichir} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onPanneau={ouvrirPanneau} onChange={rafraichir} onHistorique={() => allerA("activite")} />
-        </aside>
-      )}
+      {/* Colonne de droite « Activité · Historique » (maquette B), à côté de tous les onglets. La saisie d'un échange écrit
+          la prochaine action sur la mission montrée dans l'en-tête ; après l'enregistrement la fiche est relue. */}
+      <aside className="fiche-colonne" aria-label="Activité et historique">
+        <FicheColonneActivite T={T} client={client} profil={profil} actions={modele.actions} illisible={illisible}
+          notes={donnees.notes} notesIllisibles={donnees.notesIllisibles} historique={modele.historique} aujourdhui={aujourdhui}
+          mission={{ dossier: choixFiche?.enCours ? dossierFiche : null, etapes: donnees.etapes, taches: donnees.taches, utilisateurs: donnees.utilisateurs, illisible }}
+          vue={colonne} onVue={setColonne} journal={journal} onJournal={setJournal} signalNote={signalNote} typeNote={noteAOuvrir}
+          onAjoute={rafraichir} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onPanneau={ouvrirPanneau} onChange={rafraichir} />
+      </aside>
       </div>
-      {onglet === "activite" && <FicheActivite T={T} vue={vue} client={client} profil={profil} onAjoute={rafraichir} journal={journal} onJournal={setJournal} signalNote={signalNote} />}
 
       {/* Panneaux latéraux ouverts sur place depuis le Suivi (Compléter, Demander, tuiles Patrimoine / Documents). */}
       {panneau === "patrimoine" && (

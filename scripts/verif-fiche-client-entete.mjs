@@ -187,7 +187,7 @@ test("4. mission montrée : mise en avant si en cours, sinon la plus récente en
 test("5. écran : tout vient de ficheClientVue, gestes existants, rien de l'ancien bandeau n'est perdu", () => {
   const fc = sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx"));
   const ent = sansCommentaires(lire("src/Invest/crm/FicheEntete.jsx"));
-  assert.match(fc, /import \{ enTeteFiche, cheminFiche, dernierEchange, dossierDeLaFiche, ligneDuDossier, autresMissionsTexte \} from "\.\/ficheClientVue";/);
+  assert.match(fc, /import \{ enTeteFiche, cheminFiche, dernierEchange, dossierDeLaFiche, ligneDuDossier, autresMissionsTexte(?:, historiqueFiche)? \} from "\.\/ficheClientVue";/);
   assert.match(fc, /const tete = enTeteFiche\(\{ client: donnees\.client, ligne, structuration: donnees\.structuration, phases: phasesFiche, illisible: donnees\.dossiersIllisibles \}, aujourdhui\);/);
   assert.match(fc, /cheminFiche\(\{ dossier: choixFiche\.dossier, phases: phasesFiche, aujourdhui \}\)/);
   assert.match(fc, /const echange = dernierEchange\(donnees\.notesIllisibles \? null : donnees\.notes, /, "notes illisibles : « lecture impossible »");

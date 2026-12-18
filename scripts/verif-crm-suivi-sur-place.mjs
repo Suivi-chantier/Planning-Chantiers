@@ -12,6 +12,9 @@
 //     la tuile Missions fait défiler jusqu'aux missions du même onglet ;
 //   - missions en cours affichées une seule fois ; terminées et préconisations repliables ;
 //   - aucun bouton perdu, une impossibilité reste visible, aucune écriture nouvelle.
+// Projet fiche-client-salesforce, tâche 4 : la colonne devient « Activité · Historique » (maquette B) — saisie d'un
+// échange en une fois, « À venir », « Passé » ; l'ancien onglet Activité y est absorbé. Les contrôles ci-dessous suivent
+// la nouvelle colonne (détail : verif-fiche-client-activite.mjs).
 // Données fictives uniquement (exemple issu des tests, données fictives).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -39,10 +42,10 @@ test("1. Suivi : plus aucun changement d'onglet (ni onOnglet, ni allerA, ni setO
   assert.ok(!/onOnglet=/.test(FICHE), "la fiche ne transmet plus de saut d'onglet au Suivi");
 });
 
-test("2. colonne de droite présente à côté de Suivi et Patrimoine & documents ; une seule colonne sous 1100 px", () => {
+test("2. colonne de droite présente à côté de tous les onglets ; une seule colonne sous 1100 px", () => {
   assert.match(FICHE, /import FicheColonneActivite from "\.\/FicheColonneActivite";/);
-  assert.match(FICHE, /\{onglet !== "activite" && \(\s*<aside className="fiche-colonne" aria-label="À faire et activité">\s*<FicheColonneActivite /);
-  assert.match(FICHE, /<div className=\{onglet === "activite" \? undefined : "fiche-grille"\}>/);
+  assert.match(FICHE, /<aside className="fiche-colonne" aria-label="Activité et historique">\s*<FicheColonneActivite /);
+  assert.match(FICHE, /<div className="fiche-grille">/);
   const css = FICHE.match(/const CSS_FICHE = `([\s\S]*?)`;/)?.[1] || "";
   assert.match(css, /\.fiche-grille\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(300px,380px\)/, "deux colonnes sur grand écran");
   assert.match(css, /@media \(max-width:1100px\)\{\.fiche-grille\{grid-template-columns:minmax\(0,1fr\)\}/, "une colonne sous 1100 px");
@@ -51,46 +54,46 @@ test("2. colonne de droite présente à côté de Suivi et Patrimoine & document
   assert.ok(centre > 0 && col > centre, "la colonne vient après le contenu : sous 1100 px elle passe dessous");
 });
 
-test("3. colonne : saisie rapide · prochaine action · à faire maintenant · activité récente, dans cet ordre", () => {
-  const q = COLONNE.indexOf('titre="Saisie rapide"'), p = COLONNE.indexOf("<ProchaineAction "), a = COLONNE.indexOf("<AFaireMaintenant "), r = COLONNE.indexOf("<ActiviteRecente ");
-  assert.ok(q > 0 && p > q && a > p && r > a, "ordre de la colonne");
-  assert.match(COLONNE, /<SaisieNote T=\{T\} client=\{client\} profil=\{profil\} onAjoute=\{onAjoute\} signalNote=\{signalNote\}(?: typeInitial=\{typeNote\})? rapide \/>/);
+test("3. colonne Activité : noter un échange · à venir · passé, dans cet ordre (prochaine action en évidence retirée : l'en-tête la montre)", () => {
+  const q = COLONNE.indexOf('titre="Noter un échange"'), a = COLONNE.indexOf("<AVenir "), r = COLONNE.indexOf("<Passe ");
+  assert.ok(q > 0 && a > q && r > a, "ordre de la colonne");
+  assert.match(COLONNE, /<SaisieEchange T=\{T\} client=\{client\} profil=\{profil\} [^>]*onAjoute=\{onAjoute\} signalNote=\{signalNote\} signalVu=\{signalVu\} typeInitial=\{typeNote\} \/>/);
 });
 
-test("4. saisie rapide = la même écriture que l'onglet Activité (invest_notes, types existants), aucune nouvelle", () => {
+test("4. saisie d'un échange = la seule écriture de note de la fiche (invest_notes, types existants), aucune nouvelle", () => {
   const ecritures = ["FicheClientV2", "FicheEnsemble", "FicheColonneActivite", "FicheMissions", "FicheActivite", "ui"].map(src).join("\n");
   assert.equal((ecritures.match(/from\("invest_notes"\)\.insert\(/g) || []).length, 1, "une seule écriture de note");
-  assert.match(ACTIVITE, /export function SaisieNote\(/);
-  assert.match(ACTIVITE, /<SaisieNote T=\{T\} client=\{client\} profil=\{profil\} onAjoute=\{onAjoute\} signalNote=\{signalNote\} \/>/, "l'onglet Activité utilise la même saisie");
-  const types = lire("src/Invest/crm/FicheActivite.jsx").match(/const TYPES_NOTE = (\[[^\n]*\]);/)[1];
-  assert.deepEqual(JSON.parse(types), [["commentaire", "Note"], ["appel", "Appel"], ["rendez-vous", "Rendez-vous"], ["relance", "Relance"], ["document", "Document"], ["autre", "Autre"]], "types de note inchangés");
+  assert.match(ACTIVITE, /export async function ecrireNote\(/);
+  assert.match(COLONNE, /ecrireNote\(p\.note\)/);
+  const types = lire("src/Invest/crm/ficheClientVue.mjs").match(/export const TYPES_SAISIE = Object\.freeze\(\[\n\s*(\[[^\n]*\]),\n/)[1];
+  assert.deepEqual(JSON.parse(`[${types}]`), [["appel", "Appel"], ["rendez-vous", "Rendez-vous"], ["relance", "Relance"], ["commentaire", "Note interne"], ["document", "Document"], ["autre", "Autre"]],
+    "mêmes valeurs de type qu'avant (« Note » devient « Note interne »)");
   assert.ok(!/supabase/.test(COLONNE), "la colonne n'écrit rien elle-même");
 });
 
 test("5. « ＋ Note » place le curseur dans la saisie rapide, sans changer d'onglet", () => {
   // Fiche client maquette B (fiche-client-salesforce, tâche 2) : « ＋ Note » est dans le menu « ••• » de l'en-tête.
-  assert.match(FICHE, /\{ cle: "note", libelle: "＋ Note", onClick: \(\) => setSignalNote\(\(n\) => n \+ 1\) \}/);
+  assert.match(FICHE, /\{ cle: "note", libelle: "＋ Note", onClick: \(\) => \{ setColonne\("activite"\); setSignalNote\(\(n\) => n \+ 1\); \} \}/);
   assert.ok(!/cle: "note"[^}]*setOnglet/.test(FICHE));
   assert.match(FICHE, /<FicheColonneActivite [^>]*signalNote=\{signalNote\}/);
-  assert.match(ACTIVITE, /signalNote === signalVu\.current/, "seul un nouveau clic place le curseur (pas un changement d'onglet)");
-  assert.match(ACTIVITE, /zone\.current\.focus\(\);/);
+  assert.match(COLONNE, /signalNote === signalVu\.current/, "seul un nouveau clic place le curseur (pas un changement d'onglet)");
+  assert.match(COLONNE, /zone\.current\.focus\(\);/);
 });
 
 test("6. prochaines actions : celles déjà calculées par actionsAFaire (aucun recalcul), mêmes gestes", () => {
   assert.match(FICHE, /const actions = actionsAFaire\(/);
-  assert.match(FICHE, /<FicheColonneActivite [^>]*actions=\{modele\.actions\} illisible=\{illisible\} activite=\{modele\.activite\}/);
+  assert.match(FICHE, /<FicheColonneActivite [^>]*actions=\{modele\.actions\} illisible=\{illisible\}/);
   assert.ok(!/ficheOffres|actionsAFaire|filtrerActivite/.test(COLONNE), "la colonne ne calcule rien");
-  assert.match(COLONNE, /import \{ LigneAction, COULEUR_PRIORITE \} from "\.\/FicheEnsemble";/);
+  assert.match(COLONNE, /import \{ LigneAction \} from "\.\/FicheEnsemble";/);
   assert.ok(!/<AFaireMaintenant|<ProchaineAction|Activité récente/.test(ENSEMBLE), "plus de doublon au centre du Suivi");
 });
 
-test("7. activité récente : 5 derniers, « Tout voir » déplie sur place ; l'historique complet reste dans l'onglet Activité", () => {
-  assert.match(COLONNE, /const RECENTS = 5, PAR_PAGE = 20;/);
-  assert.match(COLONNE, /\{deplie \? "Réduire" : "Tout voir"\}/);
-  assert.match(COLONNE, /<ListeActivite T=\{T\} items=\{activite\.slice\(0, limite\)\} \/>/);
-  assert.match(COLONNE, /Historique complet et filtres/);
-  assert.match(FICHE, /onHistorique=\{\(\) => allerA\("activite"\)\}/);
-  assert.match(FICHE, /\{onglet === "activite" && <FicheActivite /);
+test("7. Passé : 5 derniers ; « Tout l'historique » ouvre l'onglet Historique de la colonne (historique complet et filtres)", () => {
+  assert.match(COLONNE, /const passe = passeFiche\(historique\.items\);/);
+  assert.match(COLONNE, /<ListeActivite T=\{T\} items=\{passe\.items\} \/>/);
+  assert.match(COLONNE, />Tout l'historique<\/button>/);
+  assert.match(COLONNE, /onHistorique=\{\(\) => onVue\("historique"\)\}/);
+  assert.match(COLONNE, /<HistoriqueFiche T=\{T\} historique=\{historique\}/);
 });
 
 test("8. panneau latéral (tiroir) pour Patrimoine et Documents, fermeture = fiche relue", () => {
@@ -132,7 +135,7 @@ test("10. missions en cours affichées une seule fois ; terminées et préconisa
 test("11. aucun bouton perdu : chaque geste d'aujourd'hui existe encore (ou son équivalent sur place)", () => {
   const tout = ["FicheClientV2", "FicheEntete", "FicheEnsemble", "FicheColonneActivite", "FicheMissions", "FichePatrimoine", "FicheDocuments", "FicheActivite"].map(src).join("\n");
   for (const l of ["C'est fait", "Terminer", "Reporter", "Demander", "Compléter", "Définir", "Lire la mission", "Voir la mission complète", "Ouvrir l'étude", "＋ Nouvelle mission", "Consulter",
-    "Voir toutes les actions", "Tout voir", "Historique complet et filtres", "＋ Note", "Enregistrer"]) assert.ok(tout.includes(l), l);
+    "Voir toutes les actions", "Tout l'historique", "Afficher plus", "Journal système", "＋ Note", "Enregistrer"]) assert.ok(tout.includes(l), l);
   // Chaque bouton qu'actionsAFaire peut demander est traité par LigneAction.
   const codes = new Set([...OFFRES.matchAll(/boutons: \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1])));
   assert.ok(codes.size >= 5, "codes de boutons lus dans ficheOffres.mjs");
@@ -140,7 +143,7 @@ test("11. aucun bouton perdu : chaque geste d'aujourd'hui existe encore (ou son 
 });
 
 test("12. une impossibilité reste visible (lecture impossible ≠ rien à faire)", () => {
-  assert.match(COLONNE, /illisible \? <Vide T=\{T\} compact titre="Actions indisponibles"/);
+  assert.match(COLONNE, /avenir\.etat === "illisible" \? <Vide T=\{T\} compact titre="Actions indisponibles"/);
   assert.match(MISSIONS, /if \(illisible\) return <Vide T=\{T\} compact titre="Missions illisibles"/);
   // exemple issu des tests, données fictives : pièces déposées illisibles → action dédiée, jamais « rien à faire ».
   const a = F.actionsAFaire({ aVerifier: { depots: null, reponses: 0 }, aujourdhui: "2026-12-15" });
