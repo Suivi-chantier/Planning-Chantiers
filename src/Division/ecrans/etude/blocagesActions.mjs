@@ -18,11 +18,15 @@
 //     contraintes/chevauchements.mjs (mêmes fonctions et même tolérance que la
 //     préparation), pour l'affichage seulement ;
 //   - un blocage sans action connue garde son texte, sans bouton.
+// Correctif du 18/12/2026 : chaque bouton nomme l'élément d'action atteint à
+// l'arrivée (cible.action, ciblesAction.mjs : « Que voulez-vous placer ? »,
+// panneau de correction des pièces qui se recouvrent).
 // Les noms des pièces viennent de nomsPieces.mjs (les mêmes partout).
 // ─────────────────────────────────────────────────────────────────────────────
 import { NO_ENTRANCE_MSG } from "../../releve/bilan.mjs";
 import { chevauchementsPieces } from "../../contraintes/chevauchements.mjs";
 import { nomsPieces } from "../nomsPieces.mjs";
+import { CIBLES_ACTION } from "./ciblesAction.mjs";
 
 export const ACTION_ENTREE = Object.freeze({
   cle: "placer_entree",
@@ -53,7 +57,7 @@ export function actionsBlocages({ blocages = [], preparation = null, plan = null
   const nom = (id) => pieces[id]?.nom ?? "une pièce";
   return blocages.map((texte) => {
     if (texte === NO_ENTRANCE_MSG) {
-      return { texte, action: { ...ACTION_ENTREE, demande: { type: "placer", choix: "ENTRANCE" }, cible: { onglet: "plan", vuePlan: "contraintes" } } };
+      return { texte, action: { ...ACTION_ENTREE, demande: { type: "placer", choix: "ENTRANCE" }, cible: { onglet: "plan", vuePlan: "contraintes", action: [CIBLES_ACTION.placerEntree] } } };
     }
     const b = (preparation?.blockers || []).find((x) => x.code === "ROOMS_OVERLAP" && x.message === texte);
     if (!b) return { texte, action: null };
@@ -63,6 +67,6 @@ export function actionsBlocages({ blocages = [], preparation = null, plan = null
     if (!ids.length) return { texte, action: null };
     const message = detail || texte;
     return { texte: message, action: { ...ACTION_CHEVAUCHEMENT, demande: { type: "localiser", ids, message, aide: ACTION_CHEVAUCHEMENT.aide },
-      cible: { onglet: "plan", vuePlan: "plan" } } };
+      cible: { onglet: "plan", vuePlan: "plan", action: [CIBLES_ACTION.corrigerRecouvrement, CIBLES_ACTION.planRecouvrement] } } };
   });
 }

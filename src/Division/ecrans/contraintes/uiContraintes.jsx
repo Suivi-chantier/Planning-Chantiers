@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
 import { VAR, LIEN, tonStatut } from "../couleursPlan.js";
+import { cibleAction, useOuvrirSiCible } from "../etude/atteindreCible.js";
 
 // Couleurs d'état : couleursPlan.mjs (texte lisible en clair et en sombre).
 export const COULEURS = Object.freeze(Object.fromEntries(
@@ -18,10 +19,12 @@ export function Pastille({ genre = "neutral", children, ...p }) {
   );
 }
 
-export function Section({ T, titre, compte = null, ouverte = true, children, ...p }) {
+// `cible` : nom d'élément d'action (etude/ciblesAction.mjs) — la section repliée s'ouvre quand la barre d'avancement la vise.
+export function Section({ T, titre, compte = null, ouverte = true, cible = null, children, ...p }) {
   const [ouv, setOuv] = useState(ouverte);
+  useOuvrirSiCible(cible, () => setOuv(true));
   return (
-    <div {...p} style={{ borderTop: `1px solid ${T.border}`, padding: "8px 0" }}>
+    <div {...p} {...(cible ? cibleAction(cible) : null)} style={{ borderTop: `1px solid ${T.border}`, padding: "8px 0" }}>
       <button type="button" onClick={() => setOuv(!ouv)} aria-expanded={ouv}
         style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 8, background: "none", border: 0,
           color: T.text, fontWeight: 800, fontSize: 13, cursor: "pointer", padding: "4px 0", fontFamily: "inherit", textAlign: "left" }}>

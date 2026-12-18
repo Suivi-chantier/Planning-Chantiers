@@ -17,7 +17,7 @@ export default function ResultatsGeneration({ T, s, run, objets, versionPlan, af
   const nbCompare = comparaison.length;
   const aucun = aucunScenario(run);
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-run={run.status} data-plan-v2-exhaustive={String(run.exhaustive)}>
+    <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-run={run.status} data-plan-v2-exhaustive={String(run.exhaustive)} data-plan-cible-action="resultats-recherche">
       {avant}
       <div style={{ fontSize: 12, color: T.textSub }} data-plan-v2-resume-run="">{resumeGeneration(run)}
         <DetailsTechniques T={T}>{detailsGeneration(run).map((x) => <div key={x}>{x}</div>)}</DetailsTechniques></div>

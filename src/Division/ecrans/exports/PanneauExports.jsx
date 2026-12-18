@@ -87,7 +87,7 @@ export default function PanneauExports({ T, s, client, niveau, version, importLi
           )}
       </div>
       {erreurImport && <div style={{ ...s.erreur, marginBottom: 8 }}>Rapport d'import illisible ({erreurImport}).</div>}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }} data-plan-cible-action="exporter">
         {cartes.map((c) => <Carte key={c.cle} T={T} s={s} carte={c}/>)}
       </div>
     </div>

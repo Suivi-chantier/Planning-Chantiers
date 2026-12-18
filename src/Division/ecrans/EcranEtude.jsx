@@ -34,6 +34,7 @@ import BarreOngletsEtude from "./etude/BarreOngletsEtude.jsx";
 import ContenuOngletEtude from "./etude/ContenuOngletEtude.jsx";
 import AssistantLateral, { LARGEUR_ASSISTANT } from "./etude/AssistantLateral.jsx";
 import { AvancementEtude } from "./etude/BarreAvancement.jsx";
+import { demanderCible } from "./etude/atteindreCible.js";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 const stockageSession = () => { try { return window.sessionStorage; } catch { return null; } };
@@ -108,10 +109,12 @@ export default function EcranEtude({ T, acc, role = null, etudeInitiale, rattach
     setPlans(plansRef.current);
   };
   const ouvrirPlan = (n) => { setNiveauOuvert(n); setVuePlan("plan"); setOnglet("plan"); };
-  // Barre d'avancement (« Étape suivante », étapes, bouton d'un blocage) : onglet, sous-onglet du plan, niveau où agir et `demande` à l'arrivée.
-  const allerA = ({ onglet: o, vuePlan: v = null, niveauId = null, demande: d = null }) => {
+  // Barre d'avancement (« Étape suivante », étapes, bouton d'un blocage) : onglet, sous-onglet du plan, niveau où agir et `demande` à l'arrivée,
+  // puis l'élément d'action (`action`) est amené en vue, ouvert, mis en évidence (etude/atteindreCible.js) : un clic n'est jamais sans effet visible.
+  const allerA = ({ onglet: o, vuePlan: v = null, niveauId = null, demande: d = null, action = null }) => {
     const n = (niveaux.current || []).find((x) => x.id === niveauId); if (n) setNiveauOuvert(n); if (v) setVuePlan(v); setOnglet(o);
-    if (d) setDemande({ ...d, niveauId: n?.id ?? niveauOuvert?.id ?? null, n: Date.now() }); };
+    if (d) setDemande({ ...d, niveauId: n?.id ?? niveauOuvert?.id ?? null, n: Date.now() });
+    demanderCible(action); };
   // « Importer le plan de la visite » : ouvre l'onglet Plan du niveau avec le DXF (et le PDF iMapper de la visite, s'il y en a un) présélectionnés.
   const importerPlanVisite = useCallback((niveauId, fichier, pdf = null) => {
     const n = (niveaux.current || []).find((x) => x.id === niveauId);

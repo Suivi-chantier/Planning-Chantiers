@@ -3,9 +3,13 @@
 // (ConstraintsSpace.tsx de Profero Plan). Exige une géométrie validée sur la
 // version courante ; les inconnues restent des réserves, jamais une conformité.
 // Le résultat (même refusé) est enregistré dans division_validations_niveau.
+// Section repliée par défaut ; « Étape suivante : Valider techniquement le
+// niveau » (barre d'avancement) l'ouvre et met le bouton en évidence
+// (cible « validation-technique », etude/ciblesAction.mjs, correctif du 18/12/2026).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
-import { LIBELLES_STATUT as LIBELLE_STATUT } from "../../contraintes/validationNiveau.js";
+import { LIBELLES_STATUT as LIBELLE_STATUT, REGLE_VALIDATION_TECHNIQUE } from "../../contraintes/validationNiveau.js";
+import { CIBLES_ACTION } from "../etude/ciblesAction.js";
 import { Pastille, Section, champStyle, lienStyle } from "./uiContraintes.jsx";
 import { VAR } from "../couleursPlan.js";
 
@@ -27,14 +31,14 @@ export default function ValidationTechnique({ T, s, statut, derniere, erreur, en
   const g = statut?.geometry?.status ?? null;
   const t = statut?.technical?.status ?? null;
   return (
-    <Section T={T} titre="Validation technique du niveau" ouverte={false} data-plan-v2-validation-technique={t || "inconnu"}>
+    <Section T={T} titre="Validation technique du niveau" ouverte={false} cible={CIBLES_ACTION.validationTechnique} data-plan-v2-validation-technique={t || "inconnu"}>
       <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, marginBottom: 8 }}>
         <span>Géométrie : {g ? <Pastille genre={GENRE[g]}>{LIBELLE_STATUT[g]}</Pastille> : <span style={s.inconnu}>inconnue</span>}</span>
         <span>Validation technique : {t ? <Pastille genre={GENRE[t]}>{LIBELLE_STATUT[t]}</Pastille> : <span style={s.inconnu}>inconnue</span>}</span>
       </div>
-      <div style={{ fontSize: 12, color: T.textSub }}>Exige une géométrie validée sur la version courante. Les inconnues restent des réserves : jamais une conformité.</div>
+      <div style={{ fontSize: 12, color: T.textSub }} data-plan-v2-regle-validation="">Exige une géométrie validée sur la version courante. {REGLE_VALIDATION_TECHNIQUE}</div>
       <textarea aria-label="Note de validation" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (facultative)" style={{ ...champStyle(T), margin: "8px 0" }}/>
-      <button type="button" disabled={lectureSeule || enCours} onClick={() => onValider(note)} style={s.boutonPrincipal(!lectureSeule && !enCours)}>
+      <button type="button" disabled={lectureSeule || enCours} onClick={() => onValider(note)} style={s.boutonPrincipal(!lectureSeule && !enCours)} data-plan-cible-focus="">
         {enCours ? "Validation…" : "Valider techniquement le niveau"}
       </button>
       {erreur && <div style={{ ...s.erreur, fontSize: 12, marginTop: 8 }}>{erreur}</div>}

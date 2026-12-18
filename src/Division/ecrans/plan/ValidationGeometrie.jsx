@@ -89,7 +89,7 @@ export default function ValidationGeometrie({ T, s, statut, erreurStatut = null,
             {longueur.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>{longueur.erreur}</div>}
           </div>
         ) : <div style={{ fontSize: 12, color: T.textSub, fontStyle: "italic" }}>Aucune mesure en cours.</div>}
-        <button onClick={valider} disabled={envoi.enCours || !!longueur.erreur} style={{ ...s.boutonPrincipal(!envoi.enCours && !longueur.erreur), marginTop: 8 }} data-plan-v2-valider-geometrie="">
+        <button onClick={valider} disabled={envoi.enCours || !!longueur.erreur} style={{ ...s.boutonPrincipal(!envoi.enCours && !longueur.erreur), marginTop: 8 }} data-plan-v2-valider-geometrie="" data-plan-cible-action="valider-geometrie">
           {envoi.enCours ? "Validation…" : "Valider la géométrie"}
         </button>
       </>)}

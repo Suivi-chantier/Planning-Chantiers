@@ -175,6 +175,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-avancement.mjs
 
+      - name: 'Profero Plan — « Étape suivante » jamais sans effet (chaque étape mène à un bouton nommé et présent, section repliée ouverte, défilement sous la barre d''onglets, focus et mise en évidence, « Valider techniquement le niveau » tant que jamais validé, règle de la validation contrôlée sur le module ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-etape-suivante.mjs
+
       # --- Profero Plan : niveaux en cartes (projet design-profero-plan, tâche 5)
       - name: 'Profero Plan — niveaux en cartes (une carte par niveau groupée par bâtiment, plus de tableau, hauteur absente écrite « inconnue », action principale « Importer le relevé » / « Ouvrir le plan » selon l''état, bouton de 44 px, une colonne sur téléphone ; données fictives)'
         if: ${{ !cancelled() }}
