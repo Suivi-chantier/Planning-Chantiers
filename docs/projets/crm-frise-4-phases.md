@@ -103,8 +103,9 @@ d'accès (honoraires réservés à la direction).
 | 1 | Module pur `phasesCrm.mjs` : 4 phases, 15 jalons, source de chaque jalon depuis les étapes / tâches / documents ; tableau de correspondance sur les vrais dossiers (requête, rien écrit) | en ligne | contrôles verts | verif : chaque étape tombe dans une phase ; jalon inconnu = « non renseigné » ; tableau réel dans le compte rendu | #834 |
 | 2 | Stockage des jalons cochés à la main (migration additive si besoin, policy `profero_collaborateurs_seulement`) + geste « cocher un jalon » | en ligne | contrôles verts + migration vérifiée | verif : cocher le dernier jalon fait passer à la phase suivante | #837 |
 | 3 | Frise 4 phases + cartes (mini-jauge, prochaine action, conseiller, qui agit) à la place des 7 groupes | en ligne | contrôles verts | verif : même prochaine action / retard que la fiche ; aucun dossier perdu | #857 |
-| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en ligne (portail : en attente de François) | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
-| 4 | Archive séparée + clôture manuelle avec motif | en cours | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | #860 (non fusionnée) |
+| 3b | Décaler un dossier : geste « Décaler le dossier » (motif + date de reprise), option « reprendre la recherche plus tard » dans « Le projet ne se fait pas » ; carte grisée dans sa phase ; rappel à la date, reprise manuelle ; portail « en pause » + date | en ligne | contrôles verts + migration additive vérifiée ; **arrêt si droits / portail** | verif : décalé hors « à traiter », rappel à la date, reprise manuelle | #858 (migration 20261217150458 appliquée) |
+| 3c | Portail client : « en pause » + date de reprise prévue (sans le motif) — ajout de `date_reprise_prevue` à la vue `portail_dossier` et à `portail_apercu_client` | en cours | accord de Matthieu (droits) du 17/12/2026 + contrôles verts + test d'étanchéité à deux clients | verif : date visible, motif jamais exposé, un client ne voit pas la date d'un autre | #877 (migration 20261218083236 appliquée) |
+| 4 | Archive séparée + clôture manuelle avec motif | en ligne | contrôles verts | verif : dossier clôturé sort de la frise, reste consultable avec motif et documents | #860 (non fusionnée) |
 | 5 | Vue direction : filtre conseiller, compteurs par phase, dossiers à risque (seuils par phase) | à faire | contrôles verts | verif : seuils appliqués ; compteurs = cartes | — |
 | 6 | Honoraires attendus par phase, réservés à la direction | à faire | **arrêt : droits d'accès** | verif : « non renseigné » si montant absent ; invisible hors direction | — |
 | 7 | Journal des mises à jour + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
@@ -635,3 +636,89 @@ Dossiers de test (à part) :
   autres verif lisant les fichiers touchés : verts ; `verif-crm-jalons-coches`
   et `verif-invest-dossiers-t1` (PGlite) tournent sur GitHub.
 - Entrée en tête de `src/Renovation/journalMaj.js` (nouveauté, CRM Clients).
+
+### Tâche 4 — mise en ligne (session principale, 17/12/2026)
+
+- #860 fusionnée après fusion de main (conflit du journal des mises à jour :
+  les deux entrées gardées), 18 contrôles verts, déploiement terminé,
+  application ouverte. Archive réelle : 5 dossiers clos (4 vrais + 1 test).
+- Tâche 3c ouverte : accord de Matthieu pour la modification de droits
+  (« Oui, ajoute la date de reprise au portail »).
+- Ordre (décision du 17/12/2026, voir `docs/projets/fiche-client-salesforce.md`) :
+  après 3c, le projet « Fiche client » passe avant les tâches 5 et 6 de ce
+  projet.
+
+### Tâche 3c — 18/12/2026 (sous-agent)
+
+- Demande de fusion #877, branche `claude/crm-4-phases-t3c-1797523271` (main fusionnée
+  dedans avant le premier envoi). Statut : en cours (contrôles GitHub en attente), à
+  fusionner par la session principale.
+- **Base, avant** (lecture) : vue `portail_dossier` = 8 colonnes (id, reference, libelle,
+  type_mission, statut, date_ouverture, lettre_mission_statut, lettre_mission_signee_le),
+  `security_barrier=true`, propriétaire postgres, droits
+  `{postgres=arwdDxtm, service_role=arwdDxtm, authenticated=r}`, aucune vue dépendante.
+  `portail_apercu_client(uuid)` : jsonb, SECURITY DEFINER, STABLE, `search_path=""`,
+  propriétaire postgres, droits `{postgres=X, service_role=X, authenticated=X}`, définition
+  identique au fichier 20261210220000 (tâche 12 du projet portail). `portail_recap_donnees`
+  ne lit que `id, statut` des dossiers : non touchée. 1 dossier suspendu en base
+  (RABINEAU), 0 date de reprise renseignée.
+- **Migration** `supabase/migrations/20261218083236_portail_dossier_date_reprise.sql`
+  (version enregistrée : 20261218083236, nom `portail_dossier_date_reprise`) :
+  1. `create or replace view public.portail_dossier` : les 8 colonnes inchangées + EN FIN
+     `case when d.statut = 'suspendu' and d.decale_le is not null and (d.repris_le is null
+     or d.decale_le > d.repris_le) then d.date_reprise_prevue end as date_reprise_prevue`
+     (date du décalage en cours seulement, même règle que `etatDecalage` du bureau) ;
+     même filtre, `security_barrier`, `revoke all … from public, anon, authenticated` +
+     `grant select … to authenticated` (droits identiques) ;
+  2. `create or replace function public.portail_apercu_client(uuid)` : corps de
+     20261210220000 avec `, v.date_reprise_prevue` dans la section « dossiers », rien
+     d'autre (signature et type jsonb inchangés : pas de drop) ; commentaire complété ;
+     mêmes revoke / grant. Aucun motif, auteur, policy, droit nouveau.
+  Retour arrière : `sql/202612_portail_dossier_date_reprise_rollback.sql`.
+- **Essai en transaction annulée** (migration + test, annulé par une exception finale),
+  deux comptes portail de test : A = RECETTE-T2A (INV-2026-0023), B = TEST FRANÇOIS
+  (INV-2026-0026, rendu visible dans l'essai seulement). Dans l'essai : A décalé au
+  01/03/2027 motif « MOTIF-SECRET-A », B au 15/05/2027 « MOTIF-SECRET-B ».
+  Rôle `authenticated` + `request.jwt.claims` du client :
+  - A lit 1 dossier, INV-2026-0023, date 2027-03-01 ; B lit 1 dossier, INV-2026-0026,
+    date 2027-05-15 ; aucun ne voit l'autre ;
+  - A appelant l'aperçu sur B : « Accès refusé » ; aperçu admin A → date 2027-03-01,
+    aperçu B → 2027-05-15, motif absent des deux résultats (recherche du texte
+    MOTIF-SECRET : faux) ; anon : « permission denied for view portail_dossier » ;
+  - décalage de A marqué repris : A ne lit plus de date (null) ;
+  - colonnes de la vue : les 8 + date_reprise_prevue ; droits, options, SECURITY DEFINER,
+    search_path inchangés.
+  Après l'essai : vue à 8 colonnes, fonction sans la date, dossiers de test inchangés
+  (ouvert, sans motif ; INV-2026-0026 toujours non visible au portail).
+- **Après application** : migration enregistrée (20261218083236) ; vue = 9 colonnes, même
+  `security_barrier`, propriétaire et droits identiques à avant ; fonction : mêmes droits,
+  SECURITY DEFINER, STABLE, `search_path=""`, jsonb ; `motif_decalage` absent de la vue et
+  de toutes les fonctions `portail_*` (0).
+- **Note** : une migration `portail_etapes_date_mise_a_jour` (20261218082425, ajout de
+  `updated_at` à la vue `portail_etapes`) a été appliquée en base par un autre travail juste
+  avant ; elle ne touche ni `portail_dossier` ni l'aperçu, et son fichier n'est pas encore
+  sur main. Si ce travail redéfinit plus tard `portail_apercu_client`, il devra repartir de
+  la version 20261218083236 (sinon la date disparaît de l'aperçu).
+- **Écran** : `src/Portail/ouEnEst.mjs`, `textePause(date, aujourdhui)` : date à venir ou du
+  jour « Votre accompagnement est en pause, reprise prévue le JJ/MM/AAAA. Votre conseiller
+  reprendra contact avec vous pour la suite. » ; date passée « Votre accompagnement est en
+  pause. La reprise était prévue le JJ/MM/AAAA : votre conseiller vous recontacte pour la
+  suite. » (choix : la reprise est manuelle, le dossier peut rester en pause après la date ;
+  on ne promet donc rien) ; sans date ou date illisible : texte d'avant. `PortailClient.jsx`
+  lit la colonne ; l'aperçu reçoit la même via la fonction.
+- Vérifications : nouvelle `scripts/verif-portail-date-reprise.mjs` (12 contrôles, dont
+  banc PGlite à deux clients fictifs ; lot `dependances-4`, après « Où en est ») ;
+  `verif-crm-decalage` contrôle 7 étendu (une seule migration portail lit la date ; aucune
+  autre colonne du décalage). En local : verif-portail-date-reprise 12/12 (PGlite installé
+  hors dépôt), verif-crm-decalage 8/8, verif-portail-pret-lancement 25/25,
+  verif-regroupement-verifications OK ; verif-portail-ou-en-est et verif-portail-ecran : seuls
+  les contrôles de rendu échouent faute d'esbuild en local (npm ci), ils tournent sur GitHub.
+- Entrée en tête de `src/Renovation/journalMaj.js` (amélioration, page CRM Clients).
+  `src/access.js` inchangé.
+- Correction 1 (contrôle rouge « Vérifications avec dépendances (4/4) ») :
+  `verif-portail-apercu` contrôle 5 comparait les colonnes de l'écran du client à la
+  définition de l'aperçu de la tâche 12 (sans la date). Il lit désormais la définition en
+  vigueur (20261218083236) et un nouveau contrôle 4c vérifie qu'elle ne diffère de la
+  tâche 12 que par la date de reprise. En local : 30/31 (le seul écart, rendu React,
+  demande npm ci et tourne sur GitHub).
+
