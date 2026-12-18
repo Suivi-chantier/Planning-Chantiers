@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-18",
     type: "amelioration",
+    titre: "Récapitulatif du vendredi aux clients Invest : une semaine sans nouvelle du dossier, l'e-mail présente l'actualité immobilière",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Décision de Matthieu du 18/12/2026. Jusqu'ici, une semaine sans nouveauté sur le dossier d'un client ne donnait lieu à aucun e-mail. Désormais, cette semaine-là, le récapitulatif du vendredi met en avant l'actualité économique et immobilière : jusqu'à trois articles du quotidien immobilier validés pendant la semaine, ceux que le client voit déjà dans son espace (rubrique, date, titre et un court résumé), avec la mention « Information générale, ne constitue pas un conseil personnalisé. », puis une ligne sur son dossier : l'étape en cours et sa prochaine action. Une semaine avec du nouveau sur le dossier, l'e-mail ne change pas.",
+    comment: "Pour lire les articles en entier, le client clique sur « Ouvrir mon espace client » : l'e-mail ne contient aucun lien vers un autre site. Si aucun article n'a été validé pendant la semaine, ou si la rubrique Actualités n'est pas ouverte aux clients, aucun e-mail ne part. Si l'étape en cours du dossier n'est pas connue, la ligne sur le dossier est simplement retirée. Si les articles ne peuvent pas être lus, aucun e-mail ne part et la fiche client l'indique comme une erreur, jamais comme « rien de nouveau ». Le numéro du conseiller est écrit en toutes lettres, comme dans l'invitation. L'envoi réel aux clients reste coupé : rien ne part tant que Matthieu ne l'a pas ouvert.",
+  },
+  {
+    date: "2026-12-18",
+    type: "amelioration",
     titre: "Écran de choix d'espace : la carte Profero Invest présente ses vraies activités",
     pages: [],
     quoi: "La carte Profero Invest n'affiche plus la mention « En cours de développement ». Comme les autres espaces du groupe, elle décrit ce que l'on y fait réellement : prospection et suivi des clients investisseurs, sourcing et analyse des biens, simulation de rentabilité, structuration et suivi financier des projets.",

@@ -194,8 +194,33 @@ rendez-vous : affichage propre et message clair, jamais un bouton mort.
   Profero) : charte bleu nuit et or, logo, signature du conseiller, pied de page
   identique. Le modèle est un module pur partagé ; aucun e-mail client ne
   construit son propre HTML.
-- Pas d'e-mail à chaque événement : un récapitulatif hebdomadaire. Une semaine
-  sans nouveauté n'envoie pas d'e-mail vide.
+- Pas d'e-mail à chaque événement : un récapitulatif hebdomadaire
+  (`supabase/functions/_partage/portailRecapHebdo.mjs`, fonction Edge
+  `portail-recap-hebdo`, vendredi 16 h 05).
+- **18/12/2026 — règle de Matthieu** (« il faut mettre en avant l'actualité
+  économique et immobilière si jamais nous n'avons pas de nouvelles à apporter
+  sur le dossier du client » ; « OK, ça me va »). Elle remplace, pour la
+  semaine sans nouveauté, l'ancienne règle « une semaine sans nouveauté
+  n'envoie pas d'e-mail vide » :
+  - semaine **avec** nouveauté sur le dossier : e-mail inchangé (« Cette
+    semaine pour vous », « Ce qui vous attend ») ;
+  - semaine **sans** nouveauté : e-mail « L'actualité de la semaine » : au plus
+    **3 articles** du quotidien immobilier **validés** pendant la période du
+    récapitulatif (les 7 jours qui précèdent le calcul), choisis parmi ceux que
+    l'espace client affiche (statut « valide », rubrique ouverte aux clients
+    par `portail_actualites_clients`, les 20 plus récents) ; pour chacun
+    rubrique, date, titre et résumé court, puis le bouton vers l'espace client
+    (aucun lien externe, ni corps ni sources) ; la mention « Information
+    générale, ne constitue pas un conseil personnalisé. » ; une ligne sur le
+    dossier (étape en cours et prochaine action), **omise** si l'étape en cours
+    n'est pas connue ;
+  - ni nouveauté ni article : aucun e-mail (`rien_a_dire`, motif dit pourquoi) ;
+  - donnée manquante ou illisible (dossier, ou actualités quand il faut s'en
+    servir) : `erreur`, aucun e-mail. Jamais « rien de nouveau ».
+  - Lecture des actualités : la fonction Edge lit en SELECT, avec la clé de
+    service, l'interrupteur et `invest_quotidien_articles` (mêmes filtres que
+    `portail_actualites`) ; aucune policy, vue ni fonction SECURITY DEFINER.
+  - Contrôle : `scripts/verif-portail-recap-hebdo.mjs`.
 - Tout **premier envoi réel** d'un e-mail à un client est un arrêt : on attend
   le feu vert de Matthieu.
 

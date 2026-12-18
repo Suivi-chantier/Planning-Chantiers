@@ -115,8 +115,9 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 5c | Mot d'accueil du conseiller (U4) : premier message affiché à la première connexion | en ligne (15/12/2026) — fonction d'invitation redéployée le 16/12 (v4) | auto (aucune migration nécessaire) | 18 contrôles verts ; captures (`captures/lancement-t5c/`) ; application ouverte après déploiement | #726 |
 | — | **Démonstration étape 4** | faite (16/12/2026) — essai réel non retenu par Matthieu ; fonction d'invitation redéployée (v4) avec son accord | arrêt | essai complet d'invitation sur une fiche d'essai, e-mail reçu par Matthieu seulement | |
 | 4j | Habillage « D — Clarté Profero » de l'espace client (choix de Matthieu et François sur maquettes) : fond ivoire pâle, cartes blanches arrondies, bandeau bleu nuit à filet or, or pour l'étape en cours, police Manrope installée avec l'application ; textes et règles d'affichage inchangés | en ligne (16/12/2026) | auto | 18 contrôles verts ; captures avant / après sur FRANÇOIS TEST (`captures/lancement-t4j/`) ; en production : police Manrope et fond ivoire constatés sur `/espace-client` ; application ouverte, 0 erreur | #749 |
-| 4k | Engagement de réponse aux messages ramené de 72 h à 24 h ouvrées : texte affiché au client, échéance et alertes du bureau, texte de la notification (fonction `invest_portail_messages_alerte`, non SECURITY DEFINER, texte seul) | en ligne (17/12/2026) — fonctions d'e-mail (invitation, récapitulatif) à redéployer : bloqué par le mode automatique, accord de Matthieu demandé | auto (migration de texte vérifiée) | 18 contrôles verts ; migration `20261217233000_portail_messages_engagement_24h_ouvrees` appliquée, fonction identique hormis le texte, toujours non SECURITY DEFINER ; captures (`captures/lancement-t4k/`) ; application ouverte après déploiement | #859 |
-| 4l | Nouvelle organisation de l'espace client (maquettes du 17/12) : en-tête personnalisé avec « Dernière mise à jour », bloc « À faire de votre côté », « Votre avancement » avec les 11 étapes repliées, « Préparé pour vous », conseiller compact et bouton fixe « Contacter … » sur téléphone, actualités courtes, « Bientôt » replié en dernier ; ajout de la date de mise à jour des étapes à la vue client `portail_etapes` (droits : accord de Matthieu du 17/12) | en cours | arrêt levé par l'accord du 17/12 pour la date ; auto pour le reste | contrôles verts dont étanchéité à deux clients ; captures avant / après ; longueur téléphone mesurée | |
+| 4k | Engagement de réponse aux messages ramené de 72 h à 24 h ouvrées : texte affiché au client, échéance et alertes du bureau, texte de la notification (fonction `invest_portail_messages_alerte`, non SECURITY DEFINER, texte seul) | en ligne (17/12/2026) — fonctions d'e-mail redéployées le 18/12 (invitation v7, récapitulatif v3, texte seul) | auto (migration de texte vérifiée) | 18 contrôles verts ; migration `20261217233000_portail_messages_engagement_24h_ouvrees` appliquée, fonction identique hormis le texte, toujours non SECURITY DEFINER ; captures (`captures/lancement-t4k/`) ; application ouverte après déploiement | #859 |
+| 4l | Nouvelle organisation de l'espace client (maquettes du 17/12) : en-tête personnalisé avec « Dernière mise à jour », bloc « À faire de votre côté », « Votre avancement » avec les 11 étapes repliées, « Préparé pour vous », conseiller compact et bouton fixe « Contacter … » sur téléphone, actualités courtes, « Bientôt » replié en dernier ; ajout de la date de mise à jour des étapes à la vue client `portail_etapes` (droits : accord de Matthieu du 17/12) | en ligne (18/12/2026) | arrêt levé par l'accord du 17/12 pour la date ; auto pour le reste | contrôles verts dont étanchéité à deux clients ; captures avant / après ; longueur téléphone mesurée | #878 |
+| 4m | Récapitulatif hebdomadaire : modèle d'e-mail actuel (téléphone du conseiller mis en forme) ; semaine sans nouveauté sur le dossier → e-mail qui met en avant l'actualité économique et immobilière validée (3 articles au plus) ; ni nouveauté ni article → aucun e-mail ; envoi réel toujours coupé | en cours | auto ; arrêt si la lecture des actualités touche aux droits ; redéploiement approuvé par Matthieu le 18/12 | contrôles verts ; aperçus des deux versions de l'e-mail ; fonction redéployée identique à main | |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
 | 7 | Vague pilote (2 à 5 clients choisis par Matthieu) | à faire | arrêt (envoi réel) | connexions des pilotes constatées | |
 | 8 | Lancement général par vagues | à faire | arrêt par vague | tableau d'adoption | |
@@ -341,6 +342,31 @@ Premier découpage, à revoir après la validation de Matthieu.
   session : accord demandé à Matthieu. Tant qu'il n'est pas donné, une
   invitation dirait encore « 72 h ouvrées ». Aucune invitation n'est prévue
   d'ici là. Tâche 4l lancée.
+
+- **18/12/2026** — Matthieu : « Oui, mets à jour les deux fonctions
+  d'e-mail ». Avant déploiement, écart constaté : `portail-recap-hebdo` (v2)
+  tournait avec un `emailClientModele.mjs` plus ancien que le dépôt. Décision
+  du pilote : s'en tenir au changement de texte approuvé. Invitation v6 → v7
+  (5 fichiers identiques à main), récapitulatif v2 → v3 (seul
+  `portailRecapHebdo.mjs` changé, ancien modèle conservé à l'octet près).
+  Aucun POST, aucun e-mail.
+- **18/12/2026** — Tâche 4l en ligne (#878). Migration
+  `portail_etapes_date_mise_a_jour` appliquée : une colonne `updated_at`
+  ajoutée à la fin de `portail_etapes`, droits inchangés (vérifiés par le
+  pilote : SELECT pour authenticated seulement), étanchéité testée à deux
+  clients. Téléphone, dossier réel : 8,2 → 5,0 écrans. En suspens :
+  (a) l'aperçu « Voir comme le client » n'affiche pas la date (il passe par
+  une fonction SECURITY DEFINER, non touchée) ; (b) un dossier en pause garde
+  la phrase « Votre projet en est à l'étape … » en tête, le texte de pause
+  n'apparaissant que dans la carte d'avancement.
+- **18/12/2026** — Matthieu : « OUI, pour l'e-mail de récap hebdo, il faut
+  mettre en avant l'actualité économique et immobilière si jamais nous n'avons
+  pas de nouvelles à apporter sur le dossier du client ». Règle proposée
+  (semaine avec nouveauté : inchangé ; sans nouveauté : actualités validées,
+  3 au plus, et une ligne sur l'étape et la prochaine action ; ni l'un ni
+  l'autre : aucun e-mail ; erreur : aucun e-mail) et acceptée : « OK, ça me
+  va ». Elle remplace, pour ce cas, la règle « une semaine sans nouveauté
+  n'envoie pas d'e-mail vide ». Tâche 4m ajoutée.
 
 ## Comptes rendus
 

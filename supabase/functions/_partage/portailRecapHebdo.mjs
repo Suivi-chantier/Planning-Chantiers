@@ -3,22 +3,49 @@
 // RÉCAPITULATIF HEBDOMADAIRE envoyé à un client Profero Invest qui a un accès
 // actif à son espace client (projet « Portail client Invest », tâche 14 ;
 // règle de Matthieu : « pas d'e-mail à chaque événement : un récapitulatif
-// hebdomadaire ; une semaine sans nouveauté n'envoie pas d'e-mail vide »).
+// hebdomadaire »).
+//
+// RÈGLE DE MATTHIEU DU 18/12/2026 (lancement, tâche 4m) — elle remplace, pour
+// la semaine sans nouveauté, l'ancienne règle « une semaine sans nouveauté
+// n'envoie pas d'e-mail vide » : « pour l'e-mail de récap hebdo, il faut
+// mettre en avant l'actualité économique et immobilière si jamais nous n'avons
+// pas de nouvelles à apporter sur le dossier du client » (« OK, ça me va »).
+//   - semaine AVEC nouveauté sur le dossier : e-mail inchangé (« Cette semaine
+//     pour vous », « Ce qui vous attend ») ;
+//   - semaine SANS nouveauté : e-mail « L'actualité de la semaine » : au plus 3
+//     articles du quotidien immobilier VALIDÉS, publiés pendant la période du
+//     récapitulatif (les 7 jours qui précèdent le calcul, la même que « Cette
+//     semaine pour vous »), choisis parmi ceux que l'espace client affiche
+//     (mêmes règles : statut « valide », titre présent, rubrique « Actualités
+//     immobilières » ouverte aux clients, les 20 plus récents) ; pour chacun
+//     rubrique, date, titre et résumé court, puis le bouton vers l'espace
+//     client (aucun lien externe) ; la mention « Information générale, ne
+//     constitue pas un conseil personnalisé. » ; une ligne sur le dossier
+//     (étape en cours et prochaine action, mêmes textes que le récapitulatif),
+//     omise si l'étape en cours n'est pas connue ;
+//   - ni nouveauté ni article : aucun e-mail (« rien_a_dire », motif clair) ;
+//   - donnée manquante ou illisible (dossier OU actualités quand il faut s'en
+//     servir) : « erreur », aucun e-mail. Une impossibilité n'est jamais un
+//     « rien de nouveau ».
 //
 // Module PUR : aucun accès Supabase, aucune horloge, aucun réseau, aucun effet
 // de bord. Les données (ce que voit le client, lu par la fonction de la base
-// portail_recap_donnees à travers les vues portail_*) et « maintenant »
-// arrivent en paramètre. Seul import : le modèle unique des e-mails clients.
+// portail_recap_donnees à travers les vues portail_* ; les articles validés et
+// l'interrupteur de la rubrique, lus par la fonction Edge en SELECT) et
+// « maintenant » arrivent en paramètre. Seul import : le modèle unique des
+// e-mails clients.
 // Lu par :
 //   - Deno : la fonction Edge portail-recap-hebdo (import "../_partage/portailRecapHebdo.mjs") ;
 //   - le front : façade src/Portail/portailRecapHebdo.js (dernier récap sur la fiche client) ;
 //   - le contrôle : scripts/verif-portail-recap-hebdo.mjs.
 // Il ne peut rien importer de src/ (une fonction Edge ne déploie que son
-// dossier et _partage) : les noms d'étapes (src/Portail/portailVue.mjs) et la
-// règle « pièce encore à transmettre » (src/Portail/ouEnEst.mjs) sont recopiés
-// ici ; le contrôle vérifie qu'ils restent IDENTIQUES.
+// dossier et _partage) : les noms d'étapes (src/Portail/portailVue.mjs), la
+// règle « pièce encore à transmettre » (src/Portail/ouEnEst.mjs) et les règles
+// des actualités (src/Portail/actualitesVue.mjs : rubriques, mention, résumé
+// court, article publiable) sont recopiés ici ; le contrôle vérifie qu'ils
+// restent IDENTIQUES.
 //
-// Ce que dit l'e-mail (vocabulaire du client, vouvoiement) :
+// Ce que dit l'e-mail d'une semaine avec nouveauté (vocabulaire du client, vouvoiement) :
 //   « Cette semaine pour vous » — nouveautés de la semaine écoulée :
 //     étapes commencées ou terminées, propositions reçues, messages du
 //     conseiller, documents partagés, nouvelles informations sur le dossier,
@@ -28,17 +55,19 @@
 //     étape qui attend un retour du client ; puis la prochaine action.
 // Ce qu'il ne dit JAMAIS : texte des messages, libellé des documents, montant,
 // honoraires, note interne, vendeur, agence, prix, nom d'un collaborateur
-// autre que le conseiller de la carte « Votre conseiller ».
+// autre que le conseiller de la carte « Votre conseiller » ; ni, pour les
+// actualités, le corps de l'article, ses sources, qui l'a validé ni un lien
+// externe.
 //
 // Décision : « erreur » si une donnée manque ou est illisible (aucun e-mail,
-// motif noté) ; « rien_a_dire » si aucune nouveauté (aucun e-mail) ;
-// « envoyer » sinon. Une impossibilité n'est jamais un « rien de nouveau ».
+// motif noté) ; « rien_a_dire » si ni nouveauté ni article (aucun e-mail) ;
+// « envoyer » sinon (type « nouveautes » ou « actualites »).
 
 import { construireEmailClient, ErreurModeleEmail } from "./emailClientModele.mjs";
 
 export { ErreurModeleEmail };
 
-export const VERSION_RECAP = "1";
+export const VERSION_RECAP = "2";
 /** Réglage planning_config de l'interrupteur d'envoi réel ({"envoi_reel": true|false}). */
 export const CLE_INTERRUPTEUR = "portail_recap_hebdo";
 export const MOTIF_BLOQUE = "envoi réel pas encore autorisé";
@@ -171,6 +200,81 @@ export function piecesRestantes(demandees = [], depots = []) {
   return demandees.filter((p) => !depots.some((d) => d.piece_cle === p.id && (d.statut === "a_verifier" || d.statut === "accepte")));
 }
 
+// ─── Actualités (règle du 18/12/2026) : mêmes règles que src/Portail/actualitesVue.mjs ───
+/** Interrupteur de la rubrique « Actualités immobilières » de l'espace client (même clé que actualitesVue). */
+export const CLE_INTERRUPTEUR_ACTUALITES = "portail_actualites_clients";
+/** Articles que l'espace client peut afficher au plus (même limite que la fonction portail_actualites). */
+export const ARTICLES_SERVIS_MAX = 20;
+/** Articles mis en avant dans l'e-mail, au plus. */
+export const ARTICLES_RECAP_MAX = 3;
+/** Colonnes lues par la fonction Edge (jamais select *) : rien d'interne (ni valideur, ni motif, ni corps). */
+export const COLONNES_ACTUALITES = Object.freeze(["id", "edition", "sujet", "titre", "chapo", "statut", "decide_le"]);
+/** Mention obligatoire, à l'identique de MENTION_ACTUALITES (actualitesVue.mjs). */
+export const MENTION_ACTUALITES_RECAP = "Information générale, ne constitue pas un conseil personnalisé.";
+const RUBRIQUES_RECAP = Object.freeze({
+  taux: "Taux",
+  conditions_bancaires: "Conditions bancaires",
+  lois: "Lois et réglementation",
+  fiscalite: "Fiscalité",
+  jurisprudence: "Jurisprudence",
+  marche: "Marché",
+  recap_week_end: "Récapitulatif du week-end",
+});
+/** Libellé de rubrique (même règle que libelleRubrique) : une clé inconnue reste lisible (« Actualité »). */
+export const libelleRubriqueRecap = (sujet) => RUBRIQUES_RECAP[sujet] || "Actualité";
+/** Ouvert seulement pour { visible_clients: true } (même règle que interrupteurOuvert et la fonction de base). */
+export const interrupteurActualitesOuvert = (valeur) => !!valeur && typeof valeur === "object" && !Array.isArray(valeur) && valeur.visible_clients === true;
+/** Résumé court (même règle que resumeCourt d'actualitesVue) : phrases entières, sinon dernier mot entier et « … ». */
+export function resumeCourtRecap(texteBrut, max = 170) {
+  const t = String(texteBrut ?? "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  let garde = "";
+  for (const ph of t.split(/(?<=[.!?…])\s+(?=[A-ZÀ-ÖØ-Þ«0-9])/u)) {
+    const suite = garde ? `${garde} ${ph}` : ph;
+    if (suite.length > max) break;
+    garde = suite;
+  }
+  if (garde) return garde;
+  const coupe = t.slice(0, max);
+  const dernier = coupe.lastIndexOf(" ");
+  const mots = (dernier > 0 ? coupe.slice(0, dernier) : coupe).replace(/[\s,;:.!?«(\u2013\u2014-]+$/u, "");
+  return `${mots || coupe}…`;
+}
+
+/**
+ * Actualités lues par la fonction Edge → état utilisable par contenuRecap.
+ * @param reglage        valeur planning_config « portail_actualites_clients » (null si aucune ligne)
+ * @param erreurReglage  texte d'erreur de cette lecture ("" si aucune)
+ * @param lignes         articles lus (statut « valide », COLONNES_ACTUALITES, les plus récents d'abord)
+ * @param erreurLignes   texte d'erreur de cette lecture ("" si aucune)
+ * @returns {{ etat: "ok", ouvert: boolean, articles: object[] } | { etat: "erreur", motif: string }}
+ */
+export function actualitesRecap({ reglage = null, erreurReglage = "", lignes = null, erreurLignes = "" } = {}) {
+  if (erreurReglage) return { etat: "erreur", motif: "lecture impossible : réglage des actualités" };
+  const ouvert = interrupteurActualitesOuvert(reglage);
+  if (!ouvert) return { etat: "ok", ouvert: false, articles: [] };
+  if (erreurLignes || !Array.isArray(lignes)) return { etat: "erreur", motif: "lecture impossible : actualités" };
+  return { etat: "ok", ouvert: true, articles: lignes.slice(0, ARTICLES_SERVIS_MAX) };
+}
+
+/**
+ * Articles mis en avant : ceux que l'espace client affiche (statut « valide », titre présent — double filet,
+ * comme articleClient), validés pendant la période du récapitulatif, dans l'ordre de l'espace client (édition
+ * la plus récente, puis validation la plus récente), ARTICLES_RECAP_MAX au plus.
+ */
+export function articlesDeLaSemaine(articles, f) {
+  const liste = (Array.isArray(articles) ? articles : []).slice(0, ARTICLES_SERVIS_MAX)
+    .filter((a) => a && typeof a === "object" && a.statut === "valide" && texte(a.titre) && dansFenetre(a.decide_le, f));
+  liste.sort((a, b) => String(b.edition || "").localeCompare(String(a.edition || "")) || (instant(b.decide_le) ?? 0) - (instant(a.decide_le) ?? 0));
+  return liste.slice(0, ARTICLES_RECAP_MAX).map((a) => ({
+    id: String(a.id ?? ""),
+    rubrique: libelleRubriqueRecap(a.sujet),
+    date: dateCourte(typeof a.edition === "string" ? a.edition : ""),
+    titre: texte(a.titre).slice(0, 200),
+    resume: resumeCourtRecap(a.chapo),
+  }));
+}
+
 function controlerDonnees(donnees) {
   if (!donnees || typeof donnees !== "object" || Array.isArray(donnees)) return "lecture impossible : aucune donnée reçue";
   if (donnees.compte_portail === false) return "aucun accès actif à l'espace client";
@@ -186,12 +290,15 @@ function controlerDonnees(donnees) {
  * @param maintenant instant ISO du calcul
  * @param precedent  `elements` du dernier récapitulatif ENVOYÉ à ce client (ou null) : pièces et
  *                   actions déjà signalées, pour ne compter comme nouvelles que les autres
- * @returns {{ decision: "envoyer"|"rien_a_dire"|"erreur", motif, semaine, periode, client, conseiller,
- *             nouveautes: string[], attentes: string[], prochaine: string, elements }}
+ * @param actualites résultat d'actualitesRecap() (lu une fois par la fonction Edge) ; utilisé seulement les
+ *                   semaines sans nouveauté. Absent ou en erreur ces semaines-là : « erreur », jamais « rien ».
+ * @returns {{ decision: "envoyer"|"rien_a_dire"|"erreur", type: "nouveautes"|"actualites"|null, motif, semaine,
+ *             periode, client, conseiller, nouveautes: string[], attentes: string[], prochaine: string,
+ *             actualites: object[], ligneDossier: string, elements }}
  */
-export function contenuRecap({ donnees, maintenant, precedent = null } = {}) {
+export function contenuRecap({ donnees, maintenant, precedent = null, actualites = undefined } = {}) {
   const f = fenetreRecap(maintenant);
-  const vide = { nouveautes: [], attentes: [], prochaine: "", client: null, conseiller: null, elements: {} };
+  const vide = { type: null, nouveautes: [], attentes: [], prochaine: "", actualites: [], ligneDossier: "", client: null, conseiller: null, elements: {} };
   if (!f || !f.semaine) return { ...vide, decision: "erreur", motif: "date du calcul illisible", semaine: null, periode: null };
   const periode = { debut: f.debut, fin: f.fin };
   const probleme = controlerDonnees(donnees);
@@ -288,10 +395,45 @@ export function contenuRecap({ donnees, maintenant, precedent = null } = {}) {
     pieces: restantes.map((p) => String(p.id)).filter(Boolean).slice(0, 200),
     taches: aFaire.map((t) => String(t.id)).filter(Boolean).slice(0, 200),
   };
-  if (!nouveautes.length) {
-    return { decision: "rien_a_dire", motif: "aucune nouveauté cette semaine : aucun e-mail", semaine: f.semaine, periode, client, conseiller, nouveautes, attentes, prochaine, elements };
+  const commun = { semaine: f.semaine, periode, client, conseiller, nouveautes, attentes, prochaine };
+  if (nouveautes.length) {
+    return { ...commun, decision: "envoyer", type: "nouveautes", motif: "", actualites: [], ligneDossier: "", elements: { ...elements, type: "nouveautes" } };
   }
-  return { decision: "envoyer", motif: "", semaine: f.semaine, periode, client, conseiller, nouveautes, attentes, prochaine, elements };
+
+  // Semaine sans nouveauté (règle du 18/12/2026) : l'actualité de la semaine, si des articles validés existent.
+  if (!actualites || typeof actualites !== "object" || (actualites.etat !== "ok" && actualites.etat !== "erreur")) {
+    return { ...commun, decision: "erreur", type: null, motif: "lecture impossible : actualités non reçues", actualites: [], ligneDossier: "", elements };
+  }
+  if (actualites.etat === "erreur") {
+    return { ...commun, decision: "erreur", type: null, motif: texte(actualites.motif) || "lecture impossible : actualités", actualites: [], ligneDossier: "", elements };
+  }
+  const articles = actualites.ouvert === true ? articlesDeLaSemaine(actualites.articles, f) : [];
+  if (!articles.length) {
+    const motif = actualites.ouvert === true
+      ? "ni nouveauté sur le dossier ni actualité validée publiée cette semaine : aucun e-mail"
+      : "aucune nouveauté sur le dossier, et la rubrique Actualités n'est pas ouverte aux clients : aucun e-mail";
+    return { ...commun, decision: "rien_a_dire", type: null, motif, actualites: [], ligneDossier: "", elements };
+  }
+  return { ...commun, decision: "envoyer", type: "actualites", motif: "", actualites: articles, ligneDossier: ligneDossier(etapes, prochaine),
+    elements: { ...elements, type: "actualites", actualites: articles.map((a) => a.id).filter(Boolean) } };
+}
+
+/**
+ * Ligne courte sur le dossier, pour l'e-mail d'une semaine sans nouveauté : l'étape réellement en cours (même phrase
+ * que l'en-tête de l'espace client : « Votre projet en est à l'étape « X ». ») puis la prochaine action (texte du
+ * récapitulatif). Aucune étape en cours lisible (dossier pas commencé, toutes terminées, clé absente) : "" — la ligne
+ * est omise, jamais une étape inventée.
+ */
+export function ligneDossier(etapes, prochaine) {
+  const liste = Array.isArray(etapes) ? etapes : [];
+  const nommer = (l) => [...new Set(l.filter((e) => typeof e?.etape === "string" && e.etape).map((e) => libelleEtapeRecap(e.etape)))];
+  let titres = nommer(liste.filter((e) => e?.statut === "en_cours"));
+  if (!titres.length) titres = nommer(liste.filter((e) => ACTIFS.has(e?.statut)));
+  if (!titres.length) return "";
+  const g = (t) => `« ${t} »`;
+  const etape = titres.length === 1 ? `Votre projet en est à l'étape ${g(titres[0])}.`
+    : `Votre projet en est aux étapes ${titres.slice(0, -1).map(g).join(", ")} et ${g(titres[titres.length - 1])}.`;
+  return texte(prochaine) ? `${etape} ${texte(prochaine)}` : etape;
 }
 
 // ─── E-mail ──────────────────────────────────────────────────────────────────
@@ -304,8 +446,17 @@ export const TEXTES_RECAP = Object.freeze({
   detail: "Retrouvez le détail dans votre espace client.",
   messagerie: "Pour échanger avec votre conseiller, utilisez la messagerie de votre espace client : réponse sous 24 h ouvrées.",
   bouton: "Ouvrir mon espace client",
-  raison: "Vous recevez ce récapitulatif parce que vous disposez d'un espace client Profero Invest. Il ne vous est envoyé que les semaines où votre dossier a évolué.",
+  raison: "Vous recevez ce récapitulatif parce que vous disposez d'un espace client Profero Invest. Il vous est envoyé les semaines où votre dossier a évolué ou, à défaut, quand une actualité immobilière a été publiée.",
   apercu: "Aperçu envoyé à un collaborateur Profero : ce message n'a pas été envoyé au client.",
+});
+
+/** Semaine sans nouveauté sur le dossier : l'actualité de la semaine (règle de Matthieu du 18/12/2026). */
+export const TEXTES_RECAP_ACTUALITES = Object.freeze({
+  sujet: "L'actualité immobilière de la semaine avec Profero Invest",
+  titre: "L'actualité de la semaine",
+  intro: "Pas de nouveauté sur votre dossier cette semaine. Voici l'actualité économique et immobilière à retenir, expliquée simplement par Profero à partir des sources officielles.",
+  lire: "Retrouvez ces articles en entier dans votre espace client, rubrique « Actualités immobilières ».",
+  apercu: (titre) => `Cette semaine : ${titre}`,
 });
 
 /**
@@ -313,6 +464,7 @@ export const TEXTES_RECAP = Object.freeze({
  * ou si le lien de l'espace client n'est pas accepté par le modèle : rien ne part.
  */
 export function construireEmailRecap({ contenu, lienEspace = LIEN_ESPACE_DEFAUT, apercu = false } = {}) {
+  if (contenu && contenu.decision === "envoyer" && contenu.type === "actualites") return emailActualites({ contenu, lienEspace, apercu });
   if (!contenu || contenu.decision !== "envoyer" || !Array.isArray(contenu.nouveautes) || !contenu.nouveautes.length) {
     throw new ErreurModeleEmail("champ_obligatoire", "nouveautes", "Aucune nouveauté : le récapitulatif ne doit pas être envoyé.");
   }
@@ -325,6 +477,37 @@ export function construireEmailRecap({ contenu, lienEspace = LIEN_ESPACE_DEFAUT,
     surtitre: TEXTES_RECAP.surtitre,
     titre: TEXTES_RECAP.titre,
     apercu: contenu.nouveautes[0],
+    salutation: appel ? `Bonjour ${appel},` : "Bonjour,",
+    paragraphes,
+    bouton: { libelle: TEXTES_RECAP.bouton, lien: lienEspace },
+    signature: ["L'équipe Profero Invest"],
+    conseiller: contenu.conseiller || undefined,
+    raisonEnvoi: TEXTES_RECAP.raison,
+    mentions: apercu ? [TEXTES_RECAP.apercu] : [],
+  });
+}
+
+/** E-mail d'une semaine sans nouveauté : 1 à 3 articles validés, la mention obligatoire, la ligne du dossier. */
+function emailActualites({ contenu, lienEspace, apercu }) {
+  const T = TEXTES_RECAP_ACTUALITES;
+  const articles = Array.isArray(contenu.actualites) ? contenu.actualites : [];
+  if (!articles.length || articles.length > ARTICLES_RECAP_MAX || articles.some((a) => !texte(a?.titre))) {
+    throw new ErreurModeleEmail("champ_obligatoire", "actualites", `Il faut de 1 à ${ARTICLES_RECAP_MAX} articles validés, chacun avec un titre.`);
+  }
+  const appel = contenu.client?.prenom || contenu.client?.nom || "";
+  const paragraphes = [T.intro];
+  for (const a of articles) {
+    const tete = [texte(a.rubrique) || "Actualité", texte(a.date)].filter(Boolean).join(" · ");
+    paragraphes.push({ note: tete }, [texte(a.titre), texte(a.resume)].filter(Boolean).join("\n"));
+  }
+  paragraphes.push({ note: MENTION_ACTUALITES_RECAP });
+  if (texte(contenu.ligneDossier)) paragraphes.push(texte(contenu.ligneDossier));
+  paragraphes.push(T.lire, { note: TEXTES_RECAP.messagerie });
+  return construireEmailClient({
+    sujet: apercu ? `[Aperçu] ${T.sujet}` : T.sujet,
+    surtitre: TEXTES_RECAP.surtitre,
+    titre: T.titre,
+    apercu: T.apercu(texte(articles[0].titre)).slice(0, 200),
     salutation: appel ? `Bonjour ${appel},` : "Bonjour,",
     paragraphes,
     bouton: { libelle: TEXTES_RECAP.bouton, lien: lienEspace },
@@ -389,7 +572,7 @@ export function etatRecapBureau(lecture, accesPortail = null) {
     case "envoye":
       return { ...base, etat: "envoye", ton: "info", lignes: [`Dernier récapitulatif envoyé le ${dateHeureParis(r.envoye_le) || "?"} (${sem}).`, objet, texte(r.destinataire) ? `À : ${texte(r.destinataire)}` : "", ...suite].filter(Boolean) };
     case "rien_a_dire":
-      return { ...base, etat: "rien_a_dire", ton: "neutre", lignes: [`${sem[0].toUpperCase()}${sem.slice(1)} : rien de nouveau pour ce client, aucun e-mail envoyé${calcule ? ` (calculé le ${calcule})` : ""}.`, ...suite] };
+      return { ...base, etat: "rien_a_dire", ton: "neutre", lignes: [`${sem[0].toUpperCase()}${sem.slice(1)} : rien de nouveau pour ce client, aucun e-mail envoyé${calcule ? ` (calculé le ${calcule})` : ""}.`, motif ? `Motif : ${motif}.`.replace(/\.\.$/, ".") : "", ...suite].filter(Boolean) };
     case "bloque":
       return { ...base, etat: "bloque", ton: "attention", lignes: [`${sem[0].toUpperCase()}${sem.slice(1)} : récapitulatif prêt mais NON envoyé — ${motif || MOTIF_BLOQUE}${calcule ? ` (calculé le ${calcule})` : ""}.`, objet, ...suite].filter(Boolean) };
     case "erreur":
