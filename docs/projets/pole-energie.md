@@ -114,8 +114,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | en ligne | Arrêt (règle d'accès) | Bilan par bouteille juste || n° 872 fusionnée (67fb77fe), migration appliquée (version 20261218010404) |
 | 3.5 | Registre et déclaration annuelle des fluides (export) | en ligne | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | n° 874 fusionnée (426c566b), sans migration |
 | 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | en ligne | Arrêt (règle d'accès) | Contrat lié aux équipements || n° 871 fusionnée (bc235a2a), migration appliquée (version 20261218032458) |
-| 4.2 | Attestation d'entretien envoyée par e-mail sous 15 jours | à faire | Contrôles verts | E-mail envoyé à la clôture | |
-| 4.3 | Relances et notifications du plan | en cours | Contrôles verts | Alertes aux bonnes échéances | |
+| 4.2 | Attestation d'entretien envoyée par e-mail sous 15 jours | en cours | Contrôles verts | E-mail envoyé à la clôture | |
+| 4.3 | Relances et notifications du plan | en ligne | Contrôles verts | Alertes aux bonnes échéances | n° 875 fusionnée (89a2650c), sans migration |
 | 5.x | Visite technique, catalogue clim, dossiers CEE, tournées, indicateurs (découpage détaillé au lot 5) | à faire | — | — | |
 
 ## Journal des décisions
@@ -300,6 +300,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 
 - 18/12/2026 — 3.5 en ligne (n° 874) : bouton « Registre annuel » dans Stock fluides (pas de nouvelle page), source unique = pesées des bouteilles ; interventions sans sortie de bouteille listées « à rapprocher » sans être comptées. Questions à François : format accepté par l'organisme agréé (CSV ou PDF) ; source du chiffre « chargés » (pesées ou interventions).
 
+- 18/12/2026 — 4.3 en ligne (n° 875) : tableau « À faire » en tête du Parc, filtré par les droits de pages existants. Délais du plan ; seul choix propre : contrôle d'étanchéité annoncé 1 mois avant. Questions à François : relance entretien 23 mois aussi sans contrat ? contrôle d'étanchéité 1 mois avant ou le jour même ? garder la ligne « fin de garantie à compléter » ? Lancement de 4.2.
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
@@ -457,3 +459,9 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 - Par année et par fluide : achetés, chargés, récupérés, rendus au fournisseur, stock au 31/12 ; export CSV pour l'organisme agréé (mention « provisoire » si l'année n'est pas finie).
 - Source unique : pesées des bouteilles (bilan de 3.4). Donnée manquante → « au moins … — partiel » avec bouteilles en cause, jamais 0.
 - Base au 18/12 : 0 bouteille, registre 2026 vide.
+
+### Tâche 4.3 — relances « À faire » (18/12/2026) — en ligne
+
+- Tableau repliable en tête de la page Parc : contrôles d'étanchéité, fins de garantie (2 mois), contrats à reconduire (1 mois), entretiens dus (23 mois pour visite bisannuelle), habilitations et attestation de capacité (6 mois), étalonnages (1 mois), autres documents du coffre (60 jours), interventions à valider.
+- Chacun ne voit que les rubriques des pages qu'il peut déjà ouvrir (conducteur : étanchéité et garanties).
+- Aujourd'hui : 3 lignes « à compléter » pour l'admin (attestation de capacité, attestation d'aptitude, détecteur de fuites).
