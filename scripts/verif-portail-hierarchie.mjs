@@ -212,7 +212,9 @@ test("15. bouton fixe : jamais en lecture seule (aperçu), sur ordinateur, penda
   assert.match(ECRAN, /const avecFixe = !lectureSeule && !large && !accueilOuvert && c\?\.etat === "pret" && !!\(c\.rdv \|\| c\.telephone \|\| c\.whatsapp \|\| ecrire\);/);
   assert.match(ECRAN, /\{avecFixe && <ContactFixe section=\{espace\.conseiller\} ecrire=\{ecrire\} \/>\}/);
   assert.equal((ECRAN.match(/<ContactFixe\b/g) || []).length, 1, "un seul bouton fixe, dans la mise en page téléphone");
-  const large = ECRAN.slice(ECRAN.indexOf("if (large) {"), ECRAN.indexOf("if (large) {") + 900);
+  const debutLarge = ECRAN.indexOf("if (large) {");
+  const large = ECRAN.slice(debutLarge, ECRAN.indexOf("\n  return (", debutLarge));
+  assert.match(large, /pc-col-laterale/, "mise en page ordinateur lue en entier");
   assert.ok(!large.includes("ContactFixe"), "jamais sur ordinateur");
   assert.match(ECRAN, /<EspaceClientEcran \{\.\.\.props\} accueilOuvert=\{avecAccueil\} \/>/, "masqué pendant la présentation de première connexion");
   assert.match(ECRAN, /cadre\.classList\.add\("pc-avec-fixe"\)/, "espace réservé en bas de page");

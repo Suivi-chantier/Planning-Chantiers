@@ -263,7 +263,9 @@ await test("11. rendu identique en lecture seule (aperçu du bureau) : liens de 
 });
 
 await test("12. étape inconnue et erreur à l'écran : textes lisibles, erreur annoncée comme telle", () => {
-  const inc = texteVisible(bloc(html({ espace: { ...ESPACE, etapes: S([etape("etape_inconnue", "en_cours")]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES })));
+  // 4l : la liste détaillée des étapes (repliée, même carte) garde le libellé lisible de portailVue (« etape inconnue ») ;
+  // le contrôle porte sur le texte de l'étape en cours, hors de cette liste.
+  const inc = texteVisible(bloc(html({ espace: { ...ESPACE, etapes: S([etape("etape_inconnue", "en_cours")]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES })).replace(/<ol class="pc-etapes"[\s\S]*?<\/ol>/, ""));
   assert.ok(inc.includes(ETAPE_INCONNUE.titre) && inc.includes("Votre conseiller fait avancer votre projet") && !inc.includes("etape"), inc);
   const err = bloc(html({ espace: { ...ESPACE, etapes: ERR }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
   assert.match(err, /role="alert"[^>]*>Impossible d'afficher où en est votre projet/);
@@ -558,7 +560,10 @@ await test("28. 4c à l'écran : frise dans « Où en est », repères cohérent
   const b = bloc(h);
   assert.ok(b.includes('<p class="pc-frise-compteur">Étape 6 sur 11</p>') && b.indexOf("pc-frise") < b.indexOf("En ce moment"), "compteur au-dessus de l'étape");
   assert.equal((b.match(/class="pc-frise-seg"/g) || []).length, 11);
-  assert.equal((b.match(/aria-current="step"/g) || []).length, 1);
+  // 4l : la liste des étapes est désormais dans la même carte (repliée) ; une marque « étape actuelle » dans la frise, une dans la liste.
+  const frise = b.match(/<div class="pc-frise"[\s\S]*?<\/div>/)[0];
+  assert.equal((frise.match(/aria-current="step"/g) || []).length, 1);
+  assert.equal((b.match(/aria-current="step"/g) || []).length, 2, "frise + liste des étapes, même carte");
   assert.match(b, /Étape 6 : Recherche de biens, étape actuelle/, "lisible sans voir les couleurs");
   const projet = h.match(/<ol class="pc-etapes"[\s\S]*?<\/ol>/)[0];
   assert.equal((projet.match(/data-marque="fait"/g) || []).length, 5);

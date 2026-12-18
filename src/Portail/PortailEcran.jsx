@@ -829,7 +829,7 @@ function ContactFixe({ section, ecrire }) {
   return (
     <>
       {!saisie && (
-        <div className="pc-fixe" data-contact-fixe="">
+        <div className="pc-fixe">
           <button type="button" ref={refBouton} className="pc-btn pc-btn-or pc-fixe-bouton" aria-haspopup="dialog" onClick={() => setOuvert(true)}>{texte}</button>
         </div>)}
       {ouvert && (

@@ -280,7 +280,7 @@ async function base() {
       add column if not exists portail_visible boolean not null default false,
       add column if not exists conseiller_id uuid references public.utilisateurs(id), add column if not exists created_at timestamptz default now();
     create table public.invest_dossier_etapes (id uuid primary key default gen_random_uuid(), dossier_id uuid, operation_id uuid, etape text, statut text, date_debut date, date_fin date, commentaire text,
-      balle text, balle_utilisateur_id uuid, balle_tiers_libelle text);
+      balle text, balle_utilisateur_id uuid, balle_tiers_libelle text, updated_at timestamptz not null default now());
     create table public.invest_dossier_evenements (id uuid primary key default gen_random_uuid(), dossier_id uuid, client_id uuid, type text, resume text, survenu_le timestamptz default now(), visible_client boolean not null default false);
     create table public.invest_mission_actions (id uuid primary key default gen_random_uuid(), client_id uuid, dossier_id uuid, step_label text, action_title text, status text, due_date date, completed_at timestamptz, commentaire text,
       linked_entity_id text, source_module text);
