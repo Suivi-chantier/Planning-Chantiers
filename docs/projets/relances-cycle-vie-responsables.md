@@ -90,7 +90,7 @@ François lui-même après la simulation.
 | 6 | Étape « Facture de solde » : voir aussi les factures ProGBat rattachées à l'échéance « solde » (aujourd'hui seules les factures saisies à la main comptent), même règle pour la fiche et la relance ; à faire AVANT la tâche 5 | en ligne | Auto | Simulation sur les vrais chantiers : un solde émis dans ProGBat compte comme émis sur la fiche et dans la relance | [n°842](https://github.com/Suivi-chantier/Planning-Chantiers/pull/842) (fusionnée le 17/12) |
 | 7 | Relance phasage : quand le phasage n'a aucune date, date de début = premier jour où le chantier est posé au planning (cases remplies de `planning_cells`), date du phasage prioritaire, même calcul fiche et tâche planifiée ; à faire AVANT la tâche 5 | en ligne | Auto | Simulation avant / après sur les vrais chantiers | [n°841](https://github.com/Suivi-chantier/Planning-Chantiers/pull/841) (fusionnée le 17/12) |
 | 8 | Règle des 7 jours pour tous les types de relance : jamais deux relances du même chantier et du même type à moins de 7 jours (auparavant seulement pour le phasage) ; date « prochaine le … » affichée en conséquence | en ligne | Auto | Re-simulation sur les vrais chantiers : plus aucun doublon à moins de 7 jours | [n°852](https://github.com/Suivi-chantier/Planning-Chantiers/pull/852) (fusionnée le 17/12) |
-| 5 | Simulation 7 jours par personne (aucun envoi), puis allumage par François | en attente de François | **Arrêt** : François allume l'interrupteur | Tableau par personne dans le compte rendu | — |
+| 5 | Simulation 7 jours par personne (aucun envoi), puis allumage par François | en ligne | **Arrêt** : François allume l'interrupteur | Tableau par personne dans le compte rendu | — (allumé le 17/12, premier passage réel le 18/12) |
 
 ## Journal des décisions
 
@@ -223,6 +223,21 @@ avoir à vérifier dans ProGBat ; un devis non signé à confirmer par Loris.
 applique la règle des 7 jours partout. » Tâche 8 ajoutée et mise en ligne
 avant l'allumage.
 
+**17/12/2026 — Allumage.** François a indiqué « C'est allumé », mais le réglage
+n'était pas en base (enregistrement jamais parvenu, cause non identifiée :
+probablement l'ancienne version de l'écran). À sa demande (« Enregistre-le
+pour moi »), le réglage `relances_cycle_vie` a été enregistré directement le
+17/12 à 17h15 (Paris) : actif, délai 7 jours, Devis = Loris Bessonneau,
+Facturation = Camille Landais, Phasage = François Huet ; lu correctement par
+le module avant validation.
+
+**18/12/2026 — Constat : horaire réel de la tâche planifiée.** Le créneau
+GitHub prévu à 06h15 UTC (07h15 Paris) démarre avec des heures de retard
+(constaté sur les 15 derniers jours : de 02h16 à 18h09). Premier passage réel
+des relances le 18/12 à 13h38 (Paris). Pas un défaut du projet, mais signalé à
+François : le rappel de rapport et le récap du vendredi, qui passent par le
+même mécanisme, subissent les mêmes retards.
+
 ## Comptes rendus
 
 ### Tâche 1 — Responsables par famille (en ligne le 17/12/2026)
@@ -354,3 +369,74 @@ vrais chantiers (mêmes données que la tâche 5, aucun envoi) : premier envoi
 le 17/12 → Camille 4 e-mails sur la période avant, 2 après (doublons du lundi
 supprimés) ; premier envoi le 18/12 → Loris 2 → 1, Camille 4 → 2. Premier
 jour inchangé : 1 Loris, 2 Camille, 9 François.
+
+### Tâche 5 — Premier passage réel (18/12/2026, 13h38 Paris)
+
+Lu en base après le passage : 11 relances, toutes « envoyée », aucun échec.
+
+| Personne | E-mails | Notification (cloche) | Notification téléphone |
+|---|---|---|---|
+| Loris (Devis) | 1 | 1 | envoyée |
+| Camille (Facturation) | 3 | 1 groupée | aucun appareil activé |
+| François (Phasage) | 7 | 1 groupée | aucun appareil activé |
+
+Écarts avec la simulation de la veille (1 / 2 / 9), tous dus à des données
+réelles modifiées entre-temps, pas au code :
+- Facturation +1 : « Devis signé » validé le 18/12 au matin sur un chantier
+  sans facture d'acompte → relance « acompte pas émis » légitime.
+- Phasage −2 : sur deux chantiers, les cases du planning posées le 17/12 ont
+  été vidées (texte planifié effacé) ; sans date au phasage ni case remplie,
+  leur relance redevient « impossible » (affichée sur la fiche).
+
+## Synthèse finale du projet
+
+**Ce qui a changé.**
+- Direction / bureau : chaque étape à valider du cycle de vie d'un chantier
+  a maintenant un responsable, réglable dans Réglages → Relances (Devis →
+  Loris, Facturation → Camille, Phasage → François). Le responsable est
+  relancé par e-mail et par une notification (cloche de l'application et
+  téléphone si activé), au plus une fois tous les 7 jours par chantier et par
+  sujet, jusqu'à ce que l'étape soit validée.
+- Relances couvertes : devis non signé ; facture d'acompte pas émise ;
+  facture d'acompte non réglée ; facture de solde pas émise ; facture de solde
+  non réglée ; phasage pas prêt avant le début du chantier (date du phasage,
+  sinon premier jour au planning), puis chaque semaine.
+- Fiche chantier : chaque relance affiche son destinataire, ou « relance
+  impossible : … » avec la raison (pas de date, pas de responsable…).
+- L'étape « Facture de solde » voit maintenant les factures ProGBat
+  rattachées à l'échéance solde.
+- Conducteurs et ouvriers : rien ne change pour eux (aucune notification aux
+  ouvriers).
+
+**Chiffres avant / après.** Avant : aucune relance n'était jamais partie
+(interrupteur jamais allumé, relances adressées au chargé d'affaires). Après,
+premier passage réel : 11 relances (1 Loris, 3 Camille, 7 François). Aucun
+montant financier affiché n'a changé (vérifié tâche 6).
+
+**Points en suspens.**
+- Acompte d'août 2025 relancé chaque semaine à Camille, probablement annulé
+  par avoir dans ProGBat : à vérifier par François.
+- 134 des 152 factures ProGBat ne sont rattachées à aucune échéance : un
+  solde émis mais non rattaché reste « non émis » pour l'étape et la relance.
+- Camille et François n'ont pas activé les notifications sur téléphone
+  (profil → « Activer les notifications »).
+- Retards importants des tâches planifiées déclenchées par GitHub (voir
+  journal du 18/12).
+- Rattachement d'un phasage à un chantier par ressemblance de nom (défaut
+  existant de la fiche, signalé tâche 3) : non corrigé.
+
+**Entrées ajoutées dans `src/Renovation/journalMaj.js`.**
+- « Relances du cycle de vie : un responsable par famille (Devis,
+  Facturation, Phasage), réglable dans Réglages → Relances »
+- « Relances Facturation : facture d'acompte pas émise, facture de solde pas
+  émise ou pas réglée »
+- « Relance Phasage : prévenu avant le début d'un chantier dont le phasage
+  n'est pas prêt »
+- « Relances du cycle de vie : une notification sur le téléphone en plus de
+  l'e-mail »
+- « Cycle de vie : l'étape « Facture de solde » voit aussi les factures
+  ProGBat »
+- « Relance Phasage : le planning donne la date de début quand le phasage n'a
+  pas de date »
+- « Relances par e-mail : jamais deux relances du même sujet à moins de
+  7 jours »
