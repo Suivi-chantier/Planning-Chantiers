@@ -377,7 +377,7 @@ critère du bilan (« possible avec limitations » sans passage connu). Aucune m
 Vérification : `scripts/verif-plan-passage-existant.mjs` (lot rapides-2) ;
 `verif-plan-design-plan` et `verif-plan-design-vocabulaire` mis à jour.
 
-### Correctif : « Étape suivante » jamais sans effet (18/12/2026, #PR)
+### Correctif : « Étape suivante » jamais sans effet (18/12/2026, #873)
 
 Ce qui change : chaque bouton de la barre d'avancement (« Étape suivante », étapes 1 à 6,
 boutons des blocages) ouvre l'onglet et le niveau où agir, puis amène en vue le bouton à
