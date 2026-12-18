@@ -215,7 +215,7 @@ non clos ; dossiers de test INV-2026-0023 et 0026 à part)
 | Financement : banque | 0 / 19 |
 | Courtier (questionnaire) | 0 / 19 |
 | Acquisition (compromis, acte…) | 0 / 19 |
-| Biens proposés | 9 / 19 (15 biens : 4 proposé, 3 intéressé, 4 offre en cours, 5 refusé au total base) ; avec commentaire : 8 biens ; motif de refus renseigné : 0 |
+| Biens proposés | 9 / 19 (15 biens : 4 proposés, 2 intéressé, 4 offre en cours, 5 refusés ; 0 « visité ») ; avec commentaire : 8 biens ; motif de refus renseigné : 0 |
 | Documents de mission (`invest_dossier_pieces`) | 1 / 19 ; liste de pièces du client : 5 / 19 |
 | Jalons cochés à la main | 0 / 19 |
 | Tâches de mission | 10 / 19 |
