@@ -49,6 +49,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-17",
     type: "nouveaute",
+    titre: "Profero Énergie : contrats d'entretien rattachés au parc",
+    pages: [{ id: "energie-contrats", label: "Contrats d'entretien" }],
+    quoi: "Une page « Contrats d'entretien » dans l'espace Profero Énergie suit les contrats des clients clim : formule (visite obligatoire tous les 2 ans au plus, ou option annuelle, avec ou sans dépannage prioritaire), prix annuel HT, date de début, échéance et reconduction, et la prochaine visite à faire pour chaque équipement couvert. C'est la base du chiffre d'affaires récurrent de l'entretien : le total HT par an des contrats en cours est affiché en haut de la page.",
+    comment: "Menu « Contrats » de l'espace Énergie, puis « Nouveau contrat » : choisir le client (fiche client existante ou nom saisi), la formule, le prix, la date de début, la durée et la reconduction tacite, puis cocher les équipements du parc couverts. La prochaine visite part du dernier entretien validé de chaque équipement (page « Interventions »), sinon de la date de début du contrat ; un entretien encore en attente de validation est signalé mais ne compte pas. Une échéance à moins d'un mois s'affiche « À reconduire ». Une information manquante (prix, date de début, durée, périodicité) reste « non renseignée », jamais une date ou un montant inventés. Rien ne se supprime : un contrat se « résilie » avec une date et un motif, un équipement décoché est retiré du contrat à la date du jour.",
+  },
+  {
+    date: "2026-12-17",
+    type: "nouveaute",
     titre: "Profero Énergie : une mise en service non conforme ne peut plus être signée",
     pages: [{ id: "chantiers", label: "Chantiers" }],
     quoi: "Pour l'audit de l'attestation de capacité, une fiche de mise en service clim ne peut plus être signée par le client si le technicien n'a pas d'attestation d'aptitude fluides valide (catégorie A1), si aucun détecteur de fuites n'est étalonné à jour dans le Matériel, ou si l'attestation de capacité de l'entreprise est absente ou expirée dans le coffre administratif. Une information manquante bloque aussi : elle est affichée « non renseignée », jamais « conforme ».",
