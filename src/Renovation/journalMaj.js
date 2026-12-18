@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-18",
+    type: "amelioration",
+    titre: "Espace client Invest : un dossier décalé affiche « en pause » avec la date de reprise prévue",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Quand un conseiller décale un dossier (« Décaler le dossier » dans le CRM, par exemple le temps que le client retravaille son financement), le client lit désormais sur son espace « Votre accompagnement est en pause, reprise prévue le JJ/MM/AAAA ». Seule la date est montrée : le motif du décalage et le nom de la personne qui l'a décidé restent internes. Décision de Matthieu du 17/12/2026.",
+    comment: "Si la date de reprise est passée et que le dossier n'a pas encore été repris par le conseiller, le client lit « La reprise était prévue le … : votre conseiller vous recontacte pour la suite » : rien n'est promis, puisque la reprise reste un geste manuel du bureau. Un dossier en pause sans date (cas d'un dossier suspendu avant cette fonction) garde le message d'avant, sans aucune date. Un décalage déjà repris ne montre plus sa date. L'aperçu « Voir comme le client » de la fiche client affiche la même chose.",
+  },
+  {
+    date: "2026-12-18",
     type: "nouveaute",
     titre: "Profero Énergie : tableau « À faire » des relances en tête du Parc",
     pages: [{ id: "energie-parc", label: "Parc d'équipements" }],

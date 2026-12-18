@@ -208,9 +208,18 @@ const lecturesFront = () => {
   for (const src of [MON, PIE]) for (const [, v, cols] of src.matchAll(/\.from\("(portail_\w+)"\)\.select\("([^"]+)"\)/g)) m.set(v, cols);
   return m;
 };
+// Définition EN VIGUEUR depuis la tâche 3c du projet crm-frise-4-phases (migration 20261218083236) : corps de la
+// tâche 12, plus la seule date de reprise prévue dans la section « dossiers » (comme l'écran du client).
+const CODE_DATE_REPRISE = lire("supabase/migrations/20261218083236_portail_dossier_date_reprise.sql").replace(/--.*$/gm, "");
+const CORPS_EN_VIGUEUR = (CODE_DATE_REPRISE.slice(CODE_DATE_REPRISE.indexOf("create or replace function public.portail_apercu_client")).match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+const LIGNE_DOSSIERS = "select v.id, v.reference, v.libelle, v.statut, v.date_ouverture, v.lettre_mission_statut, v.lettre_mission_signee_le";
+test("4c. tâche 3c (crm-frise-4-phases) : aperçu en vigueur = corps de la tâche 12 plus la seule date de reprise des dossiers", () => {
+  assert.equal(CORPS_EN_VIGUEUR, CORPS.replace(LIGNE_DOSSIERS, `${LIGNE_DOSSIERS}, v.date_reprise_prevue`));
+  assert.notEqual(CORPS_EN_VIGUEUR, CORPS);
+});
 const lecturesSql = () => {
   const m = new Map();
-  for (const [, cols, v] of CORPS.matchAll(/select\s+((?:v\.\w+,?\s*)+)\s+from public\.(portail_\w+) v/g)) m.set(v, normalise(cols));
+  for (const [, cols, v] of CORPS_EN_VIGUEUR.matchAll(/select\s+((?:v\.\w+,?\s*)+)\s+from public\.(portail_\w+) v/g)) m.set(v, normalise(cols));
   return m;
 };
 test("5. l'aperçu lit exactement les vues de l'écran du client, avec les mêmes colonnes", () => {

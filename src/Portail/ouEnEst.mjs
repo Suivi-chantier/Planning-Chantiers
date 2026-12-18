@@ -206,8 +206,7 @@ function blocDossier(d, etapesDossier, ctx) {
   }
 
   const actives = triees.filter((e) => ACTIFS.has(e.statut));
-  const pause = d.statut === "suspendu"
-    ? "Votre accompagnement est en pause pour le moment. Votre conseiller reprendra contact avec vous pour la suite." : "";
+  const pause = d.statut === "suspendu" ? textePause(d.date_reprise_prevue, ctx.aujourdhui) : "";
 
   if (actives.length) {
     const cur = actives[0];
@@ -253,6 +252,23 @@ function blocDossier(d, etapesDossier, ctx) {
   return { ...base, etat: "entre_deux", rang: TEXTES_ETAPES[derniereFinie.etape] ? ordreEtape(derniereFinie.etape) + 0.5 : null, titre: "Votre conseiller prépare la suite",
     texte: `L'étape « ${texteEtape(derniereFinie.etape).titre} » est terminée. Votre conseiller prépare la prochaine étape de votre projet.`,
     enAttente: pause, prochaine: p, qui: qui("conseiller") };
+}
+
+// Tâche 3c (projet crm-frise-4-phases) : dossier décalé. La vue portail_dossier porte la date de reprise
+// prévue du décalage EN COURS (jamais le motif ; nulle pour un décalage déjà repris ou sans date).
+//   - sans date (ou date illisible) : le message d'avant, sans aucune date ;
+//   - date à venir ou du jour : « en pause, reprise prévue le JJ/MM/AAAA » ;
+//   - date passée : la date est rappelée sans rien promettre (« était prévue le … : votre conseiller vous
+//     recontacte ») — la reprise reste manuelle côté bureau, le dossier peut rester en pause après la date.
+export const TEXTE_PAUSE_SANS_DATE = "Votre accompagnement est en pause pour le moment. Votre conseiller reprendra contact avec vous pour la suite.";
+export function textePause(dateReprise, aujourdhui) {
+  const date = String(dateReprise ?? "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return TEXTE_PAUSE_SANS_DATE;
+  const jour = String(aujourdhui ?? "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(jour) && date < jour) {
+    return `Votre accompagnement est en pause. La reprise était prévue le ${dateFr(date)} : votre conseiller vous recontacte pour la suite.`;
+  }
+  return `Votre accompagnement est en pause, reprise prévue le ${dateFr(date)}. Votre conseiller reprendra contact avec vous pour la suite.`;
 }
 
 /**
