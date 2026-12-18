@@ -1,5 +1,5 @@
 // src/Invest/crm/ficheClientVue.mjs — Vue de la nouvelle fiche client, style « Salesforce » (maquette B).
-// Projet fiche-client-salesforce, tâche 1 (module seul : rien n'est encore branché dans l'écran, c'est la tâche 2).
+// Projet fiche-client-salesforce, tâche 1 (module) ; tâche 2 : branché dans l'en-tête de la fiche (FicheEntete.jsx).
 //
 // Module PUR : aucune dépendance Supabase, aucune horloge, aucun effet de bord. La date du jour (`aujourdhui`,
 // AAAA-MM-JJ) et toutes les données arrivent en paramètre. Façade front : ./ficheClientVue.js.
@@ -8,7 +8,11 @@
 //   · prochaine action, échéance, retard, qui agit, conseiller, décalage : la CARTE de la frise, obtenue en appelant
 //     friseCartes (friseCartes.mjs) sur la ligne de lignesAvancement du dossier — exactement ce que voit la frise ;
 //   · jours de retard : joursDeRetard (friseCartes.mjs), la fonction de la frise ;
-//   · budget et apport : besoinClient (avancementVue.mjs), source de la carte et de la Synthèse ;
+//   · budget et apport : besoinClient (avancementVue.mjs), source de la carte et de la Synthèse. Les deux sont lus sur
+//     la FICHE CLIENT (invest_clients.strategie_data, saisie « Modifier le client » ; budget : repli invest_clients.budget).
+//     Décision du 18/12/2026 (question 1 posée à Matthieu, choix par défaut en attendant sa réponse) : l'apport de
+//     l'en-tête est celui de la fiche client ; s'il diffère de celui du questionnaire de la mission
+//     (questionnaire_data, affiché par la carte de mission), c'est celui de la fiche client qui est montré ici ;
 //   · capacité d'emprunt : capaciteBancaire (ficheOffres.mjs), source de la carte de mission actuelle ;
 //   · phase, jauge, jalon en cours, jalon cochable : vueJalons (jalonsCoches.mjs → jaugePhase / phaseDuDossier),
 //     même lecture que la frise et le bloc « Jalons » ; phase atteinte d'un dossier archivé : lignesArchive ;
@@ -19,7 +23,7 @@
 // jamais une valeur inventée) ; une lecture impossible est dite « lecture impossible », pas « non renseigné ».
 
 import { friseCartes, joursDeRetard } from "./friseCartes.mjs";
-import { besoinClient } from "./avancementVue.mjs";
+import { besoinClient, lignesAvancement } from "./avancementVue.mjs";
 import { capaciteBancaire } from "./ficheOffres.mjs";
 import { vueJalons } from "./jalonsCoches.mjs";
 import { PHASES_CRM } from "./phasesCrm.mjs";
@@ -33,6 +37,8 @@ export const LECTURE_IMPOSSIBLE = "lecture impossible";
 export const AUCUNE_MISSION = "aucune mission en cours";
 export const AUCUN_ECHANGE = "aucun échange noté";
 export const LONGUEUR_RESUME = 80;
+/** Source de l'apport de l'en-tête (décision du 18/12/2026) : la fiche client, jamais le questionnaire de la mission. */
+export const SOURCE_APPORT = "fiche client";
 
 // Les 6 chiffres de l'en-tête, dans l'ordre de la maquette B.
 export const CHIFFRES_EN_TETE = Object.freeze([
@@ -98,8 +104,8 @@ export function enTeteFiche(donnees = {}, aujourdhui) {
   const chiffres = [
     besoin.budget !== null ? renseigne("budget", besoin.budget, euros(besoin.budget), "fiche client")
       : absent("budget", NON_RENSEIGNE, "fiche client"),
-    besoin.apport !== null ? renseigne("apport", besoin.apport, euros(besoin.apport), "fiche client (stratégie)")
-      : absent("apport", NON_RENSEIGNE, "fiche client (stratégie)"),
+    besoin.apport !== null ? renseigne("apport", besoin.apport, euros(besoin.apport), SOURCE_APPORT)
+      : absent("apport", NON_RENSEIGNE, SOURCE_APPORT),
     capacite ? renseigne("capacite", capacite, capacite, "étude patrimoniale (capacité bancaire / refinancement)")
       : absent("capacite", NON_RENSEIGNE, "étude patrimoniale (capacité bancaire / refinancement)"),
     carte ? (carte.conseiller ? renseigne("conseiller", carte.conseiller, carte.conseiller, "mission") : absent("conseiller", NON_RENSEIGNE, "mission"))
@@ -193,6 +199,10 @@ export function cheminFiche(donnees = {}) {
     enCours: enCours?.cle === j.cle, cochable: j.cochable,
   }));
   const decale = etatDecalage(dossier, aujourdhui).decale;
+  // Argument de preparerJalon, construit EXACTEMENT comme le bloc « Jalons » de la fiche dossier (JalonsDossier.jsx) :
+  // tous les jalons lus par vueJalons, par clé, et les lignes cochées à la main. Le geste d'écriture est le même
+  // (enregistrerJalon, jalonsEcriture.js → preparerJalon).
+  const cochage = { id: dossier.id, statut: dossier.statut, jalons: Object.fromEntries(v.phases.flatMap((p) => p.jalons).map((j) => [j.cle, j])), lignes: lu.lignes || [] };
   const jalonEnCours = enCours ? jalons.find((j) => j.cle === enCours.cle) : null;
   let boutonAbsent = null;
   if (decale) boutonAbsent = "dossier décalé : à reprendre avant de cocher un jalon";
@@ -208,6 +218,7 @@ export function cheminFiche(donnees = {}) {
     jalons,
     bouton: boutonAbsent ? null : { libelle: `Cocher « ${jalonEnCours.libelle} »`, jalon: jalonEnCours.cle },
     boutonAbsent,
+    cochage: boutonAbsent ? null : cochage,
     raison: v.raison,
   };
 }
@@ -271,4 +282,35 @@ export function missionsEmpilees(dossiers = [], aujourdhui = null) {
     date: dateMission(d), decalage: null, motif: null, motifCategorie: null, dateCloture: null, dateClotureLibelle: null,
   }));
   return [...enCours, ...archives, ...autres];
+}
+
+/**
+ * Mission montrée dans l'en-tête et le chemin (tâche 2) : la mission mise en avant (clic sur une carte du CRM, action
+ * d'une notification) si elle est en cours ; sinon la première des missions empilées (en cours la plus récente ; à
+ * défaut la dernière archivée, consultée en lecture seule). null si le client n'a aucune mission.
+ * @returns {{ dossier: object|null, enCours: boolean, autresEnCours: number, enCoursIds: string[] }}
+ */
+export function dossierDeLaFiche({ dossiers = [], enAvant = null } = {}, aujourdhui = null) {
+  const tous = liste(dossiers).filter((d) => d.id);
+  const pile = missionsEmpilees(tous, aujourdhui);
+  const enCoursIds = pile.filter((m) => m.enCours).map((m) => m.dossierId);
+  const choisi = (enAvant && enCoursIds.includes(enAvant) ? enAvant : null) ?? pile[0]?.dossierId ?? null;
+  const dossier = tous.find((d) => d.id === choisi) ?? null;
+  const enCours = !!dossier && enCoursIds.includes(dossier.id);
+  return { dossier, enCours, enCoursIds, autresEnCours: Math.max(0, enCoursIds.length - (enCours ? 1 : 0)) };
+}
+
+/**
+ * Ligne d'avancement d'UN dossier, par lignesAvancement (la fonction qui nourrit l'Avancement, la Synthèse et la frise) :
+ * la fiche ne calcule rien d'autre. null si le dossier n'est pas fourni ou pas en cours.
+ */
+export function ligneDuDossier({ dossier = null, client = null, etapes = [], taches = [], utilisateurs = [] } = {}, aujourdhui) {
+  if (!dossier?.id) return null;
+  const l = lignesAvancement({ dossiers: [dossier], clients: client ? [client] : [], etapes, taches, utilisateurs, aujourdhui })[0] ?? null;
+  return l?.enCours ? l : null;
+}
+
+/** Libellé « + N autre(s) mission(s) en cours » ; null s'il n'y en a pas. */
+export function autresMissionsTexte(n) {
+  return n > 0 ? `+ ${n} autre${n > 1 ? "s" : ""} mission${n > 1 ? "s" : ""} en cours` : null;
 }

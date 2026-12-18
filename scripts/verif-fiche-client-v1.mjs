@@ -189,8 +189,10 @@ test("13. onglets : trois (simplification-crm, tâche 2), anciennes clés rediri
 test("14. câblage : en-tête, ordre de la vue d'ensemble, aucun envoi sans confirmation, aucune écriture hors périmètre", () => {
   const f = (n) => sansCommentaires(lire(`src/Invest/crm/${n}.jsx`));
   const tout = ["FicheClientV2", "FicheEntete", "FicheEnsemble", "FicheMissions", "FichePatrimoine", "FicheDocuments", "FicheActivite", "FicheColonneActivite", "FicheUi"].map(f).join("\n");
-  const e = f("FicheEntete");
-  assert.ok(e.indexOf("Nouvelle mission") < e.indexOf("＋ Note") && e.indexOf("＋ Note") < e.indexOf("•••"));
+  // Maquette B (fiche-client-salesforce, tâche 2) : Nouvelle mission et Note passent dans le menu « ••• » de l'en-tête.
+  const e = f("FicheEntete"), fc = f("FicheClientV2");
+  assert.ok(e.indexOf('libelle="Appeler"') > 0 && e.indexOf('libelle="Appeler"') < e.indexOf("•••"));
+  assert.ok(fc.indexOf('libelle: "＋ Nouvelle mission"') > 0 && fc.indexOf('libelle: "＋ Nouvelle mission"') < fc.indexOf('libelle: "＋ Note"'));
   for (const l of ["Modifier le client", "Gérer l'accès au portail", "Archiver le client", "Journal système"]) assert.ok(tout.includes(l), l);
   // Tâche 3 (simplification-crm) : colonne de droite = Saisie rapide · Prochaine action · À faire · Activité récente ;
   // centre du Suivi = Missions en cours (FicheMissions) puis État du dossier (FicheEnsemble).

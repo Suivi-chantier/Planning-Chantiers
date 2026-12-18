@@ -167,8 +167,11 @@ test("7. bandeau, fiche, Synthèse : aucun ancien champ lu comme avancement ; «
     assert.ok(!anciens.test(src), `${nom} lit un ancien champ d'avancement : ${(src.match(anciens) || [])[0]}`);
   }
   assert.match(OFFRES, /const av = avancementClient\(\{ missions, illisible \}\);/, "bandeau : avancement lu par avancementClient");
-  assert.match(ENTETE, /\{b\.etape\.autresLibelle && <span data-autres-missions="oui"/);
-  assert.match(ENTETE, /Qui doit agir : \{b\.etape\.qui \|\| "non renseigné"\}/);
+  // Maquette B (fiche-client-salesforce, tâche 2) : « + N autre(s) mission(s) en cours » et « Qui agit » viennent de
+  // ficheClientVue.mjs (missions empilées ; carte de la frise), jamais d'un ancien champ du client.
+  assert.match(ENTETE, /\{autresTexte && <span data-autres-missions="oui"/);
+  assert.match(FICHE, /autresTexte=\{autresMissionsTexte\(choixFiche\?\.autresEnCours \?\? 0\)\}/);
+  assert.match(ENTETE, /tete\.chiffres\.map\(\(c\) => <Chiffre /, "qui agit : un des chiffres de enTeteFiche");
   assert.match(SYNTHESE, /l\.nbProjetsEnCours === 0 \? <span data-sans-mission="oui"[^>]*>\{l\.nbProjetsTermines \? "Aucune mission en cours" : LIBELLE_SANS_MISSION\}/);
 });
 

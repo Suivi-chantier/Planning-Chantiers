@@ -1191,6 +1191,10 @@ jobs:
       - name: 'Fiche client (maquette B) — en-tête chiffré : donnée absente « non renseigné », jamais 0 € ; même prochaine action, retard, qui agit, conseiller et phase que la carte de la frise ; bouton « Cocher « jalon » » absent si le jalon est prouvé, le dossier décalé, clos, hors frise ou la phase illisible ; dernier échange à la même date que la Synthèse ; missions empilées (en cours d''abord, archivées repliées avec motif) ; module pur ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-fiche-client-vue.mjs
+      # --- Fiche client style Salesforce : en-tête chiffré + chemin des 4 phases (projet fiche-client-salesforce, tâche 2)
+      - name: 'Fiche client (maquette B) — en-tête et chemin branchés dans la fiche : mêmes chiffres, même phase, même jauge et même jalon en cours que la carte de la frise ; « non renseigné » jamais 0 € ; apport de la fiche client ; bouton « Cocher « jalon » » branché sur le geste du bloc Jalons (une seule écriture), raison en infobulle quand il est absent ; Décaler et Clôturer = gestes existants ; rien de l''ancien bandeau perdu ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fiche-client-entete.mjs
 
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
