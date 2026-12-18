@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-18",
+    type: "correctif",
+    titre: "Profero Plan : « Étape suivante » amène au bouton à utiliser, même s'il était replié",
+    pages: [{ id: "plan_v2", label: "Profero Plan" }],
+    quoi: "Sur une étude à l'étape 3 (Contraintes « en cours »), appuyer sur « Étape suivante : Compléter et valider les contraintes » semblait ne rien faire : on était déjà sur l'onglet Plan › Contraintes, et le bouton qui fait avancer l'étude, « Valider techniquement le niveau », était caché dans une section repliée en bas de la page, sans que rien ne le dise.",
+    comment: "Chaque bouton de la barre d'avancement (« Étape suivante », les étapes 1 à 6, les boutons des blocages) ouvre l'onglet et le niveau où agir, puis fait défiler la page jusqu'au bouton à utiliser, ouvre sa section si elle était repliée et l'entoure quelques instants — même s'il est déjà à l'écran, y compris sur téléphone sous la barre d'onglets. À l'étape 3, tant que la validation technique n'a jamais été faite, le bouton dit « Étape suivante : Valider techniquement le niveau », et une ligne sous la barre explique ce qu'elle regarde : elle est refusée tant qu'un élément proposé ou une contrainte n'est pas confirmé ; les inconnues (nature des murs, hauteurs sous plafond, valeurs) n'empêchent pas de valider, le niveau est alors validé avec réserves. Étape 4 après une recherche refusée : « Revoir les paramètres et relancer la recherche ».",
+  },
+  {
     date: "2026-12-17",
     type: "amelioration",
     titre: "Profero Plan : « Porte intérieure » devient « Passage existant entre pièces »",

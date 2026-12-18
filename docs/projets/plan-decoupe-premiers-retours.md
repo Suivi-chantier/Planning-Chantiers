@@ -186,6 +186,23 @@ Règle par défaut de `CLAUDE.md` (mode projet).
   vrai critère : sans passage connu, « Regrouper les pièces » et le redécoupage sont
   « possibles avec limitations » (`bilan.mjs`, références `cas-releve.json`) ; ce critère
   n'est pas changé.
+- 18/12/2026 — François, sur téléphone, étude TEST à l'étape 3 (Contraintes « en cours »),
+  onglet Plan › Contraintes déjà ouvert : « j'ai beau appuyer sur Étape suivante, il ne se
+  passe rien ». Cause : le bouton visait l'onglet où il était déjà ; ce qui fait passer
+  l'étape 3 à « fait » (validation technique du niveau) était dans une section repliée en bas
+  de l'onglet, sans que rien ne le dise. Décision (correctif isolé, une demande de fusion) :
+  règle générale, un clic de la barre d'avancement n'est jamais sans effet visible — chaque
+  destination nomme l'élément d'action à atteindre (`etude/ciblesAction.mjs`), qui est amené
+  en vue sous la barre d'onglets, ouvert s'il est replié, reçoit le focus et est mis en
+  évidence ~1,5 s (`etude/atteindreCible.js`), même s'il est déjà à l'écran. Étape 3 : texte
+  « Valider techniquement le niveau » tant que la validation n'a jamais été faite (statut
+  `NONE` déjà calculé). Règle affichée lue dans `contraintes/validationNiveau.mjs` :
+  bloquant = élément proposé ou contrainte non confirmés (et géométrie non validée) ;
+  réserves = nature des murs, hauteurs sous plafond, valeurs inconnues → « validé avec
+  réserves ». Étape 4 après une recherche refusée : « Voir la recherche refusée » ne montrait
+  rien (une recherche refusée n'est pas affichée dans l'onglet Découpe) → « Revoir les
+  paramètres et relancer la recherche » (onglet Paramètres). Aucun calcul, aucune donnée,
+  aucun droit changés.
 
 ## Comptes rendus
 
@@ -360,6 +377,26 @@ critère du bilan (« possible avec limitations » sans passage connu). Aucune m
 Vérification : `scripts/verif-plan-passage-existant.mjs` (lot rapides-2) ;
 `verif-plan-design-plan` et `verif-plan-design-vocabulaire` mis à jour.
 
+### Correctif : « Étape suivante » jamais sans effet (18/12/2026, #873)
+
+Ce qui change : chaque bouton de la barre d'avancement (« Étape suivante », étapes 1 à 6,
+boutons des blocages) ouvre l'onglet et le niveau où agir, puis amène en vue le bouton à
+utiliser, ouvre sa section si elle est repliée, lui donne le focus et l'entoure ~1,5 s (sans
+animation si « réduire les animations » est demandé) ; sur téléphone, il s'arrête sous la barre
+d'onglets collée en haut. Cibles : 1 « Importer le relevé iMapper », 2 « Valider la géométrie »,
+3 section « Validation technique du niveau » (ou « Que voulez-vous placer ? » / correction des
+pièces qui se recouvrent pour un blocage), 4 « Lancer la recherche » (onglet Paramètres) ou
+« Retenir ce scénario » (onglet Résultats), 5 colonne des usages ou « Nouvelle copie de travail »,
+6 cartes d'export ; étude vide : « Ajouter un niveau ». Étape 3 jamais validée : « Étape suivante :
+Valider techniquement le niveau », et une ligne sous la barre dit ce que la validation regarde.
+Étape 4 refusée : « Revoir les paramètres et relancer la recherche ».
+
+Capture au banc (exemple issu des tests, données fictives, étude de démonstration, 390 px) :
+avant le clic, bouton et ligne d'explication ; après, section ouverte, 16 px sous la barre
+d'onglets, contour, focus sur « Valider techniquement le niveau » ; 2e clic : même effet.
+
+Vérification : `scripts/verif-plan-etape-suivante.mjs` (lot rapides-2). Aucune migration, aucun droit.
+
 ## Synthèse finale
 
 Ce qui a changé pour l'équipe (conducteurs, direction) dans Profero Plan :
@@ -409,4 +446,5 @@ nom (Pièce 1, Pièce à définir 2…), comme sur le plan ». Tâche 3 : « Pro
 choisir le bien ou l'opération par une recherche avec filtres ». Tâche 4 :
 « Profero Plan : deux pièces qui se recouvrent se corrigent dans l'application,
 sans retoucher iMapper ni le DXF ». Suite : « Profero Plan : « Porte intérieure » devient
-« Passage existant entre pièces » ».
+« Passage existant entre pièces » ». Correctif du 18/12/2026 : « Profero Plan : « Étape
+suivante » amène au bouton à utiliser, même s'il était replié ».

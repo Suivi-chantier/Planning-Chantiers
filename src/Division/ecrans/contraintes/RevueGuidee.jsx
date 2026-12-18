@@ -12,6 +12,7 @@ import { LIBELLE_GENRE, NIVEAUX_REVUE, comptesRevue, operationConfirmerTout } fr
 import { LIBELLE_CONFIRMATION } from "../../contraintes/outilsSaisie.js";
 import { Pastille, Section, lienStyle } from "./uiContraintes.jsx";
 import ValidationTechnique from "./ValidationTechnique.jsx";
+import { CIBLES_ACTION } from "../etude/ciblesAction.js";
 import ReglesPro from "./ReglesPro.jsx";
 import ContoursInvalides from "../plan/ContoursInvalides.jsx";
 import { contoursInvalides } from "../../niveaux/niveaux.js";
@@ -87,7 +88,7 @@ export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, 
   const groupes = revueAffichee(analyse.groupes);
   const n = comptesRevue(groupes);
   return (
-    <div data-plan-v2-revue-guidee="">
+    <div data-plan-v2-revue-guidee="" data-plan-cible-action={CIBLES_ACTION.revueContraintes}>
       {analyse.erreur && <div style={{ ...s.erreur, fontSize: 12, marginBottom: 8 }}>{analyse.erreur} — les informations qui en dépendent restent inconnues.</div>}
       <div style={{ display: "flex", gap: 8, marginBottom: 8 }} data-plan-v2-revue-comptes={`${n.blocages}/${n.aConfirmer}/${n.reserves}/${n.complements}`}>
         <Stat T={T} libelle="Blocages" valeur={n.blocages}/><Stat T={T} libelle="À confirmer" valeur={n.aConfirmer}/>

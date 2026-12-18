@@ -17,6 +17,14 @@ import { blocagesGeometrie, revue } from "../import/etatPlan.mjs";
 // (niveaux/validationNiveau.mjs, un seul service pour la géométrie et le statut).
 export { statutNiveau, derniereValidation, estCourante, conflitVersion, LIBELLES_STATUT } from "../niveaux/validationNiveau.mjs";
 
+/**
+ * Ce que regarde la validation technique, en clair (même règle que validationTechnique ci-dessous) :
+ * affiché sous la barre d'avancement et dans la section « Validation technique du niveau ».
+ */
+export const REGLE_VALIDATION_TECHNIQUE = "La validation technique est refusée tant qu'un élément proposé ou une contrainte n'est pas confirmé. "
+  + "Les inconnues (nature des murs, hauteurs sous plafond, valeurs de contraintes) n'empêchent pas de valider : "
+  + "le niveau est alors validé avec réserves, jamais déclaré conforme.";
+
 /** Revue de l'état (review) avec les blocages de la géométrie (geometry_blockers), comme l'API d'origine. */
 export function revueNiveau(etat) {
   return { ...revue(etat), geometry_blockers: blocagesGeometrie(etat).blocages };
