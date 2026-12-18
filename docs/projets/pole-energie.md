@@ -111,11 +111,11 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | 3.2 | Outillage fluides dans le module Matériel (n° de série, étalonnage) | en ligne | Contrôles verts / migration additive | Détecteur non étalonné signalé | n° 845 (fusionnée le 17/12/2026, migration additive appliquée) |
 | 3.3 | Coffre administratif (attestation de capacité, assurance, Kbis) avec échéances | en ligne | Arrêt (stockage, règle d'accès) — accordé le 17/12 | Attestation expirée → mise en service bloquée | n° 847 fusionnée (0e1b4239), migration appliquée (renommée 20261217233200) |
 | B.1 | Contrôles bloquants sur la fiche de mise en service : signature refusée si technicien non habilité (3.1), outillage fluides non conforme (3.2) ou attestation de capacité expirée (3.3) ; motif affiché | en ligne | Contrôles verts (aucune règle d'accès nouvelle) | Fiche refusée avec le motif ; fiche conforme signable | n° 869 fusionnée (2f1cf603), sans migration |
-| 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | en attente de François | Arrêt (règle d'accès) | Bilan par bouteille juste || n° 872 (18/18 verts, non fusionnée, migration 20261218004400 non appliquée) |
-| 3.5 | Registre et déclaration annuelle des fluides (export) | à faire | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | |
-| 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | en attente de François | Arrêt (règle d'accès) | Contrat lié aux équipements || n° 871 (18/18 verts, non fusionnée, migration 20261218010130 non appliquée) |
+| 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | en ligne | Arrêt (règle d'accès) | Bilan par bouteille juste || n° 872 fusionnée (67fb77fe), migration appliquée (version 20261218010404) |
+| 3.5 | Registre et déclaration annuelle des fluides (export) | en cours | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | |
+| 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | en ligne | Arrêt (règle d'accès) | Contrat lié aux équipements || n° 871 fusionnée (bc235a2a), migration appliquée (version 20261218032458) |
 | 4.2 | Attestation d'entretien envoyée par e-mail sous 15 jours | à faire | Contrôles verts | E-mail envoyé à la clôture | |
-| 4.3 | Relances et notifications du plan | à faire | Contrôles verts | Alertes aux bonnes échéances | |
+| 4.3 | Relances et notifications du plan | en cours | Contrôles verts | Alertes aux bonnes échéances | |
 | 5.x | Visite technique, catalogue clim, dossiers CEE, tournées, indicateurs (découpage détaillé au lot 5) | à faire | — | — | |
 
 ## Journal des décisions
@@ -296,6 +296,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 
 - 18/12/2026 — François : « Oui » à la question ci-dessus (règle d'accès bureau pour 3.4 et 4.1, pages admin seul, mise en ligne).
 
+- 18/12/2026 — 3.4 et 4.1 en ligne. Vérifié par la session principale : 4 tables avec RLS, `profero_collaborateurs_seulement` + règle bureau, authenticated=arw, rien pour anon. Lancement en parallèle de 3.5 (registre annuel, s'appuie sur 3.4) et 4.3 (relances dans l'application) ; 4.2 (e-mail d'attestation) après 4.3.
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
@@ -441,3 +443,9 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 - Contrôle à l'écran, refait juste avant l'enregistrement de la signature ; aucune migration, aucun droit ajouté.
 - Base au 17/12 : 0 habilitation, 0 document au coffre, 0 outil fluides, 0 fiche. Dès la première fiche, la signature sera refusée tant que ces trois éléments ne sont pas saisis.
 - Technicien retrouvé par son nom dans les collaborateurs du planning (8 ouvriers listés, 7 retrouvés).
+
+### Tâches 3.4 et 4.1 — stock de bouteilles et contrats d'entretien (18/12/2026) — en ligne
+
+- Stock fluides : bouteilles, mouvements pesés, kg restants calculés (« non calculable » si pesée manquante), stock par fluide, incohérences signalées. Page admin seul.
+- Contrats d'entretien : formule, prix annuel, reconduction, équipements couverts, prochaine visite depuis le dernier entretien validé, total annuel (contrat sans prix compté à part). Page admin seul.
+- Base : 4 nouvelles tables, 0 ligne ; règles identiques au parc ; aucune SECURITY DEFINER créée (115 avant et après).
