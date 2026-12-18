@@ -101,8 +101,8 @@ maintenus, notamment l'étape 8 (droits du portail client).
 | 4 | Colonne Activité + onglet Historique | en ligne | contrôles verts | verif : saisie en une fois, À venir / Passé | #885 fusionnée le 18/12/2026 (commit 2505bb4a, déploiement vérifié) |
 | 5 | Onglet Biens | en ligne | contrôles verts + migration additive vérifiée (avis_client, visite_le, appliquée) | verif : statuts et avis des propositions ; « visité » coche Visites | #887 fusionnée le 18/12/2026 (commit 20b3f10b, déploiement vérifié, migration 20261218204432 appliquée) |
 | 6 | Onglet Documents | en ligne | contrôles verts | verif : acte via `signatureNotaire.mjs` ; toutes les pièces reprises ; aucune suppression nouvelle | #888 fusionnée le 18/12/2026 (commit bc755942, déploiement vérifié) |
-| 7 | Onglet Profil (saisie conseiller) | en cours | contrôles verts + migration additive vérifiée (validation du profil, appliquée) | verif : « non renseigné » visible ; mêmes champs que l'en-tête ; validation ; Suivi sans perte | #889 (migration 20261218212351 appliquée) |
-| 8 | Questionnaire du profil sur le portail client | à faire | **arrêt : droits du portail** | verif d'étanchéité à deux clients | — |
+| 7 | Onglet Profil (saisie conseiller) | en ligne | contrôles verts + migration additive vérifiée (validation du profil, appliquée) | verif : « non renseigné » visible ; mêmes champs que l'en-tête ; validation ; Suivi sans perte | #889 fusionnée le 18/12/2026 (commit 9e1cdd66, déploiement vérifié, migration 20261218212351 appliquée) |
+| 8 | Questionnaire du profil sur le portail client | en attente de François | **arrêt : droits du portail** | verif d'étanchéité à deux clients | — |
 | 9 | Journal + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
 
 ## Journal des décisions
@@ -149,6 +149,22 @@ maintenus, notamment l'étape 8 (droits du portail client).
   de l'étude affiché tel quel) ; la validation et la source de chaque champ sont dans 4
   colonnes facultatives de `invest_clients` (migration additive 20261218212351). L'onglet
   Suivi est retiré : tout son contenu est dans Dossier (aucune fonction perdue).
+
+- 18/12/2026 — **Arrêt avant la tâche 8 (droits du portail client).** Fait :
+  tâches 1 à 7 en ligne. Ce qui existe : le questionnaire du portail (5
+  sections foyer, flux, patrimoine, dettes, objectifs) ; le client écrit ses
+  réponses dans `invest_portail_reponses` (statut « soumis »), un
+  collaborateur valide, puis la réponse est recopiée dans l'étude. Ce qui
+  manque : les champs du Profil (budget, apport, capacité d'emprunt, horizon,
+  type de bien, délai, fiscalité…) ne sont pas dans le questionnaire. Il faut
+  étendre la fonction de base `portail_schema_reponses()` (section « profil »)
+  et `src/Portail/portailChamps.mjs` : c'est une modification des droits
+  d'écriture du client, donc soumise à l'accord de Matthieu. Proposition : le
+  client n'écrit jamais directement dans la fiche ; sa réponse reste « à
+  valider » et n'est recopiée dans le Profil (origine « client », date)
+  qu'après validation par le conseiller. Question posée : « J'ouvre au client
+  la section Profil du questionnaire, recopiée seulement après votre
+  validation ? »
 
 ## Comptes rendus
 - 18/12/2026 — Matthieu : « ok, enchaîne avec la fiche client ». Tâche 1
