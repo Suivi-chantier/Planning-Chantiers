@@ -114,7 +114,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | en ligne | Arrêt (règle d'accès) | Bilan par bouteille juste || n° 872 fusionnée (67fb77fe), migration appliquée (version 20261218010404) |
 | 3.5 | Registre et déclaration annuelle des fluides (export) | en ligne | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | n° 874 fusionnée (426c566b), sans migration |
 | 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | en ligne | Arrêt (règle d'accès) | Contrat lié aux équipements || n° 871 fusionnée (bc235a2a), migration appliquée (version 20261218032458) |
-| 4.2 | Attestation d'entretien envoyée par e-mail sous 15 jours | en cours | Contrôles verts | E-mail envoyé à la clôture | |
+| 4.2 | Attestation d'entretien envoyée par e-mail sous 15 jours | en attente de François | Contrôles verts | E-mail envoyé à la clôture | n° 876 (17/17 verts, non fusionnée, migration 20261218120000 non appliquée) |
 | 4.3 | Relances et notifications du plan | en ligne | Contrôles verts | Alertes aux bonnes échéances | n° 875 fusionnée (89a2650c), sans migration |
 | 5.x | Visite technique, catalogue clim, dossiers CEE, tournées, indicateurs (découpage détaillé au lot 5) | à faire | — | — | |
 
@@ -301,6 +301,9 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 - 18/12/2026 — 3.5 en ligne (n° 874) : bouton « Registre annuel » dans Stock fluides (pas de nouvelle page), source unique = pesées des bouteilles ; interventions sans sortie de bouteille listées « à rapprocher » sans être comptées. Questions à François : format accepté par l'organisme agréé (CSV ou PDF) ; source du chiffre « chargés » (pesées ou interventions).
 
 - 18/12/2026 — 4.3 en ligne (n° 875) : tableau « À faire » en tête du Parc, filtré par les droits de pages existants. Délais du plan ; seul choix propre : contrôle d'étanchéité annoncé 1 mois avant. Questions à François : relance entretien 23 mois aussi sans contrat ? contrôle d'étanchéité 1 mois avant ou le jour même ? garder la ligne « fin de garantie à compléter » ? Lancement de 4.2.
+
+- 18/12/2026 — 4.2 prête (n° 876) : e-mail via le relais existant /api/send-email (rien de nouveau) ; arrêt car l'intervention validée est verrouillée (1.3a), d'où une table nouvelle energie_attestations_entretien (registre des envois, insertion seule, déclencheur ordinaire de verrou) avec règle bureau = arrêt. Avant application : essai en transaction annulée sur la vraie base. Délai de 15 jours compté depuis la date de l'entretien. Envoi au clic, pas automatique.
+- **Question en attente (18/12/2026)** : « J'applique au registre des envois d'attestations d'entretien la même règle d'accès que pour les interventions (bureau oui, ouvriers non, ni modification ni suppression) et je mets en ligne ? »
 
 ## Comptes rendus
 
