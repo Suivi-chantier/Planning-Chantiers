@@ -112,7 +112,7 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 | 3.3 | Coffre administratif (attestation de capacité, assurance, Kbis) avec échéances | en ligne | Arrêt (stockage, règle d'accès) — accordé le 17/12 | Attestation expirée → mise en service bloquée | n° 847 fusionnée (0e1b4239), migration appliquée (renommée 20261217233200) |
 | B.1 | Contrôles bloquants sur la fiche de mise en service : signature refusée si technicien non habilité (3.1), outillage fluides non conforme (3.2) ou attestation de capacité expirée (3.3) ; motif affiché | en ligne | Contrôles verts (aucune règle d'accès nouvelle) | Fiche refusée avec le motif ; fiche conforme signable | n° 869 fusionnée (2f1cf603), sans migration |
 | 3.4 | Stock de bouteilles de fluide (poids entrée / sortie, chantier, retour) | en ligne | Arrêt (règle d'accès) | Bilan par bouteille juste || n° 872 fusionnée (67fb77fe), migration appliquée (version 20261218010404) |
-| 3.5 | Registre et déclaration annuelle des fluides (export) | en cours | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | |
+| 3.5 | Registre et déclaration annuelle des fluides (export) | en ligne | Contrôles verts | Export du cumul achetés / chargés / récupérés / stockés | n° 874 fusionnée (426c566b), sans migration |
 | 4.1 | Contrats d'entretien (formule, prix, échéance, prochaine visite) | en ligne | Arrêt (règle d'accès) | Contrat lié aux équipements || n° 871 fusionnée (bc235a2a), migration appliquée (version 20261218032458) |
 | 4.2 | Attestation d'entretien envoyée par e-mail sous 15 jours | à faire | Contrôles verts | E-mail envoyé à la clôture | |
 | 4.3 | Relances et notifications du plan | en cours | Contrôles verts | Alertes aux bonnes échéances | |
@@ -298,6 +298,8 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 
 - 18/12/2026 — 3.4 et 4.1 en ligne. Vérifié par la session principale : 4 tables avec RLS, `profero_collaborateurs_seulement` + règle bureau, authenticated=arw, rien pour anon. Lancement en parallèle de 3.5 (registre annuel, s'appuie sur 3.4) et 4.3 (relances dans l'application) ; 4.2 (e-mail d'attestation) après 4.3.
 
+- 18/12/2026 — 3.5 en ligne (n° 874) : bouton « Registre annuel » dans Stock fluides (pas de nouvelle page), source unique = pesées des bouteilles ; interventions sans sortie de bouteille listées « à rapprocher » sans être comptées. Questions à François : format accepté par l'organisme agréé (CSV ou PDF) ; source du chiffre « chargés » (pesées ou interventions).
+
 ## Comptes rendus
 
 ### Avant lancement — questions à François (17/12/2026) — sans réponse au lancement, voir journal
@@ -449,3 +451,9 @@ de CLAUDE.md (règle d'accès, stockage de fichiers, etc.).
 - Stock fluides : bouteilles, mouvements pesés, kg restants calculés (« non calculable » si pesée manquante), stock par fluide, incohérences signalées. Page admin seul.
 - Contrats d'entretien : formule, prix annuel, reconduction, équipements couverts, prochaine visite depuis le dernier entretien validé, total annuel (contrat sans prix compté à part). Page admin seul.
 - Base : 4 nouvelles tables, 0 ligne ; règles identiques au parc ; aucune SECURITY DEFINER créée (115 avant et après).
+
+### Tâche 3.5 — registre annuel des fluides (18/12/2026) — en ligne
+
+- Par année et par fluide : achetés, chargés, récupérés, rendus au fournisseur, stock au 31/12 ; export CSV pour l'organisme agréé (mention « provisoire » si l'année n'est pas finie).
+- Source unique : pesées des bouteilles (bilan de 3.4). Donnée manquante → « au moins … — partiel » avec bouteilles en cause, jamais 0.
+- Base au 18/12 : 0 bouteille, registre 2026 vide.
