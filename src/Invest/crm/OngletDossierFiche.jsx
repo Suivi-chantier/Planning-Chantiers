@@ -48,7 +48,7 @@ function Bloc({ T, titre, ouvert, onBasculer, droite, children, data }) {
  * Valeur modifiable sur place : clic sur la valeur ou sur ✎ → champ ; Entrée ou sortie du champ → enregistrement
  * immédiat (si la valeur a changé) ; Échap → annule. `onEnregistrer(saisie)` renvoie un message d'erreur ou null.
  */
-function ValeurModifiable({ T, texte, renseigne, type = "texte", valeur = "", max, attention, onEnregistrer, libelle, enLigne = false }) {
+export function ValeurModifiable({ T, texte, renseigne, type = "texte", valeur = "", max, attention, onEnregistrer, libelle, enLigne = false }) {
   const [edition, setEdition] = useState(false);
   const [saisie, setSaisie] = useState(valeur ?? "");
   const [erreur, setErreur] = useState("");

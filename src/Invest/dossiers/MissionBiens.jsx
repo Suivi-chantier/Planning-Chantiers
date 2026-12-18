@@ -8,7 +8,11 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import { STATUTS_BIEN_MISSION, VALEUR_PROPOSITION } from "./offre2Vue";
 import { Bloc, Pastille, EtatVide, Donnee, COULEURS, eur, dateFr } from "./MissionUi";
-import { MOTIFS_ECART, libelleMotif, PRECISION_MAX, TEXTES_MONTRER, portailDisponible, valeursMotif, clicMontrer, refusDemandeMotif, messageErreurProposition } from "./biensMontresVue";
+import { MOTIFS_ECART, libelleMotif, PRECISION_MAX, TEXTES_MONTRER, portailDisponible, valeursMotif, clicMontrer, refusDemandeMotif } from "./biensMontresVue";
+// Écriture partagée avec l'onglet « Biens » de la fiche client (projet fiche-client-salesforce, tâche 5) : une seule
+// fonction écrit les propositions, une seule préparation donne les valeurs d'un statut (« Visité » porte sa date).
+import { ecrireProposition, ajouterProposition } from "./propositionsEcriture";
+import { valeursStatutProposition } from "../crm/ficheBiensVue";
 
 const ORDRE = ["retenu", "visite_prevue", "visite", "a_analyser", "propose", "refuse"];
 const COULEUR_STATUT = { retenu: COULEURS.termine, visite_prevue: COULEURS.cours, visite: COULEURS.cours, a_analyser: "#d97706", propose: COULEURS.avenir, refuse: COULEURS.bloque };
@@ -77,6 +81,7 @@ function CarteBien({ T, l, principal, modifiable, onStatut, onOpenBien, occupe, 
             <Pastille couleur={COULEUR_STATUT[l.statut]}>{STATUTS_BIEN_MISSION[l.statut]}</Pastille>
             {l.statutBrut && l.statutBrut.toLowerCase() !== VALEUR_PROPOSITION[l.statut] && <span style={{ fontSize: 11, color: T.textMuted }}>({l.statutBrut})</span>}
             {l.date && <span style={{ fontSize: 11, color: T.textMuted }}>depuis le {dateFr(l.date)}</span>}
+            {l.visiteLe && <span style={{ fontSize: 11, color: T.textMuted }}>· visité le {dateFr(l.visiteLe)}</span>}
           </div>
         </div>
         <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
@@ -118,12 +123,12 @@ export default function MissionBiens({ T, client, m, modifiable, recharger, onMe
     supabase.from("invest_biens").select("id,adresse,ville,prix_vente,statut").order("created_at", { ascending: false }).limit(500).then((r) => setStock(r.error ? [] : r.data || []));
   }, [ajout, stock]);
 
-  const ecrire = async (promesse, ok) => {
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const ecrire = async (ecriture, ok) => {
     setOccupe(true); setErreur("");
-    const r = await promesse;
+    const e = await ecriture();
     setOccupe(false);
-    if (r.error) { setErreur(messageErreurProposition(r.error)); return false; }
-    if (r.data && !r.data.length) { setErreur("Modification refusée : droits insuffisants."); return false; }
+    if (e) { setErreur(e); return false; }
     onMessage?.(ok); recharger(); return true;
   };
   const changer = async (l, statut) => {
@@ -132,17 +137,16 @@ export default function MissionBiens({ T, client, m, modifiable, recharger, onMe
     // Bien montré au client : on écarte en donnant le motif (la base refuse un bien montré écarté sans motif).
     if (statut === "refuse" && portail && refusDemandeMotif(l)) { ouvrirMotif(l, "refus"); return; }
     if (statut === "refuse" && !window.confirm(`Écarter « ${l.bien.adresse || "ce bien"} » ? Il reste dans la liste, statut « refusé ».`)) return;
-    if (statut === "retenu" && s.retenu && s.retenu.propositionId !== l.propositionId) {
-      const r1 = await supabase.from("invest_propositions").update({ statut: VALEUR_PROPOSITION.a_analyser }).eq("id", s.retenu.propositionId).select("id");
-      if (r1.error) { setErreur(r1.error.message); return; }
-    }
-    await ecrire(supabase.from("invest_propositions").update({ statut: VALEUR_PROPOSITION[statut] }).eq("id", l.propositionId).select("id"), `Bien : ${STATUTS_BIEN_MISSION[statut].toLowerCase()}.`);
+    const v = valeursStatutProposition({ ligne: l, statut, jour: aujourdhui });
+    if (v.erreur) { setErreur(v.erreur); return; }
+    const retenuPrecedentId = statut === "retenu" && s.retenu && s.retenu.propositionId !== l.propositionId ? s.retenu.propositionId : null;
+    await ecrire(() => ecrireProposition({ propositionId: l.propositionId, valeurs: v.valeurs, retenuPrecedentId }), `Bien : ${STATUTS_BIEN_MISSION[statut].toLowerCase()}.`);
   };
   const ouvrirMotif = (l, mode) => { setErreur(""); setEdition({ propositionId: l.propositionId, mode, motif: l.motifEcart || "", precision: l.motifPrecision || "", erreur: "" }); };
   const montrer = async (l, coche) => {
     const r = clicMontrer(l, coche);
     if (r.motifRequis) { ouvrirMotif(l, "montrer"); return; }
-    await ecrire(supabase.from("invest_propositions").update(r.valeurs).eq("id", l.propositionId).select("id"), coche ? "Bien montré au client." : "Bien retiré de l'espace client.");
+    await ecrire(() => ecrireProposition({ propositionId: l.propositionId, valeurs: r.valeurs }), coche ? "Bien montré au client." : "Bien retiré de l'espace client.");
   };
   const validerMotif = async () => {
     const v = valeursMotif(edition);
@@ -150,10 +154,9 @@ export default function MissionBiens({ T, client, m, modifiable, recharger, onMe
     const valeurs = edition.mode === "refus" ? { ...v.valeurs, statut: VALEUR_PROPOSITION.refuse }
       : edition.mode === "montrer" ? { ...v.valeurs, montrer_client: true } : v.valeurs;
     setOccupe(true);
-    const r = await supabase.from("invest_propositions").update(valeurs).eq("id", edition.propositionId).select("id");
+    const e = await ecrireProposition({ propositionId: edition.propositionId, valeurs });
     setOccupe(false);
-    if (r.error) { setEdition({ ...edition, erreur: messageErreurProposition(r.error) }); return; }
-    if (r.data && !r.data.length) { setEdition({ ...edition, erreur: "Modification refusée : droits insuffisants." }); return; }
+    if (e) { setEdition({ ...edition, erreur: e }); return; }
     setEdition(null);
     onMessage?.(edition.mode === "refus" ? "Bien écarté, motif enregistré." : edition.mode === "montrer" ? "Bien montré au client, motif enregistré." : "Motif enregistré.");
     recharger();
@@ -161,7 +164,7 @@ export default function MissionBiens({ T, client, m, modifiable, recharger, onMe
   const propsClient = { portail, onMontrer: montrer, onMotif: (l) => ouvrirMotif(l, "motif"), edition, setEdition, onValiderMotif: validerMotif, onAnnulerMotif: () => setEdition(null) };
   const ajouter = async () => {
     if (!choix) return;
-    const ok = await ecrire(supabase.from("invest_propositions").insert({ client_id: client.id, bien_id: choix, statut: VALEUR_PROPOSITION.a_analyser, commentaire: "", lien_dossier: "", date_proposition: new Date().toISOString().slice(0, 10) }).select("id"), "Bien ajouté à la recherche.");
+    const ok = await ecrire(() => ajouterProposition({ clientId: client.id, bienId: choix, jour: aujourdhui }), "Bien ajouté à la recherche.");
     if (ok) { setAjout(false); setChoix(""); }
   };
 

@@ -171,7 +171,7 @@ test("8. page Client : missions en cours, terminées, à faire (5 max), synthès
 
 test("9. navigation : 5 vues CRM (Frise & cartes en premier et par défaut depuis la tâche 3 du projet crm-frise-cartes ; Archives depuis la tâche 4 de crm-frise-4-phases), 3 onglets Client (simplification-crm, tâche 2) ; pas de frise V20.4 dans la V2", () => {
   assert.deepEqual(V.VUES_CRM.map((v) => v.libelle), ["Frise & cartes", "Synthèse", "Avancement", "Actions & planning", "Archives"]);
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Suivi", "Patrimoine & documents"], "fiche-client-salesforce, tâche 3 : Dossier en premier ; tâche 4 : Activité dans la colonne de droite");
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Biens", "Suivi", "Patrimoine & documents"], "fiche-client-salesforce, tâche 3 : Dossier en premier ; tâche 4 : Activité dans la colonne de droite ; tâche 5 : Biens après Dossier");
   assert.ok(!/Frise d'avancement|renderCrmTimeline/.test(CRMV2 + FICHE));
 });
 
@@ -249,7 +249,7 @@ test("14. refonte : écran CRM — trois vues compactes, aucune écriture, pilot
 test("15. structuration : plus d'onglet à part, l'étude s'ouvre depuis les missions du Suivi ; anciennes clés d'onglet redirigées", () => {
   const trois = V.ONGLETS_CLIENT.map((o) => o.cle);
   for (const c of [{ sujet_structuration: false }, null, { sujet_structuration: "true" }, { sujet_structuration: true }]) assert.deepEqual(V.ongletsClient(c).map((o) => o.cle), trois);
-  assert.deepEqual(trois, ["dossier", "ensemble", "patrimoine_documents"]);
+  assert.deepEqual(trois, ["dossier", "biens", "ensemble", "patrimoine_documents"]);
   assert.deepEqual(["historique", "structuration", "operations", "ensemble", "missions", "patrimoine", "documents", "activite", "inconnu", undefined].map(V.ongletValide),
     ["dossier", "ensemble", "ensemble", "ensemble", "ensemble", "patrimoine_documents", "patrimoine_documents", "dossier", "dossier", "dossier"]);
   assert.equal(V.cibleOnglet("historique").colonne, "historique", "fiche-client-salesforce, tâche 4 : l'ancien onglet Activité = onglet Historique de la colonne");

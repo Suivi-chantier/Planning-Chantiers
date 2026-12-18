@@ -17,6 +17,8 @@
 // Projet fiche-client-salesforce, tâche 3 : onglet « Dossier », onglet par défaut (OngletDossierFiche : missions empilées,
 // Informations de la mission modifiables sur place, Financement à partir de la phase Achat, Tâches de l'étape). Les
 // phases sont lues pour toutes les missions du client (même chargement groupé que la frise).
+// Projet fiche-client-salesforce, tâche 5 : onglet « Biens » (OngletBiensFiche) après Dossier : biens proposés au client
+// par statut, avis du client, date de visite, raison du refus ; écriture partagée avec la mission (propositionsEcriture.js).
 // Projet fiche-client-salesforce, tâche 4 : colonne de droite de la maquette B (FicheColonneActivite) en deux onglets,
 // « Activité » (saisie d'un échange en une fois, À venir, Passé) et « Historique » (tout l'historique, filtres, journal
 // système, jalons) ; l'ancien onglet « Activité » des onglets du bas y est absorbé (ses clés ouvrent « Historique »).
@@ -38,6 +40,7 @@ import DemandeTelephoneClient from "./DemandeTelephoneClient";
 import { peutVoirCommeClient } from "../../Portail/apercuVue";
 import FicheEntete from "./FicheEntete";
 import OngletDossierFiche from "./OngletDossierFiche";
+import OngletBiensFiche from "./OngletBiensFiche";
 import FicheEnsemble from "./FicheEnsemble";
 import FicheMissions from "./FicheMissions";
 import FichePatrimoine from "./FichePatrimoine";
@@ -256,6 +259,11 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       {onglet === "dossier" && (
         <OngletDossierFiche T={T} donnees={donnees} phases={phasesFiche} profil={profil} aujourdhui={aujourdhui} missionEnAvant={enAvant} illisible={illisible}
           onChange={rafraichir} onOuvrirMission={onOuvrirMission} onNouvelleMission={onNouvelleMission} />
+      )}
+      {/* Biens (tâche 5) : biens proposés au client, par statut ; statut, date de visite, avis du client et raison du refus
+          modifiables sur place. Après un enregistrement la fiche est relue (le jalon « Visites » vient du module des phases). */}
+      {onglet === "biens" && (
+        <OngletBiensFiche T={T} clientId={clientId} dossiers={illisible ? null : donnees.dossiers} aujourdhui={aujourdhui} rev={rev} onChange={rafraichir} />
       )}
       {/* Missions (ancien onglet Missions) : en cours d'emblée, préconisations et terminées repliables, formulaire « Nouvelle mission ». */}
       {onglet === "ensemble" && (

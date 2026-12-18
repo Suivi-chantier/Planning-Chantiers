@@ -38,6 +38,8 @@ export const VUES_CRM = Object.freeze([
 export const ONGLET_PAR_DEFAUT = "dossier";
 export const ONGLETS_CLIENT = Object.freeze([
   { cle: "dossier", libelle: "Dossier" },
+  // Projet fiche-client-salesforce, tâche 5 : biens proposés au client (statut, visite, avis, raison du refus).
+  { cle: "biens", libelle: "Biens" },
   { cle: "ensemble", libelle: "Suivi" },
   { cle: "patrimoine_documents", libelle: "Patrimoine & documents" },
 ]);

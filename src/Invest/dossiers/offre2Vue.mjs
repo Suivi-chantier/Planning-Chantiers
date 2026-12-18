@@ -149,6 +149,9 @@ export function lignesRecherche(propositions = []) {
     // Espace client (tâche 8 du projet portail-client-invest) : colonnes absentes tant que la base n'est pas à jour.
     portailDisponible: Object.prototype.hasOwnProperty.call(p, "montrer_client"), montrerClient: p.montrer_client === true,
     motifEcart: p.motif_ecart || null, motifPrecision: p.motif_ecart_precision || null,
+    // Fiche client, onglet Biens (projet fiche-client-salesforce, tâche 5) : date de visite et avis du client noté par le
+    // conseiller. Absents = null (« non renseigné »).
+    visiteLe: jour(p.visite_le), avisClient: (p.avis_client ?? "").trim() || null,
   })).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 }
 

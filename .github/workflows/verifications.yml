@@ -1204,6 +1204,10 @@ jobs:
       - name: 'Fiche client (maquette B) — colonne Activité : un échange noté en une fois écrit la note et la prochaine action + date par le geste d''étape existant (un refus n''écrit rien, rien n''est effacé) ; une note interne n''est pas un échange ; À venir = actions déjà calculées + rendez-vous futurs ; Passé = 5 derniers ; Historique complet trié avec les jalons atteints ; ancien onglet Activité absorbé sans perte ; lecture impossible ≠ vide ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-fiche-client-activite.mjs
+      # --- Fiche client style Salesforce : onglet Biens (projet fiche-client-salesforce, tâche 5)
+      - name: 'Fiche client (maquette B) — onglet Biens : biens proposés par statut (mêmes statuts que la recherche de la mission), avis du client, date de visite et raison du refus modifiables sur place par la seule écriture partagée avec la mission ; « Visité » coche le jalon Visites par la source unique des phases (première date) ; rien supprimé ; « non renseigné » jamais 0 € ; lecture impossible ≠ vide ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fiche-client-biens.mjs
 
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'

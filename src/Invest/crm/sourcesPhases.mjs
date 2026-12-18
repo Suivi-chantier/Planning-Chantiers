@@ -15,7 +15,7 @@ export const SOURCES_PHASES = Object.freeze([
   { cle: "dossiers", table: "invest_dossiers", nom: "missions", colonnes: "id,client_id,statut,motif_cloture,lettre_mission_statut,lettre_mission_signee_le,reprise,suivi_offre2", par: "id" },
   { cle: "taches", table: "invest_mission_actions", nom: "tâches", colonnes: "dossier_id,action_title,status,completed_at", par: "dossier_id" },
   { cle: "pieces", table: "invest_dossier_pieces", nom: "documents", colonnes: "dossier_id,categorie,statut,recu_le,chemin,nom_fichier", par: "dossier_id" },
-  { cle: "propositions", table: "invest_propositions", nom: "biens proposés", colonnes: "client_id,statut,date_proposition,montrer_client,bien:invest_biens(visite_data)", par: "client_id" },
+  { cle: "propositions", table: "invest_propositions", nom: "biens proposés", colonnes: "client_id,statut,date_proposition,visite_le,montrer_client,bien:invest_biens(visite_data)", par: "client_id" },
   { cle: "acquisitions", table: "invest_dossier_acquisitions", nom: "acquisition", colonnes: "*", par: "dossier_id" },
   // Financement et banques : colonnes élargies (projet fiche-client-salesforce, tâche 3) — le bloc « Financement » de la
   // fiche client s'affiche à partir de CES lignes, celles-là mêmes qui cochent « Dossier bancaire » et « Offre de prêt ».

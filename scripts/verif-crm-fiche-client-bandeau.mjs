@@ -37,8 +37,8 @@ const test = (nom, f) => {
 const CLES = V.ONGLETS_CLIENT.map((o) => o.cle);
 
 test("1. onglets : Dossier (par défaut, fiche-client-salesforce tâche 3) · Suivi · Patrimoine & documents ; Activité dans la colonne (tâche 4)", () => {
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Suivi", "Patrimoine & documents"]);
-  assert.deepEqual(CLES, ["dossier", "ensemble", "patrimoine_documents"], "clé « ensemble » conservée pour Suivi (fil d'Ariane, écrans mission)");
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Biens", "Suivi", "Patrimoine & documents"]);
+  assert.deepEqual(CLES, ["dossier", "biens", "ensemble", "patrimoine_documents"], "clé « ensemble » conservée pour Suivi (fil d'Ariane, écrans mission)");
   assert.equal(V.ONGLET_PAR_DEFAUT, "dossier");
   assert.deepEqual(V.ongletsClient({ sujet_structuration: true }), V.ONGLETS_CLIENT);
   assert.match(FICHE, /<Onglets T=\{T\} compact onglets=\{ONGLETS_CLIENT\} actif=\{onglet\} onChange=\{allerA\} \/>/);
