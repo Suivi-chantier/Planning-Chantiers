@@ -407,9 +407,14 @@ test("22. bureau : une écriture refusée par la base s'affiche clairement (chaq
   assert.equal(messageErreurProposition({ message: "column invest_propositions.montrer_client does not exist" }), TEXTES_MONTRER.indisponible);
   assert.match(messageErreurProposition({ message: "autre" }), /Enregistrement refusé/);
   const code = sansCommentaires(BUREAU);
-  assert.match(code, /import \{[^}]*messageErreurProposition[^}]*\} from "\.\/biensMontresVue";/);
-  assert.match(code, /setErreur\(messageErreurProposition\(r\.error\)\)/, "erreur d'écriture traduite");
-  assert.match(code, /erreur: messageErreurProposition\(r\.error\)/, "erreur de motif traduite");
+  // Projet fiche-client-salesforce, tâche 5 : l'écriture est partagée avec la fiche client (propositionsEcriture.js), qui
+  // traduit l'erreur de la base ; l'écran affiche le message rendu.
+  const ecriture = sansCommentaires(lire("src/Invest/dossiers/propositionsEcriture.js"));
+  assert.match(ecriture, /import \{[^}]*messageErreurProposition[^}]*\} from "\.\/biensMontresVue";/);
+  assert.match(ecriture, /error \? messageErreurProposition\(error\)/, "erreur d'écriture traduite");
+  assert.match(code, /import \{[^}]*ecrireProposition[^}]*\} from "\.\/propositionsEcriture";/);
+  assert.match(code, /if \(e\) \{ setErreur\(e\)/, "erreur d'écriture affichée");
+  assert.match(code, /if \(e\) \{ setEdition\(\{ \.\.\.edition, erreur: e \}\)/, "erreur de motif affichée");
   assert.match(code, /TEXTES_MONTRER\.case/);
   assert.match(code, /TEXTES_MONTRER\.indisponible/);
   assert.match(code, /MOTIFS_ECART\.map/);

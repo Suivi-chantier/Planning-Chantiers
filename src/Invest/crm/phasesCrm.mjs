@@ -199,9 +199,11 @@ const LECTEURS = {
 
   visites(ctx) {
     const props = liste(ctx.donnees.propositions);
-    const visitees = props.filter((p) => statutBien(p.statut) === "visite");
-    // Date retenue : celle de la PREMIÈRE visite (le jalon est atteint dès le premier bien visité).
-    if (visitees.length) return fait("bien de la recherche « visité »", plusAncienne(visitees.map((p) => jour(p.date_proposition))));
+    // Bien « visité », ou bien dont la date de visite est notée (visite_le, fiche client tâche 5 : un bien visité puis
+    // retenu ou refusé reste visité). Date retenue : la PREMIÈRE visite (décision de Matthieu) — visite_le, sinon la
+    // date de proposition (biens notés « visité » avant que la date de visite existe).
+    const visitees = props.filter((p) => statutBien(p.statut) === "visite" || jour(p.visite_le));
+    if (visitees.length) return fait("bien de la recherche « visité »", plusAncienne(visitees.map((p) => jour(p.visite_le) || jour(p.date_proposition))));
     return repliEtape(ctx, "recherche");
   },
   projet_presente(ctx) {
