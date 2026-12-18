@@ -72,3 +72,23 @@ export const LIGNES_JOURNAL = Object.freeze({
   erreur: { semaine: "2026-W51", statut: "erreur", motif: "lecture impossible : propositions", sujet: null, destinataire: null, cree_le: "2026-12-18T15:05:02Z", maj_le: "2026-12-18T15:05:02Z", envoye_le: null },
   en_cours: { semaine: "2026-W51", statut: "en_cours", motif: null, sujet: "Votre semaine avec Profero Invest", destinataire: "alice.exemple@exemple-fictif.fr", cree_le: "2026-12-18T15:05:02Z", maj_le: "2026-12-18T15:05:03Z", envoye_le: null },
 });
+
+// ─── Lancement, tâche 4m (règle de Matthieu du 18/12/2026) : semaine sans nouveauté → l'actualité de la semaine ───
+// Exemple issu des tests, données fictives : articles inventés (« fictif »), aucune vraie actualité.
+/** Lignes d'articles telles que la fonction Edge les lit (statut « valide », les plus récents d'abord). */
+export const ARTICLES_EXEMPLE = Object.freeze([
+  { id: "art-1", edition: "2026-12-17", sujet: "marche", titre: "Loyers fictifs : un indice en hausse au troisième trimestre", chapo: "Selon une source officielle fictive, l'indice fictif progresse de 1 % sur un an. Deuxième phrase de l'exemple, pour vérifier le résumé court qui ne coupe jamais un mot au milieu d'une phrase trop longue.", statut: "valide", decide_le: "2026-12-17T09:44:00Z" },
+  { id: "art-2", edition: "2026-12-17", sujet: "fiscalite", titre: "Fiscalité fictive : un barème actualisé pour 2027", chapo: "L'administration fictive publie un barème actualisé.", statut: "valide", decide_le: "2026-12-17T09:40:00Z" },
+  { id: "art-3", edition: "2026-12-16", sujet: "lois", titre: "Logement fictif : un arrêté publié au Journal officiel", chapo: "Un arrêté fictif modifie une méthode de calcul.", statut: "valide", decide_le: "2026-12-16T07:50:00Z" },
+  { id: "art-4", edition: "2026-12-15", sujet: "taux", titre: "Taux fictifs : stabilité en novembre", chapo: "Les taux fictifs restent stables.", statut: "valide", decide_le: "2026-12-15T08:40:00Z" },
+  { id: "art-ancien", edition: "2026-12-10", sujet: "marche", titre: "Article fictif de la semaine précédente", chapo: "Déjà présenté.", statut: "valide", decide_le: "2026-12-10T08:00:00Z" },
+]);
+/** Semaine sans nouveauté (cas 3) avec actualités : e-mail « L'actualité de la semaine ». */
+export const EXEMPLE_ACTUALITES = Object.freeze({
+  id: "4-sans-nouveaute-actualites",
+  libelle: "Semaine sans nouveauté sur le dossier, articles validés publiés pendant la semaine → l'actualité de la semaine",
+  donnees: EXEMPLES_RECAP[2].donnees,
+  precedent: EXEMPLES_RECAP[2].precedent,
+  reglage: { visible_clients: true },
+  articles: ARTICLES_EXEMPLE,
+});

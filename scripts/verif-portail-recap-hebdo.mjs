@@ -10,7 +10,11 @@
 //     client, bloc de la fiche client aux états distincts ; noms d'étapes = portailVue ; règle des pièces = ouEnEst ;
 //   - fonction Edge : porte serveur avant tout, aucun envoi interrupteur coupé, réservation avant l'envoi,
 //     semaine déjà envoyée jamais retraitée ; dispatcher ; fiche client ; workflow ; journal des mises à jour ;
-//   - banc sur un VRAI PostgreSQL (PGlite) : droits, étanchéité entre clients, colonnes, contraintes.
+//   - banc sur un VRAI PostgreSQL (PGlite) : droits, étanchéité entre clients, colonnes, contraintes ;
+//   - lancement, tâche 4m (règle de Matthieu du 18/12/2026) : semaine sans nouveauté → l'actualité de la semaine
+//     (3 articles validés au plus, mention obligatoire, ligne du dossier omise si l'étape manque) ; ni nouveauté ni
+//     article → aucun e-mail ; actualités illisibles → erreur ; lecture en SELECT par la fonction Edge (aucun droit
+//     touché) ; règles recopiées = actualitesVue ; modèle d'e-mail actuel (téléphone mis en forme) ; aperçus.
 // Données : exemple issu des tests, données fictives (aucune donnée réelle). Aucun e-mail envoyé.
 //   npm ci && npm install --no-save @electric-sql/pglite@0.5.8
 //   node scripts/verif-portail-recap-hebdo.mjs
@@ -24,7 +28,8 @@ import * as R from "../supabase/functions/_partage/portailRecapHebdo.mjs";
 import { PIED_EMAIL } from "../supabase/functions/_partage/emailClientModele.mjs";
 import { libelleEtape } from "../src/Portail/portailVue.mjs";
 import { ouEnEstLeProjet } from "../src/Portail/ouEnEst.mjs";
-import { EXEMPLES_RECAP, MAINTENANT, LIGNES_JOURNAL } from "./lib/portailRecapExemples.mjs";
+import { EXEMPLES_RECAP, MAINTENANT, LIGNES_JOURNAL, ARTICLES_EXEMPLE, EXEMPLE_ACTUALITES } from "./lib/portailRecapExemples.mjs";
+import * as AV from "../src/Portail/actualitesVue.mjs";
 
 const { test, lancer } = lanceur();
 const racine = fileURLToPath(new URL("..", import.meta.url));
@@ -40,6 +45,8 @@ const FONCTION = (CODE.match(/create function public\.portail_recap_donnees\([\s
 const EDGE = lire("supabase/functions/portail-recap-hebdo/index.ts");
 const EDGE_CODE = EDGE.replace(/^\s*\/\/.*$/gm, "");
 const MODULE = lire("supabase/functions/_partage/portailRecapHebdo.mjs");
+/** Actualités lues, rubrique ouverte, aucun article : la semaine sans nouveauté reste sans e-mail. */
+const SANS_ARTICLE = R.actualitesRecap({ reglage: { visible_clients: true }, lignes: [] });
 const INTERDITS = ["honoraire", "note interne", "notes internes", "vendeur", "agence", "annonce", "négoci", "prix", "bloquée", "balle", "non concerné", "€"];
 
 // ── 1. Migration (lecture du SQL) ───────────────────────────────────────────────────────────────
@@ -143,11 +150,12 @@ test("7. semaine ISO (heure de Paris), période de 7 jours, dates lisibles", () 
 test("8. trois semaines types : chargée et légère → un e-mail ; sans nouveauté → AUCUN e-mail", () => {
   assert.deepEqual(EXEMPLES_RECAP.map((e) => e.id), ["1-semaine-chargee", "2-semaine-legere", "3-sans-nouveaute"]);
   for (const ex of EXEMPLES_RECAP) {
-    const c = R.contenuRecap({ donnees: ex.donnees, maintenant: MAINTENANT, precedent: ex.precedent });
+    const c = R.contenuRecap({ donnees: ex.donnees, maintenant: MAINTENANT, precedent: ex.precedent, actualites: SANS_ARTICLE });
     assert.equal(c.decision, ex.attendu, ex.id);
     assert.equal(c.semaine, "2026-W51");
   }
-  const [charge, leger, rien] = EXEMPLES_RECAP.map((ex) => R.contenuRecap({ donnees: ex.donnees, maintenant: MAINTENANT, precedent: ex.precedent }));
+  const [charge, leger, rien] = EXEMPLES_RECAP.map((ex) => R.contenuRecap({ donnees: ex.donnees, maintenant: MAINTENANT, precedent: ex.precedent, actualites: SANS_ARTICLE }));
+  assert.equal(rien.motif, "ni nouveauté sur le dossier ni actualité validée publiée cette semaine : aucun e-mail");
   assert.deepEqual(charge.nouveautes, ["Étape terminée : « Stratégie d'investissement »", "Nouvelle étape en cours : « Recherche de biens »",
     "Nouvelle proposition d'investissement : « Immeuble de rapport fictif » (Villefictive)", "2 nouveaux messages de votre conseiller",
     "2 nouveaux documents partagés avec vous", "1 nouvelle information sur votre dossier", "2 nouveaux documents demandés par votre conseiller", "1 nouvelle action vous attend"]);
@@ -180,7 +188,7 @@ test("9. une impossibilité n'est jamais « rien de nouveau » : donnée absente
 });
 test("10. règles fines : bornes de la semaine, message lu, message du client, dossier clos, pièces et actions déjà signalées", () => {
   const vide = { ...EXEMPLES_RECAP[2].donnees, taches: [], pieces_demandees: [], messages: [] };
-  const c = (x, precedent = null) => R.contenuRecap({ donnees: { ...vide, ...x }, maintenant: MAINTENANT, precedent });
+  const c = (x, precedent = null) => R.contenuRecap({ donnees: { ...vide, ...x }, maintenant: MAINTENANT, precedent, actualites: SANS_ARTICLE });
   assert.equal(c({ documents: [{ id: "x", partage_le: "2026-12-11T15:05:00Z" }] }).decision, "rien_a_dire", "début exclu (déjà dans la semaine précédente)");
   assert.equal(c({ documents: [{ id: "x", partage_le: "2026-12-11T15:05:01Z" }] }).decision, "envoyer");
   assert.equal(c({ documents: [{ id: "x", partage_le: "2026-12-18T15:05:01Z" }] }).decision, "rien_a_dire", "après le calcul : semaine suivante");
@@ -264,7 +272,7 @@ test("14. fonction Edge : porte serveur d'abord, lecture par la fonction de la b
   assert.match(EDGE_CODE, /import \{ estAppelServeur \} from "\.\.\/_partage\/pushServeur\.ts";/);
   assert.match(lire("supabase/config.toml"), /\[functions\.portail-recap-hebdo\]\s*\nverify_jwt = true/);
   const tables = [...new Set([...EDGE_CODE.matchAll(/\.from\("(\w+)"\)/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(tables, ["invest_portail_comptes", "invest_portail_recaps", "planning_config", "utilisateurs"], "les données du client passent par portail_recap_donnees");
+  assert.deepEqual(tables, ["invest_portail_comptes", "invest_portail_recaps", "invest_quotidien_articles", "planning_config", "utilisateurs"], "les données du client passent par portail_recap_donnees ; les actualités sont lues en SELECT");
   assert.match(EDGE_CODE, /admin\.rpc\("portail_recap_donnees", \{ p_client_id: clientId \}\)/);
   const hebdo = EDGE_CODE.slice(EDGE_CODE.indexOf("async function modeHebdo"), EDGE_CODE.indexOf("async function modeApercu"));
   const iBloque = hebdo.indexOf("if (!inter.envoiReel) {");
@@ -339,6 +347,193 @@ test("18. branchements : workflow, contrôle des e-mails clients, journal des mi
   const j = lire("src/Renovation/journalMaj.js");
   const i14 = j.indexOf("récapitulatif hebdomadaire"), i14b = j.indexOf("les e-mails envoyés aux clients ont tous la même présentation bleu nuit et or");
   assert.ok(i14 > 0 && i14 < i14b, "entrée de la tâche 14 au-dessus de celle de 14b");
+});
+
+// ── 3b. Lancement, tâche 4m : semaine sans nouveauté → l'actualité de la semaine (règle du 18/12/2026) ──────
+// Exemple issu des tests, données fictives (ARTICLES_EXEMPLE : articles inventés).
+const ACTU = R.actualitesRecap({ reglage: EXEMPLE_ACTUALITES.reglage, lignes: EXEMPLE_ACTUALITES.articles });
+const recapActu = (x = {}) => R.contenuRecap({ donnees: EXEMPLE_ACTUALITES.donnees, maintenant: MAINTENANT, precedent: EXEMPLE_ACTUALITES.precedent, actualites: ACTU, ...x });
+test("24. trois cas : nouveauté → e-mail inchangé ; sans nouveauté avec articles → l'actualité de la semaine ; ni l'un ni l'autre → AUCUN e-mail", () => {
+  // 1. Nouveauté : les actualités n'y changent rien (même e-mail, aucun article).
+  const ex = EXEMPLES_RECAP[1];
+  const avec = R.contenuRecap({ donnees: ex.donnees, maintenant: MAINTENANT, precedent: ex.precedent, actualites: ACTU });
+  const sans = R.contenuRecap({ donnees: ex.donnees, maintenant: MAINTENANT, precedent: ex.precedent, actualites: SANS_ARTICLE });
+  assert.deepEqual([avec.decision, avec.type, avec.actualites], ["envoyer", "nouveautes", []]);
+  const eAvec = R.construireEmailRecap({ contenu: avec });
+  assert.equal(eAvec.html, R.construireEmailRecap({ contenu: sans }).html, "semaine avec nouveauté : e-mail identique, qu'il y ait des articles ou non");
+  assert.equal(eAvec.sujet, "Votre semaine avec Profero Invest");
+  for (const a of ARTICLES_EXEMPLE) assert.ok(!eAvec.texte.includes(a.titre), "aucun article dans l'e-mail d'une semaine avec nouveauté");
+  // Nouveauté + actualités illisibles : l'e-mail du dossier part quand même (les actualités n'y servent pas).
+  assert.equal(R.contenuRecap({ donnees: ex.donnees, maintenant: MAINTENANT, precedent: ex.precedent, actualites: { etat: "erreur", motif: "lecture impossible : actualités" } }).decision, "envoyer");
+  // 2. Sans nouveauté, articles validés pendant la semaine.
+  const c = recapActu();
+  assert.deepEqual([c.decision, c.type, c.nouveautes], ["envoyer", "actualites", []]);
+  assert.deepEqual(c.actualites.map((a) => a.id), ["art-1", "art-2", "art-3"], "3 au plus, les plus récents d'abord ; l'article de la semaine précédente n'est jamais repris");
+  assert.deepEqual(c.actualites[1], { id: "art-2", rubrique: "Fiscalité", date: "17/12/2026", titre: "Fiscalité fictive : un barème actualisé pour 2027", resume: "L'administration fictive publie un barème actualisé." });
+  assert.deepEqual(c.elements.actualites, ["art-1", "art-2", "art-3"]);
+  assert.equal(c.elements.type, "actualites");
+  const e = R.construireEmailRecap({ contenu: c });
+  assert.equal(e.sujet, "L'actualité immobilière de la semaine avec Profero Invest");
+  // 3. Ni nouveauté ni article : rubrique ouverte sans article de la semaine, ou rubrique fermée aux clients.
+  const ancien = R.actualitesRecap({ reglage: { visible_clients: true }, lignes: [ARTICLES_EXEMPLE[4]] });
+  const r1 = recapActu({ actualites: ancien });
+  assert.deepEqual([r1.decision, r1.motif], ["rien_a_dire", "ni nouveauté sur le dossier ni actualité validée publiée cette semaine : aucun e-mail"]);
+  for (const reglage of [null, { visible_clients: false }, { visible_clients: "true" }, "oui"]) {
+    const r2 = recapActu({ actualites: R.actualitesRecap({ reglage, lignes: ARTICLES_EXEMPLE }) });
+    assert.equal(r2.decision, "rien_a_dire", `rubrique fermée (${JSON.stringify(reglage)}) : ce que l'espace client n'affiche pas n'est pas envoyé`);
+    assert.match(r2.motif, /rubrique Actualités n'est pas ouverte aux clients/);
+  }
+  for (const r of [r1]) assert.throws(() => R.construireEmailRecap({ contenu: r }), R.ErreurModeleEmail, "jamais d'e-mail vide");
+});
+test("25. une impossibilité n'est jamais « rien de nouveau » : actualités absentes ou illisibles une semaine sans nouveauté → erreur, aucun e-mail", () => {
+  const cas = [
+    [undefined, /actualités non reçues/], [null, /actualités non reçues/], [{ etat: "bizarre" }, /actualités non reçues/],
+    [R.actualitesRecap({ erreurReglage: "réseau" }), /réglage des actualités/],
+    [R.actualitesRecap({ reglage: { visible_clients: true }, erreurLignes: "réseau" }), /lecture impossible : actualités$/],
+    [R.actualitesRecap({ reglage: { visible_clients: true }, lignes: null }), /lecture impossible : actualités$/],
+  ];
+  for (const [actualites, motif] of cas) {
+    const c = recapActu({ actualites });
+    assert.equal(c.decision, "erreur", String(motif));
+    assert.match(c.motif, motif);
+    assert.throws(() => R.construireEmailRecap({ contenu: c }));
+  }
+  // Donnée du dossier illisible : erreur, même avec des articles.
+  assert.equal(R.contenuRecap({ donnees: { ...EXEMPLE_ACTUALITES.donnees, etapes: null }, maintenant: MAINTENANT, actualites: ACTU }).decision, "erreur");
+  // Rubrique fermée : la liste des articles n'est pas nécessaire, son absence n'est pas une erreur.
+  assert.deepEqual(R.actualitesRecap({ reglage: null, erreurLignes: "x" }), { etat: "ok", ouvert: false, articles: [] });
+});
+test("26. 3 articles au plus ; seulement des articles VALIDÉS, avec un titre, validés pendant la période ; mêmes 20 que l'espace client", () => {
+  const f = R.fenetreRecap(MAINTENANT);
+  const dix = Array.from({ length: 10 }, (_, i) => ({ id: `n${i}`, edition: "2026-12-16", sujet: "marche", titre: `Titre fictif ${i}`, chapo: "Chapô fictif.", statut: "valide", decide_le: `2026-12-16T0${i}:00:00Z` }));
+  assert.equal(R.articlesDeLaSemaine(dix, f).length, 3);
+  assert.deepEqual(R.articlesDeLaSemaine(dix, f).map((a) => a.id), ["n9", "n8", "n7"], "même ordre que l'espace client : édition, puis validation la plus récente");
+  const pieges = [
+    { id: "b", edition: "2026-12-17", sujet: "lois", titre: "Brouillon fictif", chapo: "x", statut: "brouillon", decide_le: "2026-12-17T08:00:00Z" },
+    { id: "r", edition: "2026-12-17", sujet: "lois", titre: "Refusé fictif", chapo: "x", statut: "refuse", decide_le: "2026-12-17T08:00:00Z" },
+    { id: "t", edition: "2026-12-17", sujet: "lois", titre: "  ", chapo: "x", statut: "valide", decide_le: "2026-12-17T08:00:00Z" },
+    { id: "d", edition: "2026-12-17", sujet: "lois", titre: "Sans date de validation", chapo: "x", statut: "valide", decide_le: null },
+    { id: "f", edition: "2026-12-18", sujet: "lois", titre: "Validé après le calcul", chapo: "x", statut: "valide", decide_le: "2026-12-18T15:05:01Z" },
+    { id: "l", edition: "2026-12-11", sujet: "lois", titre: "Validé au début exclu", chapo: "x", statut: "valide", decide_le: "2026-12-11T15:05:00Z" },
+  ];
+  assert.deepEqual(R.articlesDeLaSemaine(pieges, f), [], "aucun article non validé, sans titre, sans date, hors période");
+  const c = recapActu({ actualites: R.actualitesRecap({ reglage: { visible_clients: true }, lignes: pieges }) });
+  assert.equal(c.decision, "rien_a_dire", "un brouillon ne déclenche jamais d'e-mail");
+  // Au-delà des 20 que l'espace client affiche : jamais repris.
+  const vingtEtUn = [...Array.from({ length: 20 }, (_, i) => ({ ...dix[0], id: `v${i}`, decide_le: "2026-12-01T08:00:00Z" })), { ...dix[0], id: "21e" }];
+  assert.deepEqual(R.articlesDeLaSemaine(vingtEtUn, f), []);
+  assert.equal(R.actualitesRecap({ reglage: { visible_clients: true }, lignes: vingtEtUn }).articles.length, 20);
+  // E-mail : 1 à 3 articles, sinon refusé.
+  const base = recapActu();
+  assert.throws(() => R.construireEmailRecap({ contenu: { ...base, actualites: [...base.actualites, base.actualites[0]] } }), R.ErreurModeleEmail);
+  assert.throws(() => R.construireEmailRecap({ contenu: { ...base, actualites: [] } }), R.ErreurModeleEmail);
+  assert.throws(() => R.construireEmailRecap({ contenu: { ...base, actualites: [{ ...base.actualites[0], titre: " " }] } }), R.ErreurModeleEmail);
+});
+test("27. e-mail « L'actualité de la semaine » : rubrique, date, titre, résumé ; mention obligatoire ; bouton vers l'espace client, AUCUN lien externe ; vouvoiement", () => {
+  const c = recapActu();
+  const e = R.construireEmailRecap({ contenu: c });
+  const tout = `${e.sujet}\n${e.html}\n${e.texte}`;
+  assert.ok(e.html.includes("Profero <span") && e.html.includes(PIED_EMAIL) && e.texte.startsWith("PROFERO INVEST"), "modèle unique");
+  assert.ok(e.texte.includes("Récapitulatif de la semaine — L'actualité de la semaine"));
+  assert.ok(e.texte.includes(R.TEXTES_RECAP_ACTUALITES.intro));
+  for (const a of c.actualites) {
+    assert.ok(e.texte.includes(`${a.rubrique} · ${a.date}\n\n${a.titre}\n${a.resume}`), `article ${a.id} : rubrique, date, titre, résumé`);
+    assert.ok(e.html.includes(a.titre.replace(/'/g, "&#39;")), `article ${a.id} dans le HTML`);
+  }
+  assert.equal(c.actualites[0].resume, AV.resumeCourt(ARTICLES_EXEMPLE[0].chapo), "résumé court de l'espace client");
+  assert.ok(c.actualites[0].resume.length < ARTICLES_EXEMPLE[0].chapo.length, "résumé raccourci");
+  assert.equal((e.texte.match(/Information générale, ne constitue pas un conseil personnalisé\./g) || []).length, 1, "mention obligatoire (texte)");
+  assert.ok(e.html.includes("Information générale, ne constitue pas un conseil personnalisé."), "mention obligatoire (HTML)");
+  assert.ok(e.texte.includes(R.TEXTES_RECAP_ACTUALITES.lire));
+  const liens = [...e.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(liens.includes("https://app.groupe-profero.com/espace-client"), "bouton vers l'espace client");
+  for (const l of liens) assert.match(l, /^(https:\/\/app\.groupe-profero\.com\/espace-client|tel:\+33|https:\/\/wa\.me\/|https:\/\/calendar\.app\.google\/)/, `aucun lien externe (${l})`);
+  assert.ok(!/legifrance|insee|bofip|service-public|judilibre/i.test(tout), "aucune source ni lien externe");
+  for (const champ of ["decide_par_email", "motif_refus", "valideur", "corps", "alertes"]) assert.ok(!tout.includes(champ), `aucun champ interne « ${champ} »`);
+  assert.ok(/vous/i.test(e.texte) && !/\btu\b|\bton\b|(?<![\p{L}])tes\b/iu.test(e.texte), "vouvoiement");
+  assert.match(e.texte, /réponse sous 24 h ouvrées/);
+  assert.match(e.html, /Cette semaine : Loyers fictifs/, "texte d'aperçu : le premier titre");
+  const ap = R.construireEmailRecap({ contenu: c, apercu: true });
+  assert.ok(ap.sujet.startsWith("[Aperçu] L'actualité") && ap.texte.includes("n'a pas été envoyé au client"));
+  assert.throws(() => R.construireEmailRecap({ contenu: c, lienEspace: "https://autre-domaine.example/espace-client" }), (x) => x instanceof R.ErreurModeleEmail && x.code === "lien_refuse");
+  assert.match(e.texte, /Il vous est envoyé les semaines où votre dossier a évolué ou, à défaut, quand une actualité immobilière a été publiée\./, "la raison d'envoi dit vrai");
+});
+test("28. ligne du dossier : étape réellement en cours + prochaine action (textes du récapitulatif) ; omise si l'étape manque", () => {
+  const c = recapActu();
+  assert.equal(c.ligneDossier, `Votre projet en est à l'étape « Recherche de biens ». ${c.prochaine}`);
+  assert.equal(c.prochaine, "Votre prochaine action : faire les actions qui vous attendent dans votre espace client.");
+  assert.ok(R.construireEmailRecap({ contenu: c }).texte.includes(c.ligneDossier));
+  const d = EXEMPLE_ACTUALITES.donnees;
+  for (const etapes of [[], [{ id: "e", dossier_id: "d1", etape: "recherche", statut: "terminee" }], [{ id: "e", dossier_id: "d1", etape: "recherche", statut: "a_venir" }],
+    [{ id: "e", dossier_id: "d1", etape: null, statut: "en_cours" }], [{ id: "e", dossier_id: "d1", etape: "recherche", statut: "en_cours" }].map((x) => ({ ...x, dossier_id: "clos" }))]) {
+    const x = R.contenuRecap({ donnees: { ...d, etapes, dossiers: [...d.dossiers, { id: "clos", statut: "clos" }] }, maintenant: MAINTENANT, precedent: EXEMPLE_ACTUALITES.precedent, actualites: ACTU });
+    assert.equal(x.decision, "envoyer");
+    assert.equal(x.ligneDossier, "", `ligne omise : ${JSON.stringify(etapes)}`);
+    const e = R.construireEmailRecap({ contenu: x });
+    assert.ok(!/Votre projet en est/.test(e.texte) && !e.texte.includes(x.prochaine), "aucune étape inventée, ligne entière retirée");
+  }
+  assert.equal(R.ligneDossier([{ etape: "documents", statut: "en_attente" }], "Votre prochaine action : lire."), "Votre projet en est à l'étape « Vos documents ». Votre prochaine action : lire.");
+  assert.equal(R.ligneDossier([{ etape: "recherche", statut: "en_cours" }, { etape: "documents", statut: "en_attente" }], ""), "Votre projet en est à l'étape « Recherche de biens ».", "l'étape « en cours » d'abord");
+  assert.equal(R.ligneDossier([{ etape: "recherche", statut: "en_cours" }, { etape: "financement", statut: "en_cours" }], ""), "Votre projet en est aux étapes « Recherche de biens » et « Financement ».");
+});
+test("29. règles des actualités recopiées = espace client (actualitesVue) ; colonnes lues ⊂ colonnes publiables de portail_actualites", () => {
+  assert.equal(R.MENTION_ACTUALITES_RECAP, AV.MENTION_ACTUALITES);
+  assert.equal(R.CLE_INTERRUPTEUR_ACTUALITES, AV.CLE_INTERRUPTEUR_ACTUALITES);
+  assert.equal(R.ARTICLES_SERVIS_MAX, AV.ARTICLES_MAX);
+  assert.equal(R.ARTICLES_RECAP_MAX, AV.ARTICLES_APERCU, "3, comme l'aperçu de la rubrique dans l'espace client");
+  for (const k of ["taux", "conditions_bancaires", "lois", "fiscalite", "jurisprudence", "marche", "recap_week_end", "inconnue", undefined, null]) assert.equal(R.libelleRubriqueRecap(k), AV.libelleRubrique(k), String(k));
+  for (const v of [{ visible_clients: true }, { visible_clients: false }, { visible_clients: "true" }, null, [], "oui", {}]) assert.equal(R.interrupteurActualitesOuvert(v), AV.interrupteurOuvert(v), JSON.stringify(v));
+  const textes = ["", "Court.", ...ARTICLES_EXEMPLE.map((a) => a.chapo), "Une phrase extrêmement longue ".repeat(12), "A. B. C. ".repeat(40), "«Guillemets» puis 12 chiffres. " .repeat(9), "motsansespace".repeat(20)];
+  for (const t of textes) assert.equal(R.resumeCourtRecap(t), AV.resumeCourt(t), t.slice(0, 40));
+  for (const a of ARTICLES_EXEMPLE) assert.equal(!!AV.articleClient(a), R.articlesDeLaSemaine([a], { debutMs: 0, finMs: Infinity }).length === 1, `article ${a.id} : même filet que l'espace client`);
+  for (const a of [{ statut: "brouillon", titre: "x", decide_le: "2026-12-17T00:00:00Z" }, { statut: "valide", titre: "", decide_le: "2026-12-17T00:00:00Z" }]) {
+    assert.equal(AV.articleClient(a), null);
+    assert.equal(R.articlesDeLaSemaine([a], { debutMs: 0, finMs: Infinity }).length, 0);
+  }
+  const fn = lire("supabase/migrations/20261214200000_portail_client_invest_actualites.sql");
+  const publiables = [...fn.matchAll(/'(\w+)', x\.\w+/g)].map((m) => m[1]);
+  for (const col of R.COLONNES_ACTUALITES) assert.ok(publiables.includes(col), `${col} : colonne publiable de portail_actualites`);
+  assert.match(fn, /where a\.statut = 'valide'\s+order by a\.edition desc, a\.decide_le desc\s+limit 20/, "mêmes filtres que la fonction de l'espace client");
+});
+test("30. fonction Edge : actualités lues en SELECT (clé de service), mêmes filtres, une fois par passage ; aucun droit touché", () => {
+  const lecture = EDGE_CODE.slice(EDGE_CODE.indexOf("async function lireActualites"), EDGE_CODE.indexOf("async function ecrire"));
+  assert.match(lecture, /admin\.from\("planning_config"\)\.select\("value"\)\.eq\("key", CLE_INTERRUPTEUR_ACTUALITES\)\.maybeSingle\(\)/);
+  assert.match(lecture, /admin\.from\("invest_quotidien_articles"\)\.select\(COLONNES_ACTUALITES\.join\(", "\)\)\s+\.eq\("statut", "valide"\)\.order\("edition", \{ ascending: false \}\)\.order\("decide_le", \{ ascending: false \}\)\.limit\(ARTICLES_SERVIS_MAX\)/);
+  assert.ok(!/\.(insert|update|upsert|delete)\(/.test(lecture), "lecture seule");
+  assert.ok(!/select\(\s*["']\*/.test(EDGE_CODE), "jamais select *");
+  assert.ok(!/portail_actualites"/.test(EDGE_CODE), "la fonction SECURITY DEFINER de l'espace client n'est pas appelée");
+  const hebdo = EDGE_CODE.slice(EDGE_CODE.indexOf("async function modeHebdo"), EDGE_CODE.indexOf("async function modeApercu"));
+  assert.ok(hebdo.indexOf("const actualites = await lireActualites(admin);") < hebdo.indexOf("for (const clientId of clients)"), "une lecture par passage, avant la boucle");
+  assert.match(hebdo, /contenuRecap\(\{ donnees: lu\.donnees, maintenant, precedent: lu\.precedent, actualites \}\)/);
+  const apercu = EDGE_CODE.slice(EDGE_CODE.indexOf("async function modeApercu"), EDGE_CODE.indexOf("Deno.serve"));
+  assert.match(apercu, /const actualites = await lireActualites\(admin\);\s+const contenu = contenuRecap\(\{ donnees: lu\.donnees, maintenant: new Date\(\)\.toISOString\(\), precedent: lu\.precedent, actualites \}\)/);
+  // Aucune migration, aucune policy, aucune vue ajoutée par la tâche : seuls des SELECT côté serveur.
+  assert.ok(!/create (policy|view)|security definer|grant /i.test(EDGE_CODE), "aucun droit dans la fonction Edge");
+});
+test("31. modèle d'e-mail actuel : téléphone du conseiller mis en forme comme dans l'invitation, dans les DEUX versions", () => {
+  const modele = lire("supabase/functions/_partage/emailClientModele.mjs");
+  assert.match(modele, /const telephone = telHref \? telephoneLisibleEmail\(c\.telephone\)\.slice\(0, 30\) : "";/, "le bloc conseiller du modèle met le numéro en forme");
+  assert.match(MODULE, /conseiller: contenu\.conseiller \|\| undefined,[\s\S]*conseiller: contenu\.conseiller \|\| undefined,/, "les deux e-mails passent le conseiller au modèle");
+  const brut = (x) => ({ ...x, conseiller: [{ nom_complet: "Camille Exemple", telephone: "0600000000", whatsapp: "33600000000", lien_rdv: "https://calendar.app.google/exemple-fictif" }] });
+  const ex = EXEMPLES_RECAP[1];
+  for (const c of [R.contenuRecap({ donnees: brut(ex.donnees), maintenant: MAINTENANT, precedent: ex.precedent, actualites: ACTU }), recapActu({ donnees: brut(EXEMPLE_ACTUALITES.donnees) })]) {
+    const e = R.construireEmailRecap({ contenu: c });
+    assert.ok(e.texte.includes("Téléphone : 06 00 00 00 00") && e.html.includes('href="tel:+33600000000"') && e.html.includes(">06 00 00 00 00<"), `${c.type} : numéro écrit en toutes lettres, lien tel: international`);
+  }
+});
+test("32. aperçus de la tâche 4m, fiche client (motif « rien à dire »), skill et journal des mises à jour", () => {
+  const dossier = "docs/projets/captures/lancement-t4m";
+  const lisez = lire(`${dossier}/LISEZMOI.md`);
+  assert.ok(/[Ee]xemple issu des tests, données fictives/.test(lisez));
+  for (const f of ["1-semaine-avec-nouveaute", "2-semaine-sans-nouveaute-actualites"]) for (const x of [".html", ".txt", "-telephone.png", "-ordinateur.png"]) assert.ok(existsSync(join(racine, dossier, `${f}${x}`)), `${f}${x}`);
+  for (const f of ["1-semaine-avec-nouveaute", "2-semaine-sans-nouveaute-actualites"]) assert.ok(/Exemple issu des tests, données fictives/.test(lire(`${dossier}/${f}.html`)), `${f} : mention en haut de l'aperçu`);
+  const rien = R.etatRecapBureau({ data: [{ ...LIGNES_JOURNAL.rien_a_dire, motif: "ni nouveauté sur le dossier ni actualité validée publiée cette semaine : aucun e-mail" }], error: null }, "actif");
+  assert.deepEqual(rien.lignes.slice(1), ["Motif : ni nouveauté sur le dossier ni actualité validée publiée cette semaine : aucun e-mail."], "la fiche client dit pourquoi aucun e-mail n'est parti");
+  const skill = lire(".claude/skills/portail-client/SKILL.md");
+  assert.ok(skill.includes("18/12/2026 — règle de Matthieu") && skill.includes("une semaine sans nouveauté\n  n'envoie pas d'e-mail vide »"), "skill : règle remplacée, datée");
+  assert.match(MODULE, /RÈGLE DE MATTHIEU DU 18\/12\/2026/);
+  const j = lire("src/Renovation/journalMaj.js");
+  assert.ok(j.includes("une semaine sans nouvelle du dossier, l'e-mail présente l'actualité immobilière"), "journal des mises à jour");
 });
 
 // ── 4. Banc réel (PGlite) ───────────────────────────────────────────────────────────────────────

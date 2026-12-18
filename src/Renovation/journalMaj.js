@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-18",
     type: "amelioration",
+    titre: "Récapitulatif du vendredi aux clients Invest : une semaine sans nouvelle du dossier, l'e-mail présente l'actualité immobilière",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Décision de Matthieu du 18/12/2026. Jusqu'ici, une semaine sans nouveauté sur le dossier d'un client ne donnait lieu à aucun e-mail. Désormais, cette semaine-là, le récapitulatif du vendredi met en avant l'actualité économique et immobilière : jusqu'à trois articles du quotidien immobilier validés pendant la semaine, ceux que le client voit déjà dans son espace (rubrique, date, titre et un court résumé), avec la mention « Information générale, ne constitue pas un conseil personnalisé. », puis une ligne sur son dossier : l'étape en cours et sa prochaine action. Une semaine avec du nouveau sur le dossier, l'e-mail ne change pas.",
+    comment: "Pour lire les articles en entier, le client clique sur « Ouvrir mon espace client » : l'e-mail ne contient aucun lien vers un autre site. Si aucun article n'a été validé pendant la semaine, ou si la rubrique Actualités n'est pas ouverte aux clients, aucun e-mail ne part. Si l'étape en cours du dossier n'est pas connue, la ligne sur le dossier est simplement retirée. Si les articles ne peuvent pas être lus, aucun e-mail ne part et la fiche client l'indique comme une erreur, jamais comme « rien de nouveau ». Le numéro du conseiller est écrit en toutes lettres, comme dans l'invitation. L'envoi réel aux clients reste coupé : rien ne part tant que Matthieu ne l'a pas ouvert.",
+  },
+  {
+    date: "2026-12-18",
+    type: "amelioration",
     titre: "Espace client Invest : nouvelle organisation, l'essentiel d'abord (où en est le projet, ce que le client doit faire, son conseiller)",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Organisation validée par Matthieu le 17/12/2026 sur maquettes. En ouvrant son espace sur son téléphone, le client lit d'abord une phrase qui dit où en est son projet (« Votre projet en est à l'étape « Signature de la mission ». Prochaine étape : « Collecte de vos informations ». ») et la date de la dernière mise à jour de son dossier. Juste dessous, « À faire de votre côté » réunit tout ce qui l'attend, chacun avec son bouton : documents demandés, proposition à laquelle répondre, informations à compléter quand l'étape le demande, nouveau message du conseiller ; s'il n'a rien à faire, une seule ligne le dit : « Rien à faire pour le moment : votre conseiller s'en occupe. » Viennent ensuite « Votre avancement », « Préparé pour vous » (critères, biens, propositions, documents, nouvelles du dossier, seulement s'il y a du contenu), son conseiller et ses messages, « Vos informations », les actualités en trois titres, et « Bientôt dans votre espace » replié en dernier. La page est environ deux fois plus courte sur téléphone.",

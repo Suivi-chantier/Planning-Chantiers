@@ -15,19 +15,26 @@
 //     3. écrit UNE ligne du journal invest_portail_recaps pour la semaine ISO :
 //          erreur      une donnée illisible, une adresse illisible, un e-mail refusé par le modèle ou un envoi
 //                      en échec : AUCUN e-mail, motif noté ;
-//          rien_a_dire aucune nouveauté : AUCUN e-mail ;
+//          rien_a_dire ni nouveauté sur le dossier ni actualité validée de la semaine : AUCUN e-mail ;
 //          bloque      interrupteur planning_config « portail_recap_hebdo » coupé (livré coupé) : rien ne part ;
 //          en_cours → envoye : réservation AVANT l'envoi, puis confirmation. Une semaine déjà « envoye » ou
 //                      « en_cours » n'est jamais retraitée (jamais deux envois).
 //   { mode: "apercu", clientId, destinataire }  le récapitulatif d'UN client, envoyé à une adresse
 //     @groupe-profero.com d'un collaborateur ACTIF (jamais au client), objet préfixé « [Aperçu] ». N'écrit
-//     rien dans le journal ; ne dépend pas de l'interrupteur. Semaine sans nouveauté : rien n'est envoyé.
+//     rien dans le journal ; ne dépend pas de l'interrupteur. Même contenu que le mode hebdo.
+//     Semaine sans nouveauté ni actualité : rien n'est envoyé.
+// ACTUALITÉS (règle de Matthieu du 18/12/2026) : une semaine sans nouveauté sur le dossier, l'e-mail met en avant
+// au plus 3 articles du quotidien immobilier validés pendant la période. Lus UNE fois par passage, en SELECT avec
+// la clé de service (comme api/_lib/actualitesPubliquesRoute.js) : l'interrupteur planning_config
+// « portail_actualites_clients » puis invest_quotidien_articles, statut « valide », colonnes COLONNES_ACTUALITES,
+// les 20 plus récents — les mêmes filtres que la fonction portail_actualites de l'espace client. Informations
+// générales, liées à aucun client : aucune policy, aucune vue, aucune fonction SECURITY DEFINER n'est touchée.
 // La réponse ne contient que des comptes et des identifiants techniques (jamais d'adresse ni de contenu).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { estAppelServeur } from "../_partage/pushServeur.ts";
 import {
-  contenuRecap, construireEmailRecap, lireInterrupteur, lienEspaceClient, destinataireApercu, fenetreRecap,
-  CLE_INTERRUPTEUR, MOTIF_BLOQUE, ErreurModeleEmail,
+  contenuRecap, construireEmailRecap, lireInterrupteur, lienEspaceClient, destinataireApercu, fenetreRecap, actualitesRecap,
+  CLE_INTERRUPTEUR, CLE_INTERRUPTEUR_ACTUALITES, COLONNES_ACTUALITES, ARTICLES_SERVIS_MAX, MOTIF_BLOQUE, ErreurModeleEmail,
 } from "../_partage/portailRecapHebdo.mjs";
 
 const json = (corps: Record<string, unknown>, status = 200) =>
@@ -84,6 +91,19 @@ async function lireClient(admin: Sb, clientId: string) {
 }
 
 /**
+ * Actualités que l'espace client affiche : interrupteur, puis articles validés (lecture seule, mêmes filtres que
+ * portail_actualites). Aucune erreur levée : une lecture impossible devient { etat: "erreur" } (module pur).
+ */
+async function lireActualites(admin: Sb) {
+  const { data: cfg, error: eCfg } = await admin.from("planning_config").select("value").eq("key", CLE_INTERRUPTEUR_ACTUALITES).maybeSingle();
+  if (eCfg) return actualitesRecap({ erreurReglage: court(eCfg.message) || "erreur" });
+  const reglage = cfg?.value ?? null;
+  const { data: lignes, error: eArt } = await admin.from("invest_quotidien_articles").select(COLONNES_ACTUALITES.join(", "))
+    .eq("statut", "valide").order("edition", { ascending: false }).order("decide_le", { ascending: false }).limit(ARTICLES_SERVIS_MAX);
+  return actualitesRecap({ reglage, lignes: eArt ? null : lignes, erreurLignes: eArt ? court(eArt.message) || "erreur" : "" });
+}
+
+/**
  * Écrit la ligne de la semaine sans jamais écraser un « envoye » ni un « en_cours » :
  * insertion si absente, sinon mise à jour seulement depuis erreur / rien_a_dire / bloque.
  * @returns true si la ligne a été écrite (pour « en_cours » : la réservation est acquise).
@@ -113,6 +133,7 @@ async function modeHebdo(admin: Sb) {
   const { data: comptes, error: eComptes } = await admin.from("invest_portail_comptes").select("client_id").eq("statut", "actif").limit(PLAFOND_CLIENTS * 2);
   if (eComptes) return json({ ok: false, error: `comptes portail illisibles : ${court(eComptes.message)}` }, 500);
   const clients = [...new Set((comptes || []).map((c: { client_id: string }) => c.client_id))].slice(0, PLAFOND_CLIENTS) as string[];
+  const actualites = await lireActualites(admin);
 
   const bilan: Record<string, number> = { envoye: 0, rien_a_dire: 0, erreur: 0, bloque: 0, deja_traite: 0, journal_en_echec: 0 };
   const erreursJournal: string[] = [];
@@ -126,7 +147,7 @@ async function modeHebdo(admin: Sb) {
       try { lu = await lireClient(admin, clientId); }
       catch (e) { await ecrire(admin, { ...base, statut: "erreur", motif: court(e), sujet: null, destinataire: null, elements: {}, envoye_le: null }); bilan.erreur++; continue; }
 
-      const contenu = contenuRecap({ donnees: lu.donnees, maintenant, precedent: lu.precedent });
+      const contenu = contenuRecap({ donnees: lu.donnees, maintenant, precedent: lu.precedent, actualites });
       if (contenu.decision === "erreur") { await ecrire(admin, { ...base, statut: "erreur", motif: contenu.motif, sujet: null, destinataire: null, elements: contenu.elements, envoye_le: null }); bilan.erreur++; continue; }
       if (contenu.decision === "rien_a_dire") { await ecrire(admin, { ...base, statut: "rien_a_dire", motif: contenu.motif, sujet: null, destinataire: null, elements: contenu.elements, envoye_le: null }); bilan.rien_a_dire++; continue; }
 
@@ -171,13 +192,14 @@ async function modeApercu(admin: Sb, corps: Record<string, unknown>) {
   try { lu = await lireClient(admin, clientId); } catch (e) { return json({ ok: false, envoye: false, error: court(e) }, 500); }
   const dest = destinataireApercu(corps.destinataire, { collaborateursActifs: (collab || []).map((c: { email: string }) => c.email), adresseClient: lu.email });
   if (!dest.ok) return json({ ok: false, envoye: false, error: dest.motif }, 422);
-  const contenu = contenuRecap({ donnees: lu.donnees, maintenant: new Date().toISOString(), precedent: lu.precedent });
+  const actualites = await lireActualites(admin);
+  const contenu = contenuRecap({ donnees: lu.donnees, maintenant: new Date().toISOString(), precedent: lu.precedent, actualites });
   if (contenu.decision !== "envoyer") return json({ ok: true, envoye: false, decision: contenu.decision, motif: contenu.motif, semaine: contenu.semaine });
   let courriel: { sujet: string; html: string; texte: string };
   try { courriel = construireEmailRecap({ contenu, lienEspace: lienEspaceClient(SITE), apercu: true }); }
   catch (e) { return json({ ok: false, envoye: false, error: e instanceof ErreurModeleEmail ? `e-mail refusé par le modèle (${e.code}, ${e.champ})` : court(e) }, 500); }
   const envoi = await envoyerMessagerie({ to: dest.email, sujet: courriel.sujet, texte: courriel.texte, html: courriel.html, clientNom: "Aperçu", clientId });
-  return json({ ok: envoi.ok, envoye: envoi.ok, decision: "envoyer", semaine: contenu.semaine, nouveautes: contenu.nouveautes.length, ...(envoi.ok ? {} : { error: envoi.motif }) }, envoi.ok ? 200 : 502);
+  return json({ ok: envoi.ok, envoye: envoi.ok, decision: "envoyer", type: contenu.type, semaine: contenu.semaine, nouveautes: contenu.nouveautes.length, actualites: contenu.actualites.length, ...(envoi.ok ? {} : { error: envoi.motif }) }, envoi.ok ? 200 : 502);
 }
 
 Deno.serve(async (req) => {
