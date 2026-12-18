@@ -98,8 +98,8 @@ maintenus, notamment l'étape 8 (droits du portail client).
 | 1 | Inventaire des données de la fiche (requête réelle, lecture seule) + module pur `ficheClientVue.mjs` | en ligne | contrôles verts | tableau source par information ; « non renseigné » jamais 0 | #879 fusionnée le 18/12/2026 (commit f1c995b3, déploiement vérifié) |
 | 2 | En-tête chiffré + chemin en chevrons + bouton jalon | en ligne | contrôles verts | verif : mêmes chiffres que la frise | #881 fusionnée le 18/12/2026 (commit 3af3295d, déploiement vérifié) |
 | 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | en ligne | contrôles verts + migration additive vérifiée (colonne courtier, appliquée) | verif : Financement coche les jalons ; rien supprimé | #883 fusionnée le 18/12/2026 (commit 43d61e53, déploiement vérifié, migration 20261218111113 appliquée) |
-| 4 | Colonne Activité + onglet Historique | en cours | contrôles verts | verif : saisie en une fois, À venir / Passé | #885 |
-| 5 | Onglet Biens | à faire | contrôles verts | verif : statuts et avis des propositions | — |
+| 4 | Colonne Activité + onglet Historique | en ligne | contrôles verts | verif : saisie en une fois, À venir / Passé | #885 fusionnée le 18/12/2026 (commit 2505bb4a, déploiement vérifié) |
+| 5 | Onglet Biens | en cours | contrôles verts + migration additive vérifiée (avis_client, visite_le, appliquée) | verif : statuts et avis des propositions ; « visité » coche Visites | #887 |
 | 6 | Onglet Documents | à faire | contrôles verts | verif : acte via `signatureNotaire.mjs` | — |
 | 7 | Onglet Profil (saisie conseiller) | à faire | contrôles verts + migration additive vérifiée | verif : « non renseigné » visible | — |
 | 8 | Questionnaire du profil sur le portail client | à faire | **arrêt : droits du portail** | verif d'étanchéité à deux clients | — |
@@ -131,6 +131,13 @@ maintenus, notamment l'étape 8 (droits du portail client).
   questionnaire de mission est montré en suggestion, jamais recopié ; (3)
   échanges notés ailleurs : « Non » → la règle du dernier échange (notes appel /
   rendez-vous / relance) reste telle quelle.
+- 18/12/2026 — Rendez-vous à venir : l'application n'a pas d'agenda, aucune note
+  de rendez-vous datée dans le futur ; la ligne n'apparaît pas pour l'instant
+  (point à revoir plus tard).
+- 18/12/2026 — Tâche 5 : colonnes facultatives `avis_client` et `visite_le`
+  ajoutées à `invest_propositions` (migration additive 20261218204432) ; la
+  raison du refus reprend le motif d'écart existant (liste partagée avec
+  l'espace client). Le jalon « Visites » lit `visite_le` (première date).
 
 ## Comptes rendus
 - 18/12/2026 — Matthieu : « ok, enchaîne avec la fiche client ». Tâche 1
@@ -448,4 +455,49 @@ réponse à la question 1 change la source de l'apport, seul `besoinClient` /
 
 **Points en suspens** : aucun pour Matthieu. Les rendez-vous à venir n'ont pas de source réelle (pas d'agenda) :
 à décider plus tard si besoin (date d'une note de rendez-vous, ou tâche datée).
+
+### Tâche 5 — 18/12/2026 (sous-agent)
+
+- Demande de fusion #887, branche `claude/fiche-client-t5-1797594565`. `src/access.js` inchangé, aucune policy ni
+  fonction SECURITY DEFINER touchée (la fiche est dans la page « CRM Clients », mêmes personnes qu'avant).
+- **Migration** `20261218204432_fiche_client_biens_avis_visite` (purement additive) : colonnes facultatives
+  `avis_client` (texte) et `visite_le` (date) sur `invest_propositions`. Vérifié avant : SQL relu (deux
+  `alter table … add column if not exists` + deux commentaires), colonnes absentes, policies existantes de la table
+  (`invest_propositions_membres` + `profero_collaborateurs_seulement`), aucun déclencheur ; seule vue dépendante
+  `portail_biens`, qui liste ses colonnes (le client ne voit pas les nouveaux champs) ; essai dans une transaction
+  annulée ; `apply_migration` ; version 20261218204432 lue dans `supabase_migrations.schema_migrations` ; fichier
+  renommé. Aucune reprise de données.
+- Ce que voit le conseiller : onglets Dossier · **Biens** · Suivi · Patrimoine & documents. Biens rangés par statut
+  (À analyser, Proposé, Visite prévue, Visité, Retenu, Refusé), filtre avec compteurs ; par bien : adresse, prix,
+  rentabilité (rendement du Stock, lu), mission, proposé le, visité le, avis du client (modifiable sur place), raison
+  du refus (biens refusés : motif + précision, modifiable), commentaire du conseiller, réponse dans son espace.
+  « Changer le statut… » : un clic pour les statuts simples ; « Visité » demande la date (aujourd'hui par défaut,
+  jamais dans le futur) ; « Refusé » propose la raison (obligatoire si le bien est montré au client).
+- Fichiers : `OngletBiensFiche.jsx` (nouveau, écran), `ficheBiensVue.mjs` (+ façade, module pur),
+  `src/Invest/dossiers/propositionsEcriture.js` (nouveau : seule écriture des propositions), `MissionBiens.jsx`
+  (l'utilise ; affiche « visité le »), `offre2Vue.mjs` (`lignesRecherche` : `visiteLe`, `avisClient`), `phasesCrm.mjs`
+  (jalon Visites : `visite_le`), `sourcesPhases.mjs` (colonne `visite_le` lue), `crmV2Vue.mjs` (onglet Biens),
+  `FicheClientV2.jsx`, `OngletDossierFiche.jsx` (`ValeurModifiable` exportée), migration,
+  `scripts/verif-fiche-client-biens.mjs` (9 contrôles, lot `rapides-3`), entrée `journalMaj.js`. Vérifications
+  adaptées : `verif-crm-fiche-client-bandeau`, `verif-fiche-client-v1`, `verif-invest-crm-v2`,
+  `verif-fiche-client-dossier`, `verif-portail-biens`.
+
+**Choix faits**
+
+- Statuts : ceux de la recherche de la mission (`STATUTS_BIEN_MISSION`) ; les anciennes valeurs restent lues comme
+  avant (« intéressé » → Proposé, « offre en cours » → Retenu) et la valeur d'origine est montrée entre parenthèses.
+  Un seul bien « Retenu » : en retenir un autre fait repasser l'ancien « à analyser », après confirmation (même règle
+  que la mission, désormais dans l'écriture partagée).
+- Jalon Visites : `phasesCrm` le déduisait déjà du statut « visité » (date de proposition). Il lit maintenant aussi
+  `visite_le` : date = première visite ; un bien visité puis retenu ou refusé reste visité (la date n'est jamais
+  effacée) ; ancien « visité » sans date : date de proposition, comme avant. Aucune écriture de jalon.
+- Raison du refus : motif d'écart existant (`motif_ecart` / précision, liste partagée avec l'espace client, lue par
+  le client si le bien lui est montré) ; aucune colonne ajoutée pour elle.
+- Mission : une proposition est rattachée au client, pas à une mission. Un client à une mission : sa référence ;
+  plusieurs : « commun aux N missions du client » (aujourd'hui, les 10 clients qui ont des biens n'ont qu'une mission).
+- Réponse dans l'espace client : envoi d'une proposition d'investissement portant sur le même bien (opportunité →
+  `bien_id`), le plus récent ; même composant que « Propositions envoyées ». 0 envoi en base aujourd'hui.
+- Pas d'ajout de bien depuis la fiche (il reste dans la mission) ; pas de suppression.
+
+**Points en suspens** : aucun pour Matthieu.
 
