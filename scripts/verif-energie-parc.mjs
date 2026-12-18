@@ -425,7 +425,7 @@ await test("5. App.jsx : page rendue seulement si canAccess ; canAccess Énergie
   assert.match(app, /const PageParcEquipements\s*= lazy\(\(\) => import\("\.\/Energie\/PageParcEquipements"\)\);/);
   assert.match(app, /const rolePages = useMemo\(\(\) => rolePagesPourEspace\(rolePagesEnBase, espace\), \[rolePagesEnBase, espace\]\);/);
   assert.match(app, /const canAccess = \(r, p\) => estPageEnergie\(p\)\s*\? peutOuvrirPageEnergie\(r, p, espace\)\s*: estPageRenovation\(p\) && _canAccess\(rolePages, r, p\);/);
-  assert.match(app, /\{p===PAGE_PARC\s*&& \(canAccess\(role,PAGE_PARC\)\s*\? <PageParcEquipements T=\{T\} profil=\{profil\} chantiers=\{chantiersExploitation\}\/> : <AccesRefuse/);
+  assert.match(app, /\{p===PAGE_PARC\s*&& \(canAccess\(role,PAGE_PARC\)\s*\? <PageParcEquipements T=\{T\} profil=\{profil\} chantiers=\{chantiersExploitation\}(?: pageAutorisee=\{\(id\)=>canAccess\(role,id\)\} onOuvrirPage=\{\(cible\)=>\{ if \(canAccess\(role,cible\)\) setPage\(cible\); \}\})?\/> : <AccesRefuse/);
   assert.equal([...app.matchAll(/<PageParcEquipements\b/g)].length, 1, "un seul emplacement");
   assert.doesNotMatch(app, /setRolePages\([^)]*energie-parc/, "rien de propre à Énergie écrit dans la configuration");
 });
