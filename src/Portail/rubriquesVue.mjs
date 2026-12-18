@@ -7,7 +7,8 @@
 // est classée exactement d'après ce que sa carte afficherait, sans recalcul parallèle.
 // Façade front : ./rubriquesVue.js (réexporte ce module).
 //
-// Ordre lu par le client sur son téléphone :
+// Classement de chaque rubrique (groupes) ; l'organisation de la page qui en découle (tâche 4l du lancement,
+// validée par Matthieu le 17/12/2026) est dans hierarchieVue.mjs. Ordre de base (`ordre`) :
 //   1. « Où en est votre projet ? » (toujours en premier, hors de ce module) ;
 //   2. ce qu'on attend de lui (groupe « attente ») : actions à faire, documents à transmettre, informations
 //      demandées, proposition qui attend sa réponse — et toute rubrique de ce type illisible (erreur) : on ne
@@ -139,17 +140,12 @@ export function rubriquesEspace({ espace = {}, infos, pieces, aujourdhui = "", b
 
 // ── Deux colonnes sur ordinateur (tâche 4g du lancement, constat C1 de l'audit) ─────────────────────────
 //
-// Sur un téléphone ou une tablette étroite, rien ne change : une colonne, dans l'ordre de rubriquesEspace().
-// Quand la place RÉELLEMENT disponible (largeur du cadre de l'espace, pas celle de la fenêtre : l'aperçu
-// « Voir comme le client » du bureau est plus étroit que l'écran) atteint SEUIL_DEUX_COLONNES, la page se
-// partage en deux :
-//   - colonne principale : « Où en est votre projet ? », ce qu'on attend du client, son projet et le contenu
-//     de son dossier, puis « Bientôt dans votre espace » (les rubriques à venir de ce même dossier) ;
-//   - colonne latérale : la relation avec Profero — « Votre conseiller », « Messages », puis les actualités.
-// Ordre de lecture (lecteur d'écran, clavier) : celui de l'écran, colonne principale puis colonne latérale ;
-// à l'intérieur de chaque colonne, l'ordre du téléphone est conservé tel quel.
-// Une rubrique où le client a une action (groupe « attente », erreur comprise) n'est jamais déplacée : elle
-// reste en tête de la colonne principale. Une erreur reste à sa place dans sa colonne, avec son message.
+// Sur un téléphone ou une tablette étroite : une colonne. Quand la place RÉELLEMENT disponible (largeur du cadre
+// de l'espace, pas celle de la fenêtre : l'aperçu « Voir comme le client » du bureau est plus étroit que l'écran)
+// atteint SEUIL_DEUX_COLONNES, la page se partage en deux. La répartition des rubriques entre les deux colonnes
+// suit l'organisation validée par Matthieu le 17/12/2026 (tâche 4l) : voir hierarchieVue.mjs et
+// EspaceClientEcran (PortailEcran.jsx). Ordre de lecture (lecteur d'écran, clavier) : celui de l'écran, colonne
+// principale puis colonne latérale.
 
 /**
  * Largeur disponible (px) à partir de laquelle l'espace passe en deux colonnes. 940 : une tablette en
@@ -159,22 +155,7 @@ export function rubriquesEspace({ espace = {}, infos, pieces, aujourdhui = "", b
  */
 export const SEUIL_DEUX_COLONNES = 940;
 
-/** Rubriques de la colonne latérale (relation avec Profero), dans cet ordre. */
-export const COLONNE_LATERALE = Object.freeze(["conseiller", "messages", "actualites"]);
-
 /** Vrai si la largeur disponible (nombre de px) permet deux colonnes ; inconnue → une colonne (téléphone). */
 export function deuxColonnes(largeur) {
   return typeof largeur === "number" && Number.isFinite(largeur) && largeur >= SEUIL_DEUX_COLONNES;
-}
-
-/**
- * Répartit les rubriques du plan (résultat de rubriquesEspace()) entre les deux colonnes.
- * Aucune rubrique n'est ajoutée ni perdue : principale + laterale = plan.ordre (même ordre relatif).
- * @returns {{ principale: string[], laterale: string[] }}
- */
-export function colonnesEspace(plan = {}) {
-  const ordre = Array.isArray(plan.ordre) ? plan.ordre : [];
-  const groupes = plan.groupes || {};
-  const laterale = (cle) => COLONNE_LATERALE.includes(cle) && groupes[cle] !== "attente";
-  return { principale: ordre.filter((cle) => !laterale(cle)), laterale: ordre.filter(laterale) };
 }

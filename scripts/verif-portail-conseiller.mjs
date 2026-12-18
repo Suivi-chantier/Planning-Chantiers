@@ -287,9 +287,10 @@ const CAS = {
   erreur: S(null, { message: "relation portail_conseiller does not exist" }),
   chargement: undefined,
 };
-test("16. carte complète, juste après « Où en est votre projet ? » : photo, nom, trois liens valables", () => {
+test("16. carte complète (compacte, lancement 4l), après « Votre avancement » et avant les messages : photo, nom, numéro écrit, trois liens valables", () => {
   const h = html(CAS.complet);
-  assert.match(h, /id="pc-ou-en-est">[\s\S]*?<\/section><section class="pc-carte" id="pc-conseiller"/, "juste après le bloc « Où en est votre projet ? »");
+  assert.ok(h.indexOf('id="pc-ou-en-est"') < h.indexOf('id="pc-conseiller"') && h.indexOf('id="pc-conseiller"') < h.indexOf('id="pc-messages"'), "après « Votre avancement », juste avant les messages");
+  assert.match(h, /<section class="pc-carte" id="pc-conseiller"[^>]*><h2 class="pc-cons-lib">Votre conseiller<\/h2>/);
   const c = carte(h);
   assert.ok(c.includes(`<img src="${PHOTO}" alt="Photo de Camille Exemple"/>`));
   assert.ok(c.includes("Camille Exemple") && c.includes("06 00 00 00 01"));
@@ -297,6 +298,16 @@ test("16. carte complète, juste après « Où en est votre projet ? » : photo,
   assert.deepEqual(liens, [["Prendre rendez-vous", "https://calendar.app.google/exempleFictif"], ["Appeler", "tel:+33600000001"], ["WhatsApp", "https://wa.me/33600000001"]]);
   assert.ok(c.includes(TEXTES_CONSEILLER.rdv), "rendez-vous par téléphone annoncé");
   assert.ok(!/72 h/.test(c), "pas d'engagement de délai tant que le fil de messages n'existe pas (tâche 12)");
+});
+test("16b. lancement 4l : « Écrire » mène aux messages quand le fil existe, pour le client seulement ; jamais dans l'aperçu ni sans fil", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const rendu = (messages, lectureSeule) => carte(renderToStaticMarkup(React.createElement(M2.EspaceClientEcran, { espace: { ...ESPACE, conseiller: CAS.complet, messages },
+    infos: { etat: "chargement" }, pieces: { etat: "chargement" }, aujourdhui: "2026-12-09", lectureSeule, actions: {} })));
+  const liens = (c) => [...c.matchAll(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[2], m[1]]);
+  assert.deepEqual(liens(rendu(S([]), false)).at(-1), ["Écrire", "#pc-messages"], "client avec fil de messages : « Écrire » en dernier");
+  for (const [m, ls] of [[S([]), true], [undefined, false], [{ etat: "indisponible", lignes: [] }, false], [S(null, { message: "x" }), false]])
+    assert.ok(!liens(rendu(m, ls)).some(([t]) => t === "Écrire"), `pas de « Écrire » (${ls ? "aperçu" : JSON.stringify(m?.etat ?? "chargement")})`);
 });
 test("17. sans photo (ou photo externe) : initiales dans un rond, jamais une image", () => {
   for (const k of ["sansPhoto", "photoExterne", "sansRien"]) {
@@ -349,7 +360,7 @@ test("21. l'écran du client ne lit que les colonnes publiques ; la carte n'acc�
   assert.ok(!/supabase|\.(from|rpc|select|insert|update|upsert|delete|invoke)\(|fetch\(|storage/.test(code), "affichage pur");
   assert.equal(lire("src/Portail/conseillerVue.js").trim(), 'export * from "./conseillerVue.mjs";', "façade .js");
   assert.ok(!/\bimport\b/.test(lire("src/Portail/conseillerVue.mjs").replace(/\/\/.*$/gm, "")), "module pur sans import");
-  assert.match(sansCommentaires(ECRAN), /<CarteConseiller section=\{espace\.conseiller\} \/>/);
+  assert.match(sansCommentaires(ECRAN), /<CarteConseiller section=\{espace\.conseiller\} ecrire=\{ecrire\} \/>/);
 });
 test("22. bureau : réglage dans la fiche collaborateur (Réglages Invest → Utilisateurs), page réservée aux administrateurs ; écrit seulement la table des cartes", () => {
   const admin = sansCommentaires(ADMIN);

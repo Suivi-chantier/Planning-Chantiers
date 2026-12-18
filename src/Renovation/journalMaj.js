@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-18",
+    type: "amelioration",
+    titre: "Espace client Invest : nouvelle organisation, l'essentiel d'abord (où en est le projet, ce que le client doit faire, son conseiller)",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Organisation validée par Matthieu le 17/12/2026 sur maquettes. En ouvrant son espace sur son téléphone, le client lit d'abord une phrase qui dit où en est son projet (« Votre projet en est à l'étape « Signature de la mission ». Prochaine étape : « Collecte de vos informations ». ») et la date de la dernière mise à jour de son dossier. Juste dessous, « À faire de votre côté » réunit tout ce qui l'attend, chacun avec son bouton : documents demandés, proposition à laquelle répondre, informations à compléter quand l'étape le demande, nouveau message du conseiller ; s'il n'a rien à faire, une seule ligne le dit : « Rien à faire pour le moment : votre conseiller s'en occupe. » Viennent ensuite « Votre avancement », « Préparé pour vous » (critères, biens, propositions, documents, nouvelles du dossier, seulement s'il y a du contenu), son conseiller et ses messages, « Vos informations », les actualités en trois titres, et « Bientôt dans votre espace » replié en dernier. La page est environ deux fois plus courte sur téléphone.",
+    comment: "Sur téléphone, un bouton « Contacter » suivi du prénom du conseiller reste en bas de l'écran : il propose Prendre rendez-vous, Appeler, WhatsApp ou Écrire (Écrire mène aux messages) ; il n'apparaît ni sur ordinateur, ni dans « Voir comme le client », ni pendant la présentation de première connexion. La carte du conseiller est plus compacte, avec son numéro toujours écrit en toutes lettres. La liste des 11 étapes et la référence du dossier se déplient sous « Voir toutes les étapes ». Sur ordinateur : à gauche l'avancement, ce que le client doit faire, ce qui a été préparé et les actualités ; à droite le conseiller, les messages, « Vos informations » et « Bientôt ». La date de mise à jour est la plus récente des étapes du dossier montré au client ; sans date connue, rien n'est affiché (jamais une date inventée). Elle n'apparaît pas encore dans « Voir comme le client ».",
+  },
+  {
+    date: "2026-12-18",
     type: "nouveaute",
     titre: "Profero Énergie : tableau « À faire » des relances en tête du Parc",
     pages: [{ id: "energie-parc", label: "Parc d'équipements" }],

@@ -293,7 +293,11 @@ test("15. rendu : rubrique masquée = RIEN (pas de carte vide) ; prête = mentio
   assert.equal(carte(sectionActualites({ data: { visible: false }, error: null })), "");
   assert.equal(carte(undefined), "");
   const h = carte(PRET);
-  assert.equal((h.match(/Information générale, ne constitue pas un conseil personnalisé\./g) || []).length, 2, "mention sur chaque article");
+  // Lancement 4l : dans chaque article déplié (2) et une fois sous la liste.
+  assert.equal((h.match(/Information générale, ne constitue pas un conseil personnalisé\./g) || []).length, 3, "mention sur chaque article et sous la liste");
+  assert.equal((h.match(/<p class="pc-actu-mention">Information générale/g) || []).length, 2, "une mention dans chaque article");
+  assert.match(h, /<\/ul><p class="pc-actu-mention-liste">Information générale, ne constitue pas un conseil personnalisé\.<\/p><\/section>/, "rappel unique sous la liste");
+  assert.equal((h.match(/<li class="pc-actu"[^>]*><p class="pc-actu-meta">[^<]*<\/p><h3 class="pc-actu-titre">[^<]*<\/h3><details><summary>Lire l'article<\/summary>/g) || []).length, 2, "actualités courtes : catégorie, date, titre, puis « Lire l'article »");
   assert.ok(h.includes('<a href="https://exemple.invalid/x" target="_blank" rel="noopener noreferrer">Source fictive</a>'), "source avec lien");
   assert.ok(!h.includes("javascript:"), "lien dangereux jamais rendu");
   assert.ok(h.includes("Légifrance (fictif)") && h.includes(TEXTES_ACTUALITES.sansDate));
@@ -356,7 +360,7 @@ test("17c. aperçu : les 3 plus récents d'abord, le reste derrière « Voir tou
   for (const a of premiers) assert.ok(a.resume.length <= RESUME_MAX && a.resumeCoupe && a.chapo.startsWith(a.resume.replace(/…$/, "")));
   const { carte } = await rendre();
   const h = carte(S);
-  assert.equal((h.match(/Information générale, ne constitue pas un conseil personnalisé\./g) || []).length, 5, "mention sur chaque article");
+  assert.equal((h.match(/Information générale, ne constitue pas un conseil personnalisé\./g) || []).length, 6, "mention sur chaque article (5) et une fois sous la liste");
   assert.ok(h.indexOf("Titre d") < h.indexOf(TEXTES_ACTUALITES.voirTout) && h.indexOf(TEXTES_ACTUALITES.voirTout) < h.indexOf("Titre a"), "les plus anciens derrière « Voir toutes les actualités »");
   assert.match(h, /<details class="pc-actu-tout"[^>]*><summary class="pc-btn">/, "dépliable, replié par défaut");
   assert.ok(!/<details[^>]*\sopen/.test(h) && !/<button|<input|<form|<textarea/.test(h), "aucune action, rien d'ouvert d'office");

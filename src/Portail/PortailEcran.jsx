@@ -13,15 +13,18 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import MonDossierEcran from "./MonDossierEcran";
 import MesPiecesEcran from "./MesPiecesEcran";
-import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
-import { bonjour, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
+import CarteConseiller, { CSS_CONSEILLER, BoutonsContact, Portrait } from "./CarteConseillerEcran";
+import { bonjour, tachesClient, dateFr, LETTRE } from "./portailVue";
 import { C, TON, POLICE_TEXTE, POLICE_TITRES } from "./portailCharte";
 // Habillage « Clarté Profero » (16/12/2026) : apparence seule, ajoutée après les styles ci-dessous.
 import { CSS_HABILLAGE } from "./habillage";
 import { ouEnEstLeProjet, repereParcours, texteRienAFaire, presentationInfos, infosOuvertes, TEXTES_INFOS } from "./ouEnEst";
-import { rubriquesEspace, colonnesEspace, deuxColonnes, TEXTES_RUBRIQUES } from "./rubriquesVue";
+import { rubriquesEspace, deuxColonnes, TEXTES_RUBRIQUES } from "./rubriquesVue";
 import { friseEspace, TEXTES_FRISE } from "./friseVue";
-import { carteConseiller } from "./conseillerVue";
+import { carteConseiller, TEXTES_CONSEILLER } from "./conseillerVue";
+// Tâche 4l du lancement (organisation validée par Matthieu le 17/12/2026) : en-tête personnalisé et date de mise à
+// jour, « À faire de votre côté », « Votre avancement », « Préparé pour vous », bouton fixe « Contacter … ».
+import { phraseSituation, derniereMiseAJour, aFaireClient, hierarchieEspace, prenomConseiller, TEXTES_HIERARCHIE as TH } from "./hierarchieVue";
 import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
 import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
 import { propositionsRecues, TEXTES_PROPOSITIONS, MENTION_ESTIMATIONS } from "./propositionsVue";
@@ -150,12 +153,6 @@ export const CSS_ESPACE = `
   .pc-oe-texte{margin:8px 0 0;font-size:16px;color:${C.texte}}
   .pc-oe-suite{margin-top:16px;padding:12px 14px;border-radius:12px;background:${C.creme}}
   .pc-oe-suite-titre{font-weight:700;color:${C.marine};overflow-wrap:anywhere}
-  .pc-oe-qui{margin-top:16px;padding:14px;border-radius:12px;border:1px solid ${C.bord};border-left:4px solid ${C.bleu}}
-  .pc-oe-qui[data-qui="client"]{border-left-color:${C.or};background:${C.creme}}
-  .pc-oe-qui[data-qui="inconnu"]{border-left-color:${C.rouge}}
-  .pc-oe-qui-titre{font-weight:700;font-size:17px;color:${C.marine}}
-  .pc-oe-besoins{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-  .pc-oe-besoin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
   .pc-rech{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
   .pc-rech-item{background:${C.creme};border-radius:12px;padding:10px 14px;min-width:0}
   .pc-rech-lib{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.orFonce}}
@@ -210,6 +207,37 @@ export const CSS_ESPACE = `
   .pc-bientot-titre{font-weight:700;color:${C.marine};overflow-wrap:anywhere}
   .pc-bientot-texte{margin:2px 0 0;color:${C.doux};font-size:15px;overflow-wrap:anywhere}
   .pc-bientot-ligne .pc-depliable>summary{margin-top:8px}
+  .pc-maj{margin:8px 0 0;font-size:14px;color:${C.doux}}
+  .pc-racine .pc-carte.pc-afaire{box-shadow:inset 5px 0 0 ${C.or},0 14px 34px -18px rgba(7,20,38,.35);background:${C.orFond}}
+  .pc-afaire-liste{list-style:none;margin:0;padding:0}
+  .pc-afaire-ligne{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 0;border-top:1px solid ${C.bord}}
+  .pc-afaire-ligne:first-child{border-top:0;padding-top:0}
+  .pc-main.pc-large .pc-afaire-ligne{flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
+  .pc-afaire-texte{font-weight:600;color:${C.texte};min-width:0;overflow-wrap:anywhere}
+  .pc-afaire-note{margin-top:10px}
+  .pc-afaire-rien{display:flex;align-items:center;gap:12px;margin:0;padding:12px 16px;border-radius:14px;background:${C.creme};color:${C.marine};font-weight:600;font-size:15px}
+  .pc-afaire-rien::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;background:${C.or} url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23071426' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+  .pc-avancement-etapes{margin-top:16px;border-top:1px solid ${C.bord};padding-top:4px}
+  .pc-avancement-etapes>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-weight:600;color:${C.marine}}
+  .pc-avancement-etapes>summary::-webkit-details-marker{display:none}
+  .pc-avancement-etapes>summary::after{content:"";width:9px;height:9px;border-right:2px solid ${C.orFonce};border-bottom:2px solid ${C.orFonce};transform:rotate(45deg);margin:0 6px 4px 0;flex:none}
+  .pc-avancement-etapes[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+  .pc-replier{display:none}
+  details[open]>summary .pc-replier{display:inline}
+  details[open]>summary .pc-deplier{display:none}
+  .pc-racine .pc-groupe{margin:10px 2px -4px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:${C.orTexte}}
+  .pc-bientot-court>summary{list-style:none;margin-top:10px}
+  .pc-bientot-court>summary::-webkit-details-marker{display:none}
+  .pc-bientot-court[open]>summary{margin-bottom:8px}
+  .pc-racine.pc-avec-fixe{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .pc-fixe{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,${C.fond} 70%,rgba(250,247,241,0))}
+  .pc-fixe-bouton{width:100%;min-height:52px;font-size:17px;box-shadow:0 8px 24px rgba(7,20,38,.25)}
+  .pc-fixe-voile{position:fixed;inset:0;z-index:45;background:rgba(7,20,38,.55);display:flex;align-items:flex-end}
+  .pc-fixe-feuille{width:100%;max-height:100%;overflow-y:auto;background:${C.carte};border-radius:20px 20px 0 0;border-top:3px solid ${C.or};padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .pc-fixe-titre{margin:0;font-weight:700;font-size:19px;color:${C.marine};overflow-wrap:anywhere}
+  .pc-fixe-feuille .pc-cons-petits{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+  .pc-fixe-fermer{width:100%;margin-top:12px}
+  @media (min-width:600px){.pc-fixe,.pc-fixe-voile{display:none}.pc-racine.pc-avec-fixe{padding-bottom:0}}
 ${CSS_CONSEILLER}
 ${CSS_REPONSE}
 ${CSS_MESSAGES}
@@ -335,7 +363,7 @@ function Document({ doc, telecharger, lectureSeule, nouveau = false }) {
  * Lien vers une rubrique de l'espace (« Nous avons besoin de vous »). Simple navigation dans la page,
  * sans changer l'adresse : identique pour le client et dans l'aperçu en lecture seule, aucune écriture.
  */
-function LienRubrique({ ancre, children }) {
+function LienRubrique({ ancre, children, or = false }) {
   const aller = (ev) => {
     const cible = typeof document !== "undefined" ? document.getElementById(ancre) : null;
     if (!cible) return;
@@ -344,7 +372,7 @@ function LienRubrique({ ancre, children }) {
     if (repliee && !repliee.open) repliee.open = true;
     cible.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  return <a className="pc-btn" href={`#${ancre}`} onClick={aller} style={{ fontSize: 15, padding: "8px 14px" }}>{children}</a>;
+  return <a className={or ? "pc-btn pc-btn-or" : "pc-btn"} href={`#${ancre}`} onClick={aller} style={{ fontSize: 15, padding: "8px 14px" }}>{children}</a>;
 }
 
 /**
@@ -366,7 +394,10 @@ function Frise({ f }) {
   );
 }
 
-/** Un bloc « Où en est votre projet ? » (voir ouEnEst.mjs : étape en cours, prochaine étape, qui agit). */
+/**
+ * Un bloc de « Votre avancement » (voir ouEnEst.mjs : étape en cours, prochaine étape). « Qui agit » n'y est plus
+ * (tâche 4l) : ce que le client doit faire est en tête de page, dans « À faire de votre côté » (mêmes blocs).
+ */
 function BlocOuEnEst({ b, plusieurs, frise }) {
   if (b.etat === "indisponible") return <div className="pc-oe-bloc" data-ou-en-est="indisponible"><Erreur>{b.texte}</Erreur></div>;
   const enCours = b.etat === "en_cours" || b.etat === "inconnu";
@@ -382,28 +413,8 @@ function BlocOuEnEst({ b, plusieurs, frise }) {
       {b.paralleles.length > 0 && <p className="pc-info" style={{ margin: "8px 0 0" }}>En parallèle : {b.paralleles.join(", ")}.</p>}
       {b.prochaine
         ? <div className="pc-oe-suite"><p className="pc-oe-repere">Prochaine étape</p><div className="pc-oe-suite-titre">{b.prochaine.titre}</div><div style={{ fontSize: 15, color: C.doux }}>{b.prochaine.texte}</div></div>
-        : enCours && b.derniere && <div className="pc-oe-suite"><p className="pc-oe-repere">Prochaine étape</p><div style={{ fontSize: 15, color: C.doux }}>C'est la dernière étape de votre accompagnement.</div></div>}
-      {b.qui && (
-        <div className="pc-oe-qui" data-qui={b.qui.acteur} role={b.qui.acteur === "inconnu" ? "alert" : undefined}>
-          <div className="pc-oe-qui-titre">{b.qui.titre}{b.qui.besoins.length > 0 ? " :" : ""}</div>
-          {b.qui.besoins.length > 0 && <ul className="pc-oe-besoins">{b.qui.besoins.map((x) => (
-            <li key={x.cle} className="pc-oe-besoin"><span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{x.texte}</span>{x.ancre && <LienRubrique ancre={x.ancre}>{x.lien}</LienRubrique>}</li>))}</ul>}
-          {b.qui.texte && <div className="pc-info" style={{ marginTop: b.qui.besoins.length ? 10 : 4 }}>{b.qui.texte}</div>}
-        </div>)}
+        : enCours && b.derniere && <div className="pc-oe-suite"><p className="pc-oe-repere">Prochaine étape</p><div style={{ fontSize: 15, color: C.doux }}>{TH.derniereEtape}</div></div>}
     </div>
-  );
-}
-
-/**
- * Accueil « Où en est votre projet ? » : un bloc par dossier retenu (en pratique, le dossier en cours).
- * Les blocs sont calculés une seule fois par EspaceClientEcran : les autres rubriques (textes selon l'étape,
- * « Vos informations », « Ce qui vous concerne ») lisent exactement les mêmes.
- */
-function OuEnEst({ blocs, frises = {} }) {
-  return (
-    <Carte titre="Où en est votre projet ?" id="pc-ou-en-est">
-      {blocs.map((b, i) => <BlocOuEnEst key={b.dossierId || i} b={b} plusieurs={blocs.length > 1} frise={b.dossierId ? frises[b.dossierId] : null} />)}
-    </Carte>
   );
 }
 
@@ -672,46 +683,80 @@ function CarteInfos({ infos, blocs, lectureSeule, actions, choix = null, setChoi
 }
 
 /**
- * Carte « Votre projet » : le dossier (référence, ouverture, lettre de mission) et la liste de ses étapes.
- * Sans dossier affiché, elle n'est pas rendue : « Où en est votre projet ? » le dit déjà (tâche 4b, doublon).
- * Une erreur de lecture reste affichée ici, avec son message.
+ * B. « À faire de votre côté » (tâche 4l) : tout ce qui attend le client, chaque ligne avec un bouton vers l'endroit
+ * voulu (aucune écriture : simple navigation dans la page, identique dans l'aperçu). Rien : une ligne compacte.
+ * On ne sait pas (lecture impossible, vérification en cours) : le texte d'incertitude, jamais « rien à faire ».
  */
-function CarteProjet({ dossiers, etapes, reperes, nouveautes = null }) {
-  if (dossiers.etat === "erreur") return <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>;
-  return dossiers.lignes.map((d) => (
-    <Carte key={d.id} titre="Votre projet" nouveau={(nouveautes?.elements.projet || []).some((id) => reperes(d.id).some((e) => String(e.id) === id))}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 14px", marginBottom: 6 }}>
-        <strong style={{ fontSize: 18, overflowWrap: "anywhere" }}>{d.libelle || "Votre accompagnement Profero Invest"}</strong>
-        <Pastille ton={d.statut === "clos" ? "fait" : d.statut === "suspendu" ? "attente" : "actif"}>{STATUT_DOSSIER[d.statut] || d.statut}</Pastille>
-      </div>
-      <div className="pc-meta" style={{ marginBottom: 14 }}>
-        {[d.reference && `Référence ${d.reference}`, d.date_ouverture && `Ouvert le ${dateFr(d.date_ouverture)}`,
-          LETTRE[d.lettre_mission_statut] && `Lettre de mission : ${LETTRE[d.lettre_mission_statut].toLowerCase()}${d.lettre_mission_signee_le && d.lettre_mission_statut === "signee" ? ` le ${dateFr(d.lettre_mission_signee_le)}` : ""}`]
-          .filter(Boolean).join(" · ")}
-      </div>
-      {etapes.etat === "erreur"
-        ? <Erreur>Impossible d'afficher les étapes de votre projet pour le moment.</Erreur>
-        : <ol className="pc-etapes" aria-label="Étapes de votre accompagnement">{reperes(d.id).map((e) => (
-            // Tâche 4c : mêmes repères que la frise (numéro de l'étape comptée, coche or si terminée, étape actuelle encadrée).
-            <li key={e.id} className="pc-etape" data-marque={e.marque} aria-current={e.marque === "actuelle" ? "step" : undefined}>
-              <span className="pc-etape-gauche">
-                <span className="pc-etape-num" aria-hidden="true">{e.marque === "fait" ? "✓" : e.numero ?? "–"}</span>
-                <span style={{ minWidth: 0 }}>
-                  {e.marque === "actuelle" && <span className="pc-etape-actuelle">{TEXTES_FRISE.actuelle}</span>}
-                  <span className="pc-etape-titre">{e.titre}{elementNouveau(nouveautes, "projet", e.id) && <Nouveau />}</span>
-                </span>
-              </span>
-              <Pastille ton={e.ton}>{e.statut}</Pastille>
-            </li>))}</ol>}
-    </Carte>
-  ));
+function AFaire({ r }) {
+  if (r.etat === "aucun") return null;
+  if (r.etat === "rien") return <p className="pc-afaire-rien" id="pc-a-faire" data-a-faire="rien">{r.texte}</p>;
+  return (
+    <section className="pc-carte pc-afaire" id="pc-a-faire" data-a-faire={r.etat}>
+      <h2 className="pc-h2">{TH.aFaireTitre}</h2>
+      {r.etat === "inconnu" && <Erreur>{r.texte}</Erreur>}
+      {r.etat === "verification" && <Info>{r.texte}</Info>}
+      {r.etat === "a_faire" && (
+        <ul className="pc-afaire-liste">
+          {r.lignes.map((x) => (
+            <li key={x.cle} className="pc-afaire-ligne" data-besoin={x.cle}>
+              <span className="pc-afaire-texte">{x.texte}</span>
+              {x.ancre && <LienRubrique ancre={x.ancre} or>{x.lien}</LienRubrique>}
+            </li>))}
+        </ul>)}
+      {r.etat === "a_faire" && r.note && (
+        <div className="pc-afaire-note">{r.note.etat === "inconnu" ? <Erreur>{r.note.texte}</Erreur> : <Info>{r.note.texte}</Info>}</div>)}
+    </section>
+  );
 }
 
 /**
- * Bloc « Bientôt dans votre espace » (tâche 4b du lancement, I1) : une ligne courte par rubrique VIDE, avec le
- * texte de sa carte (selon l'étape). Jamais une erreur ni un chargement (rubriquesEspace() les laisse à leur place).
- * « Documents à nous transmettre » garde, pour le client seulement, l'envoi d'un document sur sa propre initiative
- * (replié) ; dans l'aperçu en lecture seule, la ligne seule.
+ * C. « Votre avancement » (tâche 4l) : frise, « En ce moment », « Prochaine étape » (mêmes blocs que le haut de page),
+ * puis, repliés derrière « Voir toutes les étapes », le dossier (référence, ouverture, lettre de mission) et la liste
+ * de ses étapes, avec les repères de la frise (ex-rubrique « Votre projet »). Une erreur de lecture du dossier ou des
+ * étapes reste affichée, avec son message.
+ */
+function CarteAvancement({ blocs, frises, dossiers, etapes, reperes, nouveautes = null }) {
+  const lignes = dossiers.etat === "ok" ? dossiers.lignes : [];
+  return (
+    <section className="pc-carte" id="pc-ou-en-est">
+      <h2 className="pc-h2">{TH.avancementTitre}</h2>
+      {blocs.map((b, i) => <BlocOuEnEst key={b.dossierId || i} b={b} plusieurs={blocs.length > 1} frise={b.dossierId ? frises[b.dossierId] : null} />)}
+      {dossiers.etat === "erreur" && <Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur>}
+      {lignes.map((d) => {
+        const nouveau = (nouveautes?.elements.projet || []).some((id) => reperes(d.id).some((e) => String(e.id) === id));
+        return (
+          <details key={d.id} className="pc-avancement-etapes" id={lignes.length > 1 ? `pc-projet-${d.id}` : "pc-projet"} data-projet={d.id}>
+            <summary><span><span className="pc-deplier">{TH.toutesEtapes}</span><span className="pc-replier">{TH.replierEtapes}</span>{nouveau && <Nouveau />}</span></summary>
+            <div className="pc-meta" style={{ margin: "4px 0 12px" }}>
+              {[d.libelle || "Votre accompagnement Profero Invest", d.reference && `Référence ${d.reference}`, d.date_ouverture && `Ouvert le ${dateFr(d.date_ouverture)}`,
+                LETTRE[d.lettre_mission_statut] && `Lettre de mission : ${LETTRE[d.lettre_mission_statut].toLowerCase()}${d.lettre_mission_signee_le && d.lettre_mission_statut === "signee" ? ` le ${dateFr(d.lettre_mission_signee_le)}` : ""}`]
+                .filter(Boolean).join(" · ")}
+            </div>
+            {etapes.etat === "erreur"
+              ? <Erreur>Impossible d'afficher les étapes de votre projet pour le moment.</Erreur>
+              : <ol className="pc-etapes" aria-label="Étapes de votre accompagnement">{reperes(d.id).map((e) => (
+                  // Tâche 4c : mêmes repères que la frise (numéro de l'étape comptée, coche or si terminée, étape actuelle encadrée).
+                  <li key={e.id} className="pc-etape" data-marque={e.marque} aria-current={e.marque === "actuelle" ? "step" : undefined}>
+                    <span className="pc-etape-gauche">
+                      <span className="pc-etape-num" aria-hidden="true">{e.marque === "fait" ? "✓" : e.numero ?? "–"}</span>
+                      <span style={{ minWidth: 0 }}>
+                        {e.marque === "actuelle" && <span className="pc-etape-actuelle">{TEXTES_FRISE.actuelle}</span>}
+                        <span className="pc-etape-titre">{e.titre}{elementNouveau(nouveautes, "projet", e.id) && <Nouveau />}</span>
+                      </span>
+                    </span>
+                    <Pastille ton={e.ton}>{e.statut}</Pastille>
+                  </li>))}</ol>}
+          </details>);
+      })}
+    </section>
+  );
+}
+
+/**
+ * H. « Bientôt dans votre espace » (tâche 4b, repliée en dernier depuis la tâche 4l) : titre et phrase d'intro, puis
+ * une ligne courte par rubrique VIDE derrière « Voir les N rubriques à venir ». Jamais une erreur ni un chargement
+ * (rubriquesEspace() les laisse à leur place). « Documents à nous transmettre » garde, pour le client seulement,
+ * l'envoi d'un document sur sa propre initiative (replié) ; dans l'aperçu en lecture seule, la ligne seule.
  */
 function Bientot({ lignes, pieces, lectureSeule, actions }) {
   if (!lignes.length) return null;
@@ -719,19 +764,91 @@ function Bientot({ lignes, pieces, lectureSeule, actions }) {
     <section className="pc-carte" id="pc-bientot" data-bientot={lignes.map((l) => l.cle).join(" ")}>
       <h2 className="pc-h2">{TEXTES_RUBRIQUES.bientotTitre}</h2>
       <p className="pc-bientot-intro">{TEXTES_RUBRIQUES.bientotIntro}</p>
-      <ul className="pc-bientot" aria-label={TEXTES_RUBRIQUES.bientotTitre}>
-        {lignes.map((l) => (
-          <li key={l.cle} className="pc-bientot-ligne" id={`pc-${l.cle}`} data-rubrique={l.cle}>
-            <div className="pc-bientot-titre">{l.titre}</div>
-            <p className="pc-bientot-texte">{l.texte}</p>
-            {l.cle === "pieces" && !lectureSeule && typeof actions.deposer === "function" && (
-              <details className="pc-depliable">
-                <summary className="pc-btn">{TEXTES_RUBRIQUES.piecesEnvoyer}</summary>
-                <MesPiecesEcran {...pieces} onDeposer={actions.deposer} onRecharger={actions.rechargerPieces} />
-              </details>)}
-          </li>))}
-      </ul>
+      <details className="pc-bientot-court">
+        <summary className="pc-btn pc-btn-clair"><span className="pc-deplier">{TH.bientotVoir(lignes.length)}</span><span className="pc-replier">{TH.bientotMasquer}</span></summary>
+        <ul className="pc-bientot" aria-label={TEXTES_RUBRIQUES.bientotTitre}>
+          {lignes.map((l) => (
+            <li key={l.cle} className="pc-bientot-ligne" id={`pc-${l.cle}`} data-rubrique={l.cle}>
+              <div className="pc-bientot-titre">{l.titre}</div>
+              <p className="pc-bientot-texte">{l.texte}</p>
+              {l.cle === "pieces" && !lectureSeule && typeof actions.deposer === "function" && (
+                <details className="pc-depliable">
+                  <summary className="pc-btn">{TEXTES_RUBRIQUES.piecesEnvoyer}</summary>
+                  <MesPiecesEcran {...pieces} onDeposer={actions.deposer} onRecharger={actions.rechargerPieces} />
+                </details>)}
+            </li>))}
+        </ul>
+      </details>
     </section>
+  );
+}
+
+/**
+ * Bouton fixe « Contacter <prénom> » en bas de l'écran du téléphone (tâche 4l, validé par Matthieu le 17/12/2026).
+ * Il ouvre une feuille : Prendre rendez-vous, Appeler, WhatsApp, Écrire, Fermer (mêmes boutons que la carte du
+ * conseiller). Rendu seulement quand un conseiller est affiché avec au moins un moyen de contact (jamais un bouton
+ * mort), jamais en lecture seule ni sur ordinateur (choix de l'écran ; caché aussi au-delà de 600 px par la feuille
+ * de style). Il se masque pendant une saisie (le clavier du téléphone ne doit rien cacher du champ).
+ * Accessibilité : fenêtre de dialogue (role="dialog", aria-modal, titre), le focus va au premier choix à
+ * l'ouverture, reste dans la feuille (Tab), Échap ferme et le focus revient au bouton.
+ */
+function ContactFixe({ section, ecrire }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [saisie, setSaisie] = useState(false);
+  const refBouton = useRef(null);
+  const refFeuille = useRef(null);
+  const c = carteConseiller(section);
+  const brut = Array.isArray(section?.lignes) ? section.lignes[0] : null;
+  const texte = TH.contacter(prenomConseiller(brut?.nom_complet));
+  const titreId = "pc-fixe-titre";
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const suivre = () => { const a = document.activeElement; setSaisie(!!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+    document.addEventListener("focusin", suivre);
+    document.addEventListener("focusout", suivre);
+    return () => { document.removeEventListener("focusin", suivre); document.removeEventListener("focusout", suivre); };
+  }, []);
+  useEffect(() => {
+    if (!ouvert) return undefined;
+    const feuille = refFeuille.current;
+    const elements = () => (feuille ? [...feuille.querySelectorAll("a[href],button:not([disabled])")] : []);
+    elements()[0]?.focus();
+    const clavier = (ev) => {
+      if (ev.key === "Escape") { ev.preventDefault(); setOuvert(false); return; }
+      if (ev.key !== "Tab") return;
+      const l = elements();
+      if (!l.length) return;
+      const premier = l[0], dernier = l[l.length - 1];
+      if (ev.shiftKey && document.activeElement === premier) { ev.preventDefault(); dernier.focus(); }
+      else if (!ev.shiftKey && document.activeElement === dernier) { ev.preventDefault(); premier.focus(); }
+    };
+    document.addEventListener("keydown", clavier);
+    return () => { document.removeEventListener("keydown", clavier); refBouton.current?.focus({ preventScroll: true }); };
+  }, [ouvert]);
+  if (c.etat !== "pret" || !(c.rdv || c.telephone || c.whatsapp || ecrire)) return null;
+  return (
+    <>
+      {!saisie && (
+        <div className="pc-fixe" data-contact-fixe="">
+          <button type="button" ref={refBouton} className="pc-btn pc-btn-or pc-fixe-bouton" aria-haspopup="dialog" onClick={() => setOuvert(true)}>{texte}</button>
+        </div>)}
+      {ouvert && (
+        <div className="pc-fixe-voile" onClick={(ev) => { if (ev.target === ev.currentTarget) setOuvert(false); }}>
+          <div className="pc-fixe-feuille" role="dialog" aria-modal="true" aria-labelledby={titreId} ref={refFeuille}>
+            <div className="pc-cons pc-cons-compact">
+              <Portrait photo={c.photo} nom={c.nom} initiales={c.initiales} />
+              <div style={{ minWidth: 0 }}>
+                <h2 className="pc-fixe-titre" id={titreId}>{texte}</h2>
+                <div className="pc-cons-role">{c.nom === TEXTES_CONSEILLER.role ? TEXTES_CONSEILLER.role : `${c.nom} · ${TEXTES_CONSEILLER.role}`}</div>
+                {c.telephone && <div className="pc-cons-tel">{c.telephone.texte}</div>}
+              </div>
+            </div>
+            <BoutonsContact c={c} ecrire={ecrire} onChoix={() => setOuvert(false)} />
+            {c.rdv && <p className="pc-info" style={{ margin: "10px 0 0", fontSize: 14 }}>{TEXTES_CONSEILLER.rdv}</p>}
+            <button type="button" className="pc-btn pc-btn-clair pc-fixe-fermer" onClick={() => setOuvert(false)}>{TH.fermer}</button>
+          </div>
+        </div>)}
+    </>
   );
 }
 
@@ -749,8 +866,8 @@ function introAccueil(dossiers) {
  *                 memorandums, messages, actualites } où chaque section est le résultat d'etatSection() ({ etat: "ok"|"vide"|"erreur", lignes }).
  *                 `messages` : undefined = chargement, { etat: "indisponible" } = base pas encore à jour.
  *                 `actualites` : résultat de sectionActualites() ; absent ou « masque » (interrupteur fermé) = rien n'est rendu.
- *                 Ordre des rubriques (tâche 4b du lancement) : rubriquesEspace() de rubriquesVue.mjs — « Où en est votre projet ? »,
- *                 ce qu'on attend du client, « Votre conseiller », ce qui a du contenu, les actualités, puis « Bientôt dans votre espace ».
+ *                 Organisation (tâche 4l du lancement, validée par Matthieu le 17/12/2026) : hierarchieEspace() de
+ *                 hierarchieVue.mjs, à partir du classement de rubriquesEspace() (rubriquesVue.mjs).
  * @param infos    « Vos informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
  * @param pieces   « Documents à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert aux tâches en retard).
@@ -762,8 +879,9 @@ function introAccueil(dossiers) {
  *                 photos(envoiId) → { data, error } (liens temporaires), memorandum(donnees, { adresse }) → HTML.
  * @param nouveautesDepuis  lancement 4h : date de la visite précédente sur ce téléphone (partie chargement) ; null =
  *                 aucune pastille « Nouveau » (première visite, mémoire indisponible). Ignorée en lecture seule.
+ * @param accueilOuvert  tâche 4l : la présentation de première connexion est ouverte (pas de bouton fixe).
  */
-export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSeule = false, actions = {}, lecture = null, largeurForcee, nouveautesDepuis = null }) {
+export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSeule = false, actions = {}, lecture = null, largeurForcee, nouveautesDepuis = null, accueilOuvert = false }) {
   const a = lectureSeule ? {} : actions;
   // Lancement 4g : la place disponible est celle du cadre qui contient l'espace (écran du client ou aperçu du bureau).
   const refCadre = useRef(null);
@@ -772,6 +890,17 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
   const [choixInfos, setChoixInfos] = useState(null);
   useMesureAvantAffichage(() => { refCadre.current = refMain.current ? refMain.current.parentElement : null; });
   const large = useDeuxColonnes(refCadre, largeurForcee) && !!espace;
+  // Tâche 4l : bouton fixe « Contacter … » sur téléphone seulement, jamais en lecture seule (aperçu du bureau) ni
+  // pendant la présentation de première connexion. Le cadre reçoit un espace en bas de page pour qu'il ne cache rien.
+  const ecrire = !lectureSeule && !!espace?.messages && !["indisponible", "erreur"].includes(espace.messages.etat);
+  const c = espace ? carteConseiller(espace.conseiller) : null;
+  const avecFixe = !lectureSeule && !large && !accueilOuvert && c?.etat === "pret" && !!(c.rdv || c.telephone || c.whatsapp || ecrire);
+  useEffect(() => {
+    const cadre = refCadre.current;
+    if (!cadre || !avecFixe) return undefined;
+    cadre.classList.add("pc-avec-fixe");
+    return () => cadre.classList.remove("pc-avec-fixe");
+  }, [avecFixe]);
   if (!espace) return <main className="pc-main" ref={refMain}><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main>;
   const { dossiers, etapes, taches, documents, evenements } = espace;
   const t = tachesClient(taches.lignes, aujourdhui);
@@ -786,7 +915,7 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
   // Lancement 4h : pastilles « Nouveau ». Jamais en lecture seule (l'aperçu du bureau ne lit aucune mémoire de visite).
   const nouveautes = nouveautesEspace({ espace, depuis: lectureSeule ? null : nouveautesDepuis });
   const CARTES = {
-    conseiller: () => <CarteConseiller section={espace.conseiller} />,
+    conseiller: () => <CarteConseiller section={espace.conseiller} ecrire={ecrire} />,
     recherche: () => <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} repere={repere} />,
     biens: () => <CarteBiens section={espace.biens} repere={repere} nouveautes={nouveautes} />,
     // `lecture` (photos, mémorandum) ne fait que lire : honorée aussi dans l'aperçu en lecture seule.
@@ -795,7 +924,6 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
     // Fil de messages avec le conseiller (tâche 12) : en lecture seule (aperçu admin), le fil sans saisie.
     messages: () => <CarteMessages section={espace.messages} lectureSeule={lectureSeule} onEnvoyer={a.envoyerMessage}
       nouveau={!!nouveautes.rubriques.messages} nouveaux={nouveautes.elements.messages} />,
-    projet: () => <CarteProjet dossiers={dossiers} etapes={etapes} reperes={parcours.reperes} nouveautes={nouveautes} />,
     taches: () => (
       <Carte titre="Ce qui vous concerne" id="pc-taches">
         {taches.etat === "erreur" ? <Erreur>Impossible d'afficher vos prochaines actions pour le moment.</Erreur>
@@ -833,33 +961,52 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
   };
   const rubrique = (cle) => (CARTES[cle] ? CARTES[cle]() : null);
   const rubriques = (cles) => cles.map((cle) => <React.Fragment key={cle}>{rubrique(cle)}</React.Fragment>);
+  // Tâche 4l : organisation validée par Matthieu le 17/12/2026 (hierarchieVue.mjs).
+  //   A. en-tête personnalisé et date de mise à jour ; B. « À faire de votre côté » ; C. « Votre avancement »
+  //   (étapes repliées), puis les cartes où le client a une action ; D. « Préparé pour vous » ; E. conseiller et
+  //   messages ; F. « Vos informations » ; G. actualités courtes ; H. « Bientôt dans votre espace », replié.
+  const h = hierarchieEspace(plan);
+  const phrase = phraseSituation(blocs);
+  const maj = derniereMiseAJour(etapes, blocs);
+  const aFaire = aFaireClient({ blocs, propositions: espace.propositions, messages: espace.messages });
   const entete = (
     <section className="pc-hero">
       <p className="pc-surtitre">Votre espace client</p>
       <h1 className="pc-titre">{bonjour(espace.client)}</h1>
-      <p className="pc-intro">{introAccueil(dossiers)}</p>
+      <p className="pc-intro">{phrase || introAccueil(dossiers)}</p>
+      {maj && <p className="pc-maj" data-maj="">{maj}</p>}
       <div className="pc-filet" />
     </section>
   );
+  const debut = (
+    <>
+      <AFaire r={aFaire} />
+      <CarteAvancement blocs={blocs} frises={parcours.frises} dossiers={dossiers} etapes={etapes} reperes={parcours.reperes} nouveautes={nouveautes} />
+      {rubriques(h.actions)}
+      {h.prepare.length > 0 && <h2 className="pc-groupe">{TH.prepareTitre}</h2>}
+      {rubriques(h.prepare)}
+      {rubriques(h.autres)}
+    </>
+  );
+  const actualites = h.actualites ? rubrique("actualites") : null;
   const bientot = <Bientot lignes={plan.bientot} pieces={pieces} lectureSeule={lectureSeule} actions={a} />;
   if (large) {
     // Lancement 4g (C1) : deux colonnes. Le document suit l'ordre visuel (colonne principale, puis colonne
     // latérale) : un lecteur d'écran ou la touche Tab ne sautent jamais d'une colonne à l'autre.
-    const col = colonnesEspace(plan);
     return (
       <main className="pc-main pc-large" ref={refMain}>
         {entete}
         <div className="pc-colonnes">
           <div className="pc-col pc-col-principale">
-            <OuEnEst blocs={blocs} frises={parcours.frises} />
-            {rubriques(col.principale)}
-            {bientot}
+            {debut}
+            {actualites}
           </div>
-          {col.laterale.length > 0 && (
-            <aside className="pc-col pc-col-laterale" aria-label="Votre conseiller, vos messages et les actualités">
-              {rubriques(col.laterale)}
-            </aside>
-          )}
+          <aside className="pc-col pc-col-laterale" aria-label="Votre conseiller, vos messages et vos informations">
+            {rubrique("conseiller")}
+            {rubrique("messages")}
+            {rubriques(h.infos)}
+            {bientot}
+          </aside>
         </div>
       </main>
     );
@@ -867,14 +1014,13 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
   return (
     <main className="pc-main" ref={refMain}>
       {entete}
-
-      <OuEnEst blocs={blocs} frises={parcours.frises} />
-
-      {/* Tâche 4b du lancement : ce qu'on attend du client, son conseiller, ce qui a du contenu, les actualités,
-          puis « Bientôt dans votre espace » (rubriques vides en une ligne). Ordre calculé par rubriquesEspace(). */}
-      {rubriques(plan.ordre)}
-
+      {debut}
+      {rubrique("conseiller")}
+      {rubrique("messages")}
+      {rubriques(h.infos)}
+      {actualites}
       {bientot}
+      {avecFixe && <ContactFixe section={espace.conseiller} ecrire={ecrire} />}
     </main>
   );
 }
@@ -892,7 +1038,7 @@ export default function EcranPortail(props) {
   const avecAccueil = !lectureSeule && accueil?.ouvert === true && espace !== null;
   return (
     <CadrePortail onDeconnexion={lectureSeule ? undefined : actions.deconnexion} onRevoirAccueil={lectureSeule ? undefined : actions.revoirAccueil} lectureSeule={lectureSeule}>
-      <EspaceClientEcran {...props} />
+      <EspaceClientEcran {...props} accueilOuvert={avecAccueil} />
       {avecAccueil && <AccueilEcran espace={espace} appareil={accueil.appareil} pleinEcran={accueil.pleinEcran} onFermer={actions.fermerAccueil} />}
     </CadrePortail>
   );

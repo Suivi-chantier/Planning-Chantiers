@@ -33,6 +33,7 @@ export const TEXTES_CONSEILLER = Object.freeze({
   appeler: "Appeler",
   whatsapp: "WhatsApp",
   prendreRdv: "Prendre rendez-vous",
+  ecrire: "Écrire",
 });
 
 const texte = (v) => (typeof v === "string" ? v.trim() : "");
