@@ -1211,6 +1211,10 @@ jobs:
       - name: 'Fiche client (maquette B) — onglet Documents : toutes les pièces du client (missions par catégorie, acte authentique par signatureNotaire.mjs, pièces suivies, pièces demandées dans l''espace client et dépôts, Drive) ; « Patrimoine & documents » devient « Patrimoine » ; aucun nouveau chemin d''écriture ni suppression nouvelle ; lecture impossible ≠ vide ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-fiche-client-documents.mjs
+      # --- Fiche client style Salesforce : onglet Profil (projet fiche-client-salesforce, tâche 7)
+      - name: 'Fiche client (maquette B) — onglet Profil : profil investisseur (« non renseigné » jamais 0 €, lecture impossible ≠ vide), budget / apport / capacité d''emprunt = mêmes champs que l''en-tête (capacité structurée, repli sur le texte de l''étude), « Profil validé le … par … » puis « modifié depuis la validation », source de chaque champ, patrimoine repris, aucune fonction de l''ancien Suivi perdue, migration additive ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fiche-client-profil.mjs
 
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'

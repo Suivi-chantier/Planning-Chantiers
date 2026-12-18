@@ -128,16 +128,18 @@ test("5. toutes les pièces reprises : la partie documents de « Patrimoine & do
   const cles = ONGLETS_CLIENT.map((o) => o.cle);
   assert.equal(cles[cles.indexOf("biens") + 1], "documents", "Documents juste après Biens");
   assert.equal(ONGLETS_CLIENT.find((o) => o.cle === "documents").libelle, "Documents");
-  assert.equal(ONGLETS_CLIENT.find((o) => o.cle === "patrimoine_documents").libelle, "Patrimoine");
+  // Tâche 7 : l'ancien onglet « Patrimoine » est dans « Profil » (clé patrimoine_documents redirigée).
+  assert.equal(ONGLETS_CLIENT.find((o) => o.cle === "profil").libelle, "Profil");
+  assert.deepEqual(cibleOnglet("patrimoine_documents"), { onglet: "profil", ancre: null });
   assert.deepEqual(cibleOnglet("documents"), { onglet: "documents", ancre: "documents" }, "les anciens liens « documents » ouvrent Documents");
-  assert.deepEqual(cibleOnglet("patrimoine"), { onglet: "patrimoine_documents", ancre: "patrimoine" });
+  assert.deepEqual(cibleOnglet("patrimoine"), { onglet: "profil", ancre: "patrimoine" });
   // FicheDocuments (pièces suivies, dépôts à vérifier, pièces de l'étude, Drive) déménagé tel quel dans Documents.
   assert.match(ECRAN, /<div id="fiche-documents"[^>]*>\s*<FicheDocuments T=\{T\} client=\{client\} profil=\{profil\} depotsClient=\{depotsClient\} etude=\{etude\} onChange=\{onChange\} onOuvrirEtude=\{onOuvrirEtude\} \/>/);
   const fd = lire("src/Invest/crm/FicheDocuments.jsx");
   for (const m of [/syntheseDocuments\(liste, demandes\)/, /depotsClient === null/, /Pièces de l'étude patrimoniale/, /<DocumentsSection folder=\{`clients\/\$\{client\.id\}`\} T=\{T\} lectureSeule \/>/]) assert.match(fd, m);
-  const pd = FICHE.slice(FICHE.indexOf('{onglet === "patrimoine_documents" && ('));
+  const pd = FICHE.slice(FICHE.indexOf('{onglet === "profil" && ('));
   const bloc = pd.slice(0, pd.indexOf(")}") + 2);
-  assert.match(bloc, /<FichePatrimoine /); assert.ok(!/FicheDocuments/.test(bloc), "plus de documents dans Patrimoine");
+  assert.match(bloc, /<OngletProfilFiche /); assert.ok(!/FicheDocuments/.test(bloc + lire("src/Invest/crm/OngletProfilFiche.jsx")), "plus de documents dans Profil / Patrimoine");
   assert.match(FICHE, /onglet === "documents" && \(\s*<OngletDocumentsFiche /);
   // Les sections de l'onglet dans l'ordre annoncé.
   assert.deepEqual(D.SECTIONS_DOCUMENTS.map((s) => s.cle), ["missions", "pieces_suivies", "portail", "drive"]);

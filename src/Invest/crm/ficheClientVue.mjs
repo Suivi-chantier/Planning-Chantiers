@@ -13,7 +13,7 @@
 //     Décision du 18/12/2026 (question 1 posée à Matthieu, choix par défaut en attendant sa réponse) : l'apport de
 //     l'en-tête est celui de la fiche client ; s'il diffère de celui du questionnaire de la mission
 //     (questionnaire_data, affiché par la carte de mission), c'est celui de la fiche client qui est montré ici ;
-//   · capacité d'emprunt : capaciteBancaire (ficheOffres.mjs), source de la carte de mission actuelle ;
+//   · capacité d'emprunt : capaciteEmprunt (ficheOffres.mjs) — champ structuré du Profil (tâche 7), sinon texte libre de l'étude ;
 //   · phase, jauge, jalon en cours, jalon cochable : vueJalons (jalonsCoches.mjs → jaugePhase / phaseDuDossier),
 //     même lecture que la frise et le bloc « Jalons » ; phase atteinte d'un dossier archivé : lignesArchive ;
 //   · dernier échange : derniersContacts (crmV2Vue.mjs), la date de la colonne « Dernier échange » de la Synthèse ;
@@ -24,7 +24,7 @@
 
 import { friseCartes, joursDeRetard } from "./friseCartes.mjs";
 import { besoinClient, lignesAvancement } from "./avancementVue.mjs";
-import { capaciteBancaire, filtrerActivite } from "./ficheOffres.mjs";
+import { capaciteEmprunt, filtrerActivite } from "./ficheOffres.mjs";
 import { vueJalons } from "./jalonsCoches.mjs";
 import { PHASES_CRM } from "./phasesCrm.mjs";
 import { derniersContacts } from "./crmV2Vue.mjs";
@@ -103,7 +103,9 @@ export function carteDuDossier({ ligne = null, client = null, phases = null } = 
 export function enTeteFiche(donnees = {}, aujourdhui) {
   const { client = null, ligne = null, structuration = null, phases = null, illisible = false } = donnees;
   const besoin = besoinClient(client ?? {});
-  const capacite = capaciteBancaire(structuration?.donnees ?? null);
+  // Capacité d'emprunt (tâche 7) : le champ structuré du Profil (strategie_data.capacite_emprunt), sinon le texte libre
+  // de l'étude patrimoniale affiché tel quel — même lecture que l'onglet Profil (capaciteEmprunt, ficheOffres.mjs).
+  const capacite = capaciteEmprunt(client, structuration?.donnees ?? null);
   const carte = illisible ? null : carteDuDossier({ ligne, client, phases }, aujourdhui);
   const sansMission = illisible ? LECTURE_IMPOSSIBLE : AUCUNE_MISSION;
 
@@ -112,8 +114,8 @@ export function enTeteFiche(donnees = {}, aujourdhui) {
       : absent("budget", NON_RENSEIGNE, "fiche client"),
     besoin.apport !== null ? renseigne("apport", besoin.apport, euros(besoin.apport), SOURCE_APPORT)
       : absent("apport", NON_RENSEIGNE, SOURCE_APPORT),
-    capacite ? renseigne("capacite", capacite, capacite, "étude patrimoniale (capacité bancaire / refinancement)")
-      : absent("capacite", NON_RENSEIGNE, "étude patrimoniale (capacité bancaire / refinancement)"),
+    capacite.texte ? renseigne("capacite", capacite.valeur, capacite.texte, capacite.source)
+      : absent("capacite", NON_RENSEIGNE, capacite.source),
     carte ? (carte.conseiller ? renseigne("conseiller", carte.conseiller, carte.conseiller, "mission") : absent("conseiller", NON_RENSEIGNE, "mission"))
       : (client && texte(client.conseiller) && !illisible ? renseigne("conseiller", texte(client.conseiller), texte(client.conseiller), "fiche client")
         : absent("conseiller", illisible ? LECTURE_IMPOSSIBLE : NON_RENSEIGNE, "fiche client")),

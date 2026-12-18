@@ -306,7 +306,8 @@ test("15. dispatcher : tâches portail_recap_hebdo et portail_recap_apercu, par 
 });
 test("16. fiche client : bloc branché, lecture seule du journal, affichage sans accès à la base ; captures et LISEZMOI", () => {
   const fiche = lire("src/Invest/crm/FicheClientV2.jsx");
-  assert.match(fiche, /\{onglet === "ensemble" && <RecapHebdoClient T=\{T\} clientId=\{clientId\} accesPortail=\{portail\} rev=\{rev\} \/>\}/);
+  // Projet fiche-client-salesforce, tâche 7 : bloc de l'ancien onglet Suivi, désormais dans la relation client de l'onglet Dossier.
+  assert.match(fiche, /onglet === "dossier" && \(\s*<div id="fiche-relation"[\s\S]*?<RecapHebdoClient T=\{T\} clientId=\{clientId\} accesPortail=\{portail\} rev=\{rev\} \/>/);
   const client = lire("src/Invest/crm/RecapHebdoClient.jsx");
   assert.match(client, /supabase\.from\("invest_portail_recaps"\)\.select\(COLONNES\)\.eq\("client_id", clientId\)/);
   assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(client), "aucune écriture");

@@ -486,7 +486,8 @@ test("21. branchements : le client lit la vue (6 colonnes) et écrit par 2 fonct
   assert.match(bureau, /garde\.current\(async \(\) => \{/, "un seul envoi à la fois");
   assert.ok(!/supabase/.test(sansCommentaires(lire("src/Invest/crm/MessagesClientEcran.jsx"))), "l'affichage du bureau n'appelle pas la base");
   const fiche = sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx"));
-  assert.match(fiche, /\{onglet === "ensemble" && <MessagesClient T=\{T\} clientId=\{clientId\} utilisateurs=\{donnees\.utilisateurs\} rev=\{rev\} \/>\}/);
+  // Projet fiche-client-salesforce, tâche 7 : bloc de l'ancien onglet Suivi, désormais dans la relation client de l'onglet Dossier.
+  assert.match(fiche, /onglet === "dossier" && \(\s*<div id="fiche-relation"[\s\S]*?<MessagesClient T=\{T\} clientId=\{clientId\} utilisateurs=\{donnees\.utilisateurs\} rev=\{rev\} \/>/);
   assert.match(sansCommentaires(lire("src/Portail/apercuVue.mjs")), /espace\.messages = !\("messages" in d\) \? \{ etat: "indisponible", lignes: \[\] \}/);
   assert.ok(!/<MessagesClient|<CarteMessages/.test(sansCommentaires(lire("src/Invest/crm/ApercuClient.jsx"))), "l'aperçu passe par l'écran du client, sans action");
 });

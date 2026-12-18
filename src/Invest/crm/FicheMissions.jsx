@@ -1,4 +1,5 @@
-// src/Invest/crm/FicheMissions.jsx — missions de la fiche client (onglet « Suivi » depuis le projet simplification-crm, tâche 2).
+// src/Invest/crm/FicheMissions.jsx — missions de la fiche client (onglet « Suivi » depuis le projet simplification-crm, tâche 2 ;
+// onglet « Dossier », sans les cartes, depuis le projet fiche-client-salesforce, tâche 7 : voir `sansCartes`).
 // MISSIONS EN COURS, visibles d'emblée (une carte par mission : frise, champs, prochaine action, « Ouvrir la mission »), puis
 // PRÉCONISATIONS et MISSIONS TERMINÉES, repliables. Tâche 3 : les missions en cours ne sont plus affichées deux fois (les
 // cartes du haut du Suivi et cette liste ont fusionné ici). Offre 2 (accompagnement à l'investissement, un projet par mission) et
@@ -188,7 +189,7 @@ function MissionTerminee({ T, m, deplie, enAvant, onBasculer, onOuvrirMission, l
 /** Étape ouverte d'office quand une mission se déplie : son étape en cours (etapeCourante, la même que le chemin et le bandeau), sinon aucune. */
 const etapeEnCours = (donnees, dossierId) => etapeCourante((donnees.etapes || []).filter((e) => e.dossier_id === dossierId))?.etape ?? null;
 
-export default function FicheMissions({ T, vue, donnees, cartes, structuration, profil, illisible, ouvrirNouvelle, onOuvrirMission, onOuvrirEtude, onCree, onChange, missionEnAvant = null }) {
+export default function FicheMissions({ T, vue, donnees, cartes, structuration, profil, illisible, ouvrirNouvelle, onOuvrirMission, onOuvrirEtude, onCree, onChange, missionEnAvant = null, sansCartes = false }) {
   const terminees = vue.missionsTerminees;
   const enAvantTerminee = !!missionEnAvant && terminees.some((m) => m.dossierId === missionEnAvant);
   const [nouvelle, setNouvelle] = useState(!!ouvrirNouvelle);
@@ -209,6 +210,32 @@ export default function FicheMissions({ T, vue, donnees, cartes, structuration, 
     <LectureMission T={T} dossier={dossierDe(dossierId, reference)} donnees={donnees} profil={profil} etape={etape}
       onEtape={(cle) => setEtape((x) => basculerDepliee(x, cle))} onComplete={onComplete} onChange={onChange} />
   );
+  // Projet fiche-client-salesforce, tâche 7 : l'onglet Suivi est retiré ; ce composant est monté dans l'onglet Dossier
+  // SANS les cartes de mission (`sansCartes`) — les missions y sont déjà empilées, avec leurs étapes lues sur place.
+  // Restent ici, à l'identique : le formulaire « Nouvelle mission », l'étude patrimoniale sans mission (« Ouvrir l'étude »),
+  // le signalement d'une mission demandée introuvable et les préconisations de l'Offre 3.
+  if (sansCartes) {
+    const etudes = cartes.filter((c) => !c.dossierId);
+    const absente = !!missionEnAvant && !(donnees.dossiers || []).some((d) => d.id === missionEnAvant);
+    return (
+      <>
+        {nouvelle && (
+          <SectionBloc T={T} compact titre="Nouvelle mission">
+            <NouvelleMission T={T} vue={vue} donnees={donnees} profil={profil} structuration={structuration} onAnnuler={() => setNouvelle(false)}
+              onCree={(id) => { setNouvelle(false); onCree(id); }} onEtude={() => { setNouvelle(false); onOuvrirEtude(); }} />
+          </SectionBloc>
+        )}
+        {absente && <div data-mission-introuvable="oui" role="status" style={{ fontSize: 12.5, color: ORANGE, fontWeight: 700, marginBottom: 8 }}>La mission demandée n'apparaît pas dans la fiche de ce client (supprimée ou rattachée à un autre client).</div>}
+        {etudes.length > 0 && (
+          <SectionBloc T={T} compact titre="Étude patrimoniale">
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{etudes.map((c) => <CarteMission key={c.cle} T={T} c={c} deplie={false} enAvant={false}
+              onBasculer={() => {}} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} lecture={() => null} />)}</div>
+          </SectionBloc>
+        )}
+        <Preconisations T={T} structuration={structuration} onChange={onChange} />
+      </>
+    );
+  }
   return (
     <>
       <SectionBloc T={T} compact titre={`${cartes.length > 1 ? "Missions" : "Mission"} en cours · ${cartes.length}`} action={!nouvelle && <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => setNouvelle(true)}>＋ Nouvelle mission</button>}>

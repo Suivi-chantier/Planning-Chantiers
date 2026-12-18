@@ -26,6 +26,13 @@
 // Projet fiche-client-salesforce, tâche 4 : colonne de droite de la maquette B (FicheColonneActivite) en deux onglets,
 // « Activité » (saisie d'un échange en une fois, À venir, Passé) et « Historique » (tout l'historique, filtres, journal
 // système, jalons) ; l'ancien onglet « Activité » des onglets du bas y est absorbé (ses clés ouvrent « Historique »).
+// Projet fiche-client-salesforce, tâche 7 : onglets Dossier · Biens · Documents · Profil. « Profil » (OngletProfilFiche) :
+// profil investisseur (mêmes budget / apport / capacité d'emprunt que l'en-tête), validation par le conseiller, puis le
+// patrimoine (ancien onglet « Patrimoine »). L'onglet « Suivi » est retiré : son contenu est dans Dossier — formulaire
+// « Nouvelle mission », étude patrimoniale sans mission et préconisations (FicheMissions sans ses cartes, `sansCartes`),
+// lecture des étapes dans chaque mission empilée, puis les blocs de relation client (commentaire général et état du
+// dossier, opportunités, propositions envoyées, sans réponse, messages, récapitulatif hebdomadaire, Rénovation).
+// Anciennes clés : « ensemble » / « missions » → Dossier ; « patrimoine » / « patrimoine_documents » → Profil.
 // Tâche 3 (simplification-crm) : colonne de droite permanente « À faire & activité » (FicheColonneActivite : saisie rapide, prochaines actions,
 // activité récente) à côté des onglets Suivi et Patrimoine & documents ; sous ~1100 px elle passe sous le contenu.
 // Patrimoine et Documents s'ouvrent dans un panneau latéral sur place (PanneauLateral) au lieu de changer d'onglet ;
@@ -46,6 +53,7 @@ import FicheEntete from "./FicheEntete";
 import OngletDossierFiche from "./OngletDossierFiche";
 import OngletBiensFiche from "./OngletBiensFiche";
 import OngletDocumentsFiche from "./OngletDocumentsFiche";
+import OngletProfilFiche from "./OngletProfilFiche";
 import FicheEnsemble from "./FicheEnsemble";
 import FicheMissions from "./FicheMissions";
 import FichePatrimoine from "./FichePatrimoine";
@@ -117,7 +125,7 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const onOuvrirEtude = () => ouvrirMissionCrm?.(ETUDE);
   // Toute navigation interne passe par cibleOnglet : les anciennes clés restent valables (missions, patrimoine, documents…).
   const allerA = (cle) => { const c = cibleOnglet(cle); setOnglet(c.onglet); if (c.colonne) setColonne(c.colonne); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
-  // « Nouvelle mission » : le formulaire s'ouvre dans la liste des missions du Suivi.
+  // « Nouvelle mission » : le formulaire s'ouvre en haut de l'onglet Dossier (tâche 7 : ancienne clé « missions » → Dossier).
   const onNouvelleMission = () => { setSignalNouvelle((n) => n + 1); allerA("missions"); };
   // « Compléter », « Demander », tuiles Patrimoine / Documents : panneau latéral sur place. Déjà dans l'onglet qui
   // montre ce bloc (Patrimoine, ou Documents depuis la tâche 6), on s'y place simplement (pas de second exemplaire en panneau).
@@ -151,7 +159,8 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
     const manques = [rd.error, rt.error, rn.error, rv.error, rs.error, ra.error, re.error, ...r2c.map((r) => r.error)].filter(Boolean).map((e) => e.message);
     setDonnees({ client: rc.data, dossiers, utilisateurs: ru.data || [], taches: rt.data || [], notes: rn.data || [], evenements: rv.data || [], etapes: re.data || [],
       structuration: rs.data?.[0] || null, acquisitions: ra.data || [],
-      collecte: Object.fromEntries(TABLES_2C.map((t, i) => [t, r2c[i].data || []])), lectureIncomplete: manques.join(" · "), dossiersIllisibles: !!(rd.error || re.error), structurationIllisible: !!rs.error, notesIllisibles: !!rn.error });
+      collecte: Object.fromEntries(TABLES_2C.map((t, i) => [t, r2c[i].data || []])), lectureIncomplete: manques.join(" · "), dossiersIllisibles: !!(rd.error || re.error), structurationIllisible: !!rs.error, notesIllisibles: !!rn.error,
+      patrimoineIllisible: r2c.some((r) => !!r.error) });
   }, [clientId, rev, gestionnaire]);
   useEffect(() => { charger(); }, [charger]);
   const pret = !!donnees;
@@ -260,10 +269,43 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       <style>{CSS_FICHE}</style>
       <div className="fiche-grille">
       <div className="fiche-centre">
-      {/* Dossier (tâche 3, onglet par défaut) : missions empilées, Informations · Financement · Tâches de l'étape. */}
+      {/* Dossier (tâche 3, onglet par défaut) : en haut, formulaire « Nouvelle mission », étude patrimoniale sans mission et
+          préconisations (repris de l'ancien Suivi, tâche 7) ; puis missions empilées, Informations · Financement · Tâches ·
+          Étapes et résumé de la mission ; enfin la relation avec le client (blocs de l'ancien Suivi, à l'identique). */}
+      {onglet === "dossier" && (
+        <div id="fiche-missions" style={{ scrollMarginTop: 12 }}>
+          <FicheMissions key={signalNouvelle} T={T} vue={vue} donnees={donnees} cartes={modele.missions.enCours} structuration={donnees.structuration} profil={profil} illisible={illisible}
+            ouvrirNouvelle={signalNouvelle > 0} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onCree={onOuvrirMission} onChange={rafraichir}
+            missionEnAvant={enAvant} sansCartes />
+        </div>
+      )}
       {onglet === "dossier" && (
         <OngletDossierFiche T={T} donnees={donnees} phases={phasesFiche} profil={profil} aujourdhui={aujourdhui} missionEnAvant={enAvant} illisible={illisible}
-          onChange={rafraichir} onOuvrirMission={onOuvrirMission} onNouvelleMission={onNouvelleMission} />
+          cartes={modele.missions.enCours} onChange={rafraichir} onOuvrirMission={onOuvrirMission} onNouvelleMission={onNouvelleMission} />
+      )}
+      {onglet === "dossier" && (
+        <div id="fiche-relation" data-relation-client="oui" style={{ scrollMarginTop: 12, marginTop: 18 }}>
+          <FicheEnsemble T={T} clientId={clientId} commentaire={donnees.client?.notes_rapides} etat={modele.etat}
+            onPanneau={ouvrirPanneau} onVoirMissions={() => allerA("missions")} onChange={rafraichir} />
+          {peutOpportunites && (
+            <SectionBloc T={T} titre="Opportunités">
+              <Carte T={T}><CarteOpportunitesCrm T={T} personne={{ type: "client", id: clientId }} profil={profil} onChange={rafraichir} /></Carte>
+            </SectionBloc>
+          )}
+          {/* Propositions envoyées dans l'espace client et réponse du client (tâche 10) : même vue que la fiche opportunité. */}
+          <PropositionsEnvoyeesClient T={T} clientId={clientId} rev={rev} />
+          {/* Propositions restées sans réponse : relance, responsable d'équipe prévenu, « Confier à un autre conseiller » (tâche 11b). */}
+          <SansReponseClient T={T} clientId={clientId} rev={rev} onChange={rafraichir} />
+          {/* Fil de messages avec le client dans son espace (tâche 12) : lecture, réponse, « marquer comme lus ». */}
+          <MessagesClient T={T} clientId={clientId} utilisateurs={donnees.utilisateurs} rev={rev} />
+          {/* Récapitulatif hebdomadaire par e-mail (tâche 14) : dernier récapitulatif envoyé, ou pourquoi il n'est pas parti. */}
+          <RecapHebdoClient T={T} clientId={clientId} accesPortail={portail} rev={rev} />
+          {passerellesActives && (
+            <SectionBloc T={T} titre="Rénovation">
+              <Carte T={T}><BlocRenovationInvest T={T} client={client} /></Carte>
+            </SectionBloc>
+          )}
+        </div>
       )}
       {/* Biens (tâche 5) : biens proposés au client, par statut ; statut, date de visite, avis du client et raison du refus
           modifiables sur place. Après un enregistrement la fiche est relue (le jalon « Visites » vient du module des phases). */}
@@ -277,41 +319,12 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
           structurationIllisible={donnees.structurationIllisible} profil={profil} depotsClient={depotsClient} etude={etude}
           aujourdhui={aujourdhui} rev={rev} onChange={rafraichir} onOuvrirEtude={onOuvrirEtude} />
       )}
-      {/* Missions (ancien onglet Missions) : en cours d'emblée, préconisations et terminées repliables, formulaire « Nouvelle mission ». */}
-      {onglet === "ensemble" && (
-        <div id="fiche-missions" style={{ scrollMarginTop: 12 }}>
-          <FicheMissions key={signalNouvelle} T={T} vue={vue} donnees={donnees} cartes={modele.missions.enCours} structuration={donnees.structuration} profil={profil} illisible={illisible}
-            ouvrirNouvelle={signalNouvelle > 0} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onCree={onOuvrirMission} onChange={rafraichir}
-            missionEnAvant={enAvant} />
-        </div>
-      )}
-      {onglet === "ensemble" && <FicheEnsemble T={T} clientId={clientId} commentaire={donnees.client?.notes_rapides} etat={modele.etat}
-        onPanneau={ouvrirPanneau} onVoirMissions={() => allerA("missions")} onChange={rafraichir} />}
-      {onglet === "ensemble" && peutOpportunites && (
-        <SectionBloc T={T} titre="Opportunités">
-          <Carte T={T}><CarteOpportunitesCrm T={T} personne={{ type: "client", id: clientId }} profil={profil} onChange={rafraichir} /></Carte>
-        </SectionBloc>
-      )}
-      {/* Propositions envoyées dans l'espace client et réponse du client (tâche 10) : même vue que la fiche opportunité. */}
-      {onglet === "ensemble" && <PropositionsEnvoyeesClient T={T} clientId={clientId} rev={rev} />}
-      {/* Propositions restées sans réponse : relance, responsable d'équipe prévenu, « Confier à un autre conseiller » (tâche 11b). */}
-      {onglet === "ensemble" && <SansReponseClient T={T} clientId={clientId} rev={rev} onChange={rafraichir} />}
-      {/* Fil de messages avec le client dans son espace (tâche 12) : lecture, réponse, « marquer comme lus ». */}
-      {onglet === "ensemble" && <MessagesClient T={T} clientId={clientId} utilisateurs={donnees.utilisateurs} rev={rev} />}
-      {/* Récapitulatif hebdomadaire par e-mail (tâche 14) : dernier récapitulatif envoyé, ou pourquoi il n'est pas parti. */}
-      {onglet === "ensemble" && <RecapHebdoClient T={T} clientId={clientId} accesPortail={portail} rev={rev} />}
-      {onglet === "ensemble" && passerellesActives && (
-        <SectionBloc T={T} titre="Rénovation">
-          <Carte T={T}><BlocRenovationInvest T={T} client={client} /></Carte>
-        </SectionBloc>
-      )}
-
-
-      {/* Patrimoine (ancien « Patrimoine & documents ») : le patrimoine seul ; la liste de pièces est dans l'onglet Documents. */}
-      {onglet === "patrimoine_documents" && (
-        <div id="fiche-patrimoine" style={{ scrollMarginTop: 12 }}>
-          <FichePatrimoine T={T} client={client} vue={vue} completude={modele.completude} dossierEnCours={dossierEnCours} onNouvelleMission={onNouvelleMission} />
-        </div>
+      {/* Profil (tâche 7) : profil investisseur (même budget / apport / capacité que l'en-tête), validation, puis le patrimoine
+          (ancien onglet « Patrimoine », repris tel quel ; ancienne clé « patrimoine » → bloc Patrimoine de cet onglet). */}
+      {onglet === "profil" && (
+        <OngletProfilFiche T={T} client={client} structuration={donnees.structuration} structurationIllisible={donnees.structurationIllisible} vue={vue}
+          completude={modele.completude} personnes={donnees.collecte.invest_personnes} patrimoineIllisible={donnees.patrimoineIllisible}
+          utilisateurs={donnees.utilisateurs} monId={monId} dossierEnCours={dossierEnCours} onChange={rafraichir} onNouvelleMission={onNouvelleMission} onOuvrirEtude={onOuvrirEtude} />
       )}
       </div>
       {/* Colonne de droite « Activité · Historique » (maquette B), à côté de tous les onglets. La saisie d'un échange écrit
@@ -325,7 +338,7 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       </aside>
       </div>
 
-      {/* Panneaux latéraux ouverts sur place depuis le Suivi (Compléter, Demander, tuiles Patrimoine / Documents). */}
+      {/* Panneaux latéraux ouverts sur place depuis l'onglet Dossier (Compléter, Demander, tuiles Patrimoine / Documents). */}
       {panneau === "patrimoine" && (
         <PanneauLateral T={T} titre="Patrimoine du client" onFermer={fermerPanneau}>
           <FichePatrimoine T={T} client={client} vue={vue} completude={modele.completude} dossierEnCours={dossierEnCours} onNouvelleMission={() => { fermerPanneau(); onNouvelleMission(); }} />

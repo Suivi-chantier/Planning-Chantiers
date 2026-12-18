@@ -10,13 +10,19 @@
 //     courtier, banques (statut, montants, taux, réponse), accord de principe, offre de prêt, et les jalons « Dossier
 //     bancaire » / « Offre de prêt » tels que le module des phases les lit dans ces mêmes lignes. Ajout de banque possible,
 //     jamais de suppression (« Retirer » reste dans la mission complète) ;
-//   · « Tâches de l'étape » (tachesEtape) — cocher = « faite », décocher = « rouvrir » (même geste que le panneau d'étape).
+//   · « Tâches de l'étape » (tachesEtape) — cocher = « faite », décocher = « rouvrir » (même geste que le panneau d'étape) ;
+//   · « Étapes et résumé de la mission » (tâche 7, repris de l'ancien onglet Suivi) — replié par défaut, déplié d'office
+//     pour la mission mise en avant : champs de la carte de mission (champsOffre2 / champsOffre3) et lecture des étapes
+//     sur place (MissionSurPlace : chemin d'étapes, étape ouverte en ligne, mêmes gestes que la mission).
 // AUCUN calcul ici (ficheClientVue.mjs) ; écritures : ficheDossierEcriture.js. Donnée absente : « non renseigné ».
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { missionsEmpilees, informationsMission, financementMission, tachesEtape, NON_RENSEIGNE } from "./ficheClientVue";
 import { enregistrerChampMission, enregistrerTache, enregistrerBanque, enregistrerFinancement } from "./ficheDossierEcriture";
 import { STATUTS_BANQUE, STATUTS_DOSSIER as STATUTS_DOSSIER_BANCAIRE, MAX_BANQUES } from "../dossiers/calculFinancement";
 import { Discret, Vide, Pastille, ROUGE, ORANGE, GRIS, VERT } from "./ui";
+import { etapeCourante } from "../dossiers/parcours";
+import MissionSurPlace from "./MissionSurPlace";
+import { ChampsMission } from "./FicheUi";
 
 const BLEU = "#1D4ED8";
 const CSS = `
@@ -48,7 +54,7 @@ function Bloc({ T, titre, ouvert, onBasculer, droite, children, data }) {
  * Valeur modifiable sur place : clic sur la valeur ou sur ✎ → champ ; Entrée ou sortie du champ → enregistrement
  * immédiat (si la valeur a changé) ; Échap → annule. `onEnregistrer(saisie)` renvoie un message d'erreur ou null.
  */
-export function ValeurModifiable({ T, texte, renseigne, type = "texte", valeur = "", max, attention, onEnregistrer, libelle, enLigne = false }) {
+export function ValeurModifiable({ T, texte, renseigne, type = "texte", valeur = "", max, attention, onEnregistrer, libelle, enLigne = false, options = null }) {
   const [edition, setEdition] = useState(false);
   const [saisie, setSaisie] = useState(valeur ?? "");
   const [erreur, setErreur] = useState("");
@@ -56,17 +62,34 @@ export function ValeurModifiable({ T, texte, renseigne, type = "texte", valeur =
   const champ = useRef(null);
   useEffect(() => { if (edition && champ.current) champ.current.focus(); }, [edition]);
   const ouvrir = () => { setSaisie(valeur ?? ""); setErreur(""); setEdition(true); };
-  const valider = async () => {
+  // `choisie` : valeur choisie dans une liste (options), enregistrée dès le choix.
+  const valider = async (choisie) => {
     if (envoi) return;
-    if (String(saisie ?? "").trim() === String(valeur ?? "").trim()) { setEdition(false); return; }
+    const v = typeof choisie === "string" ? choisie : saisie;
+    if (String(v ?? "").trim() === String(valeur ?? "").trim()) { setEdition(false); return; }
     setEnvoi(true);
-    const e = await onEnregistrer(saisie);
+    const e = await onEnregistrer(v);
     setEnvoi(false);
     if (e) { setErreur(e); return; }
     setEdition(false);
   };
   if (!onEnregistrer) {
     return <span style={{ color: renseigne ? (attention ? ROUGE : T.text) : ORANGE, fontWeight: attention ? 700 : 500, textAlign: enLigne ? "left" : "right" }}>{texte}</span>;
+  }
+  if (edition && options) {
+    // Liste de choix (onglet Profil, tâche 7) : la valeur actuelle hors liste reste proposée (rien n'est perdu).
+    const liste = valeur && !options.includes(valeur) ? [valeur, ...options] : options;
+    return (
+      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: enLigne ? "stretch" : "flex-end", gap: 2, minWidth: 0 }}>
+        <select ref={champ} className="inv-sel" aria-label={libelle} value={saisie ?? ""} disabled={envoi}
+          onChange={(e) => { setSaisie(e.target.value); valider(e.target.value); }} onBlur={() => { if (!envoi) setEdition(false); }}
+          onKeyDown={(e) => { if (e.key === "Escape") { setEdition(false); setErreur(""); } }} style={{ minWidth: 160, maxWidth: "100%" }}>
+          {!valeur && <option value="">— choisir —</option>}
+          {liste.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        {erreur && <span role="alert" style={{ fontSize: 11.5, color: ROUGE }}>{erreur}</span>}
+      </span>
+    );
   }
   if (edition) {
     return (
@@ -279,9 +302,11 @@ function Taches({ T, t, onChange }) {
 }
 
 /** Une mission de la pile. */
-function Mission({ T, m, dossier, donnees, phases, profil, aujourdhui, enAvant, onChange, onOuvrirMission }) {
+function Mission({ T, m, dossier, donnees, phases, profil, aujourdhui, enAvant, carte = null, onChange, onOuvrirMission }) {
   const [ouverte, setOuverte] = useState(m.depliee || enAvant);
-  const [blocs, setBlocs] = useState({ infos: true, financement: true, taches: true });
+  const [blocs, setBlocs] = useState({ infos: true, financement: true, taches: true, etapes: !!enAvant });
+  // Étape ouverte sous le chemin : l'étape en cours de la mission (etapeCourante, même fonction que le chemin), sinon aucune.
+  const [etapeLue, setEtapeLue] = useState(() => (enAvant ? etapeCourante((donnees.etapes || []).filter((e) => e.dossier_id === m.dossierId))?.etape ?? null : null));
   const ref = useRef(null);
   useEffect(() => { if (enAvant && ref.current?.scrollIntoView) ref.current.scrollIntoView({ behavior: "smooth", block: "start" }); }, [enAvant]);
   const info = useMemo(() => informationsMission({ dossier, etapes: donnees.etapes, taches: donnees.taches, utilisateurs: donnees.utilisateurs, phases }, aujourdhui), [dossier, donnees, phases, aujourdhui]);
@@ -317,6 +342,14 @@ function Mission({ T, m, dossier, donnees, phases, profil, aujourdhui, enAvant, 
             ouvert={blocs.taches} onBasculer={bascule("taches")}>
             <Taches T={T} t={taches} onChange={onChange} />
           </Bloc>
+          <Bloc T={T} data="etapes" titre="Étapes et résumé de la mission" ouvert={blocs.etapes} onBasculer={bascule("etapes")}>
+            <div data-mission-lue={m.dossierId}>
+              {carte?.champs?.length ? <div style={{ marginBottom: 12 }}><ChampsMission T={T} champs={carte.champs} /></div> : null}
+              {carte?.blocages?.length ? <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>{carte.blocages.map((b) => <Pastille key={b.etape} couleur={ROUGE}>Bloquée : {b.etape}</Pastille>)}</div> : null}
+              <MissionSurPlace T={T} dossier={{ id: m.dossierId, reference: m.reference, enCours: m.enCours }} etapes={donnees.etapes || []} utilisateurs={donnees.utilisateurs || []}
+                taches={donnees.taches || []} profil={profil} etape={etapeLue} onEtape={(cle) => setEtapeLue((x) => (x === cle ? null : cle))} onChange={() => onChange()} />
+            </div>
+          </Bloc>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <button type="button" className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => onOuvrirMission(m.dossierId)}>Voir la mission complète →</button>
           </div>
@@ -326,7 +359,7 @@ function Mission({ T, m, dossier, donnees, phases, profil, aujourdhui, enAvant, 
   );
 }
 
-export default function OngletDossierFiche({ T, donnees, phases, profil, aujourdhui, missionEnAvant = null, illisible = false, onChange, onOuvrirMission, onNouvelleMission }) {
+export default function OngletDossierFiche({ T, donnees, phases, profil, aujourdhui, missionEnAvant = null, illisible = false, cartes = [], onChange, onOuvrirMission, onNouvelleMission }) {
   const pile = useMemo(() => missionsEmpilees(donnees.dossiers, aujourdhui), [donnees.dossiers, aujourdhui]);
   if (illisible) return <Vide T={T} compact titre="Missions illisibles" texte="les missions du client n'ont pas pu être lues" />;
   return (
@@ -338,7 +371,8 @@ export default function OngletDossierFiche({ T, donnees, phases, profil, aujourd
       </div>
       {pile.map((m) => (
         <Mission key={m.dossierId} T={T} m={m} dossier={donnees.dossiers.find((d) => d.id === m.dossierId)} donnees={donnees} phases={phases} profil={profil}
-          aujourdhui={aujourdhui} enAvant={m.dossierId === missionEnAvant} onChange={onChange} onOuvrirMission={onOuvrirMission} />
+          aujourdhui={aujourdhui} enAvant={m.dossierId === missionEnAvant} carte={(cartes || []).find((c) => c.dossierId === m.dossierId) ?? null}
+          onChange={onChange} onOuvrirMission={onOuvrirMission} />
       ))}
     </div>
   );

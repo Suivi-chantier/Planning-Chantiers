@@ -5,7 +5,7 @@
 //
 // Sans base (Node pur), sur des données fictives (exemple issu des tests, données fictives) :
 //   1. module pur : aucun import Supabase, aucune horloge (pas de new Date() sans paramètre, pas de Date.now) ;
-//      relit friseCartes / besoinClient / capaciteBancaire / vueJalons / derniersContacts / lignesArchive, sans
+//      relit friseCartes / besoinClient / capaciteEmprunt (tâche 7 : champ structuré, sinon capaciteBancaire) / vueJalons / derniersContacts / lignesArchive, sans
 //      recalcul du pilotage ni des jalons ; façade .js ;
 //   2. en-tête : donnée absente = « non renseigné », jamais 0 € ni valeur inventée (budget 0 compris) ;
 //   3. même prochaine action, échéance, retard, qui agit, conseiller et phase que la carte de la frise ;
@@ -89,7 +89,7 @@ test("1. module pur : ni Supabase ni horloge, relit les modules de la frise, fa�
   assert.ok(!/supabase/i.test(code), "aucun accès Supabase");
   assert.ok(!/new Date\(\s*\)|Date\.now\(/.test(code), "aucune horloge");
   assert.ok(!/import[^;]*from\s+"[^"]*\.js"/.test(code), "importe des modules .mjs seulement");
-  for (const m of ["friseCartes, joursDeRetard", "besoinClient", "capaciteBancaire", "vueJalons", "derniersContacts", "lignesArchive"]) {
+  for (const m of ["friseCartes, joursDeRetard", "besoinClient", "capaciteEmprunt", "vueJalons", "derniersContacts", "lignesArchive"]) {
     assert.ok(code.includes(m), `relit ${m}`);
   }
   // Tâche 3 (onglet Dossier) : l'étape où agir est relue par pilotageDossier → etapeAAgir (fonctions appelées, jamais

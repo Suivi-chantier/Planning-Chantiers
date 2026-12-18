@@ -94,7 +94,7 @@ test("1. module pur, écran sans calcul, écritures sans suppression ; Dossier =
   assert.match(ecr, /from\(p\.table\)\.update\(p\.patch\)/, "Informations : table et patch donnés par preparerChampMission");
   const C = lire("src/Invest/crm/crmV2Vue.mjs");
   assert.match(C, /export const ONGLET_PAR_DEFAUT = "dossier";/);
-  assert.match(C, /\{ cle: "dossier", libelle: "Dossier" \},[\s\S]*?\{ cle: "biens", libelle: "Biens" \},[\s\S]*?\{ cle: "documents", libelle: "Documents" \},\s*\{ cle: "ensemble", libelle: "Suivi" \}/, "Dossier d'abord (puis Biens, tâche 5 ; Documents, tâche 6) ; Suivi gardé tant que son contenu n'a pas déménagé");
+  assert.match(C, /\{ cle: "dossier", libelle: "Dossier" \},[\s\S]*?\{ cle: "biens", libelle: "Biens" \},[\s\S]*?\{ cle: "documents", libelle: "Documents" \},[\s\S]*?\{ cle: "profil", libelle: "Profil" \},\s*\]\);/, "Dossier d'abord (puis Biens, tâche 5 ; Documents, tâche 6 ; Profil, tâche 7) ; Suivi retiré, son contenu est dans Dossier");
   const fc = sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx"));
   assert.match(fc, /onglet === "dossier" && \(\s*<OngletDossierFiche [^>]*phases=\{phasesFiche\}/);
   assert.match(fc, /chargerSourcesPhases\(donnees\.dossiers\)/, "phases de toutes les missions, même chargement groupé que la frise");
