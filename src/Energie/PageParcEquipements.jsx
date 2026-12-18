@@ -16,6 +16,11 @@
 //
 // Calculs : parcEquipements.mjs (module pur, date du jour passée en
 // paramètre). Lecture / écriture : parcEquipementsDonnees.js.
+//
+// Tâche 4.3 : tableau « À faire » en tête de page (BlocRelancesEnergie.jsx),
+// limité aux rubriques dont l'utilisateur peut ouvrir la page
+// (`pageAutorisee`, fourni par App.jsx = canAccess) ; « Voir l'équipement »
+// ouvre le panneau « Interventions » de la ligne.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Snowflake, Plus, AlertTriangle, Pencil, Wrench } from "lucide-react";
 import { Icon } from "../ui";
@@ -30,6 +35,7 @@ import { historiqueEquipement, datesDernierControleValide, dernierControleEtanch
 import { chargerInterventions } from "./interventionsDonnees.js";
 import { HistoriqueInterventions, FormulaireIntervention } from "./BlocInterventions.jsx";
 import { dateDuJour } from "../Renovation/dateDuJour.js";
+import BlocRelancesEnergie from "./BlocRelancesEnergie.jsx";
 
 export const TITRE_PAGE_PARC = "Parc d'équipements";
 
@@ -51,7 +57,7 @@ function adresseClient(c) {
   return [c.adresse, c.adresse_complement, [c.code_postal, c.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 }
 
-export default function PageParcEquipements({ T, profil = null, chantiers = [] }) {
+export default function PageParcEquipements({ T, profil = null, chantiers = [], pageAutorisee = null, onOuvrirPage = null }) {
   const acc = getBranchAccent("energie");
   const aujourdhui = dateDuJour();
   const auteur = profil?.nom || profil?.email || null;
@@ -64,6 +70,7 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
   const [message, setMessage] = useState(null);      // { type, texte }
   const [interventions, setInterventions] = useState({ liste: null, erreur: null });
   const [ouvert, setOuvert] = useState(null);        // { id, nouvelle } : panneau « Interventions » d'un équipement
+  const [versionLecture, setVersionLecture] = useState(0); // relu à chaque rechargement (tableau « À faire »)
   const peutValider = !!profil && String(profil.role || "").toLowerCase() !== "ouvrier";
 
   const recharger = useCallback(async () => {
@@ -72,6 +79,7 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
     setErreurLecture(r.erreur);
     const i = await chargerInterventions();
     setInterventions({ liste: i.liste, erreur: i.erreur });
+    setVersionLecture((v) => v + 1);
   }, []);
 
   useEffect(() => {
@@ -112,6 +120,17 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
     recharger();
   };
 
+  // « Voir l'équipement » depuis le tableau « À faire » : filtres levés, panneau ouvert, ligne amenée à l'écran.
+  const voirEquipement = (id) => {
+    setEdition(null);
+    setFiltres({ client: "", fluide: "", controleDu: false, inclureRetires: true });
+    setOuvert({ id, nouvelle: false });
+    setTimeout(() => {
+      const el = typeof document !== "undefined" ? document.querySelector(`[data-panneau-interventions="${id}"]`) : null;
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+  };
+
   const s = edition?.saisie;
   const apercu = s ? teqCo2({ fluide: s.fluide, chargeKg: s.charge_kg, typeUnite: s.type_unite }) : null;
 
@@ -135,6 +154,10 @@ export default function PageParcEquipements({ T, profil = null, chantiers = [] }
 
       {!edition && (
         <>
+          <BlocRelancesEnergie T={T} aujourdhui={aujourdhui}
+            parc={liste} erreurParc={erreurLecture} interventions={interventions.liste} erreurInterventions={interventions.erreur}
+            chargement={versionLecture === 0}
+            pageAutorisee={pageAutorisee} onOuvrirPage={onOuvrirPage} onOuvrirEquipement={voirEquipement} version={versionLecture} />
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end", marginBottom: 14 }}>
             <div style={{ minWidth: 200, flex: "1 1 200px" }}>
               <Champ label="Client ou adresse" T={T}>

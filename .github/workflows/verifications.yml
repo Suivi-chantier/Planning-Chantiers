@@ -1204,6 +1204,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-controles-bloquants.mjs
 
+      # --- Pôle Énergie : tableau « À faire » des relances en tête du Parc (projet pole-energie, tâche 4.3)
+      - name: 'Pôle Énergie — relances « À faire » : contrôle d''étanchéité dû, fin de garantie 2 mois avant, contrat 1 mois avant, entretien à 23 mois, aptitude 6 mois, étalonnage 11 mois, coffre 6 mois / 60 jours, intervention à valider ; échéances reprises des modules (aucun recalcul) ; donnée manquante « à compléter » et lecture en échec « lecture impossible », jamais omises ; rubrique visible seulement avec sa page (conducteur : parc seul) ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-relances.mjs
+
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest

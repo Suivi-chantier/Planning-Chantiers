@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-18",
+    type: "nouveaute",
+    titre: "Profero Énergie : tableau « À faire » des relances en tête du Parc",
+    pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
+    quoi: "Toutes les échéances du pôle Énergie sont réunies en un seul tableau, en haut de la page Parc : contrôles d'étanchéité dus, fins de garantie fabricant (pour proposer un contrat d'entretien), contrats à reconduire, entretiens à planifier, attestations d'aptitude et habilitations qui expirent, étalonnage du détecteur de fuites, documents du coffre administratif (attestation de capacité, assurances, Kbis) et interventions en attente de validation par le bureau. Chacun ne voit que ce que ses pages lui montrent déjà : un conducteur, qui n'a que le Parc, ne voit que les contrôles d'étanchéité et les garanties.",
+    comment: "Espace Profero Énergie, menu « Parc » : le tableau « À faire » s'affiche au-dessus de la liste, trié par urgence (en retard, à faire, puis informations à compléter) avec l'échéance de chaque ligne. Le bouton de la ligne ouvre l'endroit où agir : l'équipement concerné (son historique d'interventions) ou la page Contrats, Habilitations, Coffre, Interventions ou Matériel. Délais du plan : entretien 1 mois avant la visite due (23 mois pour une visite tous les 2 ans), contrat 1 mois avant l'échéance, garantie 2 mois avant, étalonnage 1 mois avant (11 mois), attestations 6 mois avant, assurances et autres documents 60 jours avant ; un contrôle d'étanchéité apparaît 1 mois avant sa date. Une échéance qui ne peut pas être calculée (date ou fluide manquant) apparaît dans « informations à compléter », jamais oubliée ; une donnée illisible est signalée « lecture impossible ». Les échéances sont celles déjà affichées sur chaque page, rien n'est recalculé.",
+  },
+  {
+    date: "2026-12-18",
     type: "correctif",
     titre: "Profero Plan : « Étape suivante » amène au bouton à utiliser, même s'il était replié",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],

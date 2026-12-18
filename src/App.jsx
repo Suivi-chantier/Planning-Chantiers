@@ -1395,7 +1395,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
           {p==="etats-financiers"   && (canAccess(role,"etats-financiers")   ? <PageEtatsFinanciers T={T} branch={branch}/> : <AccesRefuse T={T} page="etats-financiers"/>)}
           {p==="suggestions-mat"    && (canAccess(role,"suggestions-mat")    ? <div className="suggestions-mat-defil" style={{flex:1,display:"flex",minWidth:0,minHeight:0}}><PageSuggestionsMateriaux T={T} branch={branch}/></div> : <AccesRefuse T={T} page="suggestions-mat"/>)}
           {p==="guide-ouvrages"     && (canAccess(role,"guide-ouvrages")     ? <PageGuideOuvrages T={T}/> : <AccesRefuse T={T} page="guide-ouvrages"/>)}
-          {p===PAGE_PARC            && (canAccess(role,PAGE_PARC)            ? <PageParcEquipements T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page={PAGE_PARC}/>)}
+          {p===PAGE_PARC            && (canAccess(role,PAGE_PARC)            ? <PageParcEquipements T={T} profil={profil} chantiers={chantiersExploitation} pageAutorisee={(id)=>canAccess(role,id)} onOuvrirPage={(cible)=>{ if (canAccess(role,cible)) setPage(cible); }}/> : <AccesRefuse T={T} page={PAGE_PARC}/>)}
           {p===PAGE_INTERVENTIONS   && (canAccess(role,PAGE_INTERVENTIONS)   ? <PageInterventions T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page={PAGE_INTERVENTIONS}/>)}
           {p===PAGE_HABILITATIONS   && (canAccess(role,PAGE_HABILITATIONS)   ? <PageHabilitations T={T} profil={profil}/> : <AccesRefuse T={T} page={PAGE_HABILITATIONS}/>)}
           {p===PAGE_COFFRE          && (canAccess(role,PAGE_COFFRE)          ? <PageCoffreAdministratif T={T} profil={profil}/> : <AccesRefuse T={T} page={PAGE_COFFRE}/>)}
