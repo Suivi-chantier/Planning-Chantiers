@@ -100,8 +100,8 @@ maintenus, notamment l'étape 8 (droits du portail client).
 | 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | en ligne | contrôles verts + migration additive vérifiée (colonne courtier, appliquée) | verif : Financement coche les jalons ; rien supprimé | #883 fusionnée le 18/12/2026 (commit 43d61e53, déploiement vérifié, migration 20261218111113 appliquée) |
 | 4 | Colonne Activité + onglet Historique | en ligne | contrôles verts | verif : saisie en une fois, À venir / Passé | #885 fusionnée le 18/12/2026 (commit 2505bb4a, déploiement vérifié) |
 | 5 | Onglet Biens | en ligne | contrôles verts + migration additive vérifiée (avis_client, visite_le, appliquée) | verif : statuts et avis des propositions ; « visité » coche Visites | #887 fusionnée le 18/12/2026 (commit 20b3f10b, déploiement vérifié, migration 20261218204432 appliquée) |
-| 6 | Onglet Documents | en cours | contrôles verts | verif : acte via `signatureNotaire.mjs` ; toutes les pièces reprises ; aucune suppression nouvelle | #888 |
-| 7 | Onglet Profil (saisie conseiller) | à faire | contrôles verts + migration additive vérifiée | verif : « non renseigné » visible | — |
+| 6 | Onglet Documents | en ligne | contrôles verts | verif : acte via `signatureNotaire.mjs` ; toutes les pièces reprises ; aucune suppression nouvelle | #888 fusionnée le 18/12/2026 (commit bc755942, déploiement vérifié) |
+| 7 | Onglet Profil (saisie conseiller) | en cours | contrôles verts + migration additive vérifiée (validation du profil, appliquée) | verif : « non renseigné » visible ; mêmes champs que l'en-tête ; validation ; Suivi sans perte | #889 (migration 20261218212351 appliquée) |
 | 8 | Questionnaire du profil sur le portail client | à faire | **arrêt : droits du portail** | verif d'étanchéité à deux clients | — |
 | 9 | Journal + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
 
@@ -143,6 +143,12 @@ maintenus, notamment l'étape 8 (droits du portail client).
   attendant l'onglet Profil (tâche 7). Dans la fiche client, l'écran Documents de
   la mission est montré sans Remplacer / Retirer le fichier / Supprimer la ligne
   (aucune suppression nouvelle) ; ces gestes restent dans la fiche mission.
+- 18/12/2026 — Tâche 7 : onglets Dossier · Biens · Documents · Profil. Le Profil édite les
+  MÊMES champs que l'en-tête (budget / apport dans `strategie_data`, capacité d'emprunt
+  structurée dans la nouvelle clé `strategie_data.capacite_emprunt`, repli sur le texte libre
+  de l'étude affiché tel quel) ; la validation et la source de chaque champ sont dans 4
+  colonnes facultatives de `invest_clients` (migration additive 20261218212351). L'onglet
+  Suivi est retiré : tout son contenu est dans Dossier (aucune fonction perdue).
 
 ## Comptes rendus
 - 18/12/2026 — Matthieu : « ok, enchaîne avec la fiche client ». Tâche 1
@@ -546,3 +552,68 @@ réponse à la question 1 change la source de l'apport, seul `besoinClient` /
 
 **Points en suspens** : aucun pour Matthieu.
 
+### Tâche 7 — 18/12/2026 (sous-agent)
+
+- Demande de fusion #889, branche `claude/fiche-client-t7-1797628701`. `src/access.js` inchangé, aucune policy ni
+  fonction SECURITY DEFINER touchée, `src/Portail/` intact, rien d'ouvert au client (la fiche est dans la page
+  « CRM Clients », mêmes personnes qu'avant).
+- **Migration** `20261218212351_fiche_client_profil_validation` (purement additive) : colonnes facultatives
+  `profil_valide_le` (timestamptz), `profil_valide_par_id` (uuid), `profil_valide_contenu` (jsonb, photo du profil
+  validé) et `profil_sources` (jsonb, qui a saisi chaque champ) sur `invest_clients`. Vérifié avant : SQL relu (quatre
+  `alter table … add column if not exists` + commentaires), colonnes absentes, policies existantes de la table
+  (`invest_clients_membres` + `profero_collaborateurs_seulement`), aucun déclencheur ; vues dépendantes
+  `portail_client` / `portail_recherche` / `invest_controle_dossiers` : les vues portail listent leurs colonnes (le
+  client ne voit rien de nouveau) ; essai dans une transaction annulée (colonnes absentes après) ; `apply_migration` ;
+  version 20261218212351 lue dans `supabase_migrations.schema_migrations` ; fichier renommé. Aucune reprise de données.
+- Ce que voit le conseiller : onglets Dossier · Biens · Documents · **Profil**. Profil : bandeau de validation
+  (« Profil validé le … par … » en vert ; « … — modifié depuis la validation » en orange avec « Modifié depuis :
+  Apport, … » ; « Profil jamais validé ») et bouton « Valider le profil » ; « Projet et financement » (budget, apport,
+  capacité d'emprunt) ; « Objectifs » (objectif, rendement minimum, horizon de détention, délai pour acheter, type de
+  bien, secteur, travaux acceptés, fiscalité, freins / remarques) ; « Situation » (familiale, professionnelle, revenus,
+  épargne, en lecture avec lien vers le patrimoine ou l'étude) ; sous chaque valeur, sa source (fiche client, étude,
+  patrimoine) et qui l'a saisie ; puis le patrimoine, repris tel quel. Dossier : en haut « Nouvelle mission »,
+  étude patrimoniale sans mission, préconisations ; dans chaque mission un bloc « Étapes et résumé de la mission »
+  (champs de l'ancienne carte + chemin d'étapes lu sur place, déplié d'office pour la mission mise en avant) ; en bas
+  les blocs de relation client de l'ancien Suivi.
+- Fichiers : `ficheProfilVue.mjs` (+ façade, module pur), `profilEcriture.js` (écritures, une table),
+  `OngletProfilFiche.jsx` (écran), `ficheOffres.mjs` (`capaciteEmprunt`, partagée), `ficheClientVue.mjs` (en-tête :
+  `capaciteEmprunt`), `crmV2Vue.mjs` (onglets, redirections), `FicheClientV2.jsx`, `OngletDossierFiche.jsx` (bloc
+  Étapes, listes de choix dans `ValeurModifiable`), `FicheMissions.jsx` (`sansCartes`), `pretPortail.mjs` (texte
+  d'aide « onglet Dossier »), migration, `scripts/verif-fiche-client-profil.mjs` (8 contrôles, lot `rapides-3`), entrée
+  `journalMaj.js`. Vérifications adaptées : `verif-crm-fiche-client-bandeau`, `verif-crm-fiche-client-dabord`,
+  `verif-crm-mission-ensemble-allegee`, `verif-crm-suivi-sur-place`, `verif-fiche-client-biens`,
+  `verif-fiche-client-documents`, `verif-fiche-client-dossier`, `verif-fiche-client-v1`, `verif-fiche-client-vue`,
+  `verif-invest-crm-v2`, `verif-passerelles-lot1`, `verif-portail-messages`, `verif-portail-recap-hebdo`,
+  `verif-portail-reponse-proposition`, `verif-portail-sans-reponse`.
+
+**Choix faits**
+
+- Champs réutilisés : budget (`budget_max`, et la colonne `budget` comme le « Dossier investisseur » du CRM), apport,
+  objectif, rendement minimum, secteur (`zones`), délai (`urgence`), travaux, fiscalité, remarques : clés existantes de
+  `strategie_data`, mêmes listes de choix que le « Dossier investisseur ». Nouvelles clés (sans migration, même objet) :
+  `capacite_emprunt` (euros), `horizon`, `type_bien`. Chaque écriture relit la ligne fraîche et ne change que sa clé.
+- Capacité d'emprunt : `capaciteEmprunt` (ficheOffres.mjs) est la seule lecture, pour l'en-tête, le Profil et la carte
+  de mission ; champ structuré prioritaire, sinon texte libre de l'étude affiché tel quel (jamais converti) ; l'étude
+  n'est pas modifiée.
+- Situation, revenus, épargne : jamais recopiés (sinon deux chiffres pour la même chose). Revenus / épargne = patrimoine
+  (mêmes montants que le bloc Patrimoine), sinon valeurs déclarées dans l'étude ; situation = étude, sinon la personne
+  principale du patrimoine. Total incomplet : « total incomplet », jamais un montant.
+- « Modifié depuis la validation » : photo des valeurs affichées au moment de la validation, comparée au profil
+  actuel ; détecte une modification venue de n'importe quel écran (Profil, Dossier investisseur, patrimoine, étude).
+  Une partie illisible n'est ni comptée comme modifiée ni validable.
+- Valeur vide refusée (rien n'est effacé), 0 € refusé (absent = « non renseigné »).
+- Suivi : retiré car tout a une place (voir ci-dessus) ; `FicheMissions` monté sans ses cartes (`sansCartes`) pour
+  ne pas montrer deux fois les missions.
+
+**Pour la tâche 8 (questionnaire du portail)** : le portail a déjà un questionnaire en 5 sections (`foyer`, `flux`,
+`patrimoine`, `dettes`, `objectifs`, `src/Portail/portailChamps.mjs`) écrit dans `invest_portail_reponses`, validé par un
+collaborateur puis appliqué à l'étude (`appliquerSection` → `invest_structuration_patrimoniale.donnees.collecte`) ;
+réponses réelles : 2 (sections foyer et téléphone). Le Profil lit déjà la situation à ces chemins. Il manque, côté
+client, les champs du Profil qui vivent dans `strategie_data` (budget, apport, capacité, horizon, type de bien, délai,
+fiscalité…) : à ajouter au schéma `portail_schema_reponses()` (nouvelle section « profil » ou extension
+d'« objectifs ») — c'est une modification de fonction de base côté portail, donc un arrêt pour Matthieu. Le client lit
+déjà son budget, apport, objectif, secteur, rendement et travaux par la vue `portail_recherche`. À l'application d'une
+réponse validée : écrire `profil_sources[champ] = { source: "client", le, par_id: <conseiller qui valide> }` (texte
+« saisi par le client dans son espace » déjà prévu) ; aucune écriture directe du client dans `invest_clients`.
+
+**Points en suspens** : aucun pour Matthieu dans cette tâche.
