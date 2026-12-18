@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import * as B from "../src/Invest/crm/ficheBiensVue.mjs";
 import * as S from "../src/Invest/crm/sourcesPhases.mjs";
 import { jalonsDuDossier } from "../src/Invest/crm/phasesCrm.mjs";
-import { ONGLETS_CLIENT } from "../src/Invest/crm/crmV2Vue.mjs";
+import { ONGLETS_CLIENT, cibleOnglet } from "../src/Invest/crm/crmV2Vue.mjs";
 import { VALEUR_PROPOSITION } from "../src/Invest/dossiers/offre2Vue.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
@@ -209,7 +209,8 @@ test("9. migration additive, onglet Biens après Dossier, journal des mises à j
   assert.match(sql, /alter table public\.invest_propositions add column if not exists visite_le date;/);
   assert.ok(!/\b(drop|delete|update|insert|truncate|policy|grant|revoke|security definer)\b/i.test(sql), "purement additive, aucun droit touché");
   assert.deepEqual(ONGLETS_CLIENT.map((o) => o.cle).slice(0, 2), ["dossier", "biens"], "Biens juste après Dossier");
-  assert.ok(ONGLETS_CLIENT.some((o) => o.cle === "ensemble") && ONGLETS_CLIENT.some((o) => o.cle === "patrimoine_documents"), "aucun onglet retiré");
+  // Tâche 7 : Suivi et Patrimoine sont retirés comme onglets mais redirigés (Dossier, Profil) : aucun lien perdu.
+  assert.ok(["ensemble", "patrimoine_documents"].every((k) => ONGLETS_CLIENT.some((o) => o.cle === cibleOnglet(k).onglet)), "anciens onglets redirigés");
   assert.match(lire("src/Invest/crm/FicheClientV2.jsx"), /onglet === "biens" && \([\s\S]*<OngletBiensFiche /);
   const j = lire("src/Renovation/journalMaj.js");
   const i = j.indexOf("nouvel onglet « Biens »");

@@ -4,9 +4,9 @@
 //   node scripts/verif-crm-fiche-client-bandeau.mjs
 //
 // Sans base ni réseau : modules purs exécutés (crmV2Vue.mjs, ficheOffres.mjs) + lecture statique des écrans.
-//   - onglets : Dossier · Biens · Documents · Suivi · Patrimoine (fiche-client-salesforce, tâches 3 à 6) ;
+//   - onglets : Dossier · Biens · Documents · Profil (fiche-client-salesforce, tâches 3 à 7 ; Suivi retiré à la tâche 7) ;
 //   - chaque ancien nom d'onglet (liens, notifications, écrans mission) mène au nouvel onglet ET au bloc visé ;
-//   - aucun ancien bloc perdu : missions dans Suivi, patrimoine dans Patrimoine, documents dans Documents ;
+//   - aucun ancien bloc perdu : missions et blocs de l'ancien Suivi dans Dossier, patrimoine dans Profil, documents dans Documents ;
 //   - bandeau clés : téléphone en tel:, e-mail en mailto:, budget / étape / prochaine action relus des calculs existants,
 //     donnée absente écrite « Non renseigné » (jamais 0), échéance en rouge si en retard ;
 //   - boutons rapides Appeler / E-mail désactivés avec explication quand la coordonnée manque.
@@ -36,9 +36,9 @@ const test = (nom, f) => {
 };
 const CLES = V.ONGLETS_CLIENT.map((o) => o.cle);
 
-test("1. onglets : Dossier (par défaut, fiche-client-salesforce tâche 3) · Biens · Documents (tâche 6) · Suivi · Patrimoine ; Activité dans la colonne (tâche 4)", () => {
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Biens", "Documents", "Suivi", "Patrimoine"]);
-  assert.deepEqual(CLES, ["dossier", "biens", "documents", "ensemble", "patrimoine_documents"], "clé « ensemble » conservée pour Suivi (fil d'Ariane, écrans mission)");
+test("1. onglets : Dossier (par défaut, fiche-client-salesforce tâche 3) · Biens · Documents (tâche 6) · Profil (tâche 7) ; Activité dans la colonne (tâche 4)", () => {
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Biens", "Documents", "Profil"]);
+  assert.deepEqual(CLES, ["dossier", "biens", "documents", "profil"], "tâche 7 : Suivi retiré (clé « ensemble » redirigée vers Dossier), Patrimoine dans Profil");
   assert.equal(V.ONGLET_PAR_DEFAUT, "dossier");
   assert.deepEqual(V.ongletsClient({ sujet_structuration: true }), V.ONGLETS_CLIENT);
   assert.match(FICHE, /<Onglets T=\{T\} compact onglets=\{ONGLETS_CLIENT\} actif=\{onglet\} onChange=\{allerA\} \/>/);
@@ -46,10 +46,10 @@ test("1. onglets : Dossier (par défaut, fiche-client-salesforce tâche 3) · Bi
 
 test("2. chaque ancien nom d'onglet → nouvel onglet + bloc visé ; nom inconnu ou absent → Dossier (onglet par défaut)", () => {
   const attendu = {
-    ensemble: ["ensemble", null], missions: ["ensemble", "missions"], structuration: ["ensemble", "missions"], operations: ["ensemble", null],
-    patrimoine: ["patrimoine_documents", "patrimoine"], documents: ["documents", "documents"],
-    activite: ["dossier", "historique", "historique"], historique: ["dossier", "historique", "historique"], patrimoine_documents: ["patrimoine_documents", null],
-    dossier: ["dossier", null],
+    ensemble: ["dossier", null], missions: ["dossier", "missions"], structuration: ["dossier", "missions"], operations: ["dossier", null],
+    patrimoine: ["profil", "patrimoine"], documents: ["documents", "documents"],
+    activite: ["dossier", "historique", "historique"], historique: ["dossier", "historique", "historique"], patrimoine_documents: ["profil", null],
+    dossier: ["dossier", null], profil: ["profil", null],
     inconnu: ["dossier", null], "": ["dossier", null], undefined: ["dossier", null], null: ["dossier", null],
   };
   for (const [cle, [onglet, ancre, colonne]] of Object.entries(attendu)) {
@@ -60,8 +60,8 @@ test("2. chaque ancien nom d'onglet → nouvel onglet + bloc visé ; nom inconnu
   for (const [ancienne, nouvelle] of Object.entries(V.ONGLET_HERITE)) assert.ok(CLES.includes(nouvelle), `${ancienne} → ${nouvelle} doit être un onglet existant`);
 });
 
-test("3. aucun ancien onglet perdu : les 5 anciennes clés sont toutes redirigées vers un onglet existant", () => {
-  for (const ancienne of ["ensemble", "missions", "patrimoine", "documents", "activite"]) {
+test("3. aucun ancien onglet perdu : les anciennes clés sont toutes redirigées vers un onglet existant", () => {
+  for (const ancienne of ["ensemble", "missions", "patrimoine", "patrimoine_documents", "documents", "activite"]) {
     assert.ok(CLES.includes(V.ongletValide(ancienne)), ancienne);
     assert.ok(CLES.includes(ancienne) || ancienne in V.ONGLET_HERITE, `${ancienne} : clé connue (onglet ou redirection)`);
   }
@@ -77,19 +77,22 @@ test("4. valeurs envoyées par les écrans mission (onClientOnglet) et le fil d'
   }
   for (const v of ["ensemble", "patrimoine", "documents"]) assert.ok(envoyees.has(v), `${v} attendu parmi les valeurs envoyées`);
   for (const v of envoyees) assert.ok(CLES.includes(v) || v in V.ONGLET_HERITE, `onClientOnglet("${v}") doit être reconnu`);
-  assert.match(MISSION, /onClick: \(\) => onClient\("ensemble"\)/, "fil d'Ariane : le nom du client ramène au Suivi");
+  assert.match(MISSION, /onClick: \(\) => onClient\("ensemble"\)/, "fil d'Ariane : le nom du client ramène à la fiche (clé « ensemble » → Dossier, tâche 7)");
   assert.match(CRM, /\{ type: "client", clientId: cible\.id, onglet: initialFilter\?\.onglet, actionEnAvant: cible\.actionId \|\| null \}/, "liens tableau de bord / notifications / ?crm_client= : onglet transmis à la fiche (tâche 9 : et l'action dont la mission est mise en avant)");
   assert.match(FICHE, /useState\(\(\) => cibleOnglet\(ongletInitial\)\.onglet\)/, "onglet de départ traduit par cibleOnglet (donc ongletValide)");
 });
 
-test("5. aucun bloc perdu : Suivi = vue d'ensemble + missions ; Patrimoine ; Documents (tâche 6) ; Activité dans la colonne", () => {
+test("5. aucun bloc perdu : ancien Suivi dans Dossier (tâche 7) ; Patrimoine dans Profil ; Documents (tâche 6) ; Activité dans la colonne", () => {
   for (const k of (FICHE.match(/onglet === "([a-z_]+)"/g) || []).map((x) => x.match(/"([a-z_]+)"/)[1])) assert.ok(CLES.includes(k), `onglet === "${k}" : clé d'onglet inexistante`);
-  const suivi = FICHE.indexOf('onglet === "ensemble" && <FicheEnsemble');
-  const missions = FICHE.search(/onglet === "ensemble" && \(\s*<div id="fiche-missions"[\s\S]*?<FicheMissions /);
-  assert.ok(missions > 0 && suivi > missions, "tâche 3 : les missions ouvrent le Suivi, l'état du dossier vient dessous (même onglet)");
-  for (const bloc of ["CarteOpportunitesCrm", "PropositionsEnvoyeesClient", "SansReponseClient", "MessagesClient", "RecapHebdoClient", "BlocRenovationInvest"]) assert.ok(FICHE.includes(`<${bloc} `), bloc);
-  const pd = FICHE.slice(FICHE.indexOf('onglet === "patrimoine_documents"'));
-  assert.ok(pd.indexOf('id="fiche-patrimoine"') >= 0 && pd.indexOf('id="fiche-patrimoine"') < pd.indexOf("<FichePatrimoine "), "patrimoine avec son ancre");
+  const missions = FICHE.search(/onglet === "dossier" && \(\s*<div id="fiche-missions"[\s\S]*?<FicheMissions /);
+  const pile = FICHE.search(/onglet === "dossier" && \(\s*<OngletDossierFiche /);
+  const relation = FICHE.search(/onglet === "dossier" && \(\s*<div id="fiche-relation"[\s\S]*?<FicheEnsemble /);
+  assert.ok(missions > 0 && pile > missions && relation > pile, "tâche 7 : Nouvelle mission / préconisations, puis missions empilées, puis relation client (même onglet Dossier)");
+  const rel = FICHE.slice(relation);
+  for (const bloc of ["FicheEnsemble", "CarteOpportunitesCrm", "PropositionsEnvoyeesClient", "SansReponseClient", "MessagesClient", "RecapHebdoClient", "BlocRenovationInvest"]) assert.ok(rel.includes(`<${bloc} `), `${bloc} dans le Dossier`);
+  const op = lire("src/Invest/crm/OngletProfilFiche.jsx");
+  assert.ok(op.indexOf('id="fiche-patrimoine"') >= 0 && op.indexOf('id="fiche-patrimoine"') < op.indexOf("<FichePatrimoine "), "patrimoine avec son ancre, dans le Profil");
+  assert.match(FICHE, /onglet === "profil" && \(\s*<OngletProfilFiche /);
   // Tâche 6 : la liste de pièces (FicheDocuments, ancre fiche-documents) est dans l'onglet Documents.
   const od = lire("src/Invest/crm/OngletDocumentsFiche.jsx");
   assert.ok(od.indexOf('id="fiche-documents"') > 0 && od.indexOf('id="fiche-documents"') < od.indexOf("<FicheDocuments "), "documents avec leur ancre, dans l'onglet Documents");
@@ -98,14 +101,16 @@ test("5. aucun bloc perdu : Suivi = vue d'ensemble + missions ; Patrimoine ; Doc
   assert.ok(!/onglet === "(missions|patrimoine)"/.test(FICHE), "plus d'ancien onglet affiché seul");
 });
 
-test("6. navigation interne : tout passe par cibleOnglet ; « Nouvelle mission » ouvre le formulaire dans Suivi", () => {
+test("6. navigation interne : tout passe par cibleOnglet ; « Nouvelle mission » ouvre le formulaire en haut du Dossier", () => {
   assert.match(FICHE, /const allerA = \(cle\) => \{ const c = cibleOnglet\(cle\); setOnglet\(c\.onglet\);/);
   assert.match(FICHE, /const onNouvelleMission = \(\) => \{ setSignalNouvelle\(\(n\) => n \+ 1\); allerA\("missions"\); \};/);
   assert.match(FICHE, /<FicheMissions key=\{signalNouvelle\} [\s\S]*?ouvrirNouvelle=\{signalNouvelle > 0\}/);
   assert.match(FICHE, /<FicheEnsemble [^>]*?onPanneau=\{ouvrirPanneau\} onVoirMissions=\{\(\) => allerA\("missions"\)\}/, "tâche 3 : panneau sur place, tuile Missions → liste du même onglet");
   assert.ok(!/setOnglet\("(missions|patrimoine|documents|ensemble)"\)/.test(FICHE), "aucun saut direct vers une ancienne clé");
-  assert.ok(!/onOnglet\(/.test(ENSEMBLE), "tâche 3 : plus aucun changement d'onglet depuis le Suivi");
-  assert.match(sansCommentaires(lire("src/Invest/crm/FicheMissions.jsx")), /onClick=\{\(\) => setNouvelle\(true\)\}>＋ Nouvelle mission<\/button>/, "« ＋ Nouvelle mission » du Suivi ouvre le formulaire");
+  assert.ok(!/onOnglet\(/.test(ENSEMBLE), "tâche 3 : plus aucun changement d'onglet depuis la vue d'ensemble");
+  assert.match(FICHE, /<FicheMissions key=\{signalNouvelle\} [\s\S]*?sansCartes \/>/, "tâche 7 : FicheMissions sans ses cartes dans le Dossier");
+  assert.match(sansCommentaires(lire("src/Invest/crm/FicheMissions.jsx")), /if \(sansCartes\) \{[\s\S]*?\{nouvelle && \([\s\S]*?<NouvelleMission /, "le formulaire « Nouvelle mission » s'ouvre sans les cartes");
+  assert.match(sansCommentaires(lire("src/Invest/crm/OngletDossierFiche.jsx")), /onClick=\{onNouvelleMission\}>＋ Nouvelle mission<\/button>/, "« ＋ Nouvelle mission » du Dossier ouvre le formulaire");
   assert.match(FICHE, /document\.getElementById\(`fiche-\$\{ancre\.cle\}`\)/, "la fiche se place sur le bloc visé");
 });
 

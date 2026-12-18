@@ -60,7 +60,10 @@ test("2. la mission cliquée est mise en avant dans la fiche client (dépliée d
   assert.match(FICHE, /missionEnAvant = null, actionEnAvant = null \}\) \{/);
   assert.match(FICHE, /const enAvant = missionEnAvant \|\| \(actionEnAvant \? donnees\.taches\.find\(\(t\) => t\.id === actionEnAvant\)\?\.dossier_id \?\? null : null\);/,
     "notification d'action : la mission de l'action, lue dans les tâches déjà chargées");
-  assert.match(FICHE, /<FicheMissions [\s\S]*?missionEnAvant=\{enAvant\} \/>/);
+  assert.match(FICHE, /<FicheMissions [\s\S]*?missionEnAvant=\{enAvant\} sansCartes \/>/);
+  // fiche-client-salesforce, tâche 7 : la mission mise en avant est dépliée dans la pile du Dossier, étapes ouvertes.
+  assert.match(FICHE, /<OngletDossierFiche [^>]*missionEnAvant=\{enAvant\}/);
+  assert.match(sansCommentaires(lire("src/Invest/crm/OngletDossierFiche.jsx")), /etapes: !!enAvant/);
   assert.match(V2, /actionEnAvant: cible\.actionId \|\| null/, "liens tableau de bord / notifications / ?crm_client=&mission_action=");
   assert.match(MISSIONS, /const \[deplie, setDeplie\] = useState\(missionEnAvant\);/, "dépliée d'office");
   assert.match(MISSIONS, /useState\(\(\) => \(missionEnAvant \? etapeEnCours\(donnees, missionEnAvant\) : null\)\)/, "son étape en cours ouverte");

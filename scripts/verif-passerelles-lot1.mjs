@@ -238,7 +238,8 @@ test("17. interrupteur coupé : blocs et boutons non montés (Invest et Rénovat
   assert.match(don, /setActif\(passerellesVisiblesPour\(r\.reglages, \{ estAdmin: estAdminProfil\(p\) \}\)\)/, "admins seulement : rôle du profil courant");
   const fiche = sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx"));
   assert.match(fiche, /const passerellesActives = usePasserellesActives\(profil\);/, "côté Invest : profil courant");
-  assert.match(fiche, /onglet === "ensemble" && passerellesActives && \(\s*<SectionBloc T=\{T\} titre="Rénovation">\s*<Carte T=\{T\}><BlocRenovationInvest /);
+  // Projet fiche-client-salesforce, tâche 7 : le bloc Rénovation suit la relation client dans l'onglet Dossier (Suivi retiré).
+  assert.match(fiche, /onglet === "dossier" && \(\s*<div id="fiche-relation"[\s\S]*?\{passerellesActives && \(\s*<SectionBloc T=\{T\} titre="Rénovation">\s*<Carte T=\{T\}><BlocRenovationInvest /);
   const modale = sansCommentaires(lire("src/Renovation/ComposantsCommerciaux.jsx"));
   assert.match(modale, /const passerellesActives = usePasserellesActives\(\);/);
   assert.match(modale, /\{!nouveau && passerellesActives && <PasserellesFicheClientRenovation /);

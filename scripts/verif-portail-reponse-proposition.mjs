@@ -489,7 +489,8 @@ test("23. bureau : la fiche opportunité et la fiche client affichent la MÊME p
   assert.match(acces, /from\("invest_opportunite_envois_suivi"\)\.select\(COLONNES_SUIVI_ENVOIS\)\s+\.eq\("client_id", clientId\)/);
   for (const f of ["src/Invest/opportunites/LigneReponseClient.jsx", "src/Invest/crm/PropositionsEnvoyeesClient.jsx", "src/Invest/opportunites/EnvoiClientOpportunite.jsx"])
     assert.ok(!/Date\.now|new Date\(\)|72 \* 3600|259200/.test(sansCommentaires(lire(f))), `${f} : aucun calcul de délai`);
-  assert.match(sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx")), /\{onglet === "ensemble" && <PropositionsEnvoyeesClient T=\{T\} clientId=\{clientId\} rev=\{rev\} \/>\}/);
+  // Projet fiche-client-salesforce, tâche 7 : bloc de l'ancien onglet Suivi, désormais dans la relation client de l'onglet Dossier.
+  assert.match(sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx")), /onglet === "dossier" && \(\s*<div id="fiche-relation"[\s\S]*?<PropositionsEnvoyeesClient T=\{T\} clientId=\{clientId\} rev=\{rev\} \/>/);
 });
 
 // ── 5. Code et branchement ────────────────────────────────────────────────────────────────────────

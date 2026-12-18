@@ -44,17 +44,21 @@ export const ONGLETS_CLIENT = Object.freeze([
   // de l'ancien onglet « Patrimoine & documents » y est reprise en entier : cet onglet devient « Patrimoine » (clé
   // conservée pour les liens existants) en attendant l'onglet Profil (tâche 7).
   { cle: "documents", libelle: "Documents" },
-  { cle: "ensemble", libelle: "Suivi" },
-  { cle: "patrimoine_documents", libelle: "Patrimoine" },
+  // Tâche 7 : profil investisseur (situation, revenus, épargne, apport, capacité d'emprunt, objectifs), validé par le
+  // conseiller, puis le patrimoine (contenu de l'ancien onglet « Patrimoine », repris tel quel). L'onglet « Suivi » est
+  // retiré : ses missions, le formulaire « Nouvelle mission », les préconisations, la lecture des étapes et les blocs de
+  // relation client (commentaire, opportunités, propositions, messages, récapitulatif, Rénovation) sont dans Dossier.
+  { cle: "profil", libelle: "Profil" },
 ]);
 
 /**
  * Anciennes clés d'onglet (liens existants, écrans mission, notifications) → onglet actuel.
- * Missions est regroupé dans Suivi ; Patrimoine dans « Patrimoine » ; « documents » est un onglet (tâche 6).
+ * Tâche 7 : l'ancien « Suivi » (clé « ensemble », envoyée par le fil d'Ariane des missions) et ses missions → Dossier ;
+ * l'ancien « Patrimoine » (clé « patrimoine_documents ») et « patrimoine » → Profil ; « documents » est un onglet (tâche 6).
  */
 export const ONGLET_HERITE = Object.freeze({
-  historique: ONGLET_PAR_DEFAUT, activite: ONGLET_PAR_DEFAUT, structuration: "ensemble", operations: "ensemble",
-  missions: "ensemble", patrimoine: "patrimoine_documents",
+  historique: ONGLET_PAR_DEFAUT, activite: ONGLET_PAR_DEFAUT, structuration: ONGLET_PAR_DEFAUT, operations: ONGLET_PAR_DEFAUT,
+  ensemble: ONGLET_PAR_DEFAUT, missions: ONGLET_PAR_DEFAUT, patrimoine: "profil", patrimoine_documents: "profil",
 });
 export const ongletValide = (cle) => (ONGLETS_CLIENT.some((o) => o.cle === cle) ? cle : ONGLET_HERITE[cle] ?? ONGLET_PAR_DEFAUT);
 
@@ -64,7 +68,7 @@ export const ANCRE_ONGLET = Object.freeze({ missions: "missions", structuration:
 export const COLONNE_ONGLET = Object.freeze({ activite: "historique", historique: "historique" });
 export const cibleOnglet = (cle) => ({ onglet: ongletValide(cle), ancre: ANCRE_ONGLET[cle] ?? null, ...(COLONNE_ONGLET[cle] ? { colonne: COLONNE_ONGLET[cle] } : {}) });
 
-/** Les onglets sont les mêmes pour tous les clients : la structuration s'ouvre depuis les missions du Suivi (Offre 3). */
+/** Les onglets sont les mêmes pour tous les clients : la structuration s'ouvre depuis l'onglet Dossier (Offre 3). */
 export function ongletsClient() {
   return ONGLETS_CLIENT;
 }

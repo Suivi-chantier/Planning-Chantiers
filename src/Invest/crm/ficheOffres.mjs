@@ -72,6 +72,27 @@ export function capaciteBancaire(donnees = null) {
 
 export const SOURCE_BUDGET = "Repris de la fiche client";
 
+/** Sources de la capacité d'emprunt (projet fiche-client-salesforce, tâche 7). */
+export const SOURCE_CAPACITE_PROFIL = "fiche client (profil)";
+export const SOURCE_CAPACITE_ETUDE = "étude patrimoniale (capacité bancaire / refinancement)";
+
+/**
+ * Capacité d'emprunt : UNE seule lecture pour l'en-tête, le Profil et la carte de mission (même chiffre = même service).
+ * 1. le champ structuré du profil, `strategie_data.capacite_emprunt` (montant en euros, saisi dans l'onglet Profil) ;
+ * 2. à défaut, le texte libre de l'étude patrimoniale (capaciteBancaire), affiché TEL QUEL, jamais converti en montant ;
+ * 3. sinon non renseignée : { valeur: null, texte: null } — jamais 0.
+ * @returns {{ valeur: number|string|null, texte: string|null, structuree: boolean, source: string }}
+ */
+export function capaciteEmprunt(client = null, donnees = null) {
+  const s = client?.strategie_data && typeof client.strategie_data === "object" ? client.strategie_data : {};
+  const n = Number(typeof s.capacite_emprunt === "string" ? s.capacite_emprunt.replace(/\s/g, "").replace(",", ".") : s.capacite_emprunt);
+  if (plein(s.capacite_emprunt) && Number.isFinite(n) && n > 0) {
+    return { valeur: n, texte: `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} €`, structuree: true, source: SOURCE_CAPACITE_PROFIL };
+  }
+  const t = capaciteBancaire(donnees);
+  return t ? { valeur: t, texte: t, structuree: false, source: SOURCE_CAPACITE_ETUDE } : { valeur: null, texte: null, structuree: false, source: SOURCE_CAPACITE_PROFIL };
+}
+
 /**
  * Frise de l'Offre 2 (ancienne frise à 7 étapes, plus affichée : la fiche lit friseDossier), déduite des 11 étapes internes (jamais stockée) et des acquisitions de la mission.
  * Projet = signature → stratégie ; Bien = opportunités ; Offre = offre acceptée ; Travaux / Location : dates des acquisitions.
@@ -119,7 +140,9 @@ export function friseOffre3({ donnees = null, dossier = null, etapes = [] } = {}
 /** Champs d'une mission Offre 2 : valeur ou null (affiché « À compléter »). */
 export function champsOffre2({ dossier, acquisitions = [], client = null, structuration = null }) {
   const syn = syntheseObjectifs(dossier?.questionnaire_data || {});
-  const capacite = capaciteBancaire(structuration);
+  // Capacité : même lecture que l'en-tête et le Profil (champ structuré, sinon texte libre de l'étude).
+  const cap = capaciteEmprunt(client, structuration);
+  const capacite = cap.texte;
   const acq = acquisitions.filter((a) => !jour(a.abandon_le));
   const bien = acq.length ? acq[acq.length - 1] : null;
   const prix = acq.find((a) => a.prix_signe != null && a.prix_signe !== "")?.prix_signe ?? null;
@@ -131,7 +154,7 @@ export function champsOffre2({ dossier, acquisitions = [], client = null, struct
     { cle: "budget", libelle: "Budget", valeur: besoinClient(client || {}).budget, type: "eur", source: SOURCE_BUDGET },
     { cle: "apport", libelle: "Apport", valeur: val(syn.apport), type: "eur" },
     { cle: "capacite", libelle: "Capacité bancaire", valeur: capacite, type: "texte", videLibelle: "Non renseignée",
-      source: capacite ? "Saisie dans l'étude patrimoniale" : "À saisir dans l'étude patrimoniale (Capacité bancaire / refinancement)" },
+      source: !capacite ? "À saisir dans l'onglet Profil de la fiche client" : cap.structuree ? "Saisie dans le profil de la fiche client" : "Saisie dans l'étude patrimoniale" },
     { cle: "secteur", libelle: "Secteur", valeur: val(Array.isArray(syn.zones) ? syn.zones.join(", ") : syn.zones) },
     { cle: "objectif", libelle: "Objectif", valeur: val(syn.objectif) },
     { cle: "prix", libelle: "Prix", valeur: val(prix), type: "eur" },

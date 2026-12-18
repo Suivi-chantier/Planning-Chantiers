@@ -116,19 +116,23 @@ test("8. panneau latéral (tiroir) pour Patrimoine et Documents, fermeture = fic
 test("9. tuile Missions : défilement jusqu'aux missions du même onglet (pas de changement d'onglet)", () => {
   assert.match(ENSEMBLE, /titre="Missions"[^\n]*onClick=\{onVoirMissions\}/);
   assert.match(FICHE, /onVoirMissions=\{\(\) => allerA\("missions"\)\}/);
-  assert.deepEqual(V.cibleOnglet("missions"), { onglet: "ensemble", ancre: "missions" }, "« missions » = onglet Suivi, bloc #fiche-missions");
+  assert.deepEqual(V.cibleOnglet("missions"), { onglet: "dossier", ancre: "missions" }, "« missions » = onglet Dossier (tâche 7 de fiche-client-salesforce), bloc #fiche-missions");
   assert.match(FICHE, /<div id="fiche-missions" style=\{\{ scrollMarginTop: 12 \}\}>/);
 });
 
 test("10. missions en cours affichées une seule fois ; terminées et préconisations repliables", () => {
   const tout = ["FicheClientV2", "FicheEnsemble", "FicheColonneActivite", "FicheMissions"].map(src).join("\n");
-  assert.equal((tout.match(/<CarteMission /g) || []).length, 1, "une seule présentation des missions en cours");
-  assert.equal((FICHE.match(/cartes=\{modele\.missions\.enCours\}/g) || []).length, 1, "les missions en cours ne sont passées qu'à un seul bloc");
+  // fiche-client-salesforce, tâche 7 : les missions en cours sont empilées dans l'onglet Dossier (OngletDossierFiche) ;
+  // FicheMissions y est monté SANS ses cartes (`sansCartes`) : seule l'étude patrimoniale sans mission y garde sa carte.
+  assert.equal((tout.match(/<CarteMission /g) || []).length, 2, "carte complète (hors fiche) + carte de l'étude sans mission");
+  assert.match(MISSIONS, /if \(sansCartes\) \{\s*const etudes = cartes\.filter\(\(c\) => !c\.dossierId\);/, "sans cartes : seules les études sans mission");
+  assert.match(FICHE, /<FicheMissions [\s\S]*?sansCartes \/>/, "dans la fiche, FicheMissions ne remontre pas les missions");
+  assert.equal((FICHE.match(/cartes=\{modele\.missions\.enCours\}/g) || []).length, 2, "FicheMissions (étude) et OngletDossierFiche (résumé de chaque mission)");
   assert.ok(!/LigneMission/.test(MISSIONS), "plus de seconde liste des missions en cours");
   // Tâche 9 (fiche client d'abord) : repliées par défaut, ouvertes d'office seulement si la mission mise en avant y figure.
   assert.match(MISSIONS, /const enAvantTerminee = !!missionEnAvant && terminees\.some\(\(m\) => m\.dossierId === missionEnAvant\);/);
   assert.match(MISSIONS, /const \[terminesOuvert, setTerminesOuvert\] = useState\(enAvantTerminee\);/);
-  assert.match(MISSIONS, /missionEnAvant = null \}\) \{/, "sans mise en avant, la liste des terminées est repliée");
+  assert.match(MISSIONS, /missionEnAvant = null, sansCartes = false \}\) \{/, "sans mise en avant, la liste des terminées est repliée");
   assert.match(MISSIONS, /const \[ouvert, setOuvert\] = useState\(false\);/, "préconisations repliées par défaut");
   assert.match(MISSIONS, /aria-expanded=\{ouvert\}/);
 });

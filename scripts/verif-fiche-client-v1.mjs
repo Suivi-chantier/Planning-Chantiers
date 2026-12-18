@@ -182,10 +182,11 @@ test("12. missions : Offre 2 et Offre 3 coexistent ; une étude sans dossier d'O
 });
 test("13. onglets : Dossier (fiche-client-salesforce, tâche 3, par défaut) puis les trois de simplification-crm, anciennes clés redirigées, plus de bouton « Sujet de structuration » ni d'onglet Structuration", () => {
   // fiche-client-salesforce, tâche 4 : l'onglet Activité passe dans la colonne de droite (Activité · Historique).
-  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Biens", "Documents", "Suivi", "Patrimoine"]);
-  assert.equal(V.ongletValide("historique"), "dossier"); assert.equal(V.cibleOnglet("historique").colonne, "historique"); assert.equal(V.ongletValide("structuration"), "ensemble"); assert.equal(V.ongletValide(undefined), "dossier");
-  assert.equal(V.ongletValide("missions"), "ensemble"); assert.equal(V.ongletValide("patrimoine"), "patrimoine_documents"); assert.equal(V.ongletValide("documents"), "documents");
-  assert.deepEqual(V.cibleOnglet("structuration"), { onglet: "ensemble", ancre: "missions" }, "l'ancienne clé mène au bloc des missions, où s'ouvre l'étude");
+  // tâche 7 : Suivi retiré (contenu dans Dossier), Patrimoine dans Profil.
+  assert.deepEqual(V.ONGLETS_CLIENT.map((o) => o.libelle), ["Dossier", "Biens", "Documents", "Profil"]);
+  assert.equal(V.ongletValide("historique"), "dossier"); assert.equal(V.cibleOnglet("historique").colonne, "historique"); assert.equal(V.ongletValide("structuration"), "dossier"); assert.equal(V.ongletValide(undefined), "dossier");
+  assert.equal(V.ongletValide("missions"), "dossier"); assert.equal(V.ongletValide("patrimoine"), "profil"); assert.equal(V.ongletValide("documents"), "documents");
+  assert.deepEqual(V.cibleOnglet("structuration"), { onglet: "dossier", ancre: "missions" }, "l'ancienne clé mène au bloc des missions, où s'ouvre l'étude");
 });
 test("14. câblage : en-tête, ordre de la vue d'ensemble, aucun envoi sans confirmation, aucune écriture hors périmètre", () => {
   const f = (n) => sansCommentaires(lire(`src/Invest/crm/${n}.jsx`));

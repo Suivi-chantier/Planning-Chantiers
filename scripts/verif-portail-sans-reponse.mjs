@@ -494,7 +494,8 @@ test("22. chargement : la vue bureau et deux fonctions de la base, aucune écrit
   assert.match(jsx, /const confirmer = \(\) => garde\.current\(async \(\) => \{/);
   assert.ok(!/supabase/.test(sansCommentaires(lire("src/Invest/crm/SansReponseEcran.jsx"))), "l'affichage n'appelle pas la base");
   const fiche = sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx"));
-  assert.match(fiche, /\{onglet === "ensemble" && <SansReponseClient T=\{T\} clientId=\{clientId\} rev=\{rev\} onChange=\{rafraichir\} \/>\}/);
+  // Projet fiche-client-salesforce, tâche 7 : bloc de l'ancien onglet Suivi, désormais dans la relation client de l'onglet Dossier.
+  assert.match(fiche, /onglet === "dossier" && \(\s*<div id="fiche-relation"[\s\S]*?<SansReponseClient T=\{T\} clientId=\{clientId\} rev=\{rev\} onChange=\{rafraichir\} \/>/);
   assert.ok(!/SansReponse|confier/i.test(lire("src/access.js")), "aucune page ni droit ajouté dans access.js");
   const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-portail-sans-reponse\.mjs/);
