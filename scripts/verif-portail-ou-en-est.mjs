@@ -3,6 +3,9 @@
 // projet portail client Invest v2) : textes par étape, étape inconnue lisible, cas « rien en cours »
 // distincts, qui agit, aucun mot interdit, rendu identique dans l'aperçu en lecture seule.
 // Lancement 4c : frise d'avancement « Étape N sur M » (friseVue.mjs) et repères de la liste « Votre projet ».
+// Lancement 4l (organisation validée par Matthieu le 17/12/2026) : « qui agit » s'affiche en tête de page dans
+// « À faire de votre côté » ; l'étape, la frise et la liste des étapes (repliée) dans « Votre avancement ». Le haut
+// de page contrôlé ici = ces deux blocs, dans cet ordre.
 // Tâche 5b : indication client_doit_agir de la vue portail_etapes (« Nous avons besoin de vous » même sans
 // tâche ni pièce, renvoi vers la carte du conseiller), comportement inchangé si la colonne est absente.
 // Exemples issus des tests, données fictives : aucune donnée réelle, aucune connexion à la base.
@@ -21,6 +24,7 @@ import { etatSection, libelleEtape } from "../src/Portail/portailVue.mjs";
 import { motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
 import { CLES_ETAPES, STATUTS_ETAPE } from "../src/Invest/dossiers/parcours.mjs";
 import { friseEspace, friseDuBloc, etapesReperees, TEXTES_FRISE } from "../src/Portail/friseVue.mjs";
+import { TEXTES_HIERARCHIE } from "../src/Portail/hierarchieVue.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (r) => readFileSync(join(racine, r), "utf8");
@@ -203,20 +207,30 @@ const html = (props) => {
   const { renderToStaticMarkup } = require("react-dom/server");
   return renderToStaticMarkup(React.createElement(M.EspaceClientEcran, { aujourdhui: JOUR, actions: {}, ...props })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 };
-const bloc = (h) => { const m = h.match(/<section class="pc-carte" id="pc-ou-en-est">[\s\S]*?<\/section>/); assert.ok(m, "bloc « Où en est votre projet ? » rendu"); return m[0]; };
+// Haut de page (lancement 4l) : « À faire de votre côté » (carte, ou ligne « Rien à faire ») puis « Votre avancement ».
+const bloc = (h) => {
+  const a = h.match(/<section class="pc-carte pc-afaire" id="pc-a-faire"[\s\S]*?<\/section>|<p class="pc-afaire-rien" id="pc-a-faire"[^>]*>[^<]*<\/p>/);
+  const m = h.match(/<section class="pc-carte" id="pc-ou-en-est">[\s\S]*?<\/section>/);
+  assert.ok(m, "bloc « Votre avancement » rendu");
+  if (a) assert.ok(h.indexOf(a[0]) < h.indexOf(m[0]), "« À faire de votre côté » avant « Votre avancement »");
+  return (a ? a[0] : "") + m[0];
+};
+const RIEN = TEXTES_HIERARCHIE.rien; // « Rien à faire pour le moment : votre conseiller s'en occupe. »
+const A_FAIRE = TEXTES_HIERARCHIE.aFaireTitre; // « À faire de votre côté »
 const texteVisible = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
-await test("10. le bloc est juste après l'accueil « Bonjour … », avec l'étape, la suite et « Nous avons besoin de vous » renvoyant aux rubriques", () => {
+await test("10. 4l : juste après l'accueil « Bonjour … », « À faire de votre côté » renvoyant aux rubriques, puis l'étape et la suite", () => {
   const h = html({ espace: ESPACE, infos: INFOS_ENVOYEES, pieces: PIECES });
-  assert.match(h, /<\/section><section class="pc-carte" id="pc-ou-en-est">/, "premier bloc après l'accueil");
-  assert.ok(h.indexOf("Bonjour Alice") < h.indexOf("Où en est votre projet ?"));
+  assert.match(h, /<\/section><section class="pc-carte pc-afaire" id="pc-a-faire" data-a-faire="a_faire">/, "premier bloc après l'accueil");
+  assert.match(h, /<\/section><section class="pc-carte" id="pc-ou-en-est">/, "« Votre avancement » juste après");
+  assert.ok(h.indexOf("Bonjour Alice") < h.indexOf(A_FAIRE) && h.indexOf(A_FAIRE) < h.indexOf("Votre avancement"));
   const b = bloc(h);
-  for (const t of ["En ce moment", "Recherche de biens", TEXTES_ETAPES.recherche.maintenant, "Prochaine étape", libelleEtape("opportunites"), "Nous avons besoin de vous", "1 action vous attend", "1 document à nous transmettre"])
+  for (const t of ["En ce moment", "Recherche de biens", TEXTES_ETAPES.recherche.maintenant, "Prochaine étape", libelleEtape("opportunites"), A_FAIRE, "1 action vous attend", "1 document à nous transmettre"])
     assert.ok(b.includes(t), `attendu : ${t}`);
   for (const a of ["pc-taches", "pc-pieces"]) { assert.ok(b.includes(`href="#${a}"`), `lien vers ${a}`); assert.ok(h.includes(`id="${a}"`), `rubrique ${a} présente`); }
   assert.ok(h.includes('id="pc-infos"'));
   const c = bloc(html({ espace: { ...ESPACE, taches: S([]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
-  assert.ok(c.includes("Votre conseiller s'en occupe") && !c.includes("Nous avons besoin de vous") && !/<a /.test(c));
+  assert.ok(c.includes(RIEN) && !c.includes(A_FAIRE) && !/<a /.test(c));
 });
 
 await test("11. rendu identique en lecture seule (aperçu du bureau) : liens de navigation seulement, aucune écriture", () => {
@@ -235,22 +249,27 @@ await test("11. rendu identique en lecture seule (aperçu du bureau) : liens de 
     const apercu = bloc(html({ ...props, lectureSeule: true }));
     assert.equal(apercu, client, "même bloc pour le client et l'aperçu");
     assert.ok(!/<button|<input|<form|<select|<textarea/.test(apercu), "aucun bouton ni champ dans le bloc");
-    for (const a of apercu.match(/<a [^>]*>/g) || []) assert.match(a, /^<a class="pc-btn" href="#pc-(taches|pieces|infos|conseiller)"/, "seulement des liens vers une rubrique de la page");
+    for (const a of apercu.match(/<a [^>]*>/g) || []) assert.match(a, /^<a class="pc-btn pc-btn-or" href="#pc-(taches|pieces|infos|conseiller|propositions|messages)"/, "seulement des liens vers une rubrique de la page");
     assert.deepEqual(motsInterditsTrouves(texteVisible(apercu)), [], "aucun mot interdit à l'écran");
   }
   const code = lire("src/Portail/PortailEcran.jsx");
   const lien = code.match(/function LienRubrique[\s\S]*?\n}\n/)[0];
   assert.ok(!/actions|\ba\.|onDeposer|onEnregistrer|rpc|fetch|location/.test(lien), "le lien ne déclenche que la navigation dans la page");
-  assert.match(code, /<OuEnEst blocs=\{blocs\} frises=\{parcours\.frises\} \/>/, "le bloc ne reçoit aucune action (seulement les blocs et la frise calculés une fois pour toute la page, lancement 4c)");
+  assert.match(code, /<CarteAvancement blocs=\{blocs\} frises=\{parcours\.frises\} dossiers=\{dossiers\} etapes=\{etapes\} reperes=\{parcours\.reperes\} nouveautes=\{nouveautes\} \/>/,
+    "« Votre avancement » ne reçoit aucune action (seulement les blocs et la frise calculés une fois pour toute la page, lancement 4c)");
+  assert.match(code, /<AFaire r=\{aFaire\} \/>/, "« À faire de votre côté » ne reçoit aucune action");
+  assert.match(code, /const aFaire = aFaireClient\(\{ blocs, propositions: espace\.propositions, messages: espace\.messages \}\);/, "mêmes blocs que « Votre avancement »");
   assert.match(lire("src/Invest/crm/ApercuClient.jsx"), /<EspaceClientEcran [^>]*lectureSeule=\{true\}/, "l'aperçu affiche le même composant");
 });
 
 await test("12. étape inconnue et erreur à l'écran : textes lisibles, erreur annoncée comme telle", () => {
-  const inc = texteVisible(bloc(html({ espace: { ...ESPACE, etapes: S([etape("etape_inconnue", "en_cours")]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES })));
+  // 4l : la liste détaillée des étapes (repliée, même carte) garde le libellé lisible de portailVue (« etape inconnue ») ;
+  // le contrôle porte sur le texte de l'étape en cours, hors de cette liste.
+  const inc = texteVisible(bloc(html({ espace: { ...ESPACE, etapes: S([etape("etape_inconnue", "en_cours")]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES })).replace(/<ol class="pc-etapes"[\s\S]*?<\/ol>/, ""));
   assert.ok(inc.includes(ETAPE_INCONNUE.titre) && inc.includes("Votre conseiller fait avancer votre projet") && !inc.includes("etape"), inc);
   const err = bloc(html({ espace: { ...ESPACE, etapes: ERR }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
   assert.match(err, /role="alert"[^>]*>Impossible d'afficher où en est votre projet/);
-  assert.ok(!/s'en occupe|Nous avons besoin|bientôt démarrer|terminé/.test(err));
+  assert.ok(!/s'en occupe|Nous avons besoin|À faire de votre côté|bientôt démarrer|terminé/.test(err));
 });
 
 // ── Tâche 5b : le bureau indique que l'étape attend le client (client_doit_agir) ─────────────────
@@ -318,7 +337,7 @@ await test("16. 5b : chargement côté client (colonne lue, repli sur l'ancienne
   assert.match(code, /etapes: etatSection\(et\)/);
   const ecran = lire("src/Portail/PortailEcran.jsx");
   assert.match(ecran, /ouEnEstLeProjet\(\{ [^}]*conseiller: espace\.conseiller \}\)/);
-  assert.match(ecran, /\{x\.ancre && <LienRubrique ancre=\{x\.ancre\}>\{x\.lien\}<\/LienRubrique>\}/, "pas de lien sans ancre");
+  assert.match(ecran, /\{x\.ancre && <LienRubrique ancre=\{x\.ancre\} or>\{x\.lien\}<\/LienRubrique>\}/, "pas de lien sans ancre");
   // Aperçu : la réponse de portail_apercu_client (exemple issu des tests, données fictives) donne le même bloc.
   const p = propsApercu({ error: null, data: { compte_portail: true, client: { prenom: "Alice" }, dossiers: [D1],
     etapes: ETAPES_AGIR.lignes, taches: [], documents: [], evenements: [], conseiller: CONSEILLER.lignes, reponses: [],
@@ -329,18 +348,18 @@ await test("16. 5b : chargement côté client (colonne lue, repli sur l'ancienne
   assert.deepEqual(viaApercu, direct); assert.equal(direct[0].qui.besoins[0].ancre, "pc-conseiller");
 });
 
-await test("17. 5b à l'écran : « Nous avons besoin de vous » et lien vers la carte du conseiller présente dans la page ; aucun mot interdit", () => {
+await test("17. 5b à l'écran (4l : dans « À faire de votre côté ») : texte de l'étape et lien vers la carte du conseiller présente dans la page ; aucun mot interdit", () => {
   const h = html({ espace: { ...ESPACE, taches: S([]), etapes: ETAPES_AGIR, conseiller: CONSEILLER }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES });
   const b = bloc(h);
-  assert.ok(b.includes("Nous avons besoin de vous") && b.includes(TEXTES_ETAPES.recherche.attente) && b.includes("n'hésitez pas à le contacter"), texteVisible(b));
+  assert.ok(b.includes(A_FAIRE) && b.includes(TEXTES_ETAPES.recherche.attente) && b.includes("n'hésitez pas à le contacter"), texteVisible(b));
   assert.ok(b.includes('href="#pc-conseiller"') && b.includes("Contacter votre conseiller"));
   assert.ok(h.includes('id="pc-conseiller"'), "la carte visée existe dans la page");
   assert.ok(!b.includes("s'en occupe"));
   const sansCarte = bloc(html({ espace: { ...ESPACE, taches: S([]), etapes: ETAPES_AGIR, conseiller: S([]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
-  assert.ok(sansCarte.includes("Nous avons besoin de vous") && !/<a /.test(sansCarte), "aucun conseiller présenté : texte sans lien");
+  assert.ok(sansCarte.includes(A_FAIRE) && !/<a /.test(sansCarte), "aucun conseiller présenté : texte sans lien");
   for (const x of [b, sansCarte]) assert.deepEqual(motsInterditsTrouves(texteVisible(x)), [], texteVisible(x));
   const ancien = bloc(html({ espace: { ...ESPACE, taches: S([]), conseiller: CONSEILLER }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
-  assert.ok(ancien.includes("Votre conseiller s'en occupe"), "sans l'indication : comportement de la tâche 5");
+  assert.ok(ancien.includes(RIEN), "sans l'indication : comportement de la tâche 5 (le conseiller s'en occupe)");
 });
 
 // ── Lancement 4a : textes qui suivent l'étape réelle, « Vos informations » repliée et cohérente ─────────
@@ -441,13 +460,13 @@ await test("22. 4a à l'écran : « Vos informations » (repliée hors collecte)
   const c = carteInfos(sig);
   assert.match(c, /<details class="pc-depliable" data-depliable="">/, "repliée par défaut (pas d'attribut open)");
   assert.ok(c.includes(TEXTES_INFOS.avantCollecte) && c.includes(">Voir mes informations</summary>") && c.includes('data-attendu="non"'));
-  assert.ok(bloc(sig).includes("Votre conseiller s'en occupe"), "aucune contradiction : facultatif sous « s'en occupe »");
+  assert.ok(bloc(sig).includes(RIEN), "aucune contradiction : facultatif sous « s'en occupe »");
   // Lancement 4b : « Ce qui vous concerne » sans action = doublon du haut de page, retiré.
   assert.ok(!sig.includes('id="pc-taches"') && !texteVisible(sig).includes(TEXTES_RIEN_A_FAIRE.conseiller));
   const col = html({ espace: { ...ESPACE, taches: S([]), etapes: S(parcours(["terminee", "en_cours"])) }, infos: INFOS_RIEN, pieces: PIECES_VIDES });
   const cc = carteInfos(col);
   assert.ok(cc.includes(">Replier mes informations</summary>") && cc.includes('pc-btn pc-btn-or') && cc.includes('data-attendu="oui"') && cc.includes(TEXTES_INFOS.attendu) && /<details[^>]*\sopen=""/.test(cc), "4i : ouverte d'office pendant la collecte");
-  assert.ok(bloc(col).includes('href="#pc-infos"') && bloc(col).includes("Nous avons besoin de vous"), "le haut de page renvoie à la rubrique");
+  assert.ok(bloc(col).includes('href="#pc-infos"') && bloc(col).includes(A_FAIRE), "le haut de page renvoie à la rubrique");
   assert.ok(!col.includes('id="pc-taches"') && !texteVisible(col).includes("Rien à faire de votre côté"), "doublon retiré, jamais « rien à faire »");
   const err = carteInfos(html({ espace: ESPACE, infos: { etat: "erreur" }, pieces: PIECES }));
   assert.ok(/role="alert"[^>]*>Impossible d'afficher vos informations/.test(err) && !err.includes("<details"), "erreur visible sans rien déplier");
@@ -541,7 +560,10 @@ await test("28. 4c à l'écran : frise dans « Où en est », repères cohérent
   const b = bloc(h);
   assert.ok(b.includes('<p class="pc-frise-compteur">Étape 6 sur 11</p>') && b.indexOf("pc-frise") < b.indexOf("En ce moment"), "compteur au-dessus de l'étape");
   assert.equal((b.match(/class="pc-frise-seg"/g) || []).length, 11);
-  assert.equal((b.match(/aria-current="step"/g) || []).length, 1);
+  // 4l : la liste des étapes est désormais dans la même carte (repliée) ; une marque « étape actuelle » dans la frise, une dans la liste.
+  const frise = b.match(/<div class="pc-frise"[\s\S]*?<\/div>/)[0];
+  assert.equal((frise.match(/aria-current="step"/g) || []).length, 1);
+  assert.equal((b.match(/aria-current="step"/g) || []).length, 2, "frise + liste des étapes, même carte");
   assert.match(b, /Étape 6 : Recherche de biens, étape actuelle/, "lisible sans voir les couleurs");
   const projet = h.match(/<ol class="pc-etapes"[\s\S]*?<\/ol>/)[0];
   assert.equal((projet.match(/data-marque="fait"/g) || []).length, 5);

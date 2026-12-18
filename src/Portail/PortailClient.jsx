@@ -290,10 +290,15 @@ function Espace({ onDeconnexion, idCompte = null, premiereConnexion = false }) {
   const [espaceCharge, setEspace] = useState(null);
   const charger = useCallback(async () => {
     const lire = (v, colonnes) => supabase.from(v).select(colonnes);
-    // Étapes : client_doit_agir = le bureau attend le client sur cette étape (tâche 5b). Si la vue ne la
-    // porte pas encore (ancienne version de la base), on relit les colonnes de la tâche 5 : même écran
-    // qu'avant, jamais une erreur pour une indication manquante.
+    // Étapes : client_doit_agir = le bureau attend le client sur cette étape (tâche 5b) ; updated_at = date de
+    // dernière modification de l'étape (tâche 4l du lancement : « Dernière mise à jour le … » en haut de page).
+    // Si la vue ne porte pas encore updated_at, on relit les colonnes de la tâche 5b (la date n'est alors pas
+    // affichée, jamais inventée) ; si elle ne porte pas non plus client_doit_agir, celles de la tâche 5 : même
+    // écran qu'avant, jamais une erreur pour une indication manquante.
     const lireEtapes = async () => {
+      const manque = (r, col) => r.error && new RegExp(col).test(`${r.error.message || ""} ${r.error.details || ""} ${r.error.hint || ""}`);
+      const r4l = await lire("portail_etapes", "id,dossier_id,etape,statut,date_debut,date_fin,client_doit_agir,updated_at");
+      if (!manque(r4l, "updated_at")) return r4l;
       const r = await lire("portail_etapes", "id,dossier_id,etape,statut,date_debut,date_fin,client_doit_agir");
       if (!r.error || !/client_doit_agir/.test(`${r.error.message || ""} ${r.error.details || ""} ${r.error.hint || ""}`)) return r;
       return supabase.from("portail_etapes").select(COLONNES_ETAPES_T5);
@@ -308,7 +313,7 @@ function Espace({ onDeconnexion, idCompte = null, premiereConnexion = false }) {
     };
     const [cl, dos, et, ta, dc, ev, co, re, bi, pr, me] = await Promise.all([
       lire("portail_client", "prenom,nom,telephone"),
-      lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le"),
+      lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le,date_reprise_prevue"),
       lireEtapes(),
       lire("portail_taches", "id,dossier_id,step_label,action_title,status,due_date,completed_at"),
       lire("portail_documents", "id,dossier_id,libelle,partage_le").order("partage_le", { ascending: false }),

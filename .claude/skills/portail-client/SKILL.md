@@ -18,6 +18,7 @@ doute ; cette skill en résume les règles permanentes.
 - `docs/projets/portail-client-invest.md` — projet en cours (version 2).
 - `docs/project/PORTAIL-CLIENT-INVEST-PLAN.md` — historique de la version 1.
 - `src/Portail/portailVue.mjs` — logique pure et vocabulaire client.
+- `src/Portail/hierarchieVue.mjs` — organisation de l'espace (17/12/2026).
 - `src/Portail/portailChamps.mjs`, `PortailClient.jsx`, `MonDossier.jsx`,
   `MesPieces.jsx` — écrans.
 - `supabase/migrations/*portail*` — liaison compte/client, vues `portail_*`,
@@ -111,6 +112,53 @@ de mise en page (`CSS_ESPACE`). Le bleu nuit et l'or viennent toujours de
 
 On conçoit d'abord pour un téléphone (une colonne, boutons larges, textes
 lisibles sans zoom), puis on vérifie le confort sur ordinateur.
+
+## Organisation de l'espace : l'essentiel d'abord
+
+**17/12/2026 — organisation validée par Matthieu** sur maquettes (« Oui, mets en
+place avec le bouton fixe et la date »). Ordre sur téléphone (logique :
+`src/Portail/hierarchieVue.mjs`, module pur ; écran : `EspaceClientEcran` dans
+`PortailEcran.jsx`) :
+
+- **A. En-tête personnalisé** : « Bonjour … », puis une phrase construite à
+  partir de l'étape (« Votre projet en est à l'étape « Signature de la
+  mission ». Prochaine étape : « Collecte de vos informations ». ») et
+  « Dernière mise à jour le JJ/MM/AAAA » = la plus récente des dates de
+  modification des étapes du dossier montré (colonne `updated_at` de la vue
+  `portail_etapes`). Sans date reçue : rien, jamais une date inventée.
+- **B. « À faire de votre côté »** : pièces demandées, proposition qui attend
+  une réponse, informations à compléter quand l'étape le demande, étape qui
+  attend le client, nouveau message du conseiller ; chaque ligne a son bouton.
+  Sinon une ligne : « Rien à faire pour le moment : votre conseiller s'en
+  occupe. » Une incertitude (lecture impossible) n'est jamais « rien à faire ».
+- **C. « Votre avancement »** : frise, « En ce moment », « Prochaine étape » ;
+  la liste des 11 étapes et la référence du dossier repliées derrière « Voir
+  toutes les étapes » / « Masquer les étapes ». Puis les cartes où le client a
+  une action (documents à transmettre, actions, informations demandées).
+- **D. « Préparé pour vous »** : critères, biens, propositions, documents du
+  conseiller, nouvelles du dossier — seulement ce qui a du contenu (pastille
+  « Nouveau » conservée).
+- **E. Conseiller compact** (photo, nom, rôle, **numéro écrit en toutes
+  lettres**) : « Prendre rendez-vous » en principal, puis Appeler, WhatsApp,
+  Écrire (mène aux messages) ; les messages juste après.
+- **F. « Vos informations »** (règle 4i inchangée). **G. Actualités courtes** :
+  3 titres dépliables, la mention « Information générale, ne constitue pas un
+  conseil personnalisé » dans chaque article déplié et une fois sous la liste.
+  **H. « Bientôt dans votre espace »** en dernier, replié (« Voir les N
+  rubriques à venir »).
+- **Bouton fixe « Contacter <prénom> »** (« Contacter votre conseiller » sans
+  prénom) en bas de l'écran du téléphone : Prendre rendez-vous, Appeler,
+  WhatsApp, Écrire, Fermer. Jamais sur ordinateur, dans l'aperçu « Voir comme
+  le client », pendant la présentation de première connexion ni pendant une
+  saisie ; un espace est réservé en bas de page ; fenêtre accessible (Échap,
+  focus gardé puis rendu au bouton).
+- **Ordinateur** : colonne gauche A, B, C, D, G ; colonne droite conseiller,
+  messages, « Vos informations », H.
+- L'aperçu « Voir comme le client » (fonction `portail_apercu_client`, non
+  modifiée) ne reçoit pas la date : la ligne « Dernière mise à jour » n'y
+  apparaît pas.
+- Contrôle : `scripts/verif-portail-hierarchie.mjs` ; étanchéité de la date à
+  deux clients : `scripts/verif-portail-apercu.mjs` (10b2, 10b3).
 
 ## Ton et vocabulaire client
 

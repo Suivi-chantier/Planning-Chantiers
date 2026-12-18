@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 import { populationDuJeton, bonjour, nomAffiche, etapesTriees, tachesClient, etatSection, libelleEtape, statutEtape, dateFr } from "../src/Portail/portailVue.mjs";
 import { C as CHARTE_PORTAIL, MOTS_INTERDITS_CLIENT, motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
 import { CHARTE_FICHE } from "../src/Invest/charteFiche.mjs";
-import { rubriquesEspace, ORDRE_RUBRIQUES, TEXTES_RUBRIQUES, colonnesEspace, deuxColonnes, SEUIL_DEUX_COLONNES, COLONNE_LATERALE } from "../src/Portail/rubriquesVue.mjs";
+import { rubriquesEspace, ORDRE_RUBRIQUES, TEXTES_RUBRIQUES, deuxColonnes, SEUIL_DEUX_COLONNES } from "../src/Portail/rubriquesVue.mjs";
+import { hierarchieEspace, TEXTES_HIERARCHIE } from "../src/Portail/hierarchieVue.mjs";
 import { ouEnEstLeProjet } from "../src/Portail/ouEnEst.mjs";
 import { TEXTES_RECHERCHE } from "../src/Portail/rechercheVue.mjs";
 import { TEXTES_BIENS } from "../src/Portail/biensVue.mjs";
@@ -81,7 +82,8 @@ await test("5. une erreur n'est JAMAIS présentée comme « vide »", () => {
   assert.equal(dateFr(null), "");
 });
 await test("6. l'écran lit QUE les vues portail_* et n'écrit rien lui-même ; la saisie du client passe par MonDossier et par des fonctions de la base", () => {
-  const lectures = [...JSX.matchAll(/lire\("([a-z_]+)"/g)].map((m) => m[1]);
+  // Une vue peut être lue plusieurs fois (repli sur les colonnes d'avant : 5b, puis 4l pour la date des étapes).
+  const lectures = [...new Set([...JSX.matchAll(/lire\("([a-z_]+)"/g)].map((m) => m[1]))];
   assert.deepEqual(lectures.sort(), ["portail_biens", "portail_client", "portail_conseiller", "portail_documents", "portail_dossier", "portail_etapes", "portail_evenements", "portail_memorandums", "portail_messages", "portail_propositions", "portail_recherche", "portail_taches"]);
   assert.ok(!/\.from\("(?!portail_)/.test(JSX), "aucun .from() hors vues portail_");
   assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(JSX), "PortailClient.jsx : lecture seule");
@@ -104,8 +106,8 @@ await test("7. le téléchargement passe uniquement par la fonction portail-docu
 });
 await test("8. aucun module du bureau n'est importé par le portail (seule exception : la charte de couleurs, module sans aucun import)", () => {
   const imports = [...(JSX + lire("src/Portail/portailVue.mjs") + lire("src/Portail/MonDossier.jsx") + lire("src/Portail/MesPieces.jsx") + lire("src/Portail/portailChamps.mjs")
-    + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + lire("src/Portail/conseillerVue.mjs") + lire("src/Portail/rechercheVue.mjs") + lire("src/Portail/biensVue.mjs") + lire("src/Portail/propositionsVue.mjs") + lire("src/Portail/memorandumVue.mjs") + lire("src/Portail/lecturePortail.js") + lire("src/Portail/messagesVue.mjs") + lire("src/Portail/MesMessages.jsx") + lire("src/Portail/actualitesVue.mjs") + lire("src/Portail/lectureActualites.js") + lire("src/Portail/rubriquesVue.mjs") + lire("src/Portail/friseVue.mjs") + lire("src/Portail/connexionVue.mjs") + lire("src/Portail/accueilVue.mjs") + lire("src/Portail/nouveautesVue.mjs") + lire("src/Portail/memoireVisite.js") + lire("src/Portail/premiereConnexionVue.mjs") + lire("src/Portail/memoireLien.js") + lire("src/Portail/habillage.mjs") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../../supabase/functions/_partage/dureeLienPortail.mjs", "../Invest/charteFiche.mjs", "../SousTraitant/espaceSousTraitantVue.mjs", "../SousTraitant/routageSousTraitant", "../supabase", "./AccueilEcran", "./ActualitesEcran", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./accueilVue", "./actualitesVue", "./biensVue", "./biensVue.mjs", "./connexionVue", "./connexionVue.mjs", "./conseillerVue", "./conseillerVue.mjs", "./friseVue", "./habillage", "./lectureActualites", "./lecturePortail", "./memoireLien", "./memoireVisite", "./memorandumVue", "./messagesVue", "./messagesVue.mjs", "./nouveautesVue", "./ouEnEst", "./ouEnEst.mjs", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailCharte.mjs", "./portailVue", "./portailVue.mjs", "./premiereConnexionVue", "./propositionsVue", "./propositionsVue.mjs", "./raccourciEspaceClient.mjs", "./rechercheVue", "./rechercheVue.mjs", "./reponsePropositionVue", "./rubriquesVue"]); // lancement 4b : rubriquesVue.mjs ; 4c : friseVue.mjs ; 4e : connexionVue.mjs ; 4f : accueil ; 4h : pastille « Nouveau » ; 5b : première connexion (modules du portail seulement) ; 5c : durée du lien, constante partagée avec l'e-mail d'invitation (module sans aucun import) ; 4j : habillage « Clarté Profero » (feuille de style pure, couleurs et polices de portailCharte)
+    + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + lire("src/Portail/conseillerVue.mjs") + lire("src/Portail/rechercheVue.mjs") + lire("src/Portail/biensVue.mjs") + lire("src/Portail/propositionsVue.mjs") + lire("src/Portail/memorandumVue.mjs") + lire("src/Portail/lecturePortail.js") + lire("src/Portail/messagesVue.mjs") + lire("src/Portail/MesMessages.jsx") + lire("src/Portail/actualitesVue.mjs") + lire("src/Portail/lectureActualites.js") + lire("src/Portail/rubriquesVue.mjs") + lire("src/Portail/friseVue.mjs") + lire("src/Portail/connexionVue.mjs") + lire("src/Portail/accueilVue.mjs") + lire("src/Portail/nouveautesVue.mjs") + lire("src/Portail/memoireVisite.js") + lire("src/Portail/premiereConnexionVue.mjs") + lire("src/Portail/memoireLien.js") + lire("src/Portail/habillage.mjs") + lire("src/Portail/hierarchieVue.mjs") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../../supabase/functions/_partage/dureeLienPortail.mjs", "../Invest/charteFiche.mjs", "../SousTraitant/espaceSousTraitantVue.mjs", "../SousTraitant/routageSousTraitant", "../supabase", "./AccueilEcran", "./ActualitesEcran", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./accueilVue", "./actualitesVue", "./biensVue", "./biensVue.mjs", "./connexionVue", "./connexionVue.mjs", "./conseillerVue", "./conseillerVue.mjs", "./friseVue", "./habillage", "./hierarchieVue", "./lectureActualites", "./lecturePortail", "./memoireLien", "./memoireVisite", "./memorandumVue", "./messagesVue", "./messagesVue.mjs", "./nouveautesVue", "./ouEnEst", "./ouEnEst.mjs", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailCharte.mjs", "./portailVue", "./portailVue.mjs", "./premiereConnexionVue", "./propositionsVue", "./propositionsVue.mjs", "./raccourciEspaceClient.mjs", "./rechercheVue", "./rechercheVue.mjs", "./reponsePropositionVue", "./rubriquesVue"]); // lancement 4b : rubriquesVue.mjs ; 4c : friseVue.mjs ; 4e : connexionVue.mjs ; 4f : accueil ; 4h : pastille « Nouveau » ; 5b : première connexion (modules du portail seulement) ; 5c : durée du lien, constante partagée avec l'e-mail d'invitation (module sans aucun import) ; 4j : habillage « Clarté Profero » (feuille de style pure, couleurs et polices de portailCharte) ; 4l : hierarchieVue (organisation de l'espace, module pur)
   assert.ok(!/\bimport\b|require\(/.test(lire("supabase/functions/_partage/dureeLienPortail.mjs").replace(/\/\/.*$/gm, "")), "dureeLienPortail.mjs ne charge rien d'autre");
   assert.ok(!/Invest|Renovation|App\.jsx|constants/.test(imports.filter((i) => i !== "../Invest/charteFiche.mjs").join(" ")));
   assert.ok(!/\bimport\b|require\(/.test(lire("src/Invest/charteFiche.mjs").replace(/\/\/.*$/gm, "")), "charteFiche.mjs ne charge rien d'autre");
@@ -135,7 +137,7 @@ await test("11. la partie AFFICHAGE ne touche jamais la base : ni supabase, ni f
     assert.ok(!/supabase/i.test(code), `${f} : aucune mention de supabase`);
     assert.ok(!/\.(from|rpc|select|insert|update|upsert|delete|invoke|uploadToSignedUrl)\(|\bstorage\b|\bauth\.|fetch\(|window\.open|XMLHttpRequest/.test(code), `${f} : aucun appel de chargement ni d'écriture`);
     const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./ouEnEst", "./conseillerVue", "./rechercheVue", "./biensVue", "./propositionsVue", "./memorandumVue", "./MonDossierEcran", "./MesPiecesEcran", "./CarteConseillerEcran", "./reponsePropositionVue", "./ReponsePropositionEcran", "./messagesVue", "./MessagesEcran", "./actualitesVue", "./ActualitesEcran", "./rubriquesVue", "./friseVue", "./AccueilEcran", "./accueilVue", "./nouveautesVue", "./habillage"].includes(i), `${f} : import interdit ${i}`);
+    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./ouEnEst", "./conseillerVue", "./rechercheVue", "./biensVue", "./propositionsVue", "./memorandumVue", "./MonDossierEcran", "./MesPiecesEcran", "./CarteConseillerEcran", "./reponsePropositionVue", "./ReponsePropositionEcran", "./messagesVue", "./MessagesEcran", "./actualitesVue", "./ActualitesEcran", "./rubriquesVue", "./friseVue", "./AccueilEcran", "./accueilVue", "./nouveautesVue", "./habillage", "./hierarchieVue"].includes(i), `${f} : import interdit ${i}`);
   }
 });
 await test("12. la partie CHARGEMENT alimente l'affichage : PortailClient rend EcranPortail ; MonDossier et MesPieces ne rendent plus rien", () => {
@@ -173,7 +175,8 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
     "Portail/ActualitesEcran.jsx", "Portail/actualitesVue.js", "Portail/actualitesVue.mjs", // tâche 17 : actualités
     "Portail/AccueilEcran.jsx", "Portail/accueilVue.js", "Portail/accueilVue.mjs", "Portail/raccourciEspaceClient.mjs", // lancement 4f : première connexion guidée
     "Portail/nouveautesVue.js", "Portail/nouveautesVue.mjs", // lancement 4h : pastille « Nouveau »
-    "Portail/habillage.js", "Portail/habillage.mjs"].sort()); // lancement 4j : habillage « Clarté Profero »
+    "Portail/habillage.js", "Portail/habillage.mjs", // lancement 4j : habillage « Clarté Profero »
+    "Portail/hierarchieVue.js", "Portail/hierarchieVue.mjs"].sort()); // lancement 4l : organisation de l'espace
   const M = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
@@ -231,7 +234,8 @@ await test("16. chargement, erreur et vide restent trois états distincts (écra
     for (const t of ["prépare votre dossier", "pas encore partagé", "Rien à faire", "ne vous a pas demandé", "Chargement de vos informations", "Votre projet avance"]) assert.ok(!err.includes(t), `une erreur affichée comme « rien » ou comme un progrès : ${t}`);
     const vide = html({ espace: { ...ESPACE, dossiers: section([]), documents: section([]), taches: section([]), evenements: section([]) }, infos: { etat: "chargement" }, pieces: { etat: "pret", demandees: [], depots: [] }, lectureSeule: ls });
     // Lancement 4b : « rien à faire » n'est dit qu'une fois, en haut de page (« Ce qui vous concerne » vide = doublon retiré).
-    for (const t of ["Votre conseiller prépare votre dossier", "Votre conseiller ne vous a pas encore partagé de document", "Vous n'avez rien à faire pour le moment", "Pas encore de nouvelle", "ne vous a pas demandé de document", "Chargement de vos informations…"]) assert.ok(vide.includes(t), `état attendu : ${t}`);
+    // Lancement 4l : ce « rien à faire » est la ligne compacte de « À faire de votre côté ».
+    for (const t of ["Votre conseiller prépare votre dossier", "Votre conseiller ne vous a pas encore partagé de document", TEXTES_HIERARCHIE.rien, "Pas encore de nouvelle", "ne vous a pas demandé de document", "Chargement de vos informations…"]) assert.ok(vide.includes(t), `état attendu : ${t}`);
     assert.ok(!/Impossible d'afficher/.test(vide), "un état vide n'est pas une erreur");
     assert.ok(!vide.includes("Votre projet avance"), "aucun projet affiché : on ne dit pas qu'il avance");
   }
@@ -335,10 +339,11 @@ await test("20. aucun mot interdit (skill portail-client) dans les textes lus pa
   const regles = MOTS_INTERDITS_CLIENT.filter(([nom]) => !/snake_case/.test(nom)); // les clés techniques du code (token_hash…) ne sont pas affichées
   for (const t of textes) for (const [nom, re] of regles) assert.ok(!re.test(t), `PortailClient.jsx : ${nom} dans « ${t.trim()} »`);
 });
-await test("21. ton chaleureux : vouvoiement et formulations claires (« Votre projet avance », libellés client)", () => {
+await test("21. ton chaleureux : vouvoiement et formulations claires (phrase personnalisée de l'en-tête, libellés client)", () => {
   const { html } = exiger();
   const h = texteVisible(html({ espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: false }));
-  for (const t of ["Votre espace client", "Votre projet avance", "Votre projet", "Ce qui vous concerne", "Vos informations", "Documents à nous transmettre", "Documents de votre conseiller", "Les nouvelles de votre dossier"])
+  // Lancement 4l : l'en-tête dit où en est le projet (« Votre projet en est à l'étape « … » ») ; « Votre projet » devient « Votre avancement ».
+  for (const t of ["Votre espace client", "Votre projet en est à l'étape", "Votre avancement", "À faire de votre côté", "Ce qui vous concerne", "Vos informations", "Documents à nous transmettre", "Documents de votre conseiller", "Les nouvelles de votre dossier"])
     assert.ok(h.includes(t), `libellé attendu : ${t}`);
   for (const t of ["Mes informations", "Pièces à nous transmettre", "Dernières nouvelles", "dernières nouvelles", "Voici l'avancement"]) assert.ok(!h.includes(t), `ancien libellé encore présent : ${t}`);
   const code = sansCommentaires(JSX);
@@ -411,14 +416,16 @@ await test("24. 4b : ce qu'on attend du client n'est jamais relégué — en hau
   // Seulement des actions faites : « Déjà fait » reste une rubrique à contenu.
   assert.equal(planDe({ ...VIDES, taches: section([{ id: "t1", status: "fait" }]) }).groupes.taches, "contenu");
 });
-await test("25. 4b à l'écran : un seul bloc « Bientôt » après les actualités, une ligne par rubrique vide ; erreur visible ; aperçu identique sans écriture", () => {
+await test("25. 4b / 4l à l'écran : un seul bloc « Bientôt », en dernier et replié, une ligne par rubrique vide ; erreur visible ; aperçu identique sans écriture", () => {
   const { html } = exiger();
   for (const ls of [false, true]) {
     const h = html({ espace: VIDES, infos: INFOS_RIEN, pieces: PIECES_RIEN, lectureSeule: ls });
-    const titres = [...h.matchAll(/<h2 class="pc-h2">([^<]*)<\/h2>/g)].map((m) => m[1]);
-    assert.deepEqual(titres, ["Où en est votre projet ?", "Votre conseiller", "Messages", "Vos informations", "Bientôt dans votre espace"]);
+    const titres = [...h.matchAll(/<h2 class="(?:pc-h2|pc-cons-lib)">([^<]*)<\/h2>/g)].map((m) => m[1]);
+    assert.deepEqual(titres, ["Votre avancement", "Votre conseiller", "Messages", "Vos informations", "Bientôt dans votre espace"]);
     assert.equal((h.match(/id="pc-bientot"/g) || []).length, 1, "un seul bloc");
     const b = h.match(/<section class="pc-carte" id="pc-bientot"[\s\S]*?<\/section>/)[0];
+    assert.ok(!h.slice(h.indexOf(b) + b.length).includes("<h2"), "en dernier : aucune rubrique après");
+    assert.match(b, /<details class="pc-bientot-court"><summary class="pc-btn pc-btn-clair"><span class="pc-deplier">Voir les 6 rubriques à venir<\/span>/, "replié derrière « Voir les 6 rubriques à venir »");
     assert.equal((b.match(/class="pc-bientot-ligne"/g) || []).length, 6);
     for (const t of [TEXTES_RECHERCHE.avantStrategie, TEXTES_BIENS.avantStrategie, TEXTES_PROPOSITIONS.avantRecherche, TEXTES_RUBRIQUES.piecesVide, TEXTES_RUBRIQUES.documentsVide, TEXTES_RUBRIQUES.evenementsVide])
       assert.ok(b.includes(t), `ligne attendue : ${t}`);
@@ -427,6 +434,7 @@ await test("25. 4b à l'écran : un seul bloc « Bientôt » après les actualit
     // Envoi spontané d'un document : pour le client seulement, replié ; jamais dans l'aperçu.
     if (ls) assert.ok(!b.includes("Choisir le fichier") && !b.includes(TEXTES_RUBRIQUES.piecesEnvoyer) && !/<(input|button|form)\b/.test(b), "aperçu : aucune écriture");
     else assert.ok(b.includes(TEXTES_RUBRIQUES.piecesEnvoyer) && b.includes("Choisir le fichier") && !/<details[^>]*\sopen/.test(b), "client : envoi replié");
+    assert.ok(!/<details[^>]*\sopen/.test(b), "« Bientôt » replié par défaut");
     assert.deepEqual(motsInterditsTrouves(texteVisible(h)), [], "aucun mot interdit");
   }
   const e = html({ espace: { ...VIDES, documents: section(null, { message: "x" }), recherche: section(null, { message: "x" }) }, infos: INFOS_RIEN, pieces: PIECES_RIEN, lectureSeule: false });
@@ -470,12 +478,10 @@ await test("27. 4f (U2) : accueil de la première connexion rendu seulement quan
 });
 
 // ── Lancement 4g (C1) : deux colonnes sur ordinateur. Exemples issus des tests, données fictives. ─────
-await test("28. 4g : seuil de place réellement disponible ; répartition sans perte ni réordonnancement ; ce qu'on attend du client jamais déplacé", () => {
+await test("28. 4g / 4l : seuil de place réellement disponible ; répartition sans perte ; ce qu'on attend du client jamais relégué", () => {
   assert.equal(SEUIL_DEUX_COLONNES, 940);
   for (const l of [undefined, null, NaN, "1440", 0, 390, 820, 834, 939]) assert.equal(deuxColonnes(l), false, `une colonne : ${l}`);
   for (const l of [940, 986, 1146, 1440]) assert.equal(deuxColonnes(l), true, `deux colonnes : ${l}`);
-  assert.deepEqual([...COLONNE_LATERALE], ["conseiller", "messages", "actualites"]);
-  const sousSuite = (a, b) => { let i = 0; for (const x of b) { if (x === a[i]) i++; } return i === a.length; };
   const espace = { ...VIDES,
     taches: section([{ id: "t1", action_title: "Tâche fictive", status: "a_faire", due_date: "2026-12-20" }]),
     propositions: section([{ id: "o1", titre: "Proposition fictive", etat_reponse: "en_attente" }]),
@@ -483,15 +489,15 @@ await test("28. 4g : seuil de place réellement disponible ; répartition sans p
   const err = (x) => section(null, { message: x });
   for (const p of [planDe(VIDES), planDe(espace, { pieces: { etat: "pret", demandees: [{ id: "p1", label: "Pièce fictive" }], depots: [] } }),
     planDe({ ...VIDES, conseiller: err("c"), messages: err("m"), taches: err("t"), documents: err("d") }, { infos: { etat: "erreur" }, pieces: { etat: "erreur" } })]) {
-    const c = colonnesEspace(p);
-    assert.deepEqual([...c.principale, ...c.laterale].sort(), [...p.ordre].sort(), "aucune rubrique ajoutée ni perdue");
-    assert.ok(sousSuite(c.principale, p.ordre) && sousSuite(c.laterale, p.ordre), "l'ordre du téléphone est gardé dans chaque colonne");
-    for (const cle of p.ordre) if (p.groupes[cle] === "attente") assert.ok(c.principale.includes(cle), `attente en colonne principale : ${cle}`);
-    const attente = p.ordre.filter((cle) => p.groupes[cle] === "attente");
-    assert.deepEqual(c.principale.slice(0, attente.length), attente, "ce qu'on attend du client : en tête de la colonne principale");
-    assert.ok(c.laterale.every((cle) => COLONNE_LATERALE.includes(cle)));
+    const h = hierarchieEspace(p);
+    // Lancement 4l : chaque rubrique du plan a une place, et une seule (projet = « Votre avancement », conseiller et
+    // messages à place fixe, actualités en G).
+    const places = [...h.actions, ...h.prepare, ...h.infos, ...h.autres, ...p.ordre.filter((c) => ["conseiller", "messages"].includes(c)), ...(h.actualites ? ["actualites"] : [])];
+    assert.deepEqual([...places].sort(), p.ordre.filter((c) => c !== "projet").sort(), "aucune rubrique ajoutée, perdue ni doublée");
+    for (const cle of p.ordre) if (p.groupes[cle] === "attente" && ["pieces", "taches", "infos"].includes(cle)) assert.ok(h.actions.includes(cle), `action du client juste après « Votre avancement » : ${cle}`);
+    for (const cle of h.prepare) assert.ok(["contenu", "attente"].includes(p.groupes[cle]), `« Préparé pour vous » : seulement du contenu (${cle})`);
   }
-  assert.deepEqual(colonnesEspace({}), { principale: [], laterale: [] });
+  assert.deepEqual(hierarchieEspace({}), { actions: [], prepare: [], infos: [], autres: [], actualites: false });
 });
 await test("29. 4g à l'écran : téléphone et tablette inchangés au caractère près ; sur ordinateur, colonne principale puis colonne latérale dans le document ; erreur visible ; aperçu sans écriture", () => {
   const { html } = exiger();
@@ -502,15 +508,19 @@ await test("29. 4g à l'écran : téléphone et tablette inchangés au caractèr
     assert.ok(!tel.includes('class="pc-colonnes"') && !tel.includes("<aside"), "téléphone : une seule colonne");
     const ordi = html({ ...props, largeurForcee: 1440 });
     assert.ok(ordi.includes('<main class="pc-main pc-large">') && ordi.includes('class="pc-colonnes"'));
-    const debutLat = ordi.indexOf('<aside class="pc-col pc-col-laterale" aria-label="Votre conseiller, vos messages et les actualités">');
+    const debutLat = ordi.indexOf('<aside class="pc-col pc-col-laterale" aria-label="Votre conseiller, vos messages et vos informations">');
     assert.ok(debutLat > 0, "colonne latérale nommée pour les lecteurs d'écran");
     const titres = [...ordi.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => [m[1], m.index < debutLat ? "principale" : "laterale"]);
     const ou = Object.fromEntries(titres);
-    assert.equal(ou["Où en est votre projet ?"], "principale");
+    // Lancement 4l : à gauche l'avancement, ce qu'on attend du client et ce qui a été préparé ; à droite le
+    // conseiller, les messages, « Vos informations » (quand elle n'est pas demandée) et « Bientôt ».
+    assert.equal(ou["À faire de votre côté"], "principale");
+    assert.equal(ou["Votre avancement"], "principale");
     assert.equal(ou["Ce qui vous concerne"], "principale");
+    assert.equal(ou["Documents de votre conseiller"], "principale");
     assert.equal(ou["Votre conseiller"], "laterale");
     assert.equal(ou["Messages"], "laterale");
-    assert.equal(ou["Bientôt dans votre espace"] ?? "principale", "principale");
+    assert.equal(ou["Bientôt dans votre espace"] ?? "laterale", "laterale");
     assert.ok(ordi.indexOf("Bonjour Alice") < ordi.indexOf('class="pc-colonnes"'), "accueil au-dessus des deux colonnes");
     // Mêmes rubriques, mêmes textes : seule la disposition change.
     const h2 = (h) => [...h.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]).sort();

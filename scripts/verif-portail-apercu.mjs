@@ -75,6 +75,11 @@ const MESSAGES = "supabase/migrations/20261210220000_portail_client_invest_messa
 const SQL_MESSAGES = lire(MESSAGES);
 const CODE_MESSAGES = SQL_MESSAGES.replace(/--.*$/gm, "");
 const ROLLBACK_MESSAGES = lire("sql/202612_portail_client_invest_messages_rollback.sql");
+// Lancement 4l : date de mise à jour des étapes (une colonne ajoutée à la fin de portail_etapes ; aperçu inchangé).
+const DATE_MAJ = "supabase/migrations/20261218120000_portail_etapes_date_mise_a_jour.sql";
+const SQL_DATE_MAJ = lire(DATE_MAJ);
+const CODE_DATE_MAJ = SQL_DATE_MAJ.replace(/--.*$/gm, "");
+const ROLLBACK_DATE_MAJ = lire("sql/202612_portail_etapes_date_mise_a_jour_rollback.sql");
 const CODE_SQL = CODE_MESSAGES.slice(CODE_MESSAGES.indexOf("create or replace function public.portail_apercu_client"));
 const CORPS = (CODE_SQL.match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
 const BLOC_MESSAGES = `
@@ -208,9 +213,18 @@ const lecturesFront = () => {
   for (const src of [MON, PIE]) for (const [, v, cols] of src.matchAll(/\.from\("(portail_\w+)"\)\.select\("([^"]+)"\)/g)) m.set(v, cols);
   return m;
 };
+// Définition EN VIGUEUR depuis la tâche 3c du projet crm-frise-4-phases (migration 20261218083236) : corps de la
+// tâche 12, plus la seule date de reprise prévue dans la section « dossiers » (comme l'écran du client).
+const CODE_DATE_REPRISE = lire("supabase/migrations/20261218083236_portail_dossier_date_reprise.sql").replace(/--.*$/gm, "");
+const CORPS_EN_VIGUEUR = (CODE_DATE_REPRISE.slice(CODE_DATE_REPRISE.indexOf("create or replace function public.portail_apercu_client")).match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+const LIGNE_DOSSIERS = "select v.id, v.reference, v.libelle, v.statut, v.date_ouverture, v.lettre_mission_statut, v.lettre_mission_signee_le";
+test("4c. tâche 3c (crm-frise-4-phases) : aperçu en vigueur = corps de la tâche 12 plus la seule date de reprise des dossiers", () => {
+  assert.equal(CORPS_EN_VIGUEUR, CORPS.replace(LIGNE_DOSSIERS, `${LIGNE_DOSSIERS}, v.date_reprise_prevue`));
+  assert.notEqual(CORPS_EN_VIGUEUR, CORPS);
+});
 const lecturesSql = () => {
   const m = new Map();
-  for (const [, cols, v] of CORPS.matchAll(/select\s+((?:v\.\w+,?\s*)+)\s+from public\.(portail_\w+) v/g)) m.set(v, normalise(cols));
+  for (const [, cols, v] of CORPS_EN_VIGUEUR.matchAll(/select\s+((?:v\.\w+,?\s*)+)\s+from public\.(portail_\w+) v/g)) m.set(v, normalise(cols));
   return m;
 };
 test("5. l'aperçu lit exactement les vues de l'écran du client, avec les mêmes colonnes", () => {
@@ -275,7 +289,7 @@ async function base() {
       add column if not exists portail_visible boolean not null default false,
       add column if not exists conseiller_id uuid references public.utilisateurs(id), add column if not exists created_at timestamptz default now();
     create table public.invest_dossier_etapes (id uuid primary key default gen_random_uuid(), dossier_id uuid, operation_id uuid, etape text, statut text, date_debut date, date_fin date, commentaire text,
-      balle text, balle_utilisateur_id uuid, balle_tiers_libelle text);
+      balle text, balle_utilisateur_id uuid, balle_tiers_libelle text, updated_at timestamptz not null default now());
     create table public.invest_dossier_evenements (id uuid primary key default gen_random_uuid(), dossier_id uuid, client_id uuid, type text, resume text, survenu_le timestamptz default now(), visible_client boolean not null default false);
     create table public.invest_mission_actions (id uuid primary key default gen_random_uuid(), client_id uuid, dossier_id uuid, step_label text, action_title text, status text, due_date date, completed_at timestamptz, commentaire text,
       linked_entity_id text, source_module text);
@@ -302,6 +316,7 @@ async function base() {
   await db.exec(SQL_MEMOS);
   await db.exec(SQL_REPONSE);
   await db.exec(SQL_MESSAGES);
+  await db.exec(SQL_DATE_MAJ);
   // Jeu fictif : pour chaque client, des éléments montrés ET des éléments cachés (qui ne doivent jamais apparaître).
   await db.exec(`
     insert into public.utilisateurs (id, email, nom, role, actif) values ('${CONS_A}','cons.a@test.fr','Camille Conseil','commercial',true), ('${CONS_B}','cons.b@test.fr','Bruno Conseil','commercial',true);
@@ -420,11 +435,58 @@ test("10b. banc tâche 5b : client_doit_agir vrai exactement quand l'étape atte
     for (const interdit of ["balle", "profero", "banque", "Banque fictive", CONS_B]) assert.ok(!texte.includes(interdit), `fuite : ${interdit}`);
   }
   const cols = (await db.query(`select attname from pg_attribute where attrelid = 'public.portail_etapes'::regclass and attnum > 0 and not attisdropped order by attnum`)).rows.map((r) => r.attname);
-  assert.deepEqual(cols, ["id", "dossier_id", "etape", "statut", "date_debut", "date_fin", "client_doit_agir"]);
+  assert.deepEqual(cols, ["id", "dossier_id", "etape", "statut", "date_debut", "date_fin", "client_doit_agir", "updated_at"], "lancement 4l : updated_at ajoutée à la fin");
   const anon = await sous(db, "anon", { role: "anon" }, `select count(*)::int as n from public.portail_etapes`);
   assert.ok(anon.erreur, "anon : lecture refusée");
   const com = await sous(db, "authenticated", J.commercial, `select count(*)::int as n from public.portail_etapes`);
   assert.equal(com.rows[0]?.n ?? 0, 0, "compte sans accès portail : rien");
+});
+test("10b2. lancement 4l : la migration ne fait que redéfinir portail_etapes, UNE colonne (updated_at) ajoutée à la fin, tout le reste identique", () => {
+  const creations = [...CODE_DATE_MAJ.matchAll(/\bcreate\s+(or\s+replace\s+)?(\w+)\s+([\w.]+)/gi)].map((m) => `${m[2].toLowerCase()} ${m[3]}`);
+  assert.deepEqual(creations, ["view public.portail_etapes"], "une seule vue redéfinie, aucune fonction ni table");
+  assert.ok(!/\b(alter|drop|truncate|policy|function|security\s+definer)\b/i.test(CODE_DATE_MAJ), "ni modification d'autre objet, ni policy, ni fonction");
+  assert.ok(!/\b(insert\s+into|update\s+public|delete\s+from)\b/i.test(CODE_DATE_MAJ), "aucune écriture de données");
+  const vue = (code) => (code.match(/create or replace view public\.portail_etapes with \(security_barrier = true\) as([\s\S]*?);/) || [])[1];
+  const avant = vue(CODE_AGIR), apres = vue(CODE_DATE_MAJ);
+  assert.ok(avant && apres, "définitions lues");
+  const norm = (t) => t.replace(/\s+/g, " ").trim();
+  assert.equal(norm(apres), norm(avant.replace("coalesce(e.balle = 'client', false) as client_doit_agir", "coalesce(e.balle = 'client', false) as client_doit_agir, e.updated_at")),
+    "même définition que la tâche 5b (filtres, jointure, appartenance du client), plus e.updated_at à la fin");
+  const comm = (code) => (code.match(/comment on view public\.portail_etapes is\s+'([^']*)'/) || [])[1];
+  assert.equal(comm(CODE_DATE_MAJ), comm(CODE_AGIR), "même commentaire");
+  assert.match(CODE_DATE_MAJ, /revoke all on public\.portail_etapes from public, anon, authenticated;\s+grant select on public\.portail_etapes to authenticated;/, "mêmes droits");
+  assert.match(ROLLBACK_DATE_MAJ, /drop view public\.portail_etapes;\s+create view public\.portail_etapes with \(security_barrier = true\) as/);
+  assert.equal(norm(vue(ROLLBACK_DATE_MAJ.replace("create view public.portail_etapes", "create or replace view public.portail_etapes"))), norm(avant), "retour arrière : vue de la tâche 5b");
+  // L'aperçu « Voir comme le client » n'est PAS touché (fonction SECURITY DEFINER) : il ne lit pas la date, qui n'y
+  // est donc pas affichée ; l'écran du client la lit, avec repli sur les colonnes de la tâche 5b.
+  assert.ok(!/updated_at/.test(CORPS), "aperçu inchangé : pas de date");
+  assert.match(PORTAIL, /lire\("portail_etapes", "id,dossier_id,etape,statut,date_debut,date_fin,client_doit_agir,updated_at"\)/, "le client lit la date");
+});
+test("10b3. banc lancement 4l, deux clients : chacun ne lit que les étapes (et leurs dates) de SON dossier montré ; dossier non montré, autre client, bureau et anon : rien", async () => {
+  const toutes = (await db.query(`select id::text as id, dossier_id::text as dossier_id from public.invest_dossier_etapes`)).rows;
+  const de = (d) => toutes.filter((e) => e.dossier_id === d).map((e) => e.id).sort();
+  for (const [jt, dossier, autres] of [[J.client, DA, [DB, DA_CACHE]], [JB, DB, [DA, DA_CACHE]]]) {
+    const r = await sous(db, "authenticated", jt, `select id::text as id, dossier_id::text as dossier_id, updated_at from public.portail_etapes`);
+    assert.equal(r.erreur, null, r.erreur?.message);
+    assert.deepEqual(r.rows.map((x) => x.id).sort(), de(dossier), "exactement les étapes de son dossier montré");
+    assert.ok(r.rows.every((x) => x.dossier_id === dossier && x.updated_at !== null), "date de mise à jour présente, jamais celle d'un autre dossier");
+    for (const d of autres) assert.ok(!r.rows.some((x) => de(d).includes(x.id)), `aucune étape (ni date) du dossier ${d}`);
+    const max = await sous(db, "authenticated", jt, `select max(updated_at) as m from public.portail_etapes where dossier_id <> $1`, [dossier]);
+    assert.equal(max.rows[0].m, null, "aucune date venue d'un autre dossier");
+  }
+  assert.deepEqual(de(DA_CACHE).length, 1, "le dossier non montré a bien une étape dans la base");
+  const com = await sous(db, "authenticated", J.commercial, `select count(*)::int as n, max(updated_at) as m from public.portail_etapes`);
+  assert.deepEqual([com.rows[0]?.n ?? 0, com.rows[0]?.m ?? null], [0, null], "compte du bureau sans accès portail : rien");
+  assert.ok((await sous(db, "anon", { role: "anon" }, `select updated_at from public.portail_etapes`)).erreur, "anon : lecture refusée");
+  const opts = (await db.query(`select reloptions from pg_class where oid = 'public.portail_etapes'::regclass`)).rows[0].reloptions;
+  assert.deepEqual(opts, ["security_barrier=true"], "security_barrier conservé");
+  // Retour arrière puis ré-application : sept colonnes, puis huit ; mêmes droits.
+  await db.exec(ROLLBACK_DATE_MAJ);
+  const cols = async () => (await db.query(`select attname from pg_attribute where attrelid = 'public.portail_etapes'::regclass and attnum > 0 and not attisdropped order by attnum`)).rows.map((x) => x.attname);
+  assert.deepEqual(await cols(), ["id", "dossier_id", "etape", "statut", "date_debut", "date_fin", "client_doit_agir"]);
+  await db.exec(SQL_DATE_MAJ);
+  assert.equal((await cols()).at(-1), "updated_at");
+  assert.ok((await sous(db, "anon", { role: "anon" }, `select 1 from public.portail_etapes`)).erreur, "droits identiques après ré-application");
 });
 const SANS_MESSAGES = VU_PAR_LE_CLIENT.replace(/\n  'messages', [^\n]*\n/, "\n");
 test("10a12. retour arrière tâche 12 : messages sauvegardés, vue et fonctions retirées, aperçu de la tâche 10, égal à l'écran du client", async () => {

@@ -70,10 +70,6 @@ export const CSS_HABILLAGE = `
   .pc-oe-texte{line-height:1.55}
   .pc-oe-suite{border-radius:16px;padding:14px 16px}
   .pc-oe-suite-titre{font-weight:800}
-  .pc-oe-qui{border-radius:16px;border-left:1px solid ${C.bord};box-shadow:inset 4px 0 0 ${C.marine}}
-  .pc-oe-qui[data-qui="client"]{border-left-color:${C.bord};box-shadow:inset 4px 0 0 ${C.or};background:${C.orFond}}
-  .pc-oe-qui[data-qui="inconnu"]{border-left-color:${C.bord};box-shadow:inset 4px 0 0 ${C.rouge}}
-  .pc-oe-qui-titre{font-weight:800}
   /* Étapes du projet : lignes blanches, étape actuelle cerclée d'or */
   .pc-etape{background:${C.carte};border:1px solid ${C.bord};border-radius:14px}
   .pc-etape[data-marque="actuelle"]{background:${C.orFond};box-shadow:none;border:2px solid ${C.or}}

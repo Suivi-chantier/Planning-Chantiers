@@ -180,7 +180,7 @@ portail. Affichage :
 | Bouton « Cocher « jalon » » | ✓ `jalonCochable` + `preparerJalon` (`invest_dossier_jalons`) | 2 |
 | Dernier échange | ✓ `invest_notes` de type appel / rendez-vous / relance (`derniersContacts`, même date que la Synthèse) | 2 |
 | Dossier : informations de la mission (projet, signée le, compromis, prochaine action, échéance) | ✓ `invest_dossiers.libelle`, `type_mission`, `lettre_mission_signee_le` ; `invest_dossier_acquisitions.compromis_signe_le` ; étape en cours | 3 |
-| Modification sur place tracée | ✓ déclencheur de journal `invest_dossiers_journal` (dossier) ; ✗ pas de trace pour `invest_clients` (budget, apport) | 3 / 7 |
+| Modification sur place tracée | ✓ déclencheur de journal `invest_dossiers_journal` (dossier) ; ✗ aucun journal sur `invest_clients` (budget, apport) ni sur `invest_dossier_banques` / `invest_dossier_financements` (vérifié sur les déclencheurs de la base) | 3 / 7 |
 | Financement : banques, statut, montant, taux, depuis | ✓ `invest_dossier_banques` (banque, statut dont « accord de principe » / « offre reçue », montant demandé / accordé, taux_pct, demande_le / reponse_le) | 3 |
 | Financement : statut du dossier bancaire | ✓ `invest_dossier_financements.dossier_statut`, `transmis_le` | 3 |
 | Financement : courtier | ✓ seulement dans le questionnaire de la mission (`questionnaire_data.banque__courtier`, `banque__courtier_nom`) ; ✗ aucune colonne dans le financement | 3 (question 2) |

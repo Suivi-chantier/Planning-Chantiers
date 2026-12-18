@@ -382,8 +382,10 @@ const texteVisible = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/
 const CAS = { complet: S(LIGNES), vide: S([]), erreur: S(null, { message: "relation portail_propositions does not exist" }), chargement: undefined };
 test("20. carte juste après les biens ; détail dépliable ; chaque bloc de chiffres porte la mention ; adresse ou ville", () => {
   const h = html(CAS.complet);
-  // Lancement 4b : recherche et biens vides sont regroupés dans « Bientôt » ; la proposition suit la carte du conseiller.
-  assert.match(h, /id="pc-conseiller"[\s\S]*?<\/section><section class="pc-carte" id="pc-propositions"/, "première rubrique à contenu, après le conseiller");
+  // Lancement 4b : recherche et biens vides sont regroupés dans « Bientôt ». Lancement 4l : la proposition ouvre
+  // « Préparé pour vous », avant la carte du conseiller.
+  assert.match(h, /<h2 class="pc-groupe">Préparé pour vous<\/h2><section class="pc-carte" id="pc-propositions"/, "première rubrique de « Préparé pour vous »");
+  assert.ok(h.indexOf('id="pc-propositions"') < h.indexOf('id="pc-conseiller"'), "avant la carte du conseiller");
   assert.ok(h.indexOf('id="pc-biens"') > h.indexOf('id="pc-bientot"'), "biens vides dans « Bientôt »");
   const c = carte(h), t = texteVisible(c);
   for (const x of ["Vos propositions d'investissement", "Immeuble fictif", "Quatre lots loués", "Situation : Villetest · Centre", "Adresse du bien : 12 rue Fictive, 99000 Villetest", "Reçue le 08/12/2026",
