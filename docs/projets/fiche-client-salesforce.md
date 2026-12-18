@@ -99,8 +99,8 @@ maintenus, notamment l'étape 8 (droits du portail client).
 | 2 | En-tête chiffré + chemin en chevrons + bouton jalon | en ligne | contrôles verts | verif : mêmes chiffres que la frise | #881 fusionnée le 18/12/2026 (commit 3af3295d, déploiement vérifié) |
 | 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | en ligne | contrôles verts + migration additive vérifiée (colonne courtier, appliquée) | verif : Financement coche les jalons ; rien supprimé | #883 fusionnée le 18/12/2026 (commit 43d61e53, déploiement vérifié, migration 20261218111113 appliquée) |
 | 4 | Colonne Activité + onglet Historique | en ligne | contrôles verts | verif : saisie en une fois, À venir / Passé | #885 fusionnée le 18/12/2026 (commit 2505bb4a, déploiement vérifié) |
-| 5 | Onglet Biens | en cours | contrôles verts + migration additive vérifiée (avis_client, visite_le, appliquée) | verif : statuts et avis des propositions ; « visité » coche Visites | #887 |
-| 6 | Onglet Documents | à faire | contrôles verts | verif : acte via `signatureNotaire.mjs` | — |
+| 5 | Onglet Biens | en ligne | contrôles verts + migration additive vérifiée (avis_client, visite_le, appliquée) | verif : statuts et avis des propositions ; « visité » coche Visites | #887 fusionnée le 18/12/2026 (commit 20b3f10b, déploiement vérifié, migration 20261218204432 appliquée) |
+| 6 | Onglet Documents | en cours | contrôles verts | verif : acte via `signatureNotaire.mjs` ; toutes les pièces reprises ; aucune suppression nouvelle | #888 |
 | 7 | Onglet Profil (saisie conseiller) | à faire | contrôles verts + migration additive vérifiée | verif : « non renseigné » visible | — |
 | 8 | Questionnaire du profil sur le portail client | à faire | **arrêt : droits du portail** | verif d'étanchéité à deux clients | — |
 | 9 | Journal + guide du conseiller | à faire | contrôles verts | entrée `journalMaj.js` ; guide à jour | — |
@@ -138,6 +138,11 @@ maintenus, notamment l'étape 8 (droits du portail client).
   ajoutées à `invest_propositions` (migration additive 20261218204432) ; la
   raison du refus reprend le motif d'écart existant (liste partagée avec
   l'espace client). Le jalon « Visites » lit `visite_le` (première date).
+- 18/12/2026 — Tâche 6 : l'onglet « Documents » reprend toute la partie documents
+  de « Patrimoine & documents », qui devient « Patrimoine » (clé conservée) en
+  attendant l'onglet Profil (tâche 7). Dans la fiche client, l'écran Documents de
+  la mission est montré sans Remplacer / Retirer le fichier / Supprimer la ligne
+  (aucune suppression nouvelle) ; ces gestes restent dans la fiche mission.
 
 ## Comptes rendus
 - 18/12/2026 — Matthieu : « ok, enchaîne avec la fiche client ». Tâche 1
@@ -498,6 +503,46 @@ réponse à la question 1 change la source de l'apport, seul `besoinClient` /
 - Réponse dans l'espace client : envoi d'une proposition d'investissement portant sur le même bien (opportunité →
   `bien_id`), le plus récent ; même composant que « Propositions envoyées ». 0 envoi en base aujourd'hui.
 - Pas d'ajout de bien depuis la fiche (il reste dans la mission) ; pas de suppression.
+
+**Points en suspens** : aucun pour Matthieu.
+
+### Tâche 6 — 18/12/2026 (sous-agent)
+
+- Demande de fusion #888, branche `claude/fiche-client-t6-1797627520`. Aucune migration, aucune écriture
+  nouvelle, aucun droit modifié, `src/access.js` inchangé (fiche dans la page « CRM Clients », mêmes personnes
+  qu'avant).
+- Ce que voit le conseiller : onglets Dossier · Biens · **Documents** · Suivi · **Patrimoine**. Documents :
+  (1) « Documents des missions » : une carte par mission (en cours dépliée, closes repliées, consultation seule),
+  ligne « Acte authentique » (« Acte signé le … » + lien, sinon « aucun acte authentique rangé »), puis les pièces du
+  client et documents Profero par catégorie — l'écran Documents de la mission (déposer, ouvrir, statut, partager,
+  préparer la liste standard) ; (2) « Pièces suivies » du client (liste de `strategie_data`, « Demander », dépôts à
+  vérifier, pièces de l'étude, fichiers Drive) déplacées telles quelles ; (3) « Pièces demandées dans l'espace
+  client » (collecte de l'étude : demandé / reçu / reçu, à vérifier / reçu (validé)) et « Dépôts du client » (à
+  vérifier / accepté / refusé + motif), bouton vers l'étude pour demander ou valider. Lecture impossible en rouge.
+- Fichiers : `ficheDocumentsVue.mjs` (+ façade, module pur : `documentsMissions`, `piecesPortail`),
+  `OngletDocumentsFiche.jsx` (nouveau, écran), `DocumentsMission.jsx` (propriété `suppression`, vraie par défaut :
+  la fiche mission ne change pas), `crmV2Vue.mjs` (onglet Documents, « Patrimoine », clé « documents » → Documents),
+  `FicheClientV2.jsx` (branchement ; Patrimoine seul), commentaires de `FicheDocuments.jsx` / `FichePatrimoine.jsx`,
+  `scripts/verif-fiche-client-documents.mjs` (8 contrôles, lot `rapides-3`), entrée `journalMaj.js`. Vérifications
+  adaptées : `verif-crm-fiche-client-bandeau`, `verif-crm-suivi-sur-place`, `verif-invest-crm-v2`,
+  `verif-fiche-client-v1`, `verif-crm-mission-ensemble-allegee`, `verif-fiche-client-dossier`. En local : ces
+  scripts, `verif-fiche-client-biens`, `verif-invest-documents-ecran`, `verif-invest-signature-notaire` et
+  `verif-regroupement-verifications` verts.
+
+**Choix faits**
+
+- Acte : `acteSigneVue` sur les lignes « Acte authentique » de chaque mission, lues en une seule requête pour toutes
+  les missions ; lien signé de 5 minutes sur le même bucket que `ActeSigne.jsx`. Aucun libellé recalculé.
+- Avancement « X / Y pièces reçues » par `avancementPieces` (l'acte n'y entre pas, comme dans la mission).
+- Aucune suppression nouvelle : dans la fiche client, Remplacer (qui efface l'ancien fichier), Retirer le fichier et
+  Supprimer la ligne sont masqués ; ils restent dans la fiche mission.
+- Pièces demandées dans l'espace client : celles de la collecte de l'étude au statut Demandé / Reçu / Validé /
+  À vérifier (mêmes statuts que « Prêt pour le portail », le client voit les « Demandé ») ; les « À demander » ne sont
+  pas montrées comme demandées. Dépôts : ceux que le client voit lui-même (à vérifier, accepté, refusé).
+- Le panneau latéral « Documents du client » du Suivi reste ; depuis l'onglet Documents, la fiche s'y place.
+- Données réelles (lecture seule du 18/12/2026) : 24 lignes de pièces sur 2 missions, 0 acte authentique, 0 dépôt du
+  client, 6 clients avec une liste de pièces suivies, 1 client avec des pièces demandées dans son espace (3 demandées,
+  11 reçues).
 
 **Points en suspens** : aucun pour Matthieu.
 

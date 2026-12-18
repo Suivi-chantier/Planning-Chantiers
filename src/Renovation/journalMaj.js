@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-18",
     type: "amelioration",
+    titre: "Fiche client Invest : nouvel onglet « Documents » qui regroupe toutes les pièces du client, acte authentique compris",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Cinquième étape de la nouvelle fiche client (maquette « style Salesforce »). Un onglet « Documents » apparaît juste après « Biens » : on y trouve, au même endroit, les pièces et documents de chaque mission rangés par catégorie (pièces du client, documents Profero), l'acte authentique de chaque mission (« Acte signé le … » avec le lien pour l'ouvrir, ou « aucun acte authentique rangé »), la liste des pièces suivies du client avec le bouton « Demander », les pièces demandées au client dans son espace (demandé / reçu) et ce qu'il y a déposé, et les fichiers Drive du client. L'ancien onglet « Patrimoine & documents » ne garde que le patrimoine et s'appelle désormais « Patrimoine ».",
+    comment: "Ouvrir un client, puis l'onglet « Documents ». Chaque mission a sa carte (la mission en cours dépliée, les missions closes repliées et en consultation seule) : déposer un fichier, l'ouvrir, changer le statut d'une pièce ou partager un document avec le client se fait comme dans l'onglet Documents de la mission. Remplacer ou retirer un fichier et supprimer une ligne restent dans la fiche mission (« Voir la mission complète »). Une liste qui n'a pas pu être lue l'écrit en rouge (« lecture impossible ») au lieu d'afficher une liste vide. Les anciens liens vers les documents du client ouvrent ce nouvel onglet.",
+  },
+  {
+    date: "2026-12-18",
+    type: "amelioration",
     titre: "Fiche client Invest : nouvel onglet « Biens » avec les biens proposés au client, leur visite, l'avis du client et la raison d'un refus",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Quatrième étape de la nouvelle fiche client (maquette « style Salesforce »). Un onglet « Biens » apparaît juste après « Dossier » : tous les biens proposés au client, rangés par statut (À analyser, Proposé, Visite prévue, Visité, Retenu, Refusé) avec un filtre par statut. Pour chaque bien : adresse, prix, rentabilité (celle déjà notée dans le Stock de biens, jamais recalculée), mission, date de proposition, date de visite, avis du client, raison du refus, commentaire du conseiller et réponse du client dans son espace s'il en a donné une. Deux informations nouvelles se notent désormais par bien : l'avis du client et la date de visite. Quand un bien passe « Visité », le jalon « Visites » se coche tout seul en haut de la fiche, à la date de la première visite. Une information absente est écrite « non renseigné ».",

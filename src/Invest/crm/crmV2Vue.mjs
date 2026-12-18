@@ -40,17 +40,21 @@ export const ONGLETS_CLIENT = Object.freeze([
   { cle: "dossier", libelle: "Dossier" },
   // Projet fiche-client-salesforce, tâche 5 : biens proposés au client (statut, visite, avis, raison du refus).
   { cle: "biens", libelle: "Biens" },
+  // Tâche 6 : toutes les pièces du client (missions, acte, pièces suivies, espace client, Drive). La partie documents
+  // de l'ancien onglet « Patrimoine & documents » y est reprise en entier : cet onglet devient « Patrimoine » (clé
+  // conservée pour les liens existants) en attendant l'onglet Profil (tâche 7).
+  { cle: "documents", libelle: "Documents" },
   { cle: "ensemble", libelle: "Suivi" },
-  { cle: "patrimoine_documents", libelle: "Patrimoine & documents" },
+  { cle: "patrimoine_documents", libelle: "Patrimoine" },
 ]);
 
 /**
  * Anciennes clés d'onglet (liens existants, écrans mission, notifications) → onglet actuel.
- * Missions est regroupé dans Suivi ; Patrimoine et Documents dans « Patrimoine & documents ».
+ * Missions est regroupé dans Suivi ; Patrimoine dans « Patrimoine » ; « documents » est un onglet (tâche 6).
  */
 export const ONGLET_HERITE = Object.freeze({
   historique: ONGLET_PAR_DEFAUT, activite: ONGLET_PAR_DEFAUT, structuration: "ensemble", operations: "ensemble",
-  missions: "ensemble", patrimoine: "patrimoine_documents", documents: "patrimoine_documents",
+  missions: "ensemble", patrimoine: "patrimoine_documents",
 });
 export const ongletValide = (cle) => (ONGLETS_CLIENT.some((o) => o.cle === cle) ? cle : ONGLET_HERITE[cle] ?? ONGLET_PAR_DEFAUT);
 
