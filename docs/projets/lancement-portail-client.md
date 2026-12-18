@@ -117,7 +117,7 @@ Premier découpage, à revoir après la validation de Matthieu.
 | 4j | Habillage « D — Clarté Profero » de l'espace client (choix de Matthieu et François sur maquettes) : fond ivoire pâle, cartes blanches arrondies, bandeau bleu nuit à filet or, or pour l'étape en cours, police Manrope installée avec l'application ; textes et règles d'affichage inchangés | en ligne (16/12/2026) | auto | 18 contrôles verts ; captures avant / après sur FRANÇOIS TEST (`captures/lancement-t4j/`) ; en production : police Manrope et fond ivoire constatés sur `/espace-client` ; application ouverte, 0 erreur | #749 |
 | 4k | Engagement de réponse aux messages ramené de 72 h à 24 h ouvrées : texte affiché au client, échéance et alertes du bureau, texte de la notification (fonction `invest_portail_messages_alerte`, non SECURITY DEFINER, texte seul) | en ligne (17/12/2026) — fonctions d'e-mail redéployées le 18/12 (invitation v7, récapitulatif v3, texte seul) | auto (migration de texte vérifiée) | 18 contrôles verts ; migration `20261217233000_portail_messages_engagement_24h_ouvrees` appliquée, fonction identique hormis le texte, toujours non SECURITY DEFINER ; captures (`captures/lancement-t4k/`) ; application ouverte après déploiement | #859 |
 | 4l | Nouvelle organisation de l'espace client (maquettes du 17/12) : en-tête personnalisé avec « Dernière mise à jour », bloc « À faire de votre côté », « Votre avancement » avec les 11 étapes repliées, « Préparé pour vous », conseiller compact et bouton fixe « Contacter … » sur téléphone, actualités courtes, « Bientôt » replié en dernier ; ajout de la date de mise à jour des étapes à la vue client `portail_etapes` (droits : accord de Matthieu du 17/12) | en ligne (18/12/2026) | arrêt levé par l'accord du 17/12 pour la date ; auto pour le reste | contrôles verts dont étanchéité à deux clients ; captures avant / après ; longueur téléphone mesurée | #878 |
-| 4m | Récapitulatif hebdomadaire : modèle d'e-mail actuel (téléphone du conseiller mis en forme) ; semaine sans nouveauté sur le dossier → e-mail qui met en avant l'actualité économique et immobilière validée (3 articles au plus) ; ni nouveauté ni article → aucun e-mail ; envoi réel toujours coupé | en cours | auto ; arrêt si la lecture des actualités touche aux droits ; redéploiement approuvé par Matthieu le 18/12 | contrôles verts ; aperçus des deux versions de l'e-mail ; fonction redéployée identique à main | |
+| 4m | Récapitulatif hebdomadaire : modèle d'e-mail actuel (téléphone du conseiller mis en forme) ; semaine sans nouveauté sur le dossier → e-mail qui met en avant l'actualité économique et immobilière validée (3 articles au plus) ; ni nouveauté ni article → aucun e-mail ; envoi réel toujours coupé | en ligne (18/12/2026) — fonction `portail-recap-hebdo` redéployée (v4, identique à main) ; envoi réel toujours coupé | auto ; arrêt si la lecture des actualités touche aux droits ; redéploiement approuvé par Matthieu le 18/12 | contrôles verts ; aperçus des deux versions de l'e-mail ; fonction redéployée identique à main | #882 |
 | 6 | Suivi d'adoption : invité / connecté / actif / messages, par client | à faire | auto | | |
 | 7 | Vague pilote (2 à 5 clients choisis par Matthieu) | à faire | arrêt (envoi réel) | connexions des pilotes constatées | |
 | 8 | Lancement général par vagues | à faire | arrêt par vague | tableau d'adoption | |
@@ -367,6 +367,15 @@ Premier découpage, à revoir après la validation de Matthieu.
   l'autre : aucun e-mail ; erreur : aucun e-mail) et acceptée : « OK, ça me
   va ». Elle remplace, pour ce cas, la règle « une semaine sans nouveauté
   n'envoie pas d'e-mail vide ». Tâche 4m ajoutée.
+
+- **18/12/2026** — Tâche 4m en ligne (#882), fonction `portail-recap-hebdo`
+  redéployée v3 → v4, 5 fichiers identiques à main, modèle d'e-mail actuel.
+  Actualités lues par la fonction en SELECT avec la clé de service, mêmes
+  filtres que l'espace client : aucun droit touché. Fenêtre : articles
+  validés pendant la semaine du récapitulatif. Points relevés sur l'aperçu :
+  titre et résumé de chaque article au même style (le modèle n'a pas de
+  gras) ; ligne « Votre prochaine action : faire les actions qui vous
+  attendent dans votre espace client » peu naturelle.
 
 ## Comptes rendus
 
