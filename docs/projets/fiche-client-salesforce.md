@@ -96,8 +96,8 @@ maintenus, notamment l'étape 8 (droits du portail client).
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Inventaire des données de la fiche (requête réelle, lecture seule) + module pur `ficheClientVue.mjs` | en ligne | contrôles verts | tableau source par information ; « non renseigné » jamais 0 | #879 fusionnée le 18/12/2026 (commit f1c995b3, déploiement vérifié) |
-| 2 | En-tête chiffré + chemin en chevrons + bouton jalon | en cours | contrôles verts | verif : mêmes chiffres que la frise | #881 |
-| 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | à faire | contrôles verts (+ migration additive vérifiée si besoin) | verif : Financement coche les jalons ; rien supprimé | — |
+| 2 | En-tête chiffré + chemin en chevrons + bouton jalon | en ligne | contrôles verts | verif : mêmes chiffres que la frise | #881 fusionnée le 18/12/2026 (commit 3af3295d, déploiement vérifié) |
+| 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | en cours | contrôles verts + migration additive vérifiée (colonne courtier, appliquée) | verif : Financement coche les jalons ; rien supprimé | PR_T3 |
 | 4 | Colonne Activité + onglet Historique | à faire | contrôles verts | verif : saisie en une fois, À venir / Passé | — |
 | 5 | Onglet Biens | à faire | contrôles verts | verif : statuts et avis des propositions | — |
 | 6 | Onglet Documents | à faire | contrôles verts | verif : acte via `signatureNotaire.mjs` | — |
@@ -123,6 +123,14 @@ maintenus, notamment l'étape 8 (droits du portail client).
   fiche client (la fiche est l'outil quotidien des conseillers).
 - 18/12/2026 — Questions de la tâche 1 posées à Matthieu ; en attendant,
   l'en-tête prend l'apport de la fiche client (question 1, choix par défaut).
+- 18/12/2026 — Réponses de Matthieu aux questions de la tâche 1 : (1) apport :
+  celui de la fiche client, confirmé (rien à changer) ; (2) courtier : « ajoute
+  le champ courtier » → colonne facultative `courtier` ajoutée à
+  `invest_dossier_financements` (migration additive, tâche 3), modifiable sur
+  place dans le bloc Financement ; si elle est vide, le courtier du
+  questionnaire de mission est montré en suggestion, jamais recopié ; (3)
+  échanges notés ailleurs : « Non » → la règle du dernier échange (notes appel /
+  rendez-vous / relance) reste telle quelle.
 
 ## Comptes rendus
 - 18/12/2026 — Matthieu : « ok, enchaîne avec la fiche client ». Tâche 1

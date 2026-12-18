@@ -31,6 +31,12 @@ import { derniersContacts } from "./crmV2Vue.mjs";
 import { lignesArchive, estArchive } from "./clotureDossier.mjs";
 import { etatDecalage } from "./decalageDossier.mjs";
 import { STATUTS_DOSSIER, STATUTS_DOSSIER_NON_CLOS } from "../dossiers/parcours.mjs";
+import { pilotageDossier, etapeAAgir } from "../dossiers/pilotage.mjs";
+import { offreDe, patchLettre } from "../dossiers/offres.mjs";
+import { gestesDisponibles, preparerGeste } from "../dossiers/transitions.mjs";
+import { gestesTache, STATUTS_TACHE_OUVERTE } from "./tacheEtat.mjs";
+import { STATUTS_BANQUE, STATUTS_DOSSIER as STATUTS_DOSSIER_BANCAIRE, STATUTS_RETENABLES, erreursBanque, ligneBanqueAEcrire } from "../dossiers/calculFinancement.mjs";
+import { valeurDe } from "../dossiers/questionnaireDossier.mjs";
 
 export const NON_RENSEIGNE = "non renseigné";
 export const LECTURE_IMPOSSIBLE = "lecture impossible";
@@ -313,4 +319,270 @@ export function ligneDuDossier({ dossier = null, client = null, etapes = [], tac
 /** Libellé « + N autre(s) mission(s) en cours » ; null s'il n'y en a pas. */
 export function autresMissionsTexte(n) {
   return n > 0 ? `+ ${n} autre${n > 1 ? "s" : ""} mission${n > 1 ? "s" : ""} en cours` : null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Onglet « Dossier » (projet fiche-client-salesforce, tâche 3) : missions empilées, blocs « Informations de la mission »,
+// « Financement » (à partir de la phase Achat) et « Tâches de l'étape ». Toujours aucun recalcul :
+//   · étape où agir, prochaine action, échéance : pilotageDossier → etapeAAgir (l'étape dont actionDuJour tire la
+//     prochaine action de la carte de la frise) ; modification : preparerGeste (transitions.mjs), le geste d'étape de
+//     la mission ; lettre de mission : patchLettre (offres.mjs), le geste de la fiche mission ;
+//   · compromis, dossier bancaire, offre de prêt : les JALONS lus par vueJalons — mêmes états, dates et sources que le
+//     chemin des 4 phases et la frise ;
+//   · financement : les lignes invest_dossier_financements / invest_dossier_banques lues par le chargement des phases
+//     (sourcesPhases.mjs) — les MÊMES lignes qui cochent « Dossier bancaire » et « Offre de prêt ». Le bloc ne coche
+//     rien lui-même : un dossier « prêt » / « transmis » ou une banque en « offre reçue » est relu, et phasesCrm coche
+//     le jalon ;
+//   · courtier : colonne invest_dossier_financements.courtier (réponse de Matthieu du 18/12/2026 : « ajoute le champ
+//     courtier ») ; vide : le courtier déclaré dans le questionnaire de la mission est montré en SUGGESTION, jamais
+//     recopié.
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Le Financement s'affiche à partir de cette phase du chemin. */
+export const PHASE_FINANCEMENT = "achat";
+export const SOURCE_COURTIER = "financement de la mission";
+export const SOURCE_COURTIER_QUESTIONNAIRE = "questionnaire de la mission (déclaration du client)";
+const RANG_ACHAT = PHASES_CRM.findIndex((p) => p.cle === PHASE_FINANCEMENT);
+
+const nombreOuNull = (v) => { if (v == null || v === "") return null; const n = Number(String(v).replace(/\s/g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+const pourcent = (n) => (n === null ? null : `${String(Math.round(n * 100) / 100).replace(".", ",")} %`);
+const vide = (v) => v === null || v === undefined || v === "";
+const champ = (cle, libelle, valeur, { source = null, modifiable = null, attention = false, texteAbsent = NON_RENSEIGNE } = {}) => ({
+  cle, libelle, valeur: vide(valeur) ? null : valeur, texte: vide(valeur) ? texteAbsent : String(valeur), renseigne: !vide(valeur), source, modifiable, attention,
+});
+
+/** Jalon lu par vueJalons (toutes phases), ou null si la phase n'est pas lisible. */
+function jalonLu(dossier, phases, cle) {
+  const ph = phasesNormalisees(phases);
+  const lu = ph?.parDossier.get(dossier?.id);
+  if (!lu?.donnees || ph.erreurs.length) return null;
+  const v = vueJalons(lu.donnees, lu.lignes || []);
+  return v.phases.flatMap((p) => p.jalons).find((j) => j.cle === cle) ?? null;
+}
+
+function texteJalon(j) {
+  if (!j) return { etat: "inconnu", texte: LECTURE_IMPOSSIBLE, date: null, source: null, fait: false };
+  const fait = j.etat === "fait";
+  return { etat: j.etat, texte: fait ? (j.date ? `atteint le ${dateFr(j.date)}` : "atteint (date non renseignée)") : String(j.etatLibelle || NON_RENSEIGNE).toLowerCase(),
+    date: j.date ?? null, source: j.source ?? null, fait };
+}
+
+/**
+ * Informations de la mission (bloc repliable, modifiable sur place).
+ * @param donnees { dossier, etapes, taches, utilisateurs, phases }
+ * @returns {{ champs, etape, modifiable, raison }} — chaque champ : { cle, libelle, valeur, texte, renseigne, source,
+ *   modifiable: null | { type: "texte"|"date", cible: "dossier"|"lettre"|"etape", … } } ; null = lecture seule.
+ */
+export function informationsMission({ dossier = null, etapes = [], taches = [], utilisateurs = [], phases = null } = {}, aujourdhui) {
+  if (!dossier?.id) return { champs: [], etape: null, modifiable: false, raison: "mission inconnue" };
+  const enCours = STATUTS_DOSSIER_NON_CLOS.includes(dossier.statut);
+  const p = enCours ? pilotageDossier({ dossier, etapes, taches, utilisateurs, aujourdhui }) : null;
+  const aAgir = etapeAAgir(p);
+  const ligneEtape = aAgir ? liste(etapes).find((e) => e.id === aAgir.id) ?? null : null;
+  const gestes = ligneEtape ? gestesDisponibles(ligneEtape).map((g) => g.cle) : [];
+  const offre = offreDe(dossier.type_mission);
+  const lettreSignee = dossier.lettre_mission_statut === "signee";
+  const compromis = texteJalon(jalonLu(dossier, phases, "compromis_signe"));
+  const nomEtape = aAgir?.libelle ?? null;
+  const champs = [
+    champ("mission", "Mission", [dossier.reference || "sans référence", offre.court || offre.libelle].filter(Boolean).join(" · "), { source: "mission" }),
+    champ("projet", "Projet", texte(dossier.libelle) || null, { source: "mission",
+      modifiable: enCours ? { type: "texte", cible: "dossier", maxLongueur: 200, valeur: texte(dossier.libelle) } : null }),
+    champ("signee_le", "Lettre de mission signée le", lettreSignee && jour(dossier.lettre_mission_signee_le) ? dateFr(jour(dossier.lettre_mission_signee_le)) : null, {
+      source: `lettre de mission : ${dossier.lettre_mission_statut ? String(dossier.lettre_mission_statut).replace(/_/g, " ") : NON_RENSEIGNE}`,
+      modifiable: enCours ? { type: "date", cible: "lettre", valeur: jour(dossier.lettre_mission_signee_le) ?? "", max: aujourdhui } : null }),
+    champ("compromis", "Compromis signé", compromis.fait ? (compromis.date ? dateFr(compromis.date) : "signé (date non renseignée)") : null, {
+      source: compromis.source || "onglet Acquisition de la mission", texteAbsent: compromis.etat === "inconnu" ? LECTURE_IMPOSSIBLE : NON_RENSEIGNE }),
+    champ("etape", "Étape en cours", nomEtape ? `${nomEtape}${aAgir.statut !== "en_cours" ? ` (${String(aAgir.statutLibelle || "").toLowerCase()})` : ""}` : null,
+      { source: "étape de la mission", texteAbsent: enCours ? "aucune étape en cours" : "mission close" }),
+    champ("prochaine_action", "Prochaine action", aAgir?.prochaineAction ?? null, { source: nomEtape ? `étape ${nomEtape}` : "aucune étape en cours",
+      modifiable: ligneEtape && gestes.includes("prochaine_action") ? { type: "texte", cible: "etape", geste: "prochaine_action", etapeId: ligneEtape.id, maxLongueur: 300, valeur: aAgir?.prochaineAction ?? "" } : null }),
+    champ("echeance", "Échéance", aAgir?.echeance ? dateFr(aAgir.echeance) : null, { source: nomEtape ? `étape ${nomEtape}` : "aucune étape en cours",
+      attention: !!aAgir?.echeanceDepassee,
+      modifiable: ligneEtape && gestes.includes("echeance") ? { type: "date", cible: "etape", geste: "echeance", etapeId: ligneEtape.id, valeur: aAgir?.echeance ?? "" } : null }),
+  ];
+  return { champs, etape: aAgir ? { id: aAgir.id, cle: aAgir.etape, libelle: aAgir.libelle } : null, modifiable: enCours,
+    raison: enCours ? null : "mission close : consultation seule" };
+}
+
+/**
+ * Prépare une modification sur place d'un champ des Informations de la mission (rien n'est écrit si `erreurs` n'est pas
+ * vide ; une valeur vide est refusée : rien n'est effacé). Préparations existantes : patchLettre, preparerGeste.
+ * @returns {{ table, id, patch, erreurs }}
+ */
+export function preparerChampMission({ dossier, etapes = [], champ: c, saisie }, aujourdhui) {
+  const non = (m) => ({ table: null, id: null, patch: null, erreurs: [m] });
+  const m = c?.modifiable;
+  if (!dossier?.id || !m) return non("Ce champ n'est pas modifiable ici.");
+  if (!STATUTS_DOSSIER_NON_CLOS.includes(dossier.statut)) return non("Mission close : consultation seule.");
+  const v = texte(saisie);
+  if (m.cible === "dossier") {
+    if (!v) return non("Le projet ne peut pas être vide (rien n'est effacé).");
+    if (v.length > (m.maxLongueur ?? 200)) return non(`${m.maxLongueur ?? 200} caractères au plus.`);
+    return { table: "invest_dossiers", id: dossier.id, patch: { libelle: v }, erreurs: [] };
+  }
+  if (m.cible === "lettre") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return non("Indiquez la date de signature (rien n'est effacé).");
+    try { return { table: "invest_dossiers", id: dossier.id, patch: patchLettre(dossier, "signee", v, aujourdhui), erreurs: [] }; }
+    catch (e) { return non(e.message); }
+  }
+  if (m.cible === "etape") {
+    const ligne = liste(etapes).find((e) => e.id === m.etapeId);
+    if (!ligne) return non("Étape introuvable : rechargez la fiche.");
+    if (!v) return non(m.geste === "echeance" ? "Indiquez une date (rien n'est effacé)." : "La prochaine action ne peut pas être vide (rien n'est effacé).");
+    if (m.maxLongueur && v.length > m.maxLongueur) return non(`${m.maxLongueur} caractères au plus.`);
+    const r = preparerGeste(ligne, m.geste, m.geste === "echeance" ? { echeance: v } : { prochaine_action: v, prochaine_action_id: ligne.prochaine_action_id ?? "" }, aujourdhui);
+    return r.erreurs.length ? non(r.erreurs.join(" ")) : { table: "invest_dossier_etapes", id: ligne.id, patch: r.patch, erreurs: [] };
+  }
+  return non("Champ inconnu.");
+}
+
+/**
+ * Courtier du financement : colonne invest_dossier_financements.courtier. Vide : suggestion lue dans le questionnaire
+ * de la mission (« indiqué dans le questionnaire : X »), jamais recopiée ; sinon « non renseigné ».
+ */
+export function courtierFinancement(financement, dossier) {
+  const saisi = texte(financement?.courtier);
+  const r = dossier?.questionnaire_data || {};
+  const oui = valeurDe(r, "banque__courtier");
+  const nom = texte(valeurDe(r, "banque__courtier_nom"));
+  const suggestion = oui === "non" ? null : nom || null;
+  if (saisi) return { valeur: saisi, texte: saisi, renseigne: true, source: SOURCE_COURTIER, suggestion: null };
+  return { valeur: null, texte: NON_RENSEIGNE, renseigne: false, source: SOURCE_COURTIER,
+    suggestion: suggestion ? { texte: `indiqué dans le questionnaire : ${suggestion}`, valeur: suggestion, source: SOURCE_COURTIER_QUESTIONNAIRE } : null };
+}
+
+/**
+ * Bloc « Financement » d'une mission : visible à partir de la phase Achat (phase du chemin, cheminFiche). Avant Achat,
+ * il reste visible si des données de financement existent déjà (rien n'est caché ni perdu).
+ * @param donnees { dossier (ligne invest_dossiers complète), phases { erreurs, parDossier } }
+ */
+export function financementMission({ dossier = null, phases = null } = {}) {
+  const ph = phasesNormalisees(phases);
+  const lu = dossier?.id ? ph?.parDossier.get(dossier.id) : null;
+  const lisible = !!lu?.donnees && !(ph?.erreurs.length);
+  const chemin = cheminFiche({ dossier, phases });
+  const rang = chemin.phase ? PHASES_CRM.findIndex((p) => p.cle === chemin.phase.cle) : -1;
+  const financement = lisible ? lu.donnees.financement ?? null : null;
+  const banquesLues = lisible ? liste(lu.donnees.banques) : [];
+  const aDesDonnees = !!financement || banquesLues.length > 0;
+  let visible; let raison;
+  if (!ph) { visible = false; raison = "lecture des phases en cours…"; }
+  else if (!lisible) { visible = false; raison = ph.erreurs.length ? `financement : ${LECTURE_IMPOSSIBLE} (${ph.erreurs.join(" · ")})` : `financement : ${LECTURE_IMPOSSIBLE}`; }
+  else if (rang >= RANG_ACHAT) { visible = true; raison = null; }
+  else if (aDesDonnees) { visible = true; raison = `affiché car des données de financement existent déjà (phase : ${chemin.phase?.libelle ?? "non déterminée"})`; }
+  else { visible = false; raison = `le financement s'affiche à partir de la phase Achat (phase actuelle : ${chemin.phase?.libelle ?? (chemin.etat === "hors_frise" ? "hors frise" : "non déterminée")})`; }
+
+  const banques = banquesLues.slice().sort((a, b) => String(a.created_at ?? "").localeCompare(String(b.created_at ?? ""))).map((b) => {
+    const accorde = nombreOuNull(b.montant_accorde), demande = nombreOuNull(b.montant_demande), taux = nombreOuNull(b.taux_pct);
+    const depuis = jour(b.reponse_le) ?? jour(b.demande_le);
+    return {
+      id: b.id, banque: texte(b.banque) || "banque sans nom", statut: b.statut, statutLibelle: STATUTS_BANQUE[b.statut] ?? b.statut ?? NON_RENSEIGNE,
+      refus: ["refus", "abandon"].includes(b.statut),
+      montant: accorde ?? demande, montantTexte: accorde !== null ? `${euros(accorde)} accordés` : demande !== null ? `${euros(demande)} demandés` : NON_RENSEIGNE,
+      taux, tauxTexte: taux === null ? NON_RENSEIGNE : pourcent(taux),
+      depuis, depuisTexte: depuis ? dateFr(depuis) : NON_RENSEIGNE, validite: jour(b.validite_offre_le), ligne: b,
+    };
+  });
+  const accords = banques.filter((b) => STATUTS_RETENABLES.includes(b.statut));
+  const offres = banques.filter((b) => ["offre_recue", "offre_acceptee"].includes(b.statut));
+  const dossierBancaire = financement
+    ? { statut: financement.dossier_statut, texte: STATUTS_DOSSIER_BANCAIRE[financement.dossier_statut] ?? financement.dossier_statut ?? NON_RENSEIGNE,
+      transmisLe: jour(financement.transmis_le), auteur: texte(financement.updated_by) || null, modifieLe: jour(financement.updated_at) }
+    : { statut: null, texte: NON_RENSEIGNE, transmisLe: null, auteur: null, modifieLe: null };
+  return {
+    visible, raison, phase: chemin.phase?.libelle ?? null,
+    modifiable: STATUTS_DOSSIER_NON_CLOS.includes(dossier?.statut) && lisible,
+    dossierBancaire, banques,
+    accordPrincipe: accords.length
+      ? { renseigne: true, texte: accords.map((b) => `${b.banque}${b.depuis ? ` le ${dateFr(b.depuis)}` : ""}`).join(" · ") }
+      : { renseigne: false, texte: banques.length ? "aucun accord pour l'instant" : NON_RENSEIGNE },
+    offrePret: offres.length
+      ? { renseigne: true, texte: offres.map((b) => `${b.banque}${b.depuis ? ` le ${dateFr(b.depuis)}` : ""}${b.validite ? `, valable jusqu'au ${dateFr(b.validite)}` : ""}`).join(" · ") }
+      : { renseigne: false, texte: banques.length ? "aucune offre pour l'instant" : NON_RENSEIGNE },
+    courtier: courtierFinancement(financement, dossier),
+    // Jalons cochés par ces données : lus par vueJalons (phasesCrm), jamais recalculés ici.
+    jalons: ["dossier_bancaire", "offre_pret"].map((cle) => {
+      const j = jalonLu(dossier, phases, cle);
+      return { cle, libelle: j?.libelle ?? (cle === "dossier_bancaire" ? "Dossier bancaire" : "Offre de prêt"), ...texteJalon(j) };
+    }),
+  };
+}
+
+/**
+ * Prépare l'écriture d'une banque depuis la fiche (ajout ou modification d'UNE ligne) : mêmes contrôles (erreursBanque)
+ * et même ligne écrite (ligneBanqueAEcrire) que l'onglet Financement de la mission. Jamais de suppression. Seules les
+ * colonnes montrées par la fiche sont envoyées : contact, garantie, conditions… d'une banque existante restent intacts.
+ */
+export function preparerBanque({ dossier, existante = null, patch = {}, nouvelId = null, maintenant }) {
+  if (!dossier?.id || !dossier.client_id) return { ligne: null, erreurs: ["Mission inconnue."] };
+  if (!STATUTS_DOSSIER_NON_CLOS.includes(dossier.statut)) return { ligne: null, erreurs: ["Mission close : consultation seule."] };
+  const id = existante?.id ?? nouvelId;
+  if (!id) return { ligne: null, erreurs: ["Identifiant de la banque manquant."] };
+  const b = { statut: "a_consulter", retenue: false, ...(existante || {}), ...patch, id };
+  if (!STATUTS_BANQUE[b.statut]) return { ligne: null, erreurs: ["Statut de banque inconnu."] };
+  const erreurs = erreursBanque(b);
+  if (erreurs.length) return { ligne: null, erreurs };
+  const complete = ligneBanqueAEcrire(b, { dossierId: dossier.id, clientId: dossier.client_id, maintenant });
+  return { ligne: Object.fromEntries(COLONNES_BANQUE_FICHE.map((k) => [k, complete[k]])), erreurs: [] };
+}
+export const COLONNES_BANQUE_FICHE = Object.freeze(["id", "dossier_id", "client_id", "banque", "statut", "montant_demande", "montant_accorde", "taux_pct",
+  "demande_le", "reponse_le", "validite_offre_le", "retenue", "updated_at"]);
+
+/**
+ * Prépare une écriture du financement de la mission (invest_dossier_financements, une ligne par mission) : avancement
+ * du dossier bancaire (« transmis » exige une date passée, comme le geste de l'onglet Financement ; les autres statuts
+ * retirent la date) ou courtier. Trace : updated_by / updated_at, comme l'onglet Financement.
+ * @param saisie { statut?, transmisLe?, courtier? } — seules les clés fournies sont écrites.
+ */
+export function preparerFinancement({ dossier, saisie = {}, auteur = null, maintenant }, aujourdhui) {
+  if (!dossier?.id || !dossier.client_id) return { ligne: null, erreurs: ["Mission inconnue."] };
+  if (!STATUTS_DOSSIER_NON_CLOS.includes(dossier.statut)) return { ligne: null, erreurs: ["Mission close : consultation seule."] };
+  const ligne = { dossier_id: dossier.id, client_id: dossier.client_id, updated_by: auteur || null, updated_at: maintenant };
+  if ("statut" in saisie) {
+    if (!STATUTS_DOSSIER_BANCAIRE[saisie.statut]) return { ligne: null, erreurs: ["Avancement du dossier bancaire inconnu."] };
+    ligne.dossier_statut = saisie.statut;
+    ligne.transmis_le = null;
+    if (saisie.statut === "transmis") {
+      const d = jour(saisie.transmisLe);
+      if (!d) return { ligne: null, erreurs: ["Indiquez la date de transmission aux banques."] };
+      if (aujourdhui && d > aujourdhui) return { ligne: null, erreurs: ["La date de transmission ne peut pas être dans le futur."] };
+      ligne.transmis_le = d;
+    }
+  }
+  if ("courtier" in saisie) {
+    const c = texte(saisie.courtier);
+    if (!c) return { ligne: null, erreurs: ["Le courtier ne peut pas être vide (rien n'est effacé)."] };
+    if (c.length > 200) return { ligne: null, erreurs: ["200 caractères au plus."] };
+    ligne.courtier = c;
+  }
+  if (!("dossier_statut" in ligne) && !("courtier" in ligne)) return { ligne: null, erreurs: ["Rien à enregistrer."] };
+  return { ligne, erreurs: [] };
+}
+
+/**
+ * Tâches de l'étape où agir (même étape que la prochaine action) : ouvertes d'abord (échéance la plus proche), puis
+ * faites, non concernées en dernier. Jamais supprimées : décocher = « rouvrir ».
+ */
+export function tachesEtape({ dossier = null, etapes = [], taches = [], utilisateurs = [] } = {}, aujourdhui) {
+  const info = informationsMission({ dossier, etapes, taches, utilisateurs }, aujourdhui);
+  const siennes = liste(taches).filter((t) => t.dossier_id === dossier?.id);
+  const ouverte = (t) => STATUTS_TACHE_OUVERTE.includes(t.status);
+  if (!info.etape) {
+    return { etape: null, taches: [], faites: 0, total: 0, autresOuvertes: siennes.filter(ouverte).length,
+      texte: STATUTS_DOSSIER_NON_CLOS.includes(dossier?.statut) ? "aucune étape en cours" : "mission close : consultation seule" };
+  }
+  const rang = (t) => (ouverte(t) ? 0 : t.status === "fait" ? 1 : 2);
+  const lignes = siennes.filter((t) => t.etape === info.etape.cle)
+    .sort((a, b) => rang(a) - rang(b) || String(a.due_date ?? "9999").localeCompare(String(b.due_date ?? "9999")))
+    .map((t) => {
+      const g = gestesTache(t).map((x) => x.cle);
+      return { id: t.id, titre: texte(t.action_title) || "Tâche sans intitulé", statut: t.status, faite: t.status === "fait", nonConcernee: t.status === "non_concerne",
+        echeance: jour(t.due_date), enRetard: ouverte(t) && !!jour(t.due_date) && jour(t.due_date) < aujourdhui,
+        geste: g.includes("faite") ? "faite" : g.includes("rouvrir") ? "rouvrir" : null, ligne: t };
+    });
+  const comptees = lignes.filter((t) => !t.nonConcernee);
+  return { etape: info.etape, taches: lignes, faites: comptees.filter((t) => t.faite).length, total: comptees.length,
+    autresOuvertes: siennes.filter((t) => t.etape !== info.etape.cle && ouverte(t)).length,
+    texte: lignes.length ? null : "aucune tâche pour cette étape" };
 }

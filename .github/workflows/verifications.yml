@@ -1196,6 +1196,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-fiche-client-entete.mjs
 
+      # --- Fiche client style Salesforce : onglet Dossier (projet fiche-client-salesforce, tâche 3)
+      - name: 'Fiche client (maquette B) — onglet Dossier : missions empilées (en cours d''abord, archivées repliées) ; Informations de la mission modifiables sur place par les gestes existants ; Financement à partir de la phase Achat, qui coche « Dossier bancaire » et « Offre de prêt » par la source unique des jalons ; courtier (colonne, sinon suggestion du questionnaire) ; « non renseigné » jamais 0 € ; rien supprimé ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fiche-client-dossier.mjs
+
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
         if: ${{ !cancelled() }}

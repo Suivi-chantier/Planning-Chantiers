@@ -92,7 +92,10 @@ test("1. module pur : ni Supabase ni horloge, relit les modules de la frise, fa�
   for (const m of ["friseCartes, joursDeRetard", "besoinClient", "capaciteBancaire", "vueJalons", "derniersContacts", "lignesArchive"]) {
     assert.ok(code.includes(m), `relit ${m}`);
   }
-  assert.ok(!/pilotageDossier|missionPilotee|etapeCourante\(|jalonsDuDossier\(|jaugePhase\(|ouEnEstOn\(|echeanceEnClair\(/.test(code), "aucun recalcul parallèle du pilotage ni des jalons");
+  // Tâche 3 (onglet Dossier) : l'étape où agir est relue par pilotageDossier → etapeAAgir (fonctions appelées, jamais
+  // réécrites) — la même étape dont actionDuJour tire la prochaine action de la carte.
+  assert.ok(!/missionPilotee|etapeCourante\(|jalonsDuDossier\(|jaugePhase\(|ouEnEstOn\(|echeanceEnClair\(|function pilotageDossier|function etapeAAgir/.test(code), "aucun recalcul parallèle du pilotage ni des jalons");
+  assert.ok(!/pilotageDossier/.test(code) || /etapeAAgir\(pilotageDossier|etapeAAgir\(p\)/.test(code), "pilotage relu par etapeAAgir");
   assert.equal(lire("src/Invest/crm/ficheClientVue.js").trim().split("\n").at(-1), 'export * from "./ficheClientVue.mjs";');
 });
 

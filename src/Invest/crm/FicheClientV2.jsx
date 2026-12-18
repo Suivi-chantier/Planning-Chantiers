@@ -14,7 +14,10 @@
 // chemin des 4 phases en chevrons, bouton du jalon en cours, dernier échange). Tout vient de ficheClientVue.mjs
 // (enTeteFiche, cheminFiche, dernierEchange) ; les phases sont lues par le même chargement que la frise
 // (phasesChargement.js → sourcesPhases.mjs), pour la seule mission montrée.
-// Tâche 3 : colonne de droite permanente « À faire & activité » (FicheColonneActivite : saisie rapide, prochaines actions,
+// Projet fiche-client-salesforce, tâche 3 : onglet « Dossier », onglet par défaut (OngletDossierFiche : missions empilées,
+// Informations de la mission modifiables sur place, Financement à partir de la phase Achat, Tâches de l'étape). Les
+// phases sont lues pour toutes les missions du client (même chargement groupé que la frise).
+// Tâche 3 (simplification-crm) : colonne de droite permanente « À faire & activité » (FicheColonneActivite : saisie rapide, prochaines actions,
 // activité récente) à côté des onglets Suivi et Patrimoine & documents ; sous ~1100 px elle passe sous le contenu.
 // Patrimoine et Documents s'ouvrent dans un panneau latéral sur place (PanneauLateral) au lieu de changer d'onglet ;
 // à la fermeture du panneau, la fiche est relue (rafraichir). « ＋ Note » place le curseur dans la saisie rapide.
@@ -31,6 +34,7 @@ import ApercuClient from "./ApercuClient";
 import DemandeTelephoneClient from "./DemandeTelephoneClient";
 import { peutVoirCommeClient } from "../../Portail/apercuVue";
 import FicheEntete from "./FicheEntete";
+import OngletDossierFiche from "./OngletDossierFiche";
 import FicheEnsemble from "./FicheEnsemble";
 import FicheMissions from "./FicheMissions";
 import FichePatrimoine from "./FichePatrimoine";
@@ -154,15 +158,17 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const enAvantFiche = missionChoisie || missionEnAvant || (actionEnAvant && donnees ? donnees.taches.find((t) => t.id === actionEnAvant)?.dossier_id ?? null : null);
   const choixFiche = useMemo(() => (donnees ? dossierDeLaFiche({ dossiers: donnees.dossiers, enAvant: enAvantFiche }, aujourdhui) : null), [donnees, enAvantFiche, aujourdhui]);
   const dossierFiche = choixFiche?.dossier ?? null;
-  // Même lecture groupée et même regroupement que la frise du CRM, pour la seule mission montrée (relue à chaque rechargement).
+  // Même lecture groupée et même regroupement que la frise du CRM, pour TOUTES les missions du client (tâche 3 : l'onglet
+  // Dossier montre la phase, le financement et les jalons de chacune) — toujours 8 requêtes, jamais une par mission.
+  // Relue à chaque rechargement : un financement enregistré est relu ici, et phasesCrm coche les jalons.
   useEffect(() => {
-    if (!donnees || !dossierFiche) return undefined;
+    if (!donnees || !donnees.dossiers.length) return undefined;
     let actif = true;
-    chargerSourcesPhases([dossierFiche]).then(({ erreurs, sources }) => {
-      if (actif) setPhasesFiche({ erreurs, parDossier: donneesPhasesParDossier({ dossiers: [dossierFiche], etapes: donnees.etapes, sources }) });
+    chargerSourcesPhases(donnees.dossiers).then(({ erreurs, sources }) => {
+      if (actif) setPhasesFiche({ erreurs, parDossier: donneesPhasesParDossier({ dossiers: donnees.dossiers, etapes: donnees.etapes, sources }) });
     });
     return () => { actif = false; };
-  }, [donnees, dossierFiche]);
+  }, [donnees]);
   const vue = useMemo(() => donnees ? construireClient({ ...donnees, aujourdhui }) : null, [donnees, aujourdhui]);
   const modele = useMemo(() => {
     if (!donnees || !vue) return null;
@@ -240,6 +246,11 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       <style>{CSS_FICHE}</style>
       <div className={onglet === "activite" ? undefined : "fiche-grille"}>
       <div className="fiche-centre">
+      {/* Dossier (tâche 3, onglet par défaut) : missions empilées, Informations · Financement · Tâches de l'étape. */}
+      {onglet === "dossier" && (
+        <OngletDossierFiche T={T} donnees={donnees} phases={phasesFiche} profil={profil} aujourdhui={aujourdhui} missionEnAvant={enAvant} illisible={illisible}
+          onChange={rafraichir} onOuvrirMission={onOuvrirMission} onNouvelleMission={onNouvelleMission} />
+      )}
       {/* Missions (ancien onglet Missions) : en cours d'emblée, préconisations et terminées repliables, formulaire « Nouvelle mission ». */}
       {onglet === "ensemble" && (
         <div id="fiche-missions" style={{ scrollMarginTop: 12 }}>

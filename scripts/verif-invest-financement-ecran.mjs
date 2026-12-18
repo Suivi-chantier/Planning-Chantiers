@@ -111,7 +111,10 @@ test("12. composant : « transmis » est un geste explicite avec confirmation ; 
   assert.match(COMP, /window\.confirm\(`Marquer le dossier comme transmis aux banques le/);
   assert.match(COMP, /window\.confirm\("Annuler la transmission aux banques/);
   assert.match(COMP, /Object\.entries\(STATUTS_DOSSIER\)\.filter\(\(\[k\]\) => k !== "transmis" \|\| transmis\)/, "« transmis » ne se choisit pas dans la liste");
-  assert.match(COMP, /retenue: !!b\.retenue && retenable\(b\)/);
+  // Projet fiche-client-salesforce, tâche 3 : la ligne écrite est préparée par ligneBanqueAEcrire (calculFinancement.mjs),
+  // partagée avec le bloc Financement de la fiche client — même règle « retenue seulement si retenable ».
+  assert.match(COMP, /ligneBanqueAEcrire\(b, \{ dossierId: dossier\.id, clientId: client\.id, maintenant \}\)/);
+  assert.match(readFileSync(new URL("../src/Invest/dossiers/calculFinancement.mjs", import.meta.url), "utf8"), /retenue: !!b\.retenue && retenable/);
   assert.match(COMP, /catch \(e\) \{ setErreur\(e\.message \|\| String\(e\)\); setOccupe\(false\); return false; \}/);
   assert.ok(!/catch \(e\)[^}]*charger\(/.test(COMP));
   assert.match(COMP, /banques\.length < MAX_BANQUES/); assert.equal(F.MAX_BANQUES, 12);

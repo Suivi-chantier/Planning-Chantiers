@@ -11,7 +11,7 @@ import { calculerAnalyse, validerHypotheses } from "./calculAnalyse";
 import { mensualiteCredit } from "./calculStrategie";
 import {
   STATUTS_BANQUE, STATUTS_RETENABLES, STATUTS_DOSSIER, MAX_BANQUES, scenarioRetenu, planFinancement, syntheseCredits, pipelineBanques, alertesBanques,
-  completudeDossierClient, erreursBanque, erreursLignes, nettoyerLignes,
+  completudeDossierClient, erreursBanque, erreursLignes, nettoyerLignes, ligneBanqueAEcrire,
 } from "./calculFinancement";
 
 const eur = (v) => (v == null ? "Non évaluable" : `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Number(v))} €`);
@@ -113,10 +113,8 @@ export default function FinancementMission({ T, fiche, client, dossier, profil, 
     try {
       if (retirees.length) { const r = await supabase.from("invest_dossier_banques").delete().in("id", retirees).select("id"); if (r.error) throw new Error(r.error.message); }
       if (banques.length) {
-        const lignes = banques.map((b) => ({ id: b.id, dossier_id: dossier.id, client_id: client.id, banque: b.banque.trim(), contact: b.contact.trim() || null, statut: b.statut,
-          garantie: b.garantie.trim() || null, conditions: b.conditions.trim() || null, commentaire: b.commentaire.trim() || null,
-          demande_le: b.demande_le || null, reponse_le: b.reponse_le || null, validite_offre_le: b.validite_offre_le || null, retenue: !!b.retenue && retenable(b),
-          ...Object.fromEntries(CHAMPS_BANQUE.map(([cle]) => [cle, nbOuNull(b[cle])])), updated_at: new Date().toISOString() }));
+        const maintenant = new Date().toISOString();
+        const lignes = banques.map((b) => ligneBanqueAEcrire(b, { dossierId: dossier.id, clientId: client.id, maintenant }));
         const r = await supabase.from("invest_dossier_banques").upsert(lignes, { onConflict: "id" }).select("id");
         if (r.error) throw new Error(r.error.message);
       }
