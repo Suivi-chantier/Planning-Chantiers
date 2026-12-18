@@ -185,7 +185,7 @@ test("6. migration purement additive : colonnes, contraintes sur les nouvelles c
   assert.ok(!/date_reprise_prevue is not null/.test(sql), "aucune contrainte « date obligatoire si suspendu » (un dossier suspendu existe sans date)");
 });
 
-test("7. portail : le motif du décalage n'est exposé par aucune vue ni aucun écran client", () => {
+test("7. portail : le motif du décalage n'est exposé par aucune vue ni aucun écran client ; seule la date de reprise l'est (tâche 3c)", () => {
   const migrations = readdirSync(join(racine, "supabase/migrations")).filter((f) => f.endsWith(".sql"));
   for (const f of migrations.filter((x) => /portail/.test(x))) assert.ok(!/motif_decalage/.test(lire(`supabase/migrations/${f}`)), `${f} n'expose pas le motif`);
   for (const f of readdirSync(join(racine, "src/Portail"))) {
@@ -193,6 +193,17 @@ test("7. portail : le motif du décalage n'est exposé par aucune vue ni aucun �
   }
   // La migration du décalage n'ouvre rien au client.
   assert.ok(!/portail/.test(sansCommentaires(lire("supabase/migrations/20261217150458_invest_dossiers_decalage.sql")).toLowerCase()));
+  // Tâche 3c (accord de Matthieu du 17/12/2026) : la SEULE donnée du décalage ouverte au client est la date de
+  // reprise, par la vue portail_dossier et l'aperçu admin (migration 20261218083236). Aucune autre colonne du
+  // décalage (motif, auteur, statut d'avant, auteur de la reprise) n'apparaît dans une migration du portail.
+  const ouvrantes = migrations.filter((f) => /portail/.test(f) && /date_reprise_prevue/.test(lire(`supabase/migrations/${f}`)));
+  assert.deepEqual(ouvrantes, ["20261218083236_portail_dossier_date_reprise.sql"], "une seule migration du portail lit la date de reprise");
+  for (const f of migrations.filter((x) => /portail/.test(x))) {
+    const code = sansCommentaires(lire(`supabase/migrations/${f}`)).replace(/--.*$/gm, "");
+    for (const c of ["decale_par_id", "repris_par_id", "statut_avant_decalage"]) assert.ok(!code.includes(c), `${f} n'expose pas ${c}`);
+  }
+  assert.match(lire("src/Portail/PortailClient.jsx"), /lire\("portail_dossier", "[^"]*,date_reprise_prevue"\)/, "l'écran du client lit la date");
+  assert.match(lire("src/Portail/ouEnEst.mjs"), /textePause\(d\.date_reprise_prevue, ctx\.aujourdhui\)/, "et l'affiche dans « en pause »");
 });
 
 test("8. écrans : gestes branchés, écriture gardée par le statut lu, récapitulatif puis confirmation, rien supprimé ; workflow", () => {

@@ -308,7 +308,7 @@ function Espace({ onDeconnexion, idCompte = null, premiereConnexion = false }) {
     };
     const [cl, dos, et, ta, dc, ev, co, re, bi, pr, me] = await Promise.all([
       lire("portail_client", "prenom,nom,telephone"),
-      lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le"),
+      lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le,date_reprise_prevue"),
       lireEtapes(),
       lire("portail_taches", "id,dossier_id,step_label,action_title,status,due_date,completed_at"),
       lire("portail_documents", "id,dossier_id,libelle,partage_le").order("partage_le", { ascending: false }),
