@@ -25,18 +25,18 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-18",
     type: "amelioration",
-    titre: "Récapitulatif du vendredi aux clients Invest : une semaine sans nouvelle du dossier, l'e-mail présente l'actualité immobilière",
-    pages: [{ id: "crm", label: "CRM Clients" }],
-    quoi: "Décision de Matthieu du 18/12/2026. Jusqu'ici, une semaine sans nouveauté sur le dossier d'un client ne donnait lieu à aucun e-mail. Désormais, cette semaine-là, le récapitulatif du vendredi met en avant l'actualité économique et immobilière : jusqu'à trois articles du quotidien immobilier validés pendant la semaine, ceux que le client voit déjà dans son espace (rubrique, date, titre et un court résumé), avec la mention « Information générale, ne constitue pas un conseil personnalisé. », puis une ligne sur son dossier : l'étape en cours et sa prochaine action. Une semaine avec du nouveau sur le dossier, l'e-mail ne change pas.",
-    comment: "Pour lire les articles en entier, le client clique sur « Ouvrir mon espace client » : l'e-mail ne contient aucun lien vers un autre site. Si aucun article n'a été validé pendant la semaine, ou si la rubrique Actualités n'est pas ouverte aux clients, aucun e-mail ne part. Si l'étape en cours du dossier n'est pas connue, la ligne sur le dossier est simplement retirée. Si les articles ne peuvent pas être lus, aucun e-mail ne part et la fiche client l'indique comme une erreur, jamais comme « rien de nouveau ». Le numéro du conseiller est écrit en toutes lettres, comme dans l'invitation. L'envoi réel aux clients reste coupé : rien ne part tant que Matthieu ne l'a pas ouvert.",
-  },
-  {
-    date: "2026-12-18",
-    type: "amelioration",
     titre: "Fiche client Invest : nouvel en-tête chiffré et chemin des 4 phases, avec le bouton pour cocher le jalon en cours",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Première étape de la nouvelle fiche client choisie par Matthieu (maquette « style Salesforce »). En ouvrant un client, le conseiller voit d'un coup d'œil où en est le dossier et ce qu'il doit faire : le nom et la référence de la mission, puis six chiffres — budget, apport, capacité d'emprunt, conseiller, qui doit agir, prochaine action (sur fond rouge avec « retard N j » quand l'échéance est dépassée). Une information qui n'est pas saisie est écrite « non renseigné », jamais 0 €. Dessous, le chemin des 4 phases (Mission & stratégie · Recherche · Achat · Suivi) met en évidence la phase en cours et son avancement (par exemple « Achat · 1/4 »), avec les jalons de la phase et le dernier échange avec le client (date, appel / rendez-vous / relance, début du compte rendu). Les chiffres sont exactement ceux de la carte du client dans la frise du CRM.",
     comment: "En haut à droite : « Appeler » et « E-mail » ouvrent le téléphone ou la messagerie, « Décaler » ouvre le décalage du dossier (ou la reprise s'il est déjà décalé), et « ••• » regroupe Nouvelle mission, Note, Clôturer le dossier (projet terminé, client renonce, projet abandonné…), Modifier le client, l'accès au portail et le journal. À droite du chemin, le bouton « Cocher « nom du jalon » » demande la date (aujourd'hui par défaut) et un commentaire facultatif, puis coche le jalon comme dans le bloc « Jalons » de la fiche dossier. Quand le bouton est grisé, l'infobulle dit pourquoi (dossier décalé, déjà prouvé par les données, mission close…). Un client qui a plusieurs missions en cours choisit dans une liste celle que montre l'en-tête. L'apport affiché est celui de la fiche client. Les onglets de la fiche restent ceux d'aujourd'hui pour l'instant ; ils seront revus dans les prochaines étapes.",
+  },
+  {
+    date: "2026-12-18",
+    type: "amelioration",
+    titre: "Récapitulatif du vendredi aux clients Invest : une semaine sans nouvelle du dossier, l'e-mail présente l'actualité immobilière",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Décision de Matthieu du 18/12/2026. Jusqu'ici, une semaine sans nouveauté sur le dossier d'un client ne donnait lieu à aucun e-mail. Désormais, cette semaine-là, le récapitulatif du vendredi met en avant l'actualité économique et immobilière : jusqu'à trois articles du quotidien immobilier validés pendant la semaine, ceux que le client voit déjà dans son espace (rubrique, date, titre et un court résumé), avec la mention « Information générale, ne constitue pas un conseil personnalisé. », puis une ligne sur son dossier : l'étape en cours et sa prochaine action. Une semaine avec du nouveau sur le dossier, l'e-mail ne change pas.",
+    comment: "Pour lire les articles en entier, le client clique sur « Ouvrir mon espace client » : l'e-mail ne contient aucun lien vers un autre site. Si aucun article n'a été validé pendant la semaine, ou si la rubrique Actualités n'est pas ouverte aux clients, aucun e-mail ne part. Si l'étape en cours du dossier n'est pas connue, la ligne sur le dossier est simplement retirée. Si les articles ne peuvent pas être lus, aucun e-mail ne part et la fiche client l'indique comme une erreur, jamais comme « rien de nouveau ». Le numéro du conseiller est écrit en toutes lettres, comme dans l'invitation. L'envoi réel aux clients reste coupé : rien ne part tant que Matthieu ne l'a pas ouvert.",
   },
   {
     date: "2026-12-18",
