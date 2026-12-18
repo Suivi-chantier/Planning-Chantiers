@@ -2,13 +2,14 @@
 // Phase courante + mini-jauge (●●○○ et jalon en cours nommé), les 4 phases et l'état de chacun des 15 jalons
 // (fait + source + date / à faire / non renseigné / sans objet), et une case pour cocher à la main les jalons
 // qu'aucune donnée ne prouve. La phase n'est jamais écrite : elle est recalculée (jalonsCoches.mjs → phasesCrm.mjs).
-// Écriture : public.invest_dossier_jalons seulement (insert / update ; décocher = état « annule », rien n'est supprimé).
+// Écriture : public.invest_dossier_jalons seulement (insert / update ; décocher = état « annule », rien n'est supprimé),
+// par le geste partagé enregistrerJalon (jalonsEcriture.js → preparerJalon), le même que le bouton de la fiche client.
 // Lecture impossible = dite, et aucune case n'est proposée (on ne coche pas un jalon dont on ignore l'état réel).
 import React, { useEffect, useMemo, useState } from "react";
-import { supabase } from "../../supabase";
 import { chargerSourcesPhases } from "../crm/phasesChargement";
 import { donneesPhasesParDossier } from "../crm/sourcesPhases";
-import { vueJalons, preparerJalon, ETATS_COCHE } from "../crm/jalonsCoches";
+import { vueJalons, ETATS_COCHE } from "../crm/jalonsCoches";
+import { enregistrerJalon } from "../crm/jalonsEcriture";
 import { Bloc, Pastille, COULEURS, dateFr, aujourdhuiIso } from "./MissionUi";
 
 const COULEUR_ETAT = { fait: COULEURS.termine, a_faire: COULEURS.a_faire, non_renseigne: "#b45309", sans_objet: "#64748b" };
@@ -58,19 +59,13 @@ export default function JalonsDossier({ T, dossier, etapes = [], monId = "", ver
     setMessage("");
     const jalons = vue.phases.flatMap((p) => p.jalons);
     const lus = Object.fromEntries(jalons.map((j) => [j.cle, j]));
-    const prep = preparerJalon({ id: dossier.id, statut: dossier.statut, jalons: lus, lignes: etat.lignes }, cle, etatVoulu, date, aujourdhui,
-      { commentaire, parId: monId || null, maintenant: new Date().toISOString() });
-    if (prep.erreurs.length) { setMessage(prep.erreurs.join(" ")); return; }
+    // Le geste partagé (jalonsEcriture.js) : preparerJalon puis insert / update de invest_dossier_jalons.
     setEnvoi(true);
-    const req = prep.operation === "insert"
-      ? supabase.from("invest_dossier_jalons").insert(prep.ligne).select("*")
-      : supabase.from("invest_dossier_jalons").update(prep.ligne).eq("id", prep.existante.id).select("*");
-    const { data, error } = await req;
+    const { erreur, ligne } = await enregistrerJalon({ cochage: { id: dossier.id, statut: dossier.statut, jalons: lus, lignes: etat.lignes }, cle, etat: etatVoulu, date, commentaire, monId, aujourdhui });
     setEnvoi(false);
-    if (error) { setMessage(`Enregistrement impossible : ${error.message}`); return; }
-    if (!data?.length) { setMessage("Enregistrement refusé (droits insuffisants)."); return; }
+    if (erreur) { setMessage(erreur); return; }
     // Phase avant / après, calculées par le module à partir des mêmes données (rien d'autre n'est écrit).
-    const lignesApres = [...etat.lignes.filter((l) => l.jalon !== cle), data[0]];
+    const lignesApres = [...etat.lignes.filter((l) => l.jalon !== cle), ligne];
     const apres = vueJalons(donnees, lignesApres);
     const libelle = jalons.find((j) => j.cle === cle)?.libelle ?? cle;
     const action = etatVoulu === "annule" ? "décoché" : etatVoulu === "sans_objet" ? "marqué sans objet" : "coché";

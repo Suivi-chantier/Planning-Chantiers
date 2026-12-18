@@ -172,11 +172,18 @@ test("6. lecture des lignes : « sans objet » à la main ne bloque pas ; « ann
 });
 
 test("7. bloc « Jalons » : dans les deux fiches, n'écrit que invest_dossier_jalons, jamais de suppression ni de phase, lecture impossible dite", () => {
-  const ui = lire("src/Invest/dossiers/JalonsDossier.jsx");
+  const bloc = lire("src/Invest/dossiers/JalonsDossier.jsx");
+  // Projet fiche-client-salesforce, tâche 2 : l'écriture est sortie dans le geste partagé jalonsEcriture.js (même
+  // preparerJalon, mêmes insert / update), utilisé par le bloc « Jalons » ET le bouton « Cocher » de la fiche client.
+  const geste = lire("src/Invest/crm/jalonsEcriture.js");
+  const ui = `${bloc}\n${geste}`;
   const fiche = lire("src/Invest/dossiers/FicheDossier.jsx");
   assert.equal((fiche.match(/<JalonsDossier /g) || []).length, 2, "fiche Offre 2 et fiche historique");
   const ecrits = [...ui.matchAll(/from\("([a-z_]+)"\)\.(insert|update|delete|upsert)\(/g)].map((m) => `${m[1]}.${m[2]}`);
   assert.deepEqual([...new Set(ecrits)].sort(), ["invest_dossier_jalons.insert", "invest_dossier_jalons.update"]);
+  assert.ok(!/from\("/.test(bloc), "le bloc n'écrit plus lui-même : il passe par le geste partagé");
+  assert.match(bloc, /await enregistrerJalon\(\{ cochage: \{ id: dossier\.id, statut: dossier\.statut, jalons: lus, lignes: etat\.lignes \}/);
+  assert.match(lire("src/Invest/crm/FicheEntete.jsx"), /await enregistrerJalon\(\{ cochage: chemin\.cochage, cle: chemin\.bouton\.jalon, etat: "fait"/, "fiche client : même geste");
   assert.ok(!/\.delete\(/.test(ui), "jamais de suppression");
   assert.match(ui, /lecture impossible/);
   assert.match(ui, /aucune case n'est proposée/);

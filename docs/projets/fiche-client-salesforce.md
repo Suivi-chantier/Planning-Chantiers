@@ -95,8 +95,8 @@ maintenus, notamment l'étape 8 (droits du portail client).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Inventaire des données de la fiche (requête réelle, lecture seule) + module pur `ficheClientVue.mjs` | en cours | contrôles verts | tableau source par information ; « non renseigné » jamais 0 | #879 |
-| 2 | En-tête chiffré + chemin en chevrons + bouton jalon | à faire | contrôles verts | verif : mêmes chiffres que la frise | — |
+| 1 | Inventaire des données de la fiche (requête réelle, lecture seule) + module pur `ficheClientVue.mjs` | en ligne | contrôles verts | tableau source par information ; « non renseigné » jamais 0 | #879 fusionnée le 18/12/2026 (commit f1c995b3, déploiement vérifié) |
+| 2 | En-tête chiffré + chemin en chevrons + bouton jalon | en cours | contrôles verts | verif : mêmes chiffres que la frise | #881 |
 | 3 | Onglet Dossier (missions empilées, blocs repliables, saisie sur place, Financement) | à faire | contrôles verts (+ migration additive vérifiée si besoin) | verif : Financement coche les jalons ; rien supprimé | — |
 | 4 | Colonne Activité + onglet Historique | à faire | contrôles verts | verif : saisie en une fois, À venir / Passé | — |
 | 5 | Onglet Biens | à faire | contrôles verts | verif : statuts et avis des propositions | — |
@@ -121,6 +121,8 @@ maintenus, notamment l'étape 8 (droits du portail client).
   `crm-frise-4-phases` (archive, date de reprise sur le portail) sont en
   ligne ; la vue direction et les honoraires de ce projet passent après la
   fiche client (la fiche est l'outil quotidien des conseillers).
+- 18/12/2026 — Questions de la tâche 1 posées à Matthieu ; en attendant,
+  l'en-tête prend l'apport de la fiche client (question 1, choix par défaut).
 
 ## Comptes rendus
 - 18/12/2026 — Matthieu : « ok, enchaîne avec la fiche client ». Tâche 1
@@ -258,3 +260,70 @@ non clos ; dossiers de test INV-2026-0023 et 0026 à part)
 3. Aucun échange n'est noté depuis le 30/09 sur les dossiers en cours : les
    échanges sont-ils notés ailleurs (commentaire d'étape, « Faire le point ») et
    faut-il les compter comme « dernier échange » ?
+
+### Tâche 2 — 18/12/2026 (sous-agent)
+
+- Demande de fusion #881, branche `claude/fiche-client-t2-1797585259`. Aucune migration, aucune
+  écriture nouvelle en base, aucun droit modifié, `src/access.js` inchangé
+  (la fiche client est dans la page « CRM Clients », déjà ouverte aux mêmes
+  personnes qu'avant).
+- Ce que voit le conseiller en ouvrant un client : en haut, le nom, « Client ·
+  référence de la mission », le statut, le téléphone et l'e-mail cliquables ;
+  boutons Appeler · E-mail · Décaler · ••• ; puis les 6 chiffres (budget,
+  apport, capacité d'emprunt, conseiller, qui agit + étape, prochaine action
+  sur fond rouge avec « retard N j ») ; puis le chemin des 4 phases en chevrons
+  (phases faites en vert, phase en cours en bleu avec sa jauge « 1/4 »), le
+  bouton « ✓ Cocher « jalon en cours » » (date, commentaire facultatif), les
+  jalons de la phase (✓ fait avec date, ● en cours, ○ à venir) et le dernier
+  échange. Une donnée absente est écrite « non renseigné » en orange ; un
+  bouton absent est grisé, la raison en infobulle.
+- Fichiers : `src/Invest/crm/FicheEntete.jsx` (réécrit : nouvel en-tête),
+  `FicheClientV2.jsx` (choix de la mission montrée, lecture des phases par
+  `chargerSourcesPhases` pour cette seule mission, branchement),
+  `ficheClientVue.mjs` (`dossierDeLaFiche`, `ligneDuDossier`,
+  `autresMissionsTexte`, `cochage` dans `cheminFiche`, `SOURCE_APPORT`),
+  `jalonsEcriture.js` (nouveau : le geste « cocher un jalon » sorti de
+  `JalonsDossier.jsx`, partagé), `JalonsDossier.jsx` (l'utilise),
+  `DecalageDossier.jsx` / `ClotureDossier.jsx` (propriétés facultatives
+  `modeInitial` / `onFermer` pour ouvrir le formulaire directement),
+  `scripts/verif-fiche-client-entete.mjs` (nouveau, lot `rapides-3`),
+  entrée `journalMaj.js`. Vérifications de l'ancien bandeau mises à jour
+  (`verif-crm-fiche-client-bandeau`, `verif-crm-avancement-source-unique`,
+  `verif-fiche-client-v1`, `verif-crm-suivi-sur-place`, `verif-crm-phases`,
+  `verif-crm-jalons-coches`).
+
+**Choix faits**
+
+- Mission montrée : celle mise en avant (clic sur une carte du CRM,
+  notification) si elle est en cours ; sinon la plus récente en cours ; sinon
+  la dernière close (chemin en lecture seule, « aucune mission en cours »).
+  Plusieurs missions en cours : « + N autre(s) mission(s) en cours » et une
+  liste pour choisir.
+- Apport : celui de la fiche client (`invest_clients.strategie_data`), que le
+  module lisait déjà ; libellé de source aligné (« fiche client ») et décision
+  documentée dans le module. Le questionnaire de la mission n'est pas lu par
+  l'en-tête.
+- Mêmes chiffres que la frise : la fiche calcule la ligne de la mission par
+  `lignesAvancement` et sa phase par le même chargement que la frise
+  (`chargerSourcesPhases` → `donneesPhasesParDossier`), puis `enTeteFiche`
+  relit la carte de `friseCartes`.
+- Cocher : un seul geste d'écriture pour le bloc « Jalons » de la fiche dossier
+  et le bouton de l'en-tête (`enregistrerJalon` → `preparerJalon`) ; la date
+  est demandée (aujourd'hui par défaut), comme dans le bloc « Jalons ».
+- Décaler : ouvre directement le formulaire existant (ou « Reprendre » si le
+  dossier est déjà décalé) ; bouton grisé avec la raison pour une mission close.
+- Menu ••• : Nouvelle mission, Note (curseur dans la saisie rapide),
+  Clôturer le dossier (motifs existants : projet terminé, client renonce,
+  projet abandonné, autre), puis les entrées d'avant (Modifier le client,
+  accès au portail, Voir comme le client, Journal système, Archiver le client).
+- Rien de l'ancien bandeau n'est perdu : téléphone, e-mail, statut, budget,
+  conseiller, qui agit, étape, prochaine action, « autres missions ». Les
+  onglets (Suivi · Patrimoine & documents · Activité) et la colonne de droite
+  sont inchangés jusqu'aux tâches 3 à 7.
+- Notes illisibles : « Dernier échange : lecture impossible », jamais « aucun
+  échange noté ».
+
+**Points en suspens** : questions 1 à 3 de la tâche 1 (Matthieu). Si la
+réponse à la question 1 change la source de l'apport, seul `besoinClient` /
+`SOURCE_APPORT` est à revoir.
+

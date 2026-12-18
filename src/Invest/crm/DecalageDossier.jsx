@@ -19,8 +19,9 @@ const ROUGE = "#be123c";
 const REFUS = "modification refusée : droits insuffisants, ou le dossier a changé entre-temps (rechargez l'écran)";
 const lendemain = (iso) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 
-export default function DecalageDossier({ T, dossier, monId = "", aujourdhui, onEnregistre, style = null }) {
-  const [mode, setMode] = useState(null);          // null | "decaler" | "reprendre"
+export default function DecalageDossier({ T, dossier, monId = "", aujourdhui, onEnregistre, style = null, modeInitial = null, onFermer = null }) {
+  // modeInitial : la fiche client ouvre directement le formulaire depuis son bouton « Décaler » (en-tête) ; onFermer la prévient.
+  const [mode, setMode] = useState(modeInitial);   // null | "decaler" | "reprendre"
   const [saisie, setSaisie] = useState({ motif: "", precision: "", date: "" });
   const [prep, setPrep] = useState(null);           // { patch, recap } avant confirmation
   const [erreurs, setErreurs] = useState([]);
@@ -29,7 +30,7 @@ export default function DecalageDossier({ T, dossier, monId = "", aujourdhui, on
   if (!dossier?.id || !STATUTS_DECALABLES.includes(dossier.statut)) return null;
   const e = etatDecalage(dossier, aujourdhui);
   const maj = (k, v) => { setSaisie((s) => ({ ...s, [k]: v })); setPrep(null); };
-  const fermer = () => { setMode(null); setPrep(null); setErreurs([]); };
+  const fermer = () => { setMode(null); setPrep(null); setErreurs([]); onFermer?.(); };
   const ouvrir = (m) => { setMode(m); setPrep(null); setErreurs([]); if (m === "decaler") setSaisie({ motif: "", precision: "", date: "" }); };
 
   const preparer = () => {

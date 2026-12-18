@@ -206,7 +206,9 @@ test("module pur, façade .js, branché sur le bloc Jalons de la fiche et sur la
   // regroupement (sourcesPhases.mjs). Depuis la tâche 4, la vue « Archives » (CrmArchive) lit la phase atteinte par le
   // même chargement et le même regroupement (calcul dans clotureDossier.mjs → jaugePhase). Aucun autre écran ne calcule une phase.
   const branches = fichiers.filter((f) => /phasesCrm|jalonsCoches|sourcesPhases|phasesChargement/.test(lire(f)));
-  assert.deepEqual(branches, ["src/Invest/crm/CrmArchive.jsx", "src/Invest/crm/CrmFriseCartes.jsx", "src/Invest/crm/CrmV2.jsx", "src/Invest/dossiers/JalonsDossier.jsx"], "seuls la frise (chargement dans CrmV2), l'archive et le bloc Jalons");
+  // Projet fiche-client-salesforce, tâche 2 : la fiche client lit la phase de la mission montrée par le même chargement
+  // (FicheClientV2 : phasesChargement + sourcesPhases), calcul dans ficheClientVue.mjs → vueJalons / friseCartes.
+  assert.deepEqual(branches, ["src/Invest/crm/CrmArchive.jsx", "src/Invest/crm/CrmFriseCartes.jsx", "src/Invest/crm/CrmV2.jsx", "src/Invest/crm/FicheClientV2.jsx", "src/Invest/dossiers/JalonsDossier.jsx"], "seuls la frise (chargement dans CrmV2), l'archive, la fiche client et le bloc Jalons");
   assert.match(lire("src/Invest/crm/clotureDossier.mjs"), /import \{ jaugePhase \} from "\.\/phasesCrm\.mjs";/, "archive : même module de phase");
   assert.match(sansCommentaires(lire("src/Invest/crm/friseCartes.mjs")), /import \{ PHASES_CRM, jaugePhase, phaseDeLEtape \} from "\.\/phasesCrm\.mjs";/, "la frise passe par jaugePhase");
   assert.match(lire("src/Invest/crm/CrmFriseCartes.jsx"), /from "\.\/friseCartes";/);

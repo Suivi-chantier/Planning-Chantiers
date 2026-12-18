@@ -68,8 +68,9 @@ test("4. saisie rapide = la même écriture que l'onglet Activité (invest_notes
 });
 
 test("5. « ＋ Note » place le curseur dans la saisie rapide, sans changer d'onglet", () => {
-  assert.match(FICHE, /onNote=\{\(\) => setSignalNote\(\(n\) => n \+ 1\)\}/);
-  assert.ok(!/onNote=\{[^}]*setOnglet/.test(FICHE));
+  // Fiche client maquette B (fiche-client-salesforce, tâche 2) : « ＋ Note » est dans le menu « ••• » de l'en-tête.
+  assert.match(FICHE, /\{ cle: "note", libelle: "＋ Note", onClick: \(\) => setSignalNote\(\(n\) => n \+ 1\) \}/);
+  assert.ok(!/cle: "note"[^}]*setOnglet/.test(FICHE));
   assert.match(FICHE, /<FicheColonneActivite [^>]*signalNote=\{signalNote\}/);
   assert.match(ACTIVITE, /signalNote === signalVu\.current/, "seul un nouveau clic place le curseur (pas un changement d'onglet)");
   assert.match(ACTIVITE, /zone\.current\.focus\(\);/);
