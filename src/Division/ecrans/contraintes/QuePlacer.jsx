@@ -32,10 +32,18 @@ export default function QuePlacer({ T, s, choix, outil, onChoisir, onOutil, onTe
     <div data-plan-v2-que-placer={choix || ""} role="group" aria-label="Que voulez-vous placer ?"
       style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 8, padding: "8px 8px", border: `1px solid ${T.border}`, borderRadius: 10 }}>
       <b style={{ fontSize: 13, marginRight: 4 }}>Que voulez-vous placer ?</b>
-      {directs.map((c) => (
-        <button key={c.cle} type="button" data-plan-v2-placer={c.cle} aria-pressed={choix === c.cle} disabled={desactive}
-          onClick={() => onChoisir(choix === c.cle ? null : c.cle)} style={s.choix(choix === c.cle, !desactive)}>{c.libelle}</button>
-      ))}
+      {directs.map((c) => {
+        const bouton = (
+          <button key={c.cle} type="button" data-plan-v2-placer={c.cle} aria-pressed={choix === c.cle} disabled={desactive}
+            onClick={() => onChoisir(choix === c.cle ? null : c.cle)} style={s.choix(choix === c.cle, !desactive)}>{c.libelle}</button>
+        );
+        // Ligne d'aide sous le bouton (ex. « Passage existant entre pièces » : ce qui existe aujourd'hui, pas le projet).
+        return c.aide ? (
+          <span key={c.cle} style={{ display: "inline-flex", flexDirection: "column", gap: 2, maxWidth: 240 }}>
+            {bouton}<span data-plan-v2-placer-aide={c.cle} style={{ fontSize: 12, color: T.textSub, lineHeight: 1.3 }}>{c.aide}</span>
+          </span>
+        ) : bouton;
+      })}
       <select aria-label="Autre élément à placer" data-plan-v2-placer-autre="" disabled={desactive}
         value={choix && !directs.some((c) => c.cle === choix) ? choix : ""} onChange={(e) => onChoisir(e.target.value || null)}
         style={{ ...champStyle(T), width: "auto", padding: "4px 8px" }}>

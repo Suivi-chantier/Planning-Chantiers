@@ -23,6 +23,9 @@
 // pdfImapperDonnees.js), rapproché du plan par la surface (pdfImapperPlan.mjs) et
 // partagé par PdfPlanContexte : noms « Pièce N » partout, photos de la pièce
 // choisie ; bloc de contrôle sous l'import (BlocPdfImapper.jsx).
+// Tâche 4 : correction de deux pièces qui se recouvrent (opération
+// resolve_room_overlap, ou classify pour « n'est pas une pièce ») : nouvelle
+// version du plan, puis « Annuler la correction » (annuler, comme Contraintes).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -31,6 +34,7 @@ import { lireImportEtFichier } from "../../donnees/importDonnees.js";
 import { executerActionPlan } from "../../donnees/editionPlanDonnees.js";
 import { opReclasser } from "../../contraintes/outilsSaisie.js";
 import { nomElement } from "../nomsPieces.js";
+import { texteCorrectionAppliquee } from "./correctionsRecouvrement.js";
 import { lirePdfNiveau } from "../../donnees/pdfImapperDonnees.js";
 import { rapprocherPdfPlan } from "./pdfImapperPlan.js";
 import { PdfPlanContexte } from "./pdfPlanContexte.js";
@@ -93,6 +97,26 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   const contexte = useMemo(() => ({ ...pdf, rapprochement }), [pdf, rapprochement]);
   const versionContraintes = (nv) => { setPlan({ charge: true, version: nv, erreur: null }); onVersion?.(niveau.id, nv); };
   const [retrait, setRetrait] = useState(false);
+  const [annulable, setAnnulable] = useState(null); // version créée par la dernière correction (« Annuler la correction »)
+  const corriger = async (option) => {
+    setRetrait(true);
+    const r = await executerActionPlan(supabase, { etudeId: etude.id, niveauId: niveau.id, versionBase: v.version, action: "edition", operations: option.operations });
+    setRetrait(false);
+    if (r.erreur) { setMessage(`Correction impossible : ${r.erreur}`); return false; }
+    versionContraintes({ ...r.version, etat: r.etat });
+    setMessage(texteCorrectionAppliquee(option));
+    setAnnulable(r.version.version);
+    return true;
+  };
+  const annulerCorrection = async () => {
+    setRetrait(true);
+    const r = await executerActionPlan(supabase, { etudeId: etude.id, niveauId: niveau.id, versionBase: v.version, action: "annuler" });
+    setRetrait(false);
+    setAnnulable(null);
+    if (r.erreur) { setMessage(`Annulation impossible : ${r.erreur}`); return; }
+    versionContraintes({ ...r.version, etat: r.etat });
+    setMessage("Correction annulée : le plan est revenu à la version précédente.");
+  };
   const retirerPiece = async (id) => {
     const nom = nomElement(v.etat, id, { noms: rapprochement.avecPdf ? rapprochement.noms : null });
     if (!window.confirm(`« ${nom} » n'est pas une pièce ?\nElle sort de la liste des pièces. Annulable dans Plan › Contraintes, « Annuler ».`)) return;
@@ -142,10 +166,13 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
           : (<>
             <div style={{ fontSize: 13, color: T.textSub, marginBottom: 8 }} data-plan-v2-version={v.version}>
               Version {v.version} du plan · {ORIGINE[v.origine] || v.origine} · {dateFr(v.created_at)}
-              {message ? <span style={{ marginLeft: 8, color: T.text }}>— {message}</span> : null}
+              {message ? <span style={{ marginLeft: 8, color: T.text }} data-plan-v2-message="">— {message}</span> : null}
+              {annulable === v.version && !lectureSeule && (
+                <button type="button" data-plan-v2-annuler-correction="" disabled={retrait} onClick={annulerCorrection} style={{ ...s.bouton(!retrait), marginLeft: 8 }}>Annuler la correction</button>
+              )}
             </div>
             <VuePlan T={T} s={s} etat={v.etat} niveau={niveau} version={v.version} cleCadrage={`${niveau.id}:${v.version}`} demande={demande}
-              onRetirerPiece={lectureSeule ? null : retirerPiece} occupe={retrait}
+              onRetirerPiece={lectureSeule ? null : retirerPiece} occupe={retrait} onCorriger={lectureSeule ? null : corriger}
               panneau={({ analyse, mesure, contours, localiser }) => (
                 <BlocNiveauPlan T={T} s={s} client={supabase} etude={etude} niveau={niveau} version={v.version} analyse={analyse} mesure={mesure} contours={contours} localiser={localiser}
                   rapport={rapport.import?.rapport} lectureSeule={lectureSeule} onNiveauModifie={onNiveauModifie} onStatut={onStatut} onRecharger={charger}/>

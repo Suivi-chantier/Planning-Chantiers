@@ -152,7 +152,7 @@ test("4. fiche d'un chantier passé dans l'autre espace : message clair + bouton
   assert.equal(M.explicationChantierHorsEspace({ chantiers: tous, id: "f1", espace: "renovation" }), null, "dans l'espace : fiche normale");
   assert.equal(M.explicationChantierHorsEspace({ chantiers: tous, id: "absent", espace: "renovation" }), null, "inconnu : comportement habituel");
   const r = M.explicationChantierHorsEspace({ chantiers: tous, id: "f2", espace: "renovation", peutOuvrirEnergie: false });
-  assert.match(r.texte, /« FICTIF-CLIM-B » est maintenant un chantier clim : il est suivi dans l'espace Profero Énergie, ouvert pour l'instant au seul administrateur\./);
+  assert.match(r.texte, /« FICTIF-CLIM-B » est maintenant un chantier clim : il est suivi dans l'espace Profero Énergie, ouvert pour l'instant aux administrateurs et aux conducteurs\./);
   assert.equal(r.remettre, "Ce n'est pas un chantier clim : le remettre dans Profero Rénovation");
   assert.match(M.explicationChantierHorsEspace({ chantiers: tous, id: "f2", espace: "renovation", peutOuvrirEnergie: true }).texte, /bouton « Portail », puis Profero Énergie/);
   const e = M.explicationChantierHorsEspace({ chantiers: tous, id: "f1", espace: "energie" });

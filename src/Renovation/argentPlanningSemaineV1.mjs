@@ -135,7 +135,15 @@ function resultatArgentPrevu({ totalConnu, nbNonChiffrees, nbChiffrees, chantier
  * @param {object|null} fenetre           argentPrevuFenetreV1(...)
  * @returns {null|object} null = chargement
  */
-export function totalJourneeFenetreV1({ autres, fenetre } = {}) {
+export function totalJourneeFenetreV1(args = {}) { return totalAvecFenetreV1(args); }
+
+/**
+ * Total prévu d'un ensemble de cases (journée ou SEMAINE, tous chantiers)
+ * vu depuis la fenêtre d'une case : les autres cases telles qu'enregistrées
+ * (argentPrevuCases, même chiffre que la grille) + la case en cours
+ * d'édition. Semaine : ajouté le 17/12/2026 (demande de François).
+ */
+export function totalAvecFenetreV1({ autres, fenetre } = {}) {
   if (autres === undefined || !fenetre || fenetre.chargement || !fenetre.case) return null;
   if (autres === null) return { ...resultatArgentPrevu({ totalConnu: 0, nbNonChiffrees: 0, nbChiffrees: 0, chantiersIllisibles: 1, aDesLignes: true }) };
   const c = fenetre.case;

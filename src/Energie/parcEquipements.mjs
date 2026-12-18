@@ -250,12 +250,26 @@ export function equipementsChargeARepartir(liste = []) {
 }
 
 /**
+ * Date du dernier contrôle d'étanchéité VALIDÉ de l'équipement, dans la table
+ * { id d'équipement: "AAAA-MM-JJ" } calculée par src/Energie/interventions.mjs
+ * (datesDernierControleValide). Absente → null (le prochain contrôle part de
+ * la mise en service).
+ */
+function dateDernierControle(dates, e) {
+  if (!dates || typeof dates !== "object" || !e) return null;
+  const d = dates[texte(e.id)];
+  return lireDate(d) ? String(d).slice(0, 10) : null;
+}
+
+/**
  * Tout ce que la liste affiche pour un équipement, calculé en un seul endroit.
  * `aujourdhui` : date du jour fournie par l'appelant. `liste` (facultatif) :
  * le parc lu, pour reconnaître une charge « à répartir » entre plusieurs
- * unités extérieures d'une même fiche.
+ * unités extérieures d'une même fiche. `datesDernierControle` (tâche 1.3a,
+ * facultatif) : dates du dernier contrôle d'étanchéité validé par équipement
+ * (interventions.mjs) ; le prochain contrôle part alors de ce contrôle.
  */
-export function syntheseEquipement(e, aujourdhui, liste = []) {
+export function syntheseEquipement(e, aujourdhui, liste = [], { datesDernierControle = null } = {}) {
   const contexte = contexteCharge(e, liste);
   const co2 = teqCo2({ fluide: e?.fluide, chargeKg: e?.charge_kg, typeUnite: e?.type_unite, contexteCharge: contexte });
   const portee = contexte === CONTEXTES_CHARGE.PORTEE_PAR_EXTERIEURE;
@@ -267,7 +281,7 @@ export function syntheseEquipement(e, aujourdhui, liste = []) {
     ? { etat: "retire", date: null, du: false, texte: "Retiré du parc : plus de contrôle" }
     : portee
       ? { etat: "non_calculable", date: null, du: null, texte: "Contrôle d'étanchéité suivi sur l'unité extérieure du circuit" }
-      : prochainControle({ frequence, dateMiseEnService: e?.date_mise_en_service, aujourdhui });
+      : prochainControle({ frequence, dateMiseEnService: e?.date_mise_en_service, dateReference: dateDernierControle(datesDernierControle, e), aujourdhui });
   return {
     co2, frequence, controle, retire,
     garantie: statutGarantie(e?.fin_garantie, aujourdhui),
@@ -349,18 +363,19 @@ export function erreursSaisie(s = {}) {
 const sansAccents = (s) => texte(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 /**
- * Filtre la liste. `controleDu` : seulement les contrôles dus à `aujourdhui`.
+ * Filtre la liste. `controleDu` : seulement les contrôles dus à `aujourdhui`
+ * (à partir du dernier contrôle validé si `datesDernierControle` est fourni).
  * `fluide` : code (« R32 »), « inconnu » pour les fluides hors table, "" = tous.
  * Les équipements retirés sont masqués sauf `inclureRetires`.
  */
-export function filtrerEquipements(liste, { client = "", fluide = "", controleDu = false, inclureRetires = false } = {}, aujourdhui = null) {
+export function filtrerEquipements(liste, { client = "", fluide = "", controleDu = false, inclureRetires = false } = {}, aujourdhui = null, { datesDernierControle = null } = {}) {
   const q = sansAccents(client);
   return (Array.isArray(liste) ? liste : []).filter((e) => {
     if (!inclureRetires && estRetire(e)) return false;
     if (q && !sansAccents(`${e?.client_nom || ""} ${e?.adresse || ""}`).includes(q)) return false;
     if (fluide === "inconnu") { if (prpFluide(e?.fluide) !== null) return false; }
     else if (fluide && normaliserFluide(e?.fluide) !== normaliserFluide(fluide)) return false;
-    if (controleDu && syntheseEquipement(e, aujourdhui, liste).controle.etat !== "du") return false;
+    if (controleDu && syntheseEquipement(e, aujourdhui, liste, { datesDernierControle }).controle.etat !== "du") return false;
     return true;
   });
 }

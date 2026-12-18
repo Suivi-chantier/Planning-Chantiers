@@ -73,6 +73,9 @@ ok((V.match(/maxHeight: "calc\(100dvh - 20px\)", overflowY: "auto"/g) || []).len
 const VD = lire("src/Renovation/ValidationDetail.jsx");
 ok(/data-validation-barre-bas/.test(VD) && /position: "fixed", left: 0, right: 0, bottom: 0/.test(VD) && /\{!isMobile && actions\}/.test(VD),
   "« Valider » / « Valider et passer au suivant » fixés en bas de l'écran sur téléphone");
+ok(/data-validation-detail-defilement style=\{\{ position: "fixed", inset: 0, zIndex: 210/.test(V)
+  && /\.bottom-nav-mobile\{[^}]*z-index:200/.test(lire("src/App.jsx")),
+  "détail d'un compte rendu au-dessus du menu du bas (sinon « Valider » est caché derrière)");
 ok(/Valider et passer au suivant · \$\{suivant\.ouvrier\}/.test(VD), "le bouton « Valider et passer au suivant » existe toujours");
 const VJ = lire("src/Renovation/ValidationJournee.jsx");
 ok(/minHeight: isMobile \? 44 : 38/.test(VJ) && /minHeight: isMobile \? 40 : 32/.test(VJ),

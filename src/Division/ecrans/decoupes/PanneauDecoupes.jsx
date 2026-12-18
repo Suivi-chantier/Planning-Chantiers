@@ -7,6 +7,9 @@
 // la dernière recherche du niveau, sinon « Exploration » (projet design, tâche 7).
 // Redécoupage (../modeB/) : « Modifier la distribution » et « Lancer le
 // redécoupage » créent des variantes, ouvertes dans EditeurVariante.
+// Barre d'avancement (correctif du 18/12/2026) : « Lancer la recherche » ouvre
+// l'onglet Paramètres, « Retenir un scénario » l'onglet Résultats (cibles
+// d'action, etude/ciblesAction.mjs).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../supabase";
 import { listerValidations } from "../../donnees/planDonnees.js";
@@ -27,6 +30,8 @@ import { useContexteModeB } from "../modeB/useContexteModeB.js";
 import { useModeB } from "../modeB/useModeB.js";
 import EditeurVariante from "../modeB/EditeurVariante.jsx";
 import { InfoRedecoupage, ReglagesGabarits, ResultatsLot, VariantesEnregistrees } from "../modeB/BlocModeB.jsx";
+import { CIBLES_ACTION } from "../etude/ciblesAction.js";
+import { useOuvrirSiCible } from "../etude/atteindreCible.js";
 
 /** Génération relue en base (scénarios et lots compris) → { run, erreur }. */
 async function relireGeneration(ligne) {
@@ -59,6 +64,8 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
   const contexteB = useContexteModeB({ etude, niveau, version });
   const b = useModeB({ etude, niveau, contexte: contexteB });
   const actif = useRef(true);
+  useOuvrirSiCible([CIBLES_ACTION.lancerRecherche], () => { setVarianteOuverte(null); setOnglet("params"); });
+  useOuvrirSiCible([CIBLES_ACTION.retenirScenario, CIBLES_ACTION.resultatsRecherche], () => { setVarianteOuverte(null); setOnglet("results"); });
   useEffect(() => () => { actif.current = false; }, []);
 
   const etat = version.etat;

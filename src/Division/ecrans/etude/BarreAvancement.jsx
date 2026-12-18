@@ -13,6 +13,10 @@
 // Projet plan-decoupe-premiers-retours, tâche 1 : un bouton par blocage connu
 // (« Placer l'entrée », « Voir les pièces qui se recouvrent ») et son aide ;
 // « Étape suivante » mène à l'action du premier blocage.
+// Correctif du 18/12/2026 : chaque bouton (étape, « Étape suivante », blocage)
+// mène à un élément d'action nommé (cible.action), amené en vue, ouvert s'il est
+// replié et mis en évidence (atteindreCible.js, appelé par EcranEtude) ; à
+// l'étape 3, une ligne dit ce que regarde la validation technique.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useMemo, useState } from "react";
 import { AlertOctagon, ArrowRight, Check, ChevronDown, ChevronUp, Circle, Clock, HelpCircle, Info } from "lucide-react";
@@ -20,8 +24,13 @@ import { Icon } from "../../../ui";
 import { avancementEtude, ETATS_ETAPE } from "./avancementEtude.js";
 import { useAvancementEtude } from "./useAvancementEtude.js";
 import { traduireTexte } from "../vocabulaire.js";
+import { REGLE_VALIDATION_TECHNIQUE } from "../../contraintes/validationNiveau.js";
 import { useEcranEtroit } from "../useEcranEtroit.js";
 
+// Après un clic de la barre, l'écran (EcranEtude) amène l'élément d'action en vue : même mécanisme pour tous.
+export { demanderCible } from "./atteindreCible.js";
+
+const MANQUE_VALIDATION = new Set(["validation_jamais_faite", "validation_a_refaire", "validation_refusee"]);
 const ICONE = { fait: Check, en_cours: Clock, a_faire: Circle, bloque: AlertOctagon, inconnu: HelpCircle };
 
 function Etape({ s, x, onAller, grille = false }) {
@@ -114,6 +123,11 @@ export default function BarreAvancement({ T, s, avancement, onAller, etroit = fa
           color: alerte ? s.etats[ETATS_ETAPE[suivante.etat].ton].texte : T.textSub }}>
           {alerte ? `${suivante.numero}. ${suivante.libelle} — ${ETATS_ETAPE[suivante.etat].libelle} : ${traduireTexte(suivante.detail)}`
             : `Étude : ${avancement.synthese} (vérifiez les réserves de chaque niveau avant toute décision).`}
+        </div>
+      )}
+      {suivante?.cle === "releve" && MANQUE_VALIDATION.has(suivante.manque) && (
+        <div data-plan-avancement-aide-validation="" style={{ marginTop: 8, fontSize: 12, color: T.textSub }}>
+          {REGLE_VALIDATION_TECHNIQUE}
         </div>
       )}
       {detail && (

@@ -103,6 +103,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-assistant-noms.mjs
 
+      - name: 'Profero Plan — pièces qui se recouvrent corrigées dans l''application (contours calculés par le moteur, surfaces exactes, plus de recouvrement, version annulable, pièce contenue proposée en premier, résultat vide refusé, PDF « modifiée dans l''application », assistant, références inchangées)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-chevauchements-correction.mjs
+
+      - name: 'Profero Plan — « Passage existant entre pièces » (ancien « Porte intérieure ») : libellé, abréviation et aide à l''écran, message « aucun passage » rangé en information, moteurs et références inchangés'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-passage-existant.mjs
+
       - name: 'Profero Plan — écran de recherche « Bien ou opération » (recherche sans accents ni casse, filtres combinés, « Non renseigné », compteur, études récentes, archivés masqués)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-recherche.mjs
@@ -166,6 +174,10 @@ jobs:
       - name: 'Profero Plan — avancement de l''étude et « Étape suivante » (6 étapes déduites des statuts existants, étude vide → accueil, géométrie validée → contraintes, scénario retenu → usages, donnée non lue → « non lu », blocage → « bloqué : raison », plusieurs niveaux ; données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-plan-design-avancement.mjs
+
+      - name: 'Profero Plan — « Étape suivante » jamais sans effet (chaque étape mène à un bouton nommé et présent, section repliée ouverte, défilement sous la barre d''onglets, focus et mise en évidence, « Valider techniquement le niveau » tant que jamais validé, règle de la validation contrôlée sur le module ; données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-plan-etape-suivante.mjs
 
       # --- Profero Plan : niveaux en cartes (projet design-profero-plan, tâche 5)
       - name: 'Profero Plan — niveaux en cartes (une carte par niveau groupée par bâtiment, plus de tableau, hauteur absente écrite « inconnue », action principale « Importer le relevé » / « Ouvrir le plan » selon l''état, bouton de 44 px, une colonne sur téléphone ; données fictives)'
@@ -942,6 +954,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-phasage-mobile-fenetres.mjs
 
+      - name: 'Phasage sur téléphone : ouvrage dense, tâches à faire puis finies repliables, filtres À faire / Dépassées / Finies (mêmes heures, même rouge, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-ouvrage-dense.mjs
+
+      - name: 'Phasage sur téléphone : plusieurs tâches d''un coup (appui long, Tout choisir, 25/50/75 %/Fini, ouvrier, date, pièce ; mêmes écritures, une seule sauvegarde, ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-selection.mjs
+
+      - name: 'Phasage sur téléphone : tout le chantier sur un écran (lots et ouvrages, recherche tâche / pièce / ouvrier, filtres ; ordinateur inchangé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-mobile-chantier-ecran.mjs
+
       # --- verify-mobile-fenetres.yml
       - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
         if: ${{ !cancelled() }}
@@ -1155,6 +1179,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-crm-decalage.mjs
 
+      # --- CRM : clôture manuelle avec motif et vue « Archives » (projet crm-frise-4-phases, tâche 4)
+      - name: 'CRM Clients — « Clôturer le dossier » / « Rouvrir le dossier » et vue « Archives » : motif obligatoire (« Autre » avec précision), « Clos » pour un projet terminé et « Abandonné » sinon, date de clôture posée, dossier décalé clôturable, réouverture avec motif au statut d''avant (journal), rien supprimé ; archive = dossiers clos et abandonnés seulement, date absente « non renseignée », filtres motif / année ; phase atteinte et acte par les mêmes modules que la frise et la fiche ; frise sans dossier archivé ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-archive.mjs
+
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'
         if: ${{ !cancelled() }}
@@ -1169,6 +1198,21 @@ jobs:
       - name: 'Pôle Énergie — étiquette fluide : seulement depuis une fiche de mise en service signée, contenu figé et jamais le brouillon, une étiquette par unité extérieure au format 105 × 74 mm, fluide R-32, mention gaz fluorés, charges usine, complémentaire et totale, t éq. CO₂ par le PRP du parc (non recopié), champ manquant « non renseigné » (jamais vide ni 0) ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-etiquette-fluide.mjs
+
+      # --- Pôle Énergie : registre et déclaration annuelle des fluides (projet pole-energie, tâche 3.5)
+      - name: 'Pôle Énergie — registre annuel des fluides : par fluide et pour l''année choisie, kg achetés, chargés, récupérés, rendus au fournisseur et en stock au 31/12 tirés des seules pesées des bouteilles (bilan du stock repris, aucun recalcul), sortie comptée l''année de son départ, pesée ou tare manquante = cumul « partiel » ou « non calculable » avec les bouteilles en cause (jamais 0), interventions sans bouteille « à rapprocher » non additionnées, export CSV, section de la page Stock fluides sans nouvelle page ni migration ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-registre-fluides.mjs
+
+      # --- Pôle Énergie : contrôles bloquants de la fiche de mise en service (projet pole-energie, tâche B.1)
+      - name: 'Pôle Énergie — contrôles bloquants avant signature de la mise en service : technicien sans attestation d''aptitude fluides A1 valide, aucun détecteur de fuites étalonné à jour, attestation de capacité absente ou expirée = signature refusée avec le motif ; donnée absente « non renseignée » et lecture en échec bloquantes (jamais « conforme ») ; motifs repris des modules habilitations, outillage et coffre (aucun recalcul) ; revérifié au clic et avant l''enregistrement ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-controles-bloquants.mjs
+
+      # --- Pôle Énergie : tableau « À faire » des relances en tête du Parc (projet pole-energie, tâche 4.3)
+      - name: 'Pôle Énergie — relances « À faire » : contrôle d''étanchéité dû, fin de garantie 2 mois avant, contrat 1 mois avant, entretien à 23 mois, aptitude 6 mois, étalonnage 11 mois, coffre 6 mois / 60 jours, intervention à valider ; échéances reprises des modules (aucun recalcul) ; donnée manquante « à compléter » et lecture en échec « lecture impossible », jamais omises ; rubrique visible seulement avec sa page (conducteur : parc seul) ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-relances.mjs
 
   base-embarquee-1:
     name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
@@ -1405,6 +1449,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-consultations-urgence-base.mjs
 
+      # --- Pôle Énergie : fiche compétences par collaborateur (projet pole-energie, tâche 3.1)
+      - name: 'Pôle Énergie — habilitations des techniciens : attestation A1 valide = peut intervenir sur les fluides, A2 ou expirée ou sans date de fin refusée avec la raison (jamais « valide »), alerte 6 mois avant l''échéance, fin au plus tard le 12/03/2029, nouvelle table « réservé aux collaborateurs » + accès bureau sans suppression, justificatifs lisibles par les seuls administrateurs et jamais effacés, règle commune du stockage étendue sans perdre de bucket, page « Habilitations » seulement dans l''espace Énergie (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-habilitations.mjs
+
   base-embarquee-6:
     name: 'Vérifications base embarquée — réservé aux collaborateurs, schéma Invest, tables de la division (6/7)'
     runs-on: ubuntu-latest
@@ -1451,6 +1500,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-rls-role-une-fois.mjs
 
+      # --- Pôle Énergie : contrats d'entretien rattachés au parc (projet pole-energie, tâche 4.1)
+      - name: 'Pôle Énergie — contrats d''entretien : échéance avec ou sans reconduction tacite, « à reconduire » un mois avant, prochaine visite à partir du dernier entretien validé (sinon du début du contrat, un entretien en attente ne compte pas), prix, date ou périodicité manquants « non renseigné » (jamais une date ou un montant inventés), deux tables nouvelles avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, retour arrière, page « Contrats » seulement dans l''espace Énergie (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-contrats-entretien.mjs
+
   base-embarquee-7:
     name: 'Vérifications base embarquée — bilan de conformité de la division (7/7)'
     runs-on: ubuntu-latest
@@ -1488,6 +1542,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-photos-mes.mjs
 
+      # --- Pôle Énergie : coffre administratif (projet pole-energie, tâche 3.3)
+      - name: 'Pôle Énergie — coffre administratif : document valide, échéance proche 60 jours avant (6 mois pour l''attestation de capacité, plafonnée au 12/03/2029), expiré, date de fin vide « date d''échéance non renseignée » jamais « valide », attestation de capacité en vigueur ou mise en service bloquée avec la raison, nouvelle table et bucket privé avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, page « Coffre » seulement dans l''espace Énergie (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-coffre.mjs
+
       # --- Pôle Énergie : les unités d'une fiche signée entrent dans le parc (projet pole-energie, tâche 1.2)
       - name: 'Pôle Énergie — alimentation du parc : signer une fiche de mise en service crée un équipement par unité depuis le contenu signé, une seule fois, charge du circuit sur l''unité extérieure (« à répartir » s''il y en a plusieurs, « portée par l''unité extérieure » pour les intérieures), fiche refaite → anciens équipements retirés du parc, un brouillon n''alimente rien, déclencheur ordinaire sans règle d''accès ajoutée, retour arrière (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
@@ -1497,6 +1556,16 @@ jobs:
       - name: 'Pôle Énergie — outillage fluides dans le Matériel : étalonnage à jour, à refaire bientôt à 11 mois, expiré le jour de l''échéance, « date d''étalonnage non renseignée » (jamais « à jour »), mise en service bloquée sans détecteur de fuites étalonné à jour avec la raison en clair, cinq colonnes ajoutées à materiel sans toucher aux règles d''accès ni aux outils existants (base embarquée, données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-outillage.mjs
+
+      # --- Pôle Énergie : interventions rattachées au parc (projet pole-energie, tâche 1.3a)
+      - name: 'Pôle Énergie — interventions sur le parc : une intervention saisie est validée ou rejetée (motif) par le bureau puis figée, jamais supprimée, une intervention en attente ne compte ni dans les kg de fluide ni dans le prochain contrôle d''étanchéité (qui part du dernier contrôle validé, sinon de la mise en service), la mise en service signée devient la première intervention de chaque équipement, nouvelle table avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-interventions.mjs
+
+      # --- Pôle Énergie : stock de bouteilles de fluide frigorigène (projet pole-energie, tâche 3.4)
+      - name: 'Pôle Énergie — stock de bouteilles de fluide : kg restant = dernière pesée moins la tare, tare, poids d''entrée ou pesée manquants « non calculable » (jamais 0), kg sortis à chaque sortie (chargés pour une neuve, récupérés pour une bouteille de récupération), kg déclarés par l''intervention lus et comparés sans recalcul, anomalies de mouvements visibles, stock par fluide « partiel », deux nouvelles tables avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, aucune suppression, page « Stock fluides » seulement dans l''espace Énergie, retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-stock-bouteilles.mjs
 
   construction:
     name: 'Construction de l''application'

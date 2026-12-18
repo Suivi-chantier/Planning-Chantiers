@@ -148,6 +148,15 @@ const PageGuideOuvrages      = lazy(() => import("./Renovation/PageGuideOuvrages
 const PageJournalMaj         = lazy(() => import("./Renovation/PageJournalMaj"));
 // Pôle Énergie, tâche 1.1 : page propre à l'espace Énergie (src/Energie/pagesEnergie.mjs).
 const PageParcEquipements    = lazy(() => import("./Energie/PageParcEquipements"));
+// Pôle Énergie, tâche 1.3a : page « Interventions » (même mécanisme).
+const PageInterventions      = lazy(() => import("./Energie/PageInterventions"));
+// Pôle Énergie, tâche 3.1 : page « Habilitations » (fiche compétences), même mécanisme.
+const PageHabilitations      = lazy(() => import("./Energie/PageHabilitations"));
+// Pôle Énergie, tâche 3.3 : coffre administratif (page propre à l'espace Énergie).
+const PageCoffreAdministratif = lazy(() => import("./Energie/PageCoffreAdministratif"));
+const PageStockFluides = lazy(() => import("./Energie/PageStockFluides"));
+// Pôle Énergie, tâche 4.1 : contrats d'entretien (page propre à l'espace Énergie).
+const PageContratsEntretien  = lazy(() => import("./Energie/PageContratsEntretien"));
 const PageInventaireEquipes  = lazy(() => import("./Renovation/PageInventaireEquipes"));
 const PageInvest             = lazyAvecReprise(() => import("./PageInvest"), "invest");
 // Espace Profero Plan (division de bâtiments) : un espace du portail depuis le
@@ -162,6 +171,11 @@ const EspaceOuvrier          = lazy(() => import("./Renovation/EspaceOuvrier"));
 // Centralisé dans src/access.js. App.jsx charge la config au mount et propage.
 import { loadAccessConfig, canAccess as _canAccess, ROLE_PAGES_DEFAULT_RENOVATION, PAGES_RENOVATION, estPageRenovation } from "./access";
 import { estPageEnergie, peutOuvrirPageEnergie, rolePagesPourEspace, PAGE_PARC } from "./Energie/pagesEnergie.js";
+import { PAGE_INTERVENTIONS } from "./Energie/pagesEnergie.js";
+import { PAGE_HABILITATIONS } from "./Energie/pagesEnergie.js";
+import { PAGE_COFFRE } from "./Energie/pagesEnergie.js";
+import { PAGE_STOCK_FLUIDES } from "./Energie/pagesEnergie.js";
+import { PAGE_CONTRATS } from "./Energie/pagesEnergie.js";
 // Lot 5 (Refonte Opérations) : Opérations porte d'entrée, liste Chantiers hors menu.
 import { estPageDuMenu, pageDestination } from "./Renovation/navigationOperations.js";
 
@@ -606,8 +620,8 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
               : <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>
             }
           </div>
-          {/* Profero Énergie : ouvert au seul admin (décision de François du 16/12/2026,
-              aAccesProferoEnergie). Pour les autres rôles, la carte reste « Bientôt
+          {/* Profero Énergie : ouvert à l'admin et au conducteur (décisions de François
+              du 16/12/2026 et du 17/12/2026, aAccesProferoEnergie). Pour les autres rôles, la carte reste « Bientôt
               disponible » et ne s'ouvre pas. */}
           <div data-portail-carte="energie" className={`portal-card portal-card-energie${!hasEnergie?" disabled":""}`} title={hasEnergie?"Ouvrir l'espace Profero Énergie":"Espace Profero Énergie bientôt disponible"} onClick={()=>hasEnergie&&onSelectBranche(BRANCHE_ENERGIE)}>
             <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#FDBA74,#EA6C14)", borderRadius:"20px 20px 0 0" }}/>
@@ -820,7 +834,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
   // propre à Énergie n'est jamais écrit en base ni dans access.js.
   const rolePages = useMemo(() => rolePagesPourEspace(rolePagesEnBase, espace), [rolePagesEnBase, espace]);
   // Pages propres à Énergie : ouvertes seulement dans l'espace Énergie, aux
-  // rôles qui y entrent (admin seul aujourd'hui). Jamais dans Rénovation.
+  // rôles déclarés pour chaque page (pagesEnergie.mjs). Jamais dans Rénovation.
   const canAccess = (r, p) => estPageEnergie(p)
     ? peutOuvrirPageEnergie(r, p, espace)
     : estPageRenovation(p) && _canAccess(rolePages, r, p);
@@ -1381,7 +1395,12 @@ function MainApp({ user, profil, onLogout, onRetourPortail, espace = "renovation
           {p==="etats-financiers"   && (canAccess(role,"etats-financiers")   ? <PageEtatsFinanciers T={T} branch={branch}/> : <AccesRefuse T={T} page="etats-financiers"/>)}
           {p==="suggestions-mat"    && (canAccess(role,"suggestions-mat")    ? <div className="suggestions-mat-defil" style={{flex:1,display:"flex",minWidth:0,minHeight:0}}><PageSuggestionsMateriaux T={T} branch={branch}/></div> : <AccesRefuse T={T} page="suggestions-mat"/>)}
           {p==="guide-ouvrages"     && (canAccess(role,"guide-ouvrages")     ? <PageGuideOuvrages T={T}/> : <AccesRefuse T={T} page="guide-ouvrages"/>)}
-          {p===PAGE_PARC            && (canAccess(role,PAGE_PARC)            ? <PageParcEquipements T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page={PAGE_PARC}/>)}
+          {p===PAGE_PARC            && (canAccess(role,PAGE_PARC)            ? <PageParcEquipements T={T} profil={profil} chantiers={chantiersExploitation} pageAutorisee={(id)=>canAccess(role,id)} onOuvrirPage={(cible)=>{ if (canAccess(role,cible)) setPage(cible); }}/> : <AccesRefuse T={T} page={PAGE_PARC}/>)}
+          {p===PAGE_INTERVENTIONS   && (canAccess(role,PAGE_INTERVENTIONS)   ? <PageInterventions T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page={PAGE_INTERVENTIONS}/>)}
+          {p===PAGE_HABILITATIONS   && (canAccess(role,PAGE_HABILITATIONS)   ? <PageHabilitations T={T} profil={profil}/> : <AccesRefuse T={T} page={PAGE_HABILITATIONS}/>)}
+          {p===PAGE_COFFRE          && (canAccess(role,PAGE_COFFRE)          ? <PageCoffreAdministratif T={T} profil={profil}/> : <AccesRefuse T={T} page={PAGE_COFFRE}/>)}
+          {p===PAGE_STOCK_FLUIDES   && (canAccess(role,PAGE_STOCK_FLUIDES)   ? <PageStockFluides T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page={PAGE_STOCK_FLUIDES}/>)}
+          {p===PAGE_CONTRATS        && (canAccess(role,PAGE_CONTRATS)        ? <PageContratsEntretien T={T} profil={profil} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page={PAGE_CONTRATS}/>)}
           {p==="journal-maj"        && (canAccess(role,"journal-maj")        ? <PageJournalMaj T={T} branch={branch} onOuvrirPage={(id)=>setPage(pageDestination(id,(p)=>canAccess(role,p)))} peutOuvrir={(id)=>canAccess(role,id)}/> : <AccesRefuse T={T} page="journal-maj"/>)}
           {p==="admin"              && (canAccess(role,"admin")              ? <PageAdmin ouvriers={ouvriers} setOuvriers={setOuvriers} ouvrierEmails={ouvrierEmails} setOuvrierEmails={setOuvrierEmails} tauxHoraires={tauxHoraires} setTauxHoraires={setTauxHoraires} tauxMOPrev={tauxMOPrev} setTauxMOPrev={setTauxMOPrev} tauxFG={tauxFG} setTauxFG={setTauxFG} chantiers={chantiersEspace} setChantiers={setChantiersEspace} saveConfig={saveConfigEspace} theme={theme} setTheme={setTheme} T={T} profil={profil} branch={branch}/> : <AccesRefuse T={T} page="admin"/>)}
               </div>
@@ -1595,8 +1614,8 @@ export default function App() {
     </ErrorBoundary>
   );
 
-  // Espace Profero Énergie (projet profero-energie, tâche 2) : admin seul
-  // (aAccesProferoEnergie). Pour l'instant, la coquille de Rénovation avec le
+  // Espace Profero Énergie (projet profero-energie, tâche 2) : admin et
+  // conducteur depuis le 17/12/2026 (aAccesProferoEnergie). Pour l'instant, la coquille de Rénovation avec le
   // logo et la couleur d'Énergie, et un bandeau « en construction ». Rôle non
   // autorisé → portail.
   if (authState === BRANCHE_ENERGIE) return aAccesProferoEnergie(profil) ? (

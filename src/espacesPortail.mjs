@@ -42,7 +42,7 @@ export const ROLES_PROFERO_PLAN = [
 // Jamais d'accès pour ces rôles, même si la ligne ci-dessus changeait.
 const ROLES_SANS_PROFERO_PLAN = ["ouvrier"];
 
-const normaliserRole = (r) => String(r || "").trim().replace(/\s+/g, "_").toLowerCase();
+export const normaliserRole = (r) => String(r || "").trim().replace(/\s+/g, "_").toLowerCase();
 
 /** Vrai si le profil peut ouvrir l'espace Profero Plan (décidé par le rôle seul). */
 export function aAccesProferoPlan(profil) {
@@ -54,12 +54,19 @@ export function aAccesProferoPlan(profil) {
 // ─── ESPACE « PROFERO ÉNERGIE » ──────────────────────────────────────────────
 // Projet profero-energie, tâche 2. Décision de François du 16/12/2026 : seul
 // l'administrateur peut entrer dans Profero Énergie pour l'instant ; les autres
-// rôles voient la carte « Bientôt disponible », non cliquable. Même principe
-// que Profero Plan : l'accès se décide ICI, à partir du rôle, sans rien écrire
-// dans utilisateurs.branches (la branche « energie » est ajoutée en code).
+// rôles voient la carte « Bientôt disponible », non cliquable.
+// Projet Pôle Énergie, tâche A.1. Décision de François du 17/12/2026 : « Les
+// conducteurs aussi » — l'espace est ouvert à l'administrateur ET au
+// conducteur. Commercial, comptable, chargé d'affaires et ouvrier restent sans
+// accès (carte « Bientôt disponible »).
+// Même principe que Profero Plan : l'accès se décide ICI, à partir du rôle,
+// sans rien écrire dans utilisateurs.branches (la branche « energie » est
+// ajoutée en code). Les pages propres à Énergie ont en plus leur propre liste
+// de rôles (src/Energie/pagesEnergie.mjs).
 export const BRANCHE_ENERGIE = "energie";
 export const ROLES_PROFERO_ENERGIE = [
-  "admin",   // seul rôle ouvert (décision de François du 16/12/2026)
+  "admin",       // décision de François du 16/12/2026
+  "conducteur",  // décision de François du 17/12/2026 : « Les conducteurs aussi »
 ];
 // Jamais d'accès pour ces rôles, même si la ligne ci-dessus changeait.
 const ROLES_SANS_PROFERO_ENERGIE = ["ouvrier"];

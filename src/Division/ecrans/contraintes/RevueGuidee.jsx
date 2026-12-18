@@ -7,16 +7,17 @@
 // sur l'état courant à chaque nouvelle version (analyserContraintes).
 // ─────────────────────────────────────────────────────────────────────────────
 import React from "react";
-import { BY_TYPE, CATEGORIES } from "../../regles/catalogue.js";
+import { CATEGORIES } from "../../regles/catalogue.js";
 import { LIBELLE_GENRE, NIVEAUX_REVUE, comptesRevue, operationConfirmerTout } from "../../contraintes/revueGuidee.js";
 import { LIBELLE_CONFIRMATION } from "../../contraintes/outilsSaisie.js";
 import { Pastille, Section, lienStyle } from "./uiContraintes.jsx";
 import ValidationTechnique from "./ValidationTechnique.jsx";
+import { CIBLES_ACTION } from "../etude/ciblesAction.js";
 import ReglesPro from "./ReglesPro.jsx";
 import ContoursInvalides from "../plan/ContoursInvalides.jsx";
 import { contoursInvalides } from "../../niveaux/niveaux.js";
 import { VAR, tonStatut } from "../couleursPlan.js";
-import { traduireTexte } from "../vocabulaire.js";
+import { libelleEquipement, revueAffichee, traduireTexte } from "../vocabulaire.js";
 import { compteHauteurs } from "./hauteursPieces.js";
 
 // Thème « Hauteurs » : ce que veut dire « sans hauteur propre » (tâche 1 du projet plan-decoupe-premiers-retours).
@@ -26,17 +27,25 @@ const texteTheme = (t, rv, etat, niveau) => (t.nom !== "Hauteurs" || !niveau ? t
 
 const COULEUR = Object.fromEntries(["blocking", "conditional", "unknown", "info"].map((g) => [g, VAR.etat[tonStatut(g)].bord]));
 
+// Liens « Localiser #1 … #8 » ; « +41 » est cliquable et affiche tous les
+// liens (« Réduire » revient aux 8 premiers). alignItems : baseline pour que
+// « +41 » reste sur la ligne des liens.
 function Refs({ refs, etat, localiser }) {
+  const [tout, setTout] = React.useState(false);
   const ok = (refs || []).filter((r) => etat.objects[r] || etat.constraints[r]);
   if (!ok.length) return null;
+  const lien = { ...lienStyle, fontSize: 12 };
   return (
-    <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
-      {ok.slice(0, 8).map((r, i) => (
-        <button key={r} type="button" title="Sélectionner et localiser sur le plan" style={{ ...lienStyle, fontSize: 12 }} onClick={() => localiser(r)}>
+    <span data-refs-localiser style={{ display: "inline-flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
+      {(tout ? ok : ok.slice(0, 8)).map((r, i) => (
+        <button key={r} type="button" title="Sélectionner et localiser sur le plan" style={lien} onClick={() => localiser(r)}>
           {i === 0 ? "Localiser " : ""}#{i + 1}
         </button>
       ))}
-      {ok.length > 8 && <span style={{ fontSize: 12 }}>+{ok.length - 8}</span>}
+      {ok.length > 8 && (
+        <button type="button" style={lien} title={tout ? "N'afficher que les 8 premiers" : `Afficher les ${ok.length - 8} autres`}
+          onClick={() => setTout((v) => !v)}>{tout ? "Réduire" : `+${ok.length - 8}`}</button>
+      )}
     </span>
   );
 }
@@ -62,7 +71,7 @@ function ListeContraintes({ T, etat, localiser }) {
             <div style={{ fontWeight: 700, fontSize: 12, marginTop: 4 }}>{lib}</div>
             <ul style={{ margin: 0, paddingLeft: 16, fontSize: 13 }}>
               {items.map((c) => (
-                <li key={c.id}><button type="button" style={lienStyle} onClick={() => localiser(c.id, c.target_stable_id)}>{BY_TYPE[c.type]?.label ?? c.type}</button>
+                <li key={c.id}><button type="button" style={lienStyle} onClick={() => localiser(c.id, c.target_stable_id)}>{libelleEquipement(c.type) ?? c.type}</button>
                   {" · "}{c.confirmation === "CONFIRMED" ? "confirmée" : LIBELLE_CONFIRMATION[c.confirmation].toLowerCase()}{c.locked ? " · 🔒" : ""}</li>
               ))}
             </ul>
@@ -74,10 +83,12 @@ function ListeContraintes({ T, etat, localiser }) {
 }
 
 export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, localiser, validation, reglagesPro, niveau = null }) {
-  const { revue: rv, groupes, themes } = analyse;
+  // NO_KNOWN_CONNECTION rangé en information à l'écran (sortie du module inchangée : vocabulaire.revueAffichee).
+  const { revue: rv, themes } = analyse;
+  const groupes = revueAffichee(analyse.groupes);
   const n = comptesRevue(groupes);
   return (
-    <div data-plan-v2-revue-guidee="">
+    <div data-plan-v2-revue-guidee="" data-plan-cible-action={CIBLES_ACTION.revueContraintes}>
       {analyse.erreur && <div style={{ ...s.erreur, fontSize: 12, marginBottom: 8 }}>{analyse.erreur} — les informations qui en dépendent restent inconnues.</div>}
       <div style={{ display: "flex", gap: 8, marginBottom: 8 }} data-plan-v2-revue-comptes={`${n.blocages}/${n.aConfirmer}/${n.reserves}/${n.complements}`}>
         <Stat T={T} libelle="Blocages" valeur={n.blocages}/><Stat T={T} libelle="À confirmer" valeur={n.aConfirmer}/>

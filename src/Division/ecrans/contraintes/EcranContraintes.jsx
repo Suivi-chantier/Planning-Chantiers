@@ -18,14 +18,18 @@
 // Projet plan-decoupe-premiers-retours, tâche 1 : `demande` { type: "placer",
 // choix: "ENTRANCE", n } (bouton « Placer l'entrée » de la barre d'avancement)
 // présélectionne l'élément dans « Que voulez-vous placer ? ».
+// Correctif du 18/12/2026 : « Que voulez-vous placer ? », la revue et la
+// validation technique sont des cibles d'action (etude/ciblesAction.mjs) ; la
+// revue (et sa validation technique) revient à la place d'une fiche ouverte
+// quand la barre d'avancement les vise.
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../../supabase";
 import { executerActionPlan, comparerVersionsPlan, lireHistoriquePlan } from "../../donnees/editionPlanDonnees.js";
 import { lireVersion, lireVersionCourante } from "../../donnees/planDonnees.js";
 import { lireValidationsNiveau, validerTechniqueNiveau } from "../../donnees/contraintesDonnees.js";
 import { lireReglagesGammes, lireReglagesReglesPro } from "../../donnees/reglagesDonnees.js";
-import { BY_TYPE } from "../../regles/catalogue.js";
+import { libelleEquipement } from "../vocabulaire.js";
 import { GAMME_PAR_DEFAUT, LIBELLE_GAMME, analyserContraintes } from "../../contraintes/analyseContraintes.js";
 import { derniereValidation } from "../../contraintes/validationNiveau.js";
 import { OUTILS, opAjout, opDeplacer, opNatureMur, statutsMurs } from "../../contraintes/outilsSaisie.js";
@@ -41,6 +45,8 @@ import AvisOrdinateur from "../AvisOrdinateur.jsx";
 import BlocHauteursPieces from "./BlocHauteursPieces.jsx";
 import { useEcranEtroit } from "../useEcranEtroit.js";
 import { prendreDemande } from "../etude/demandesEtude.js";
+import { CIBLES_ACTION } from "../etude/ciblesAction.js";
+import { cibleAction, useOuvrirSiCible } from "../etude/atteindreCible.js";
 
 const liste = (dict) => Object.entries(dict || {}).map(([id, x]) => ({ id, ...x }));
 
@@ -72,7 +78,8 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   const [consultee, setConsultee] = useState(null);
   const [difference, setDifference] = useState(null);
   const etroit = useEcranEtroit();
-  const refPlacer = useRef(null); // « Placer l'entrée » (barre d'avancement) : « Que voulez-vous placer ? » amené en vue
+  // « Étape suivante » vers la validation technique ou la revue : la fiche ouverte laisse la place à la revue.
+  useOuvrirSiCible([CIBLES_ACTION.validationTechnique, CIBLES_ACTION.revueContraintes], () => setSelection(null));
 
   const chargerHisto = useCallback(async () => setHisto(await lireHistoriquePlan(supabase, niveau.id)), [niveau.id]);
   const chargerValidations = useCallback(async () => {
@@ -112,7 +119,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
       return r;
     }
     const texte = { annuler: "Modification annulée.", retablir: "Modification rétablie.", jalon: `Jalon « ${libelle} » enregistré.` }[action]
-      || (r.creees.length ? `Contrainte ajoutée : ${BY_TYPE[r.etat.constraints[r.creees[0]]?.type]?.label ?? ""}.` : "Modification enregistrée.");
+      || (r.creees.length ? `Contrainte ajoutée : ${libelleEquipement(r.etat.constraints[r.creees[0]]?.type) ?? ""}.` : "Modification enregistrée.");
     setMessage({ genre: "ok", texte: `${texte} Version ${r.version.version}.`, pose: action === "edition" && r.creees.length > 0 });
     if (r.creees.length && selectionner) setSelection(r.creees[0]);
     else if (selection && !r.etat.objects[selection] && !r.etat.constraints[selection]) setSelection(null);
@@ -169,8 +176,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
   useEffect(() => { if (etroit && choix) choisir(null); }, [etroit]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (demande?.type !== "placer" || !demande.choix || lectureSeule || !prendreDemande(demande)) return;
-    setSelection(null); choisir(demande.choix);
-    refPlacer.current?.scrollIntoView?.({ block: "center" });
+    setSelection(null); choisir(demande.choix); // « Que voulez-vous placer ? » est amené en vue par la cible « placer-entree »
   }, [demande?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const designerMur = (id) => {
     if (etatAffiche.objects[id]?.element_type === "WALL") onOps([opNatureMur(id, "BEARING")]);
@@ -198,7 +204,7 @@ export default function EcranContraintes({ T, s, etude, niveau, version, lecture
       {reglages.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Réglages de l'étude illisibles ({reglages.erreur}) : valeurs par défaut.</div>}
       <Message T={T} s={s} m={message} onFermer={() => setMessage(null)} onRecharger={recharger}/>
       {!lectureSeule && !consultee && etroit && <AvisOrdinateur T={T} complement="Sur téléphone : les éléments posés en un point (au viseur) et le mur porteur."/>}
-      <div ref={refPlacer}>{!lectureSeule && !consultee && <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)}
+      <div {...cibleAction(CIBLES_ACTION.placerEntree)}>{!lectureSeule && !consultee && <QuePlacer T={T} s={s} choix={choix} outil={outil} onChoisir={choisir} onOutil={setOutil} onTerminer={() => choisir(null)}
         desactive={enCours} etroit={etroit}/>}</div>
       <div data-plan-v2-aide-outil={outil} style={{ fontSize: 12, color: T.textSub, marginBottom: 8 }}>{aide}
         <label style={{ marginLeft: 12 }}>Gamme des règles :{" "}

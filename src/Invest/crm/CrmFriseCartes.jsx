@@ -19,6 +19,8 @@
 // l'Avancement : message + relecture par CrmV2) recharge la vue, le panneau reste ouvert avec le message du panneau.
 // Tâche 3b : dossier décalé = carte grisée, « Décalé · reprise le … », en fin de colonne et hors « à traiter » avant la
 // date ; rappel rouge (badge) à partir de la date. « Décaler / Reprendre le dossier » dans le panneau « Faire le point ».
+// Tâche 4 : « Clôturer le dossier » (motif obligatoire) dans le même panneau ; un dossier clos / abandonné n'est jamais une
+// carte (il part dans la vue « Archives »).
 // « Appeler » : lienTelephone (ficheOffres.mjs), le même service que le bandeau de la fiche client.
 // Téléphone (767 px, même seuil que useIsMobile et la feuille d'Invest) : les colonnes passent en liste, l'une sous
 // l'autre, cartes en une colonne ; les boutons gardent 40 px de haut et passent à la ligne ; le panneau
@@ -28,6 +30,7 @@ import { basculerDepliee } from "../dossiers/ficheDossierVue";
 import { friseCartes, ouvrirFaireLePoint, infobulleSansNumero } from "./friseCartes";
 import MissionSurPlace from "./MissionSurPlace";
 import DecalageDossier from "./DecalageDossier";
+import ClotureDossier from "./ClotureDossier";
 import { Vide, Discret, PanneauLateral, eur, ROUGE, ORANGE, GRIS, VERT, BLEU } from "./ui";
 
 const COULEUR_TON = { rouge: ROUGE, orange: ORANGE, gris: GRIS, neutre: BLEU };
@@ -176,6 +179,7 @@ function PanneauPoint({ T, point, enCours, donnees, profil, aujourdhui, etape, m
       <div data-panneau-faire-le-point={point.dossierId} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 10, minWidth: 0 }}>
         {message && <div role="status" data-message-point="oui" style={{ fontSize: 12.5, padding: "8px 12px", borderRadius: 10, background: T.accentBg || `${BLEU}14`, color: T.text }}>{message}</div>}
         {dossier && <DecalageDossier T={T} dossier={dossier} monId={monId} aujourdhui={aujourdhui} onEnregistre={onChange} />}
+        {dossier && <ClotureDossier T={T} dossier={dossier} profil={profil} aujourdhui={aujourdhui} onEnregistre={onChange} />}
         <MissionSurPlace T={T} dossier={{ id: point.dossierId, reference: point.reference, enCours }} etapes={donnees?.etapes || []}
           utilisateurs={donnees?.utilisateurs || []} taches={donnees?.taches || []} profil={profil} etape={etape} onEtape={onEtape} onChange={onChange}
           gesteInitial={point.gesteInitial} />

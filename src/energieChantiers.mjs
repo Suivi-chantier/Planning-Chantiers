@@ -171,7 +171,7 @@ export function explicationChantierHorsEspace({ chantiers, id, espace, peutOuvri
   }
   return {
     texte: `${nom} est maintenant un chantier clim : il est suivi dans l'espace Profero Énergie`
-      + (peutOuvrirEnergie ? " (bouton « Portail », puis Profero Énergie)." : ", ouvert pour l'instant au seul administrateur."),
+      + (peutOuvrirEnergie ? " (bouton « Portail », puis Profero Énergie)." : ", ouvert pour l'instant aux administrateurs et aux conducteurs."),
     remettre: "Ce n'est pas un chantier clim : le remettre dans Profero Rénovation",
   };
 }
