@@ -102,7 +102,8 @@ test("8. panneau latéral (tiroir) pour Patrimoine et Documents, fermeture = fic
   assert.match(FICHE, /\{panneau === "patrimoine" && \(\s*<PanneauLateral T=\{T\} titre="Patrimoine du client" onFermer=\{fermerPanneau\}>\s*<FichePatrimoine /);
   assert.match(FICHE, /\{panneau === "documents" && \(\s*<PanneauLateral T=\{T\} titre="Documents du client" onFermer=\{fermerPanneau\}>\s*<FicheDocuments [^>]*onChange=\{rafraichir\}/);
   assert.match(FICHE, /const fermerPanneau = useCallback\(\(\) => \{ setPanneau\(null\); setRev\(\(x\) => x \+ 1\); \}, \[\]\);/);
-  assert.match(FICHE, /const ouvrirPanneau = \(cle\) => \(onglet === "patrimoine_documents" \? allerA\(cle\) : setPanneau\(cle\)\);/);
+  // fiche-client-salesforce, tâche 6 : déjà dans l'onglet qui montre le bloc (Patrimoine, ou Documents), on s'y place.
+  assert.match(FICHE, /const ouvrirPanneau = \(cle\) => \(cibleOnglet\(cle\)\.onglet === onglet \? allerA\(cle\) : setPanneau\(cle\)\);/);
   assert.match(FICHE, /<FicheEnsemble [^>]*onPanneau=\{ouvrirPanneau\}/);
   assert.match(FICHE, /<FicheColonneActivite [^>]*onPanneau=\{ouvrirPanneau\}/);
   const ens = lire("src/Invest/crm/FicheEnsemble.jsx");

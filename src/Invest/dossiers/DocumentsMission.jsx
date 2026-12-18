@@ -27,7 +27,10 @@ function Carte({ T, titre, droite, children }) {
   );
 }
 
-export default function DocumentsMission({ T, client, dossier, profil, modifiable, onRestitution }) {
+// `suppression` (vrai par défaut) : la fiche client (onglet Documents, projet fiche-client-salesforce, tâche 6) montre
+// cet écran SANS les gestes « Remplacer » (qui efface l'ancien fichier), « Retirer le fichier » et « Supprimer la
+// ligne » : aucune suppression nouvelle hors de la fiche mission. Déposer, ouvrir, statut, partage restent.
+export default function DocumentsMission({ T, client, dossier, profil, modifiable, onRestitution, suppression = true }) {
   const [etat, setEtat] = useState(null);       // null = chargement ; { erreur } ou { lignes, partages }
   const [message, setMessage] = useState("");
   const [erreur, setErreur] = useState("");
@@ -133,8 +136,8 @@ export default function DocumentsMission({ T, client, dossier, profil, modifiabl
       {p.chemin ? (
         <>
           <button type="button" onClick={() => telecharger(p)} title="Télécharger / ouvrir" style={{ border: 0, background: "none", cursor: "pointer", color: T.accent, fontWeight: 800, fontSize: 12.5, padding: 0, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>⬇ {p.nom_fichier || "Fichier"}</button>
-          {modifiable && <button type="button" className="inv-btn inv-btn-sm" disabled={occupe} onClick={() => choisirFichier(p)}>Remplacer</button>}
-          {modifiable && <button type="button" className="inv-btn inv-btn-sm" disabled={occupe} onClick={() => retirerFichier(p)} title="Retirer le fichier">✕</button>}
+          {modifiable && suppression && <button type="button" className="inv-btn inv-btn-sm" disabled={occupe} onClick={() => choisirFichier(p)}>Remplacer</button>}
+          {modifiable && suppression && <button type="button" className="inv-btn inv-btn-sm" disabled={occupe} onClick={() => retirerFichier(p)} title="Retirer le fichier">✕</button>}
         </>
       ) : modifiable ? <button type="button" className="inv-btn inv-btn-sm" disabled={occupe} onClick={() => choisirFichier(p)}>Déposer</button> : <span style={{ color: T.textMuted, fontSize: 12.5 }}>—</span>}
     </div>
@@ -200,7 +203,7 @@ export default function DocumentsMission({ T, client, dossier, profil, modifiabl
                 {fichier(p)}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4, fontSize: 11.5, color: T.textMuted }}>
                   <span title={p.valide_le ? `Validée le ${dateFr(p.valide_le)}${p.valide_par ? ` par ${p.valide_par}` : ""}` : ""}>{p.recu_le ? dateFr(p.recu_le).slice(0, 5) : ""}</span>
-                  {modifiable && <button type="button" onClick={() => supprimerLigne(p)} disabled={occupe} title="Supprimer cette ligne" style={{ border: 0, background: "none", cursor: "pointer", color: T.textMuted, fontSize: 13 }}>🗑</button>}
+                  {modifiable && suppression && <button type="button" onClick={() => supprimerLigne(p)} disabled={occupe} title="Supprimer cette ligne" style={{ border: 0, background: "none", cursor: "pointer", color: T.textMuted, fontSize: 13 }}>🗑</button>}
                 </div>
               </div>
             ))}
@@ -225,7 +228,7 @@ export default function DocumentsMission({ T, client, dossier, profil, modifiabl
                     title={partage ? "Partagé avec le client. Cliquer pour le retirer." : "Non partagé. Cliquer pour le partager avec le client."}
                     style={partage ? { background: "#dcfce7", border: "1px solid #86efac", color: "#166534" } : undefined}>{partage ? "👁 Partagé client" : "Partager"}</button>}
                   {!modifiable && partage && <span style={{ fontSize: 11.5, color: VERT, fontWeight: 800 }}>Partagé client</span>}
-                  {modifiable && <button type="button" onClick={() => supprimerLigne(p)} disabled={occupe} title="Supprimer cette ligne" style={{ border: 0, background: "none", cursor: "pointer", color: T.textMuted, fontSize: 13 }}>🗑</button>}
+                  {modifiable && suppression && <button type="button" onClick={() => supprimerLigne(p)} disabled={occupe} title="Supprimer cette ligne" style={{ border: 0, background: "none", cursor: "pointer", color: T.textMuted, fontSize: 13 }}>🗑</button>}
                 </div>
               </div>
               {estRapport && (

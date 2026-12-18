@@ -19,6 +19,10 @@
 // phases sont lues pour toutes les missions du client (même chargement groupé que la frise).
 // Projet fiche-client-salesforce, tâche 5 : onglet « Biens » (OngletBiensFiche) après Dossier : biens proposés au client
 // par statut, avis du client, date de visite, raison du refus ; écriture partagée avec la mission (propositionsEcriture.js).
+// Projet fiche-client-salesforce, tâche 6 : onglet « Documents » (OngletDocumentsFiche) après Biens : pièces et documents
+// de chaque mission par catégorie avec l'acte authentique (acteSigneVue), pièces suivies du client (FicheDocuments, déménagé),
+// pièces demandées dans l'espace client et dépôts, fichiers Drive. L'ancien onglet « Patrimoine & documents » devient
+// « Patrimoine » (FichePatrimoine seul) en attendant l'onglet Profil (tâche 7).
 // Projet fiche-client-salesforce, tâche 4 : colonne de droite de la maquette B (FicheColonneActivite) en deux onglets,
 // « Activité » (saisie d'un échange en une fois, À venir, Passé) et « Historique » (tout l'historique, filtres, journal
 // système, jalons) ; l'ancien onglet « Activité » des onglets du bas y est absorbé (ses clés ouvrent « Historique »).
@@ -41,6 +45,7 @@ import { peutVoirCommeClient } from "../../Portail/apercuVue";
 import FicheEntete from "./FicheEntete";
 import OngletDossierFiche from "./OngletDossierFiche";
 import OngletBiensFiche from "./OngletBiensFiche";
+import OngletDocumentsFiche from "./OngletDocumentsFiche";
 import FicheEnsemble from "./FicheEnsemble";
 import FicheMissions from "./FicheMissions";
 import FichePatrimoine from "./FichePatrimoine";
@@ -77,7 +82,7 @@ const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engag
 export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRetour, onOuvrirMission: ouvrirMissionCrm, renderModifierClient, peutOpportunites = false, telephone = false, noteAOuvrir = null, missionEnAvant = null, actionEnAvant = null }) {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState("");
-  // Onglet affiché + bloc où se placer (ancienne clé « documents » → onglet Patrimoine & documents, bloc Documents).
+  // Onglet affiché + bloc où se placer (ancienne clé « patrimoine » → onglet Patrimoine, bloc Patrimoine).
   const [onglet, setOnglet] = useState(() => cibleOnglet(ongletInitial).onglet);
   const [ancre, setAncre] = useState(() => (cibleOnglet(ongletInitial).ancre ? { cle: cibleOnglet(ongletInitial).ancre, n: 0 } : null));
   // Onglet de la colonne de droite : "activite" | "historique" (anciennes clés « activite » / « historique » → Historique).
@@ -114,9 +119,9 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const allerA = (cle) => { const c = cibleOnglet(cle); setOnglet(c.onglet); if (c.colonne) setColonne(c.colonne); setAncre(c.ancre ? { cle: c.ancre, n: Date.now() } : null); };
   // « Nouvelle mission » : le formulaire s'ouvre dans la liste des missions du Suivi.
   const onNouvelleMission = () => { setSignalNouvelle((n) => n + 1); allerA("missions"); };
-  // « Compléter », « Demander », tuiles Patrimoine / Documents : panneau latéral sur place. Déjà dans l'onglet
-  // Patrimoine & documents, le bloc est à l'écran : on s'y place simplement (pas de second exemplaire en panneau).
-  const ouvrirPanneau = (cle) => (onglet === "patrimoine_documents" ? allerA(cle) : setPanneau(cle));
+  // « Compléter », « Demander », tuiles Patrimoine / Documents : panneau latéral sur place. Déjà dans l'onglet qui
+  // montre ce bloc (Patrimoine, ou Documents depuis la tâche 6), on s'y place simplement (pas de second exemplaire en panneau).
+  const ouvrirPanneau = (cle) => (cibleOnglet(cle).onglet === onglet ? allerA(cle) : setPanneau(cle));
 
   const charger = useCallback(async () => {
     const [rc, rd, ru, rt, rn, rv, rs, ra, ...r2c] = await Promise.all([
@@ -265,6 +270,13 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       {onglet === "biens" && (
         <OngletBiensFiche T={T} clientId={clientId} dossiers={illisible ? null : donnees.dossiers} aujourdhui={aujourdhui} rev={rev} onChange={rafraichir} />
       )}
+      {/* Documents (tâche 6) : toutes les pièces du client. Téléverser, ouvrir, changer un statut, partager : gestes
+          existants (DocumentsMission sans ses suppressions, FicheDocuments). Après un enregistrement la fiche est relue. */}
+      {onglet === "documents" && (
+        <OngletDocumentsFiche T={T} client={client} dossiers={illisible ? null : donnees.dossiers} structuration={donnees.structuration}
+          structurationIllisible={donnees.structurationIllisible} profil={profil} depotsClient={depotsClient} etude={etude}
+          aujourdhui={aujourdhui} rev={rev} onChange={rafraichir} onOuvrirEtude={onOuvrirEtude} />
+      )}
       {/* Missions (ancien onglet Missions) : en cours d'emblée, préconisations et terminées repliables, formulaire « Nouvelle mission ». */}
       {onglet === "ensemble" && (
         <div id="fiche-missions" style={{ scrollMarginTop: 12 }}>
@@ -295,16 +307,11 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       )}
 
 
-      {/* Patrimoine & documents : le patrimoine, puis la liste de pièces, l'un sous l'autre. */}
+      {/* Patrimoine (ancien « Patrimoine & documents ») : le patrimoine seul ; la liste de pièces est dans l'onglet Documents. */}
       {onglet === "patrimoine_documents" && (
-        <>
-          <div id="fiche-patrimoine" style={{ scrollMarginTop: 12 }}>
-            <FichePatrimoine T={T} client={client} vue={vue} completude={modele.completude} dossierEnCours={dossierEnCours} onNouvelleMission={onNouvelleMission} />
-          </div>
-          <div id="fiche-documents" style={{ scrollMarginTop: 12, marginTop: 18 }}>
-            <FicheDocuments T={T} client={client} profil={profil} depotsClient={depotsClient} etude={etude} onChange={rafraichir} onOuvrirEtude={onOuvrirEtude} />
-          </div>
-        </>
+        <div id="fiche-patrimoine" style={{ scrollMarginTop: 12 }}>
+          <FichePatrimoine T={T} client={client} vue={vue} completude={modele.completude} dossierEnCours={dossierEnCours} onNouvelleMission={onNouvelleMission} />
+        </div>
       )}
       </div>
       {/* Colonne de droite « Activité · Historique » (maquette B), à côté de tous les onglets. La saisie d'un échange écrit

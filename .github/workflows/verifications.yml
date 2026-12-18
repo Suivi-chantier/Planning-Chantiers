@@ -1208,6 +1208,9 @@ jobs:
       - name: 'Fiche client (maquette B) — onglet Biens : biens proposés par statut (mêmes statuts que la recherche de la mission), avis du client, date de visite et raison du refus modifiables sur place par la seule écriture partagée avec la mission ; « Visité » coche le jalon Visites par la source unique des phases (première date) ; rien supprimé ; « non renseigné » jamais 0 € ; lecture impossible ≠ vide ; données fictives'
         if: ${{ !cancelled() }}
         run: node scripts/verif-fiche-client-biens.mjs
+      - name: 'Fiche client (maquette B) — onglet Documents : toutes les pièces du client (missions par catégorie, acte authentique par signatureNotaire.mjs, pièces suivies, pièces demandées dans l''espace client et dépôts, Drive) ; « Patrimoine & documents » devient « Patrimoine » ; aucun nouveau chemin d''écriture ni suppression nouvelle ; lecture impossible ≠ vide ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fiche-client-documents.mjs
 
       # --- Dossier Invest : « Signature chez le notaire » (projet issue-projet-client, tâche 3)
       - name: 'Dossier Invest — geste « Signature chez le notaire » : date obligatoire et pas dans le futur, acte PDF obligatoire rangé dans les documents de la mission (Acte authentique), étapes d''achat terminées dans les règles, Suivi en cours, dossier NON clôturé, écritures dans l''ordre, dépôt raté = rien d''autre, « Acte signé le … » calculé à un seul endroit, rien supprimé ; données fictives'

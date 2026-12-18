@@ -1,4 +1,4 @@
-// src/Invest/crm/FicheDocuments.jsx — bloc « Documents » de l’onglet « Patrimoine & documents » : liste de contrôle compacte par catégories.
+// src/Invest/crm/FicheDocuments.jsx — bloc « Pièces suivies » de l’onglet « Documents » (fiche-client-salesforce, tâche 6 ; avant : « Patrimoine & documents ») : liste de contrôle compacte par catégories.
 // Statuts de pièce : à demander · demandé · reçu · validé · non applicable (stockés dans invest_clients.strategie_data,
 // emplacement historique de la checklist : les cinq pièces existantes et leurs clés sont conservées).
 // Une demande groupée n'est JAMAIS envoyée sans confirmation (même contenu qu'avant, au modèle unique

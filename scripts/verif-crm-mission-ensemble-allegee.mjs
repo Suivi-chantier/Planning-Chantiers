@@ -99,7 +99,7 @@ test("4. chaque cible d'un point d'attention mène à un jalon du chemin (ou à 
   }
   // Patrimoine / Documents : la fiche du client ouvre le bon onglet ET le bon bloc (anciens noms d'onglet).
   assert.deepEqual(cibleOnglet("patrimoine"), { onglet: "patrimoine_documents", ancre: "patrimoine" });
-  assert.deepEqual(cibleOnglet("documents"), { onglet: "patrimoine_documents", ancre: "documents" });
+  assert.deepEqual(cibleOnglet("documents"), { onglet: "documents", ancre: "documents" }, "fiche-client-salesforce, tâche 6 : onglet Documents");
   assert.match(sansCommentaires(lire("src/Invest/crm/MissionPleinePage.jsx")), /onClientOnglet=\{\(o\) => onClient\(o\)\}/);
   // Étape bloquée : on ouvre l'étape nommée, sinon l'étape à renseigner.
   assert.match(VUE, /const etapeNommee = \(libelle\) => fiche\.parcours\.find\(\(e\) => e\.present && e\.libelle === libelle\)\?\.cle \?\? m\.etapeDefinir;/);
