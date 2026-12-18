@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-18",
     type: "nouveaute",
+    titre: "Profero Énergie : attestation d'entretien en PDF, envoyée au client par e-mail, avec le suivi du délai de 15 jours",
+    pages: [{ id: "energie-interventions", label: "Interventions" }],
+    quoi: "Après chaque entretien validé par le bureau, l'attestation d'entretien remise au client se produit en PDF aux couleurs Profero, à partir des seules informations réelles de l'intervention (client, adresse, équipement, fluide, technicien, mesures, observations ; « non renseigné » quand une information manque). L'application rappelle le délai réglementaire : l'attestation doit partir au plus tard 15 jours après l'entretien, et chaque envoi est gardé (date, heure, adresse), sans pouvoir être modifié ni effacé.",
+    comment: "Espace Profero Énergie, page « Interventions » : sous chaque entretien, une ligne indique « Attestation à envoyer au plus tard le … », « Attestation en retard … » ou « Envoyée par e-mail le … à … à … ». Boutons : « Télécharger le PDF », « Envoyer au client par e-mail » (le PDF part en pièce jointe à l'adresse de la fiche client ; sans adresse, l'envoi est impossible et la ligne affiche « adresse e-mail non renseignée »), « Ouvrir dans ma messagerie » (message pré-rempli, PDF à joindre) et « Envoyée autrement… » pour noter un envoi fait hors de l'application. Les attestations à envoyer et en retard apparaissent aussi dans le tableau « À faire » de la page Parc.",
+  },
+  {
+    date: "2026-12-18",
+    type: "nouveaute",
     titre: "Profero Énergie : tableau « À faire » des relances en tête du Parc",
     pages: [{ id: "energie-parc", label: "Parc d'équipements" }],
     quoi: "Toutes les échéances du pôle Énergie sont réunies en un seul tableau, en haut de la page Parc : contrôles d'étanchéité dus, fins de garantie fabricant (pour proposer un contrat d'entretien), contrats à reconduire, entretiens à planifier, attestations d'aptitude et habilitations qui expirent, étalonnage du détecteur de fuites, documents du coffre administratif (attestation de capacité, assurances, Kbis) et interventions en attente de validation par le bureau. Chacun ne voit que ce que ses pages lui montrent déjà : un conducteur, qui n'a que le Parc, ne voit que les contrôles d'étanchéité et les garanties.",

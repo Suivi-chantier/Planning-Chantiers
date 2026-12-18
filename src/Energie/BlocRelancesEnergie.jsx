@@ -127,7 +127,7 @@ export default function BlocRelancesEnergie({ T, aujourdhui, parc, erreurParc = 
           )}
           <p style={{ fontSize: FONT.xs.size, color: T?.textMuted, margin: "8px 0 0" }}>
             Délais : contrôle d'étanchéité annoncé 1 mois avant la date due ; entretien 1 mois avant la visite due (23 mois pour une visite tous les 2 ans) ;
-            contrat 1 mois avant l'échéance ; fin de garantie 2 mois avant ; étalonnage 1 mois avant (11 mois pour un détecteur) ;
+            contrat 1 mois avant l'échéance ; attestation d'entretien au plus tard 15 jours après l'entretien ; fin de garantie 2 mois avant ; étalonnage 1 mois avant (11 mois pour un détecteur) ;
             attestations d'aptitude et de capacité 6 mois avant ; assurances et autres documents du coffre 60 jours avant.
           </p>
         </div>

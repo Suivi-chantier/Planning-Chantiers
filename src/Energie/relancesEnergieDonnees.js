@@ -14,15 +14,19 @@ import { chargerContrats } from "./contratsEntretienDonnees.js";
 import { chargerRessources, chargerHabilitations } from "./habilitationsDonnees.js";
 import { chargerDocuments } from "./coffreEntrepriseDonnees.js";
 import { chargerOutillageFluides } from "./controlesMiseEnServiceDonnees.js";
-import { PAGE_CONTRATS, PAGE_HABILITATIONS, PAGE_COFFRE, PAGE_OUTILLAGE } from "./relancesEnergie.js";
+import { chargerEnvoisAttestations } from "./attestationEntretienDonnees.js";
+import { PAGE_INTERVENTIONS, PAGE_CONTRATS, PAGE_HABILITATIONS, PAGE_COFFRE, PAGE_OUTILLAGE } from "./relancesEnergie.js";
 
 /**
- * → { sources: { contrats?, liaisons?, habilitations?, ressources?, outillage?, documents? }, erreurs }
+ * → { sources: { attestations?, contrats?, liaisons?, habilitations?, ressources?, outillage?, documents? }, erreurs }
  */
 export async function chargerSourcesRelances(pageAutorisee) {
   const peut = (p) => typeof pageAutorisee === "function" && !!pageAutorisee(p);
   const sources = {}; const erreurs = {};
   const taches = [];
+  if (peut(PAGE_INTERVENTIONS)) {
+    taches.push(chargerEnvoisAttestations().then((r) => { sources.attestations = r.liste; if (r.erreur) erreurs.attestations = r.erreur; }));
+  }
   if (peut(PAGE_CONTRATS)) {
     taches.push(chargerContrats().then((r) => { sources.contrats = r.contrats; sources.liaisons = r.liaisons; if (r.erreur) erreurs.contrats = r.erreur; }));
   }

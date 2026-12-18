@@ -1505,6 +1505,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-contrats-entretien.mjs
 
+      # --- Pôle Énergie : attestation d'entretien envoyée par e-mail sous 15 jours (projet pole-energie, tâche 4.2)
+      - name: 'Pôle Énergie — attestation d''entretien : à envoyer au plus tard 15 jours après l''entretien, « en retard » au-delà, « envoyée le … à … » une fois partie (hors délai signalé), entretien non validé ou date du jour inconnue jamais « à jour », adresse lue sur la fiche client sinon « adresse e-mail non renseignée » et aucun envoi, mentions réelles seulement (« non renseigné »), relance « À faire », envoi par le relais e-mail existant, registre des envois sans modification ni suppression avec la règle « réservé aux collaborateurs » et l''accès bureau, ouvriers et comptes sans fiche refusés, retour arrière (base embarquée, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-attestation-entretien.mjs
+
   base-embarquee-7:
     name: 'Vérifications base embarquée — bilan de conformité de la division (7/7)'
     runs-on: ubuntu-latest
