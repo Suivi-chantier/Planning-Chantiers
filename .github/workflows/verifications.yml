@@ -1199,6 +1199,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-energie-etiquette-fluide.mjs
 
+      # --- Pôle Énergie : registre et déclaration annuelle des fluides (projet pole-energie, tâche 3.5)
+      - name: 'Pôle Énergie — registre annuel des fluides : par fluide et pour l''année choisie, kg achetés, chargés, récupérés, rendus au fournisseur et en stock au 31/12 tirés des seules pesées des bouteilles (bilan du stock repris, aucun recalcul), sortie comptée l''année de son départ, pesée ou tare manquante = cumul « partiel » ou « non calculable » avec les bouteilles en cause (jamais 0), interventions sans bouteille « à rapprocher » non additionnées, export CSV, section de la page Stock fluides sans nouvelle page ni migration ; données fictives'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-energie-registre-fluides.mjs
+
       # --- Pôle Énergie : contrôles bloquants de la fiche de mise en service (projet pole-energie, tâche B.1)
       - name: 'Pôle Énergie — contrôles bloquants avant signature de la mise en service : technicien sans attestation d''aptitude fluides A1 valide, aucun détecteur de fuites étalonné à jour, attestation de capacité absente ou expirée = signature refusée avec le motif ; donnée absente « non renseignée » et lecture en échec bloquantes (jamais « conforme ») ; motifs repris des modules habilitations, outillage et coffre (aucun recalcul) ; revérifié au clic et avant l''enregistrement ; données fictives'
         if: ${{ !cancelled() }}

@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-18",
+    type: "nouveaute",
+    titre: "Profero Énergie : registre annuel des fluides frigorigènes, exportable pour l'organisme agréé",
+    pages: [{ id: "energie-stock-fluides", label: "Stock fluides" }],
+    quoi: "La déclaration annuelle des fluides se prépare d'un clic : pour l'année choisie et pour chaque fluide, le registre donne les kg achetés, chargés, récupérés, rendus au fournisseur et en stock au 31 décembre, avec le détail bouteille par bouteille. Tout vient des pesées des bouteilles déjà saisies dans « Stock fluides » : rien à ressaisir. Quand une pesée ou une tare manque, ou qu'une bouteille n'est pas encore revenue, le chiffre s'affiche « au moins … — partiel » ou « non calculable », avec la liste des bouteilles à compléter : jamais un zéro trompeur. Les interventions qui déclarent des kg sans sortie de bouteille rattachée sont listées à part, « à rapprocher ».",
+    comment: "Espace Profero Énergie, page « Stock fluides », bouton « Registre annuel » : choisir l'année, lire le tableau par fluide, puis « Exporter (CSV pour Excel) » pour obtenir le fichier à transmettre à l'organisme agréé (synthèse, définitions, détail des opérations, données manquantes). Achetés = bouteilles neuves entrées dans l'année ; chargés = kg sortis des bouteilles neuves (poids au départ moins poids au retour) ; récupérés = kg entrés dans les bouteilles de récupération ; une sortie compte pour l'année de son départ. Pour l'année en cours, les chiffres sont signalés provisoires.",
+  },
+  {
+    date: "2026-12-18",
     type: "correctif",
     titre: "Profero Plan : « Étape suivante » amène au bouton à utiliser, même s'il était replié",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],
