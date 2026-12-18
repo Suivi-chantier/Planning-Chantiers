@@ -124,7 +124,8 @@ ok((portail.match(/className=\{`portal-card/g) || []).length === 4 && /maxWidth:
   "portail : quatre cartes d'espace (Énergie comprise), grille 2 × 2 (920 px) qui passe en une colonne sur téléphone");
 const carteEnergie = portail.slice(portail.indexOf('data-portail-carte="energie"'));
 // Profero Énergie (projet profero-energie, tâche 2) : la carte ne s'ouvre que
-// si branchesEffectives donne « energie » (admin seul) ; sinon grisée,
+// si branchesEffectives donne « energie » (admin et conducteur depuis le
+// 17/12/2026, Pôle Énergie tâche A.1) ; sinon grisée,
 // « Bientôt disponible », aucun clic. Détail : scripts/verif-energie-acces.mjs.
 ok(portail.includes('data-portail-carte="energie"') && /className=\{`portal-card portal-card-energie\$\{!hasEnergie\?" disabled":""\}`\}/.test(carteEnergie)
   && /const hasEnergie\s*=\s*branches\.includes\(BRANCHE_ENERGIE\);/.test(portail)
@@ -292,7 +293,8 @@ ok(/export \{ normalizeBranches, BRANCHE_PLAN, ROLES_PROFERO_PLAN, aAccesProfero
 for (const role of ["admin", "conducteur", "commercial", "comptable", "charge_affaires"]) {
   const profil = Object.freeze({ role, branches: Object.freeze(["renovation"]) });
   const b = EP.branchesEffectives(profil);
-  const attendu = role === "admin" ? "renovation,plan,energie" : "renovation,plan"; // energie : admin seul (tâche 2 profero-energie)
+  // energie : admin (tâche 2 profero-energie) et conducteur (décision de François du 17/12/2026, Pôle Énergie A.1)
+  const attendu = role === "admin" || role === "conducteur" ? "renovation,plan,energie" : "renovation,plan";
   ok(EP.aAccesProferoPlan(profil) && b.join(",") === attendu && profil.branches.join(",") === "renovation",
     `${role} : accès à Profero Plan ; espaces ${attendu.replace(/,/g, " + ")} (le profil reçu n'est pas modifié)`);
 }
@@ -305,6 +307,8 @@ ok(/\/\/ "super_admin",/.test(SRC_EP) && !EP.ROLES_PROFERO_PLAN.includes("super_
 ok(EP.branchesEffectives({ role: "admin", branches: ["renovation", "invest"] }).join(",") === "renovation,invest,plan,energie"
   && EP.branchesEffectives({ role: "admin", branches: '{renovation}' }).join(",") === "renovation,plan,energie"
   && EP.branchesEffectives({ role: "comptable", branches: null }).join(",") === "renovation,plan"
+  && EP.branchesEffectives({ role: "conducteur", branches: ["renovation", "energie"] }).join(",") === "renovation,plan,energie"
+  && EP.branchesEffectives({ role: "commercial", branches: ["renovation", "energie"] }).join(",") === "renovation,plan"
   && EP.branchesEffectives({ role: "ouvrier", branches: ["plan"] }).join(",") === "renovation",
   "branchesEffectives : formats tolérés comme normalizeBranches, jamais de doublon, repli Rénovation");
 // Connexion : « Toujours le portail » pour le bureau, espace dédié pour l'ouvrier.

@@ -82,9 +82,9 @@ const zo = { type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] };
 const leg = V.legendeSymboles([{ type: "CORRIDOR", geometry: zo }, { type: "SOIL_STACK", geometry: pt }, { type: "INTERIOR_DOOR", geometry: li },
   { type: "INTERIOR_DOOR", geometry: li }, { type: "ENTRANCE", geometry: pt }, { type: "CEILING_HEIGHT", geometry: null }]);
 ok(JSON.stringify(leg.map((x) => `${x.symbole}=${x.libelle} (${x.nombre})`)) === JSON.stringify([
-  "EU=Colonne d'évacuation EU/EV (1)", "ENT=Entrée (1)", "PI=Porte intérieure / passage (2)", "COUL=Couloir (1)"]),
+  "EU=Colonne d'évacuation EU/EV (1)", "ENT=Entrée (1)", "PAS=Passage existant entre pièces (2)", "COUL=Couloir (1)"]),
   `abréviations du plan expliquées : ${leg.map((x) => `${x.symbole} = ${x.libelle}`).join(" ; ")} (contrainte sans dessin non citée)`);
-ok(TYPES.every((t) => t.label && t.symbol && V.legendeSymboles([{ type: t.type, geometry: pt }])[0].libelle === t.label),
+ok(TYPES.every((t) => t.label && t.symbol && V.legendeSymboles([{ type: t.type, geometry: pt }])[0].libelle === (V.TYPES_RENOMMES[t.type]?.libelle ?? t.label)),
   `chacun des ${TYPES.length} symboles du référentiel a son libellé en clair`);
 ok(V.legendeSymboles([{ type: "TYPE_INCONNU", geometry: pt }])[0].symbole === "TYPE_INCONNU", "type inconnu du référentiel : code gardé visible, jamais masqué");
 ok(/<LegendeSymboles T=\{T\} contraintes=\{dessinees\}\/>/.test(PS) && /legendeSymboles\(contraintes\)/.test(QP) && /non confirmée/.test(QP),

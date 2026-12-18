@@ -9,7 +9,7 @@
 // types » (classify), en un geste, avec confirmation ; annulable (« Annuler »).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
-import { BY_TYPE } from "../../regles/catalogue.js";
+import { libelleEquipement } from "../vocabulaire.js";
 import { contraintesDe, statutMur } from "../../etat/operations.js";
 import { texteSurface } from "../plan/affichagePlan.js";
 import {
@@ -103,14 +103,14 @@ export default function FicheObjet({ T, s, etat, o, lectureSeule, onOps, onSelec
         <Section T={T} titre="Contraintes rattachées" compte={<span style={{ fontSize: 12, color: T.textSub }}>{rattachees.length}</span>}>
           <ul style={{ margin: 0, paddingLeft: 16, fontSize: 13 }}>
             {rattachees.map((c) => (
-              <li key={c.id}><button type="button" style={lienStyle} onClick={() => onSelection(c.id)}>{BY_TYPE[c.type]?.label ?? c.type}</button> — {LIBELLE_CONFIRMATION[c.confirmation]}</li>
+              <li key={c.id}><button type="button" style={lienStyle} onClick={() => onSelection(c.id)}>{libelleEquipement(c.type) ?? c.type}</button> — {LIBELLE_CONFIRMATION[c.confirmation]}</li>
             ))}
           </ul>
           {ajoutables.length > 0 && (
             <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
               <select aria-label="Ajouter une contrainte rattachée" value={ajout} disabled={ro} onChange={(e) => setAjout(e.target.value)} style={champStyle(T)}>
                 <option value="">Ajouter…</option>
-                {ajoutables.map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
+                {ajoutables.map((t) => <option key={t.type} value={t.type}>{libelleEquipement(t.type) ?? t.label}</option>)}
               </select>
               <button type="button" disabled={ro || !ajout} onClick={() => { onOps([opRattacher(o.id, ajout)]); setAjout(""); }} style={s.bouton(!ro && !!ajout)}>Ajouter</button>
             </div>

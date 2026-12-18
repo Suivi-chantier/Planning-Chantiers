@@ -51,8 +51,15 @@ exiger(lire("src/hooks.js").includes('const requete = "(max-width: 767px)";'), "
 exiger(/const \[saisieMobileTacheId, setSaisieMobileTacheId\] = useState\(null\);/.test(P), "état de la feuille (saisieMobileTacheId) introuvable");
 exiger(/useEffect\(\(\) => \{ if \(!isMobile\) setSaisieMobileTacheId\(null\); \}, \[isMobile\]\);/.test(P),
   "la feuille doit se refermer quand on repasse sur ordinateur");
-exiger(/onClick=\{\(\) => \(selectionTaches \? basculerSelection\(t\.id\)\s*: isMobile \? setSaisieMobileTacheId\(t\.id\)\s*: setEditingTache\(\{ ouvrageId: selectedOuvrage\.id, tacheId: t\.id \}\)\)\}>/.test(P),
-  "carte : sélection multiple inchangée ; téléphone → feuille ; ordinateur → fenêtre complète (setEditingTache)");
+// Projet v2, tâche 1 : sur téléphone la carte devient une ligne dense
+// (listeDenseMobile) ; l'ordinateur garde sa bulle (rendreTache).
+exiger(/const toucherLigne = \(t\) => \(selectionTaches \? basculerSelection\(t\.id\) : setSaisieMobileTacheId\(t\.id\)\);/.test(P)
+  && /onClick: \(\) => toucherLigne\(t\)/.test(P),
+  "ligne téléphone : sélection multiple inchangée ; sinon toucher → feuille");
+exiger(/onClick=\{\(\) => \(selectionTaches \? basculerSelection\(t\.id\)\s*: setEditingTache\(\{ ouvrageId: selectedOuvrage\.id, tacheId: t\.id \}\)\)\}>/.test(P),
+  "ordinateur : sélection multiple inchangée ; clic → fenêtre complète (setEditingTache)");
+exiger(/\{isMobile \? listeDenseMobile\(\) : blocTachesParPiece\(taches, rendreTache\)\}/.test(P),
+  "téléphone : ligne dense ; ordinateur : bulle d'origine");
 
 const feuille = tranche(P, "const feuilleSaisieMobile = () => {", "document.body");
 exiger(feuille.length > 0, "feuille « mise à jour rapide » (feuilleSaisieMobile) introuvable");
@@ -77,7 +84,7 @@ exiger(/toggleOuvrier\(selectedOuvrage\.id, t\.id, nom\)/.test(panneau) && /onCl
   "ouvriers : même fonction (toggleOuvrier)");
 exiger(/\{ouvriers\.map\(nom => \{/.test(feuille) && /ouvriers\.map\(nom => \{/.test(panneau), "ouvriers : même liste (ouvriers)");
 exiger(/setRapportsModal\(\{ tacheNom: nomTache\(t\), tacheId: t\.id, rapports: crs \}\)/.test(feuille) && /const crs = rapportsPourTache\(t\);/.test(feuille),
-  "comptes rendus : même fenêtre et mêmes comptes rendus que le bouton de la carte");
+  "comptes rendus : même fenêtre et mêmes comptes rendus que le bouton de l'ordinateur");
 exiger(/Comptes rendus \(\{n\}\)/.test(feuille) && /\{n > 0 && \(/.test(feuille), "comptes rendus : bouton « Comptes rendus (N) » seulement s'il y en a");
 exiger(/setEditingTache\(\{ ouvrageId: o\.id, tacheId: t\.id \}\)/.test(feuille) && /Modifier tout/.test(feuille),
   "« Modifier tout » ouvre la fenêtre complète existante");
@@ -86,7 +93,7 @@ exiger(!/updateOuvrages\(|supabase|enregistrer\(|avancement:/.test(feuille), "fe
 const ecrituresFeuille = [...feuille.matchAll(/\b(updateTache|majAvancementTache|toggleOuvrier|updateTacheQte|corrigerAvancementQte|choisirDateAvancement)\(/g)].map(m => m[1]);
 exiger(ecrituresFeuille.every(f => ["updateTache", "majAvancementTache", "toggleOuvrier"].includes(f)),
   `feuille : seules les écritures du panneau sont permises (trouvé ${[...new Set(ecrituresFeuille)].join(", ")})`);
-exiger(/const av = Math\.max\(0, Math\.min\(100, parseInt\(t\.avancement\) \|\| 0\)\);/.test(feuille), "avancement affiché : même lecture que la carte");
+exiger(/const av = Math\.max\(0, Math\.min\(100, parseInt\(t\.avancement\) \|\| 0\)\);/.test(feuille), "avancement affiché : même lecture que la ligne (avancementLigne) et l'ordinateur");
 
 // ─── 3. Boutons 0 / 25 / 50 / 75 / 100 % + champ libre ────────────────────
 exiger(/\{\[0, 25, 50, 75, 100\]\.map\(p => \(/.test(feuille), "boutons d'avancement 0 / 25 / 50 / 75 / 100 %");

@@ -23,7 +23,7 @@ export default function CorrectionRecouvrement({ T, s, etat, paire, noms = null,
   useEffect(() => () => onApercu?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
   const ap = choisie?.apercu;
   return (
-    <div data-plan-v2-correction={`${paire.a},${paire.b}`} style={{ fontSize: 13, padding: 8, border: `1px solid ${VAR.etat.bloquant.bord}`, borderRadius: 10, marginBottom: 8 }}>
+    <div data-plan-v2-correction={`${paire.a},${paire.b}`} data-plan-cible-action="corriger-recouvrement" style={{ fontSize: 13, padding: 8, border: `1px solid ${VAR.etat.bloquant.bord}`, borderRadius: 10, marginBottom: 8 }}>
       <div style={{ fontWeight: 800, fontSize: 14 }}>{TITRE_CORRECTION}</div>
       <div style={{ fontWeight: 700, marginTop: 4 }} data-plan-v2-correction-titre="">{corr.titre}</div>
       <div style={{ color: T.textSub, marginTop: 4 }}>{AIDE_CORRECTION}</div>
@@ -46,6 +46,7 @@ export default function CorrectionRecouvrement({ T, s, etat, paire, noms = null,
             <ul style={{ margin: "4px 0 0", paddingLeft: 16 }}>
               {ap.pieces.map((p) => <li key={p.id} data-plan-v2-correction-piece={p.id} data-role={p.role}>{texteLigneApercu(p)}</li>)}
             </ul>
+            {ap.texteEclats && <div data-plan-v2-correction-eclats="" style={{ marginTop: 4 }}>{ap.texteEclats}</div>}
             {ap.recouvrementsRestants.length > 0 && <div style={{ marginTop: 4 }}>D'autres recouvrements restent à corriger ensuite, paire par paire.</div>}
           </>) : <div data-plan-v2-correction-refus="" style={{ color: VAR.etat.bloquant.texte, fontWeight: 700 }}>{ap.message}</div>}
         </div>

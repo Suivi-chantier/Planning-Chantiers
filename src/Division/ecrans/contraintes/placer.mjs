@@ -8,7 +8,7 @@
 // Module pur : aucun accès à la base, aucune horloge. Façade : placer.js.
 // ─────────────────────────────────────────────────────────────────────────────
 import { BY_TYPE, CATEGORIES, TYPES } from "../../regles/catalogue.mjs";
-import { CHOIX_PLACER } from "../vocabulaire.mjs";
+import { CHOIX_PLACER, libelleEquipement } from "../vocabulaire.mjs";
 
 /** Choix « Mur porteur » : désigner un mur existant (aucun dessin). */
 export const MUR_PORTEUR = "MUR_PORTEUR";
@@ -25,13 +25,13 @@ export function outilsPourChoix(cle) {
 export const outilPourChoix = (cle) => outilsPourChoix(cle)[0] ?? null;
 
 /** Nom affiché d'un choix : libellé court (CHOIX_PLACER) ou libellé du référentiel. */
-export const nomChoix = (cle) => CHOIX_PLACER.find((c) => c.cle === cle)?.libelle ?? BY_TYPE[cle]?.label ?? String(cle ?? "");
+export const nomChoix = (cle) => CHOIX_PLACER.find((c) => c.cle === cle)?.libelle ?? libelleEquipement(cle) ?? String(cle ?? "");
 
 /** Tous les types qui se dessinent, par catégorie (liste « Autre… ») : [{ categorie, libelle, types: [{ type, label }] }]. */
 export function typesAPlacer() {
   return Object.entries(CATEGORIES).map(([categorie, libelle]) => ({
     categorie, libelle,
-    types: TYPES.filter((t) => t.category === categorie && t.geometries.length).map((t) => ({ type: t.type, label: t.label })),
+    types: TYPES.filter((t) => t.category === categorie && t.geometries.length).map((t) => ({ type: t.type, label: libelleEquipement(t.type) })),
   })).filter((g) => g.types.length);
 }
 

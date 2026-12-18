@@ -1,15 +1,18 @@
 #!/usr/bin/env node
-// Profero Énergie, tâche 2 — ouvrir l'espace Énergie au seul admin.
+// Profero Énergie, tâche 2 — ouvrir l'espace Énergie à l'admin ;
+// Pôle Énergie, tâche A.1 — l'ouvrir aussi au conducteur.
 //
 //   node scripts/verif-energie-acces.mjs
 //
-// Décision de François du 16/12/2026 : seul l'administrateur entre dans
-// Profero Énergie ; les autres rôles voient la carte « Bientôt disponible »,
-// non cliquable.
+// Décision de François du 16/12/2026 : l'administrateur entre dans Profero
+// Énergie. Décision du 17/12/2026 : « Les conducteurs aussi ». Commercial,
+// comptable, chargé d'affaires et ouvrier voient la carte « Bientôt
+// disponible », non cliquable.
 //
 // Contrôles (node pur, aucun accès réseau ; profils fictifs) :
-//   1. règle d'accès (src/espacesPortail.mjs, module pur) : admin → « energie »,
-//      tous les autres rôles → rien, même avec « energie » saisi en base ;
+//   1. règle d'accès (src/espacesPortail.mjs, module pur) : admin et
+//      conducteur → « energie » ; tous les autres rôles → rien, même avec
+//      « energie » saisi en base ;
 //   2. réexport par src/constants.js, couleur orange BRANCH_ACCENTS.energie ;
 //   3. portail : carte cliquable seulement si le rôle y donne droit, sinon
 //      grisée, « Bientôt disponible », aucun clic ;
@@ -40,19 +43,27 @@ function test(nom, f) {
 test("1. module pur : ni base, ni réseau, ni horloge, aucun import", () => {
   assert.doesNotMatch(lire("src/espacesPortail.mjs"), /supabase|fetch\(|import |Date\.now|new Date|Math\.random/);
 });
-test("1. BRANCHE_ENERGIE = « energie », ROLES_PROFERO_ENERGIE = [admin] avec la décision datée", () => {
+test("1. BRANCHE_ENERGIE = « energie », ROLES_PROFERO_ENERGIE = [admin, conducteur] avec les décisions datées", () => {
   assert.equal(EP.BRANCHE_ENERGIE, "energie");
-  assert.deepEqual([...EP.ROLES_PROFERO_ENERGIE], ["admin"]);
-  assert.match(lire("src/espacesPortail.mjs"), /Décision de François du 16\/12\/2026 : seul\s*\n?\/\/\s*l'administrateur/);
+  assert.deepEqual([...EP.ROLES_PROFERO_ENERGIE], ["admin", "conducteur"]);
+  const src = lire("src/espacesPortail.mjs");
+  assert.match(src, /Décision de François du 16\/12\/2026 : seul\s*\n?\/\/\s*l'administrateur/);
+  assert.match(src, /Décision de François du 17\/12\/2026 : « Les\s*\n?\/\/\s*conducteurs aussi »/);
+  assert.match(src, /"conducteur",\s*\/\/ décision de François du 17\/12\/2026/);
 });
-test("1. admin → espace Énergie ouvert (profil fictif, non modifié)", () => {
-  const profil = Object.freeze({ role: "admin", branches: Object.freeze(["renovation"]) });
-  assert.equal(EP.aAccesProferoEnergie(profil), true);
-  assert.ok(EP.branchesEffectives(profil).includes("energie"));
-  assert.deepEqual([...profil.branches], ["renovation"]);
-  assert.equal(EP.aAccesProferoEnergie({ role: " Admin " }), true, "rôle normalisé");
+for (const role of ["admin", "conducteur"]) {
+  test(`1. ${role} → espace Énergie ouvert (profil fictif, non modifié)`, () => {
+    const profil = Object.freeze({ role, branches: Object.freeze(["renovation"]) });
+    assert.equal(EP.aAccesProferoEnergie(profil), true);
+    assert.ok(EP.branchesEffectives(profil).includes("energie"));
+    assert.deepEqual([...profil.branches], ["renovation"]);
+  });
+}
+test("1. rôle normalisé (« Admin », « Conducteur »)", () => {
+  assert.equal(EP.aAccesProferoEnergie({ role: " Admin " }), true);
+  assert.equal(EP.aAccesProferoEnergie({ role: "Conducteur" }), true);
 });
-for (const role of ["conducteur", "commercial", "comptable", "charge_affaires", "ouvrier", "super_admin", "Super Admin", "", null, undefined, "inconnu"]) {
+for (const role of ["commercial", "comptable", "charge_affaires", "Chargé affaires", "ouvrier", "super_admin", "Super Admin", "agent_edl", "", null, undefined, "inconnu"]) {
   test(`1. rôle ${JSON.stringify(role)} → pas d'espace Énergie`, () => {
     const profil = { role, branches: ["renovation"] };
     assert.equal(EP.aAccesProferoEnergie(profil), false);
@@ -60,13 +71,17 @@ for (const role of ["conducteur", "commercial", "comptable", "charge_affaires", 
   });
 }
 test("1. « energie » saisi en base pour un rôle non autorisé : ignoré (le rôle décide)", () => {
-  for (const role of ["conducteur", "commercial", "comptable", "charge_affaires", "ouvrier"]) {
+  for (const role of ["commercial", "comptable", "charge_affaires", "ouvrier"]) {
     for (const branches of [["renovation", "energie"], "{renovation,energie}", '["energie"]', ["energie"]]) {
       assert.ok(!EP.branchesEffectives({ role, branches }).includes("energie"), `${role} / ${JSON.stringify(branches)}`);
     }
   }
   assert.deepEqual(EP.branchesEffectives({ role: "ouvrier", branches: ["energie"] }), ["renovation"], "repli Rénovation");
-  assert.deepEqual(EP.branchesEffectives({ role: "conducteur", branches: ["renovation", "energie"] }), ["renovation", "plan"]);
+  assert.deepEqual(EP.branchesEffectives({ role: "commercial", branches: ["renovation", "energie"] }), ["renovation", "plan"]);
+});
+test("1. conducteur : jamais de doublon, même avec « energie » déjà en base", () => {
+  assert.deepEqual(EP.branchesEffectives({ role: "conducteur", branches: ["renovation", "energie"] }), ["renovation", "plan", "energie"]);
+  assert.deepEqual(EP.branchesEffectives({ role: "conducteur", branches: null }), ["renovation", "plan", "energie"]);
 });
 test("1. admin : jamais de doublon, même avec « energie » déjà en base", () => {
   assert.deepEqual(EP.branchesEffectives({ role: "admin", branches: ["renovation", "energie", "invest"] }), ["renovation", "invest", "plan", "energie"]);
@@ -121,7 +136,16 @@ test("4. authState « energie » protégé par aAccesProferoEnergie, sinon porta
 test("4. le portail n'ouvre qu'un espace présent dans branchesEffectives", () => {
   assert.match(APP, /const handleSelectBranche = \(b\) => \{ if \(branchesEffectives\(profil\)\.includes\(b\)\) setAuthState\(b\); \};/);
   const branches = (p) => EP.branchesEffectives(p);
-  assert.ok(!branches({ role: "conducteur", branches: ["renovation"] }).includes("energie"), "un conducteur ne peut pas ouvrir l'espace");
+  assert.ok(branches({ role: "conducteur", branches: ["renovation"] }).includes("energie"), "un conducteur peut ouvrir l'espace");
+  for (const role of ["commercial", "comptable", "charge_affaires"]) {
+    assert.ok(!branches({ role, branches: ["renovation", "energie"] }).includes("energie"), `${role} ne peut pas ouvrir l'espace`);
+  }
+});
+test("4. connexion : portail pour le bureau (Énergie au choix pour admin et conducteur), espace ouvrier pour l'ouvrier", () => {
+  assert.match(APP, /if \(p\?\.role === "ouvrier"\) return "ouvrier";\s*(\/\/[^\n]*\n\s*)*const branches = branchesEffectives\(p\);\s*return branches\.length === 1 \? branches\[0\] : "portail";/);
+  const dest = (p) => (p.role === "ouvrier" ? "ouvrier" : (EP.branchesEffectives(p).length === 1 ? EP.branchesEffectives(p)[0] : "portail"));
+  for (const role of ["admin", "conducteur", "commercial", "comptable", "charge_affaires"]) assert.equal(dest({ role, branches: ["renovation"] }), "portail", role);
+  assert.equal(dest({ role: "ouvrier", branches: ["renovation", "energie"] }), "ouvrier");
 });
 test("4. Rénovation inchangée : authState « renovation » sans habillage Énergie", () => {
   assert.match(APP, /if \(authState === "renovation"\) return \(\s*<ErrorBoundary>\s*<MainApp user=\{user\} profil=\{profil\} onLogout=\{handleLogout\} onRetourPortail=\{handleRetourPortail\}\/>/);
@@ -148,9 +172,10 @@ test("5. bandeau « Espace Énergie en construction » retiré (tâche 3 : il se
   assert.ok(!APP.includes("Espace Énergie en construction"), "plus de bandeau « en construction »");
   assert.match(main, /\{bandeauEspace && \(\s*<div data-energie-bandeau role="status"/, "bandeau de l'espace (tâche 3)");
 });
-test("5. bouton « Portail » : présent dès plusieurs espaces (cas de l'admin)", () => {
+test("5. bouton « Portail » : présent dès plusieurs espaces (cas de l'admin et du conducteur)", () => {
   assert.match(main, /const peutChangerBranche=branchesEffectives\(profil\)\.length>1;/);
   assert.ok(EP.branchesEffectives({ role: "admin", branches: ["renovation"] }).length > 1);
+  assert.ok(EP.branchesEffectives({ role: "conducteur", branches: ["renovation"] }).length > 1);
 });
 test("5. le tri des chantiers clim vit dans son module, pas dans la règle d'accès (tâche 3)", () => {
   assert.doesNotMatch(lire("src/espacesPortail.mjs"), /est_clim/);
@@ -168,6 +193,10 @@ test("6. entrée du journal des mises à jour", () => {
   const j = lire("src/Renovation/journalMaj.js");
   assert.match(j, /date: "2026-12-16",\s*type: "nouveaute",\s*titre: "Portail : l'administrateur peut ouvrir l'espace Profero Énergie \(espace en construction\)"/);
 });
+test("6. entrée du journal des mises à jour (tâche A.1 : conducteurs)", () => {
+  const j = lire("src/Renovation/journalMaj.js");
+  assert.match(j, /date: "2026-12-17",\s*type: "nouveaute",\s*titre: "Portail : les conducteurs de travaux peuvent ouvrir l'espace Profero Énergie"/);
+});
 
 if (process.exitCode) process.exit(process.exitCode);
-console.log(`\n${n} vérifications OK (Profero Énergie, tâche 2 — exemple issu des tests, données fictives)`);
+console.log(`\n${n} vérifications OK (Profero Énergie, tâche 2, et Pôle Énergie, tâche A.1 — exemple issu des tests, données fictives)`);

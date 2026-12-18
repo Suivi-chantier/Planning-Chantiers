@@ -18,7 +18,7 @@
 // (CorrectionRecouvrement.jsx) en haut de la colonne ; aperçu dessiné sur le
 // plan ; `onCorriger(option)` (PanneauPlan) enregistre la correction choisie.
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { analyserPlan } from "../../import/importDxf.js";
 import { niveauMoteur } from "./importPlan.js";
 import { resumePlan, calqueDe } from "./affichagePlan.js";
@@ -60,7 +60,6 @@ export default function VuePlan({ T, s, etat, niveau, version = 1, cleCadrage = 
   const [correction, setCorrection] = useState(null); // { a, b, surface_m2 } : paire en cours de correction
   const [apercu, setApercu] = useState(null); // pièces de l'aperçu de la correction choisie (dessinées sur le plan)
   const etroit = useEcranEtroit(); // téléphone : la colonne passe sous le plan, la fiche suit le plan (pas de défilement automatique)
-  const refPlan = useRef(null); // « Voir les pièces qui se recouvrent » : le plan est amené en vue
   const analyse = useMemo(() => {
     try { return analyserPlan(etat, niveauMoteur(niveau, version)); } catch (e) { return null; }
   }, [etat, niveau, version]);
@@ -79,7 +78,7 @@ export default function VuePlan({ T, s, etat, niveau, version = 1, cleCadrage = 
     setCorrection(paires.find((p) => ids.includes(p.a) && ids.includes(p.b)) || null);
     setSelection({ id: ids[0] ?? null, source: "liste" });
     if (ids.length) setFocus({ ids, n: Date.now() });
-    refPlan.current?.scrollIntoView?.({ block: "center" });
+    // Amené en vue par la barre d'avancement : panneau de correction (cible « corriger-recouvrement »), sinon le plan.
   }, [demande?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { // paire corrigée ou plan changé : la correction ouverte se ferme
     if (correction && !paires.some((p) => p.a === correction.a && p.b === correction.b)) { setCorrection(null); setApercu(null); }
@@ -134,7 +133,7 @@ export default function VuePlan({ T, s, etat, niveau, version = 1, cleCadrage = 
   return (
     <>
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
-        <div ref={refPlan} style={{ flex: "3 1 420px", minWidth: 0 }}>
+        <div data-plan-cible-action="plan-recouvrement" style={{ flex: "3 1 420px", minWidth: 0 }}>
           <PlanKonva T={T} objets={objets} cleCadrage={cleCadrage} onMesure={setMesure} focus={focus} bandeau={bandeau || signalement}
             dessinSaisie={apercu ? (vue) => <CoucheCorrection vue={vue} pieces={apercu}/> : null}
             selection={selection.id} onSelection={(id) => setSelection({ id, source: "plan" })} surlignes={idsSurlignes}/>
