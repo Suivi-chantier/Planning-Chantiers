@@ -29,6 +29,10 @@ export const JOURNAL_MAJ = [
     pages: [],
     quoi: "La carte Profero Invest n'affiche plus la mention « En cours de développement ». Comme les autres espaces du groupe, elle décrit ce que l'on y fait réellement : prospection et suivi des clients investisseurs, sourcing et analyse des biens, simulation de rentabilité, structuration et suivi financier des projets.",
     comment: "À l'ouverture de l'application, sur l'écran « Choisissez votre espace », la carte Profero Invest montre sa description, ses étiquettes (Prospection, CRM Clients, Sourcing, Biens, Simulateur, Suivi financier) et le lien « Accéder ». Rien ne change sur les droits : une personne sans accès à l'espace Invest voit toujours « Accès non autorisé ».",
+  },
+  {
+    date: "2026-12-18",
+    type: "amelioration",
     titre: "Espace client Invest : un dossier décalé affiche « en pause » avec la date de reprise prévue",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Quand un conseiller décale un dossier (« Décaler le dossier » dans le CRM, par exemple le temps que le client retravaille son financement), le client lit désormais sur son espace « Votre accompagnement est en pause, reprise prévue le JJ/MM/AAAA ». Seule la date est montrée : le motif du décalage et le nom de la personne qui l'a décidé restent internes. Décision de Matthieu du 17/12/2026.",
