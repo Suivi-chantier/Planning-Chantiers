@@ -295,6 +295,7 @@ const NON_CLIENT = {
   "src/Renovation/PageChantiers.jsx": "Rénovation, collaborateurs",
   "src/Renovation/PagePlanningCommandes.jsx": "Rénovation, fournisseurs",
   "src/Renovation/RapportMobile.jsx": "Rénovation, interne",
+  "src/Energie/attestationEntretienDonnees.js": "Énergie (pas Invest) : attestation d'entretien clim au client, PDF joint ; contenu dans src/Energie/attestationEntretien.mjs (texte échappé, sans lien ni image distante), contrôlé par verif-energie-attestation-entretien",
   "supabase/functions/notify-new-prospect/index.ts": "notification interne d'un nouveau prospect",
   "supabase/functions/portail-inviter-client/index.ts": "canal de l'invitation (inventoriée)",
   "supabase/functions/send-mission-email/index.ts": "canal Apps Script (contenu fabriqué par CRM.jsx, inventorié)",

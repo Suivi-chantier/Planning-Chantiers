@@ -12,6 +12,9 @@
 // Page propre à l'espace Énergie (src/Energie/pagesEnergie.mjs) : jamais
 // affichée dans Rénovation. Calculs : interventions.mjs ; lecture / écriture :
 // interventionsDonnees.js.
+//
+// Pôle Énergie, tâche 4.2 : sous chaque entretien, l'attestation d'entretien
+// (délai de 15 jours, PDF, envoi au client) — BlocAttestationEntretien.jsx.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Wrench, AlertTriangle } from "lucide-react";
 import { Icon } from "../ui";
@@ -21,6 +24,10 @@ import { dateFr, nombreFr } from "./parcEquipements.js";
 import { chargerInterventions } from "./interventionsDonnees.js";
 import { chargerEquipements } from "./parcEquipementsDonnees.js";
 import { StatutIntervention, DetailIntervention, ActionsValidation } from "./BlocInterventions.jsx";
+import BlocAttestationEntretien from "./BlocAttestationEntretien.jsx";
+import { chargerEnvoisAttestations, chargerContactsClients } from "./attestationEntretienDonnees.js";
+import { chargerDocuments } from "./coffreEntrepriseDonnees.js";
+import { dateDuJour } from "../Renovation/dateDuJour.js";
 
 export const TITRE_PAGE_INTERVENTIONS = "Interventions";
 
@@ -32,11 +39,19 @@ export default function PageInterventions({ T, profil = null, chantiers = [] }) 
   const [erreur, setErreur] = useState(null);
   const [equipements, setEquipements] = useState({ liste: [], erreur: null });
   const [filtres, setFiltres] = useState({ aValider: false, type: "" });
+  const [attestations, setAttestations] = useState({ envois: [], erreur: null, contacts: null, coffre: null });
+  const aujourdhui = dateDuJour();
 
+  const rechargerEnvois = useCallback(async () => {
+    const a = await chargerEnvoisAttestations();
+    setAttestations((x) => ({ ...x, envois: a.liste, erreur: a.erreur }));
+  }, []);
   const recharger = useCallback(async () => {
-    const [i, e] = await Promise.all([chargerInterventions(), chargerEquipements()]);
+    const [i, e, a, c] = await Promise.all([chargerInterventions(), chargerEquipements(), chargerEnvoisAttestations(), chargerDocuments()]);
     setListe(i.liste); setErreur(i.erreur);
     setEquipements({ liste: e.liste || [], erreur: e.erreur });
+    const contacts = await chargerContactsClients(e.liste || []);
+    setAttestations({ envois: a.liste, erreur: a.erreur, contacts, coffre: c.liste });
   }, []);
   useEffect(() => { recharger(); }, [recharger]);
 
@@ -107,6 +122,8 @@ export default function PageInterventions({ T, profil = null, chantiers = [] }) 
               </div>
               <DetailIntervention intervention={i} T={T} />
               <ActionsValidation intervention={i} T={T} auteur={auteur} peutValider={peutValider} onFait={() => recharger()} />
+              <BlocAttestationEntretien T={T} intervention={i} equipement={equipement(i.equipement_id)} envois={attestations.envois} erreurEnvois={attestations.erreur}
+                contacts={attestations.contacts} documentsCoffre={attestations.coffre} aujourdhui={aujourdhui} auteur={auteur} peutEnvoyer={peutValider} onEnvoye={rechargerEnvois} />
             </li>
           ))}
         </ul>

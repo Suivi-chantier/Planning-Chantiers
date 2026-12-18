@@ -16,7 +16,9 @@
 //   - étalonnage de l'outillage ....... outillageFluides.mjs (syntheseOutillage, 1 mois avant) ;
 //   - documents du coffre ............. coffreEntreprise.mjs (syntheseCoffre : 6 mois avant
 //                                        pour l'attestation de capacité, 60 jours sinon) ;
-//   - intervention à valider .......... interventions.mjs (estEnAttente).
+//   - intervention à valider .......... interventions.mjs (estEnAttente) ;
+//   - attestation d'entretien ......... attestationEntretien.mjs (etatAttestation, 15 jours
+//                                        après l'entretien, même texte que la page Interventions).
 // Seules les fenêtres « à prévoir » propres au tableau sont fixées ici (voir
 // les constantes PREAVIS_*), appliquées à des dates calculées ailleurs.
 //
@@ -36,6 +38,7 @@ import { echeanceContrat, prochaineVisite, estTermine } from "./contratsEntretie
 import { etatHabilitation, estActive, libelleHabilitation, TYPE_FLUIDES } from "./habilitations.mjs";
 import { syntheseOutillage, estDetecteur } from "./outillageFluides.mjs";
 import { syntheseCoffre, libelleDocument } from "./coffreEntreprise.mjs";
+import { etatAttestation } from "./attestationEntretien.mjs";
 
 // ─── Pages où agir (identifiants de src/Energie/pagesEnergie.mjs et access.js) ─
 export const PAGE_PARC = "energie-parc";
@@ -69,6 +72,7 @@ export const CATEGORIES = Object.freeze({
   etalonnage: "Étalonnage de l'outillage fluides",
   coffre: "Document du coffre administratif",
   intervention_a_valider: "Intervention à valider",
+  attestation_entretien: "Attestation d'entretien à envoyer",
 });
 
 const texte = (v) => (v === null || v === undefined ? "" : String(v).trim());
@@ -144,6 +148,24 @@ function relancesInterventions(interventions, parc, erreurs) {
       objet: e ? libelleEquipement(e) : "équipement non lu",
       texte: `${libelleTypeIntervention(i.type)}${d ? ` du ${dateFr(d)}` : " (date non renseignée)"}${texte(i.technicien_nom) ? ` par ${texte(i.technicien_nom)}` : ""} : en attente de validation par le bureau.` });
   });
+}
+
+// ─── Attestations d'entretien (délai de 15 jours, tâche 4.2) ───────────────
+function relancesAttestations(interventions, attestations, parc, auj, erreurs) {
+  if (interventions === null) return [];   // déjà signalé « lecture impossible » par la rubrique des interventions
+  if (attestations === null) return [lectureImpossible("attestation_entretien", PAGE_INTERVENTIONS, "Registre des attestations d'entretien", erreurs.attestations)];
+  const eqs = Array.isArray(parc) ? parc : [];
+  const out = [];
+  for (const i of interventions) {
+    if (i?.type !== "entretien" || i.statut !== "validee") continue;
+    const a = etatAttestation(i, attestations, auj);
+    if (!["a_envoyer", "en_retard", "non_calculable"].includes(a.code)) continue;
+    const e = eqs.find((x) => texte(x?.id) === texte(i.equipement_id)) || null;
+    out.push(relance({ id: `attestation-${i.id}`, categorie: "attestation_entretien", page: PAGE_INTERVENTIONS, echeance: a.echeance,
+      niveau: a.code === "en_retard" ? "en_retard" : a.code === "a_envoyer" ? "a_faire" : "a_completer",
+      objet: e ? libelleEquipement(e) : "équipement non lu", texte: `Entretien du ${dateFr(jour(i.date_intervention))} : ${a.texte}.` }));
+  }
+  return out;
 }
 
 // ─── Contrats : reconduction et entretien à planifier ──────────────────────
@@ -233,7 +255,7 @@ function relancesCoffre(documents, auj, erreurs) {
 
 /**
  * Toutes les relances visibles, les plus urgentes d'abord.
- * `sources` : { parc, interventions, contrats, liaisons, habilitations, ressources, outillage, documents }
+ * `sources` : { parc, interventions, attestations, contrats, liaisons, habilitations, ressources, outillage, documents }
  *   - absente (undefined) : rubrique non montrée (page non autorisée) ;
  *   - null : lecture en échec → relance « lecture impossible » ;
  *   - tableau : lignes lues.
@@ -248,6 +270,7 @@ export function relancesEnergie({ aujourdhui, sources = {}, pages = {}, erreurs 
   let out = [];
   if (s.parc !== undefined) out = out.concat(relancesParc(s.parc, s.interventions === undefined ? [] : s.interventions, auj, erreurs));
   if (ok(PAGE_INTERVENTIONS) && s.interventions !== undefined) out = out.concat(relancesInterventions(s.interventions, s.parc, erreurs));
+  if (ok(PAGE_INTERVENTIONS) && s.interventions !== undefined && s.attestations !== undefined) out = out.concat(relancesAttestations(s.interventions, s.attestations, s.parc, auj, erreurs));
   if (ok(PAGE_CONTRATS) && s.contrats !== undefined) out = out.concat(relancesContrats(s.contrats, s.liaisons === undefined ? [] : s.liaisons, s.parc === undefined ? [] : s.parc, s.interventions === undefined ? [] : s.interventions, auj, erreurs));
   if (ok(PAGE_HABILITATIONS) && s.habilitations !== undefined) out = out.concat(relancesHabilitations(s.habilitations, s.ressources, auj, erreurs));
   if (ok(PAGE_OUTILLAGE) && s.outillage !== undefined) out = out.concat(relancesOutillage(s.outillage, auj, erreurs));
