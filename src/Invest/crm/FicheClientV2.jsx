@@ -10,6 +10,10 @@
 // Tâche 9 (fiche client d'abord) : le tableau CRM ouvre cette fiche, la mission concernée mise en avant (`missionEnAvant`,
 // ou `actionEnAvant` : la mission de l'action d'une notification) — sa carte est dépliée d'office dans le Suivi et l'écran
 // défile jusqu'à elle. Chaque mission se lit sur place (chemin + étape en ligne) ; « Voir la mission complète » = pleine page.
+// Projet fiche-client-salesforce, tâche 2 : l'en-tête est la maquette B (FicheEntete : nom, référence, 6 chiffres,
+// chemin des 4 phases en chevrons, bouton du jalon en cours, dernier échange). Tout vient de ficheClientVue.mjs
+// (enTeteFiche, cheminFiche, dernierEchange) ; les phases sont lues par le même chargement que la frise
+// (phasesChargement.js → sourcesPhases.mjs), pour la seule mission montrée.
 // Tâche 3 : colonne de droite permanente « À faire & activité » (FicheColonneActivite : saisie rapide, prochaines actions,
 // activité récente) à côté des onglets Suivi et Patrimoine & documents ; sous ~1100 px elle passe sous le contenu.
 // Patrimoine et Documents s'ouvrent dans un panneau latéral sur place (PanneauLateral) au lieu de changer d'onglet ;
@@ -42,6 +46,10 @@ import RecapHebdoClient from "./RecapHebdoClient";
 import PretPortailClient from "./PretPortailClient";
 import RelanceClient from "./RelanceClient";
 import { pilotageDossier } from "../dossiers/pilotage";
+import { enTeteFiche, cheminFiche, dernierEchange, dossierDeLaFiche, ligneDuDossier, autresMissionsTexte } from "./ficheClientVue";
+import { chargerSourcesPhases } from "./phasesChargement";
+import { donneesPhasesParDossier } from "./sourcesPhases";
+import { STATUTS_CLOTURABLES } from "./clotureDossier";
 import { FilAriane, Onglets, SectionBloc, Carte, Discret, Vide, PanneauLateral, aujourdhuiIso, ROUGE } from "./ui";
 // Passerelles Invest ↔ Rénovation (lot 1) : bloc « Rénovation », monté seulement si l'interrupteur des Réglages est actif.
 import { usePasserellesActives } from "../../Passerelles/passerellesDonnees.js";
@@ -84,6 +92,10 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const gestionnaire = ROLES_GESTIONNAIRES.includes(profil?.role);
   const admin = peutVoirCommeClient(profil);
   const passerellesActives = usePasserellesActives(profil);
+  // Mission montrée dans l'en-tête (choisie dans la liste quand le client a plusieurs missions en cours).
+  const [missionChoisie, setMissionChoisie] = useState(null);
+  // Phases (jalons) de la mission montrée : { erreurs, parDossier } ; null = pas encore lues.
+  const [phasesFiche, setPhasesFiche] = useState(null);
 
   const onOuvrirMission = (dossierId) => ouvrirMissionCrm?.(dossierId);
   const onOuvrirEtude = () => ouvrirMissionCrm?.(ETUDE);
@@ -123,7 +135,7 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
     const manques = [rd.error, rt.error, rn.error, rv.error, rs.error, ra.error, re.error, ...r2c.map((r) => r.error)].filter(Boolean).map((e) => e.message);
     setDonnees({ client: rc.data, dossiers, utilisateurs: ru.data || [], taches: rt.data || [], notes: rn.data || [], evenements: rv.data || [], etapes: re.data || [],
       structuration: rs.data?.[0] || null, acquisitions: ra.data || [],
-      collecte: Object.fromEntries(TABLES_2C.map((t, i) => [t, r2c[i].data || []])), lectureIncomplete: manques.join(" · "), dossiersIllisibles: !!(rd.error || re.error), structurationIllisible: !!rs.error });
+      collecte: Object.fromEntries(TABLES_2C.map((t, i) => [t, r2c[i].data || []])), lectureIncomplete: manques.join(" · "), dossiersIllisibles: !!(rd.error || re.error), structurationIllisible: !!rs.error, notesIllisibles: !!rn.error });
   }, [clientId, rev, gestionnaire]);
   useEffect(() => { charger(); }, [charger]);
   const pret = !!donnees;
@@ -138,6 +150,19 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   useEffect(() => { if (pret && noteAOuvrir) setSignalNote((n) => n + 1); }, [pret, noteAOuvrir]);
 
   const telephoneAVerifier = demandesTel === null ? null : demandesTel.length;
+  // Mission de l'en-tête : choisie, sinon mise en avant (clic CRM / notification), sinon la plus récente en cours.
+  const enAvantFiche = missionChoisie || missionEnAvant || (actionEnAvant && donnees ? donnees.taches.find((t) => t.id === actionEnAvant)?.dossier_id ?? null : null);
+  const choixFiche = useMemo(() => (donnees ? dossierDeLaFiche({ dossiers: donnees.dossiers, enAvant: enAvantFiche }, aujourdhui) : null), [donnees, enAvantFiche, aujourdhui]);
+  const dossierFiche = choixFiche?.dossier ?? null;
+  // Même lecture groupée et même regroupement que la frise du CRM, pour la seule mission montrée (relue à chaque rechargement).
+  useEffect(() => {
+    if (!donnees || !dossierFiche) return undefined;
+    let actif = true;
+    chargerSourcesPhases([dossierFiche]).then(({ erreurs, sources }) => {
+      if (actif) setPhasesFiche({ erreurs, parDossier: donneesPhasesParDossier({ dossiers: [dossierFiche], etapes: donnees.etapes, sources }) });
+    });
+    return () => { actif = false; };
+  }, [donnees, dossierFiche]);
   const vue = useMemo(() => donnees ? construireClient({ ...donnees, aujourdhui }) : null, [donnees, aujourdhui]);
   const modele = useMemo(() => {
     if (!donnees || !vue) return null;
@@ -150,8 +175,15 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
       documents: docs, patrimoine: completude, donnees: donnees.structuration?.donnees, aVerifier: { depots: depotsClient, reponses: reponsesClient, telephone: telephoneAVerifier }, aujourdhui });
     const etat = etatDossier({ patrimoine: completude, documents: docs, portail, missions: missions.enCours, client: donnees.client, depotsAVerifier: depotsClient, reponsesAVerifier: reponsesClient, telephoneAVerifier });
     const bandeau = bandeauClient({ entete: vue.entete, client: donnees.client, missions: missions.enCours, actions, illisible: donnees.dossiersIllisibles });
-    return { missions, docs, completude, actions, etat, bandeau, activite: filtrerActivite(vue.historique, { filtre: "tout", technique: false }), piecesEtude: piecesEtude(donnees.structuration?.donnees) };
-  }, [donnees, vue, depotsClient, reponsesClient, telephoneAVerifier, portail, aujourdhui]);
+    // En-tête maquette B : ligne d'avancement de la mission montrée (lignesAvancement), puis carte de la frise.
+    const ligne = choixFiche?.enCours ? ligneDuDossier({ dossier: choixFiche.dossier, client: donnees.client, etapes: donnees.etapes, taches: donnees.taches, utilisateurs: donnees.utilisateurs }, aujourdhui) : null;
+    const tete = enTeteFiche({ client: donnees.client, ligne, structuration: donnees.structuration, phases: phasesFiche, illisible: donnees.dossiersIllisibles }, aujourdhui);
+    const chemin = choixFiche?.dossier ? cheminFiche({ dossier: choixFiche.dossier, phases: phasesFiche, aujourdhui })
+      : (() => { const v = cheminFiche({ dossier: null }); return { ...v, etat: "hors_frise", phases: v.phases.map((p) => ({ ...p, etat: "a_venir" })), raison: "aucune mission", boutonAbsent: "aucune mission : rien à cocher" }; })();
+    // Notes illisibles : « lecture impossible », jamais « aucun échange noté ».
+    const echange = dernierEchange(donnees.notesIllisibles ? null : donnees.notes, donnees.client?.id ?? clientId);
+    return { missions, docs, completude, actions, etat, bandeau, tete, chemin, echange, activite: filtrerActivite(vue.historique, { filtre: "tout", technique: false }), piecesEtude: piecesEtude(donnees.structuration?.donnees) };
+  }, [donnees, vue, depotsClient, reponsesClient, telephoneAVerifier, portail, aujourdhui, choixFiche, phasesFiche, clientId]);
 
   if (erreur) return (<><FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: "Client" }]} /><Vide T={T} titre="Client illisible" texte={erreur} /></>);
   if (!vue || !modele) return (<><FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: "Client" }]} /><Discret T={T}>Chargement du client…</Discret></>);
@@ -167,7 +199,13 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   const enAvant = missionEnAvant || (actionEnAvant ? donnees.taches.find((t) => t.id === actionEnAvant)?.dossier_id ?? null : null);
   const etude = donnees.structuration ? modele.piecesEtude : null;
 
+  // Identifiant utilisateur du conseiller connecté (trace des gestes), lu comme le panneau « Faire le point » de la frise.
+  const monId = donnees.utilisateurs.find((u) => String(u.email || "").trim().toLowerCase() === String(profil?.email || "").trim().toLowerCase())?.id || "";
+  const missionsEnCoursFiche = donnees.dossiers.filter((d) => choixFiche?.enCoursIds.includes(d.id)).map((d) => ({ id: d.id, reference: d.reference || "sans référence", libelle: d.libelle || null }));
   const menu = [
+    { cle: "nouvelle", libelle: "＋ Nouvelle mission", onClick: onNouvelleMission },
+    { cle: "note", libelle: "＋ Note", onClick: () => setSignalNote((n) => n + 1) },
+    dossierFiche && STATUTS_CLOTURABLES.includes(dossierFiche.statut) && { cle: "cloturer", libelle: "Clôturer le dossier (projet terminé, client renonce, projet abandonné…)" },
     renderModifierClient && { cle: "modifier", libelle: "Modifier le client", onClick: () => setModifie(true) },
     gestionnaire && { cle: "portail", libelle: "Gérer l'accès au portail", onClick: () => setPortailOuvert(true) },
     admin && { cle: "apercu", libelle: "Voir comme le client", onClick: () => setApercu(true) },
@@ -178,7 +216,9 @@ export default function FicheClientV2({ clientId, ongletInitial, profil, T, onRe
   return (
     <>
       <FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: entete.nom }]} />
-      <FicheEntete T={T} entete={entete} bandeau={modele.bandeau} onNouvelleMission={onNouvelleMission} onNote={() => setSignalNote((n) => n + 1)} actionsMenu={menu} />
+      <FicheEntete T={T} tete={modele.tete} chemin={modele.chemin} echange={modele.echange} bandeau={modele.bandeau} dossier={dossierFiche}
+        missions={missionsEnCoursFiche} onChoisirMission={setMissionChoisie} autresTexte={autresMissionsTexte(choixFiche?.autresEnCours ?? 0)}
+        actionsMenu={menu} profil={profil} monId={monId} aujourdhui={aujourdhui} onChange={rafraichir} />
       {/* Téléphone : relance datée (une action + une date), rangée dans les actions de la mission en cours (invest-mobile, 4c). */}
       {telephone && <RelanceClient T={T} client={client} profil={profil} dossier={dossierEnCours} etape={etapeRelance} illisible={illisible} aujourdhui={aujourdhui} onCree={rafraichir} />}
       {/* Liste de contrôle « Prêt pour le portail » (projet lancement-portail-client, tâche 1) : bureau seulement, lecture seule. */}

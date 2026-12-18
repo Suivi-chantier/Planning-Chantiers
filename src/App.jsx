@@ -594,13 +594,17 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
               <img src={LOGO_INVEST_H} alt="Profero Invest" style={{ height:56, objectFit:"contain", objectPosition:"left", filter:"brightness(2)" }}/>
             </div>
             <div style={{ fontSize:14, color:"rgba(255,255,255,0.4)", lineHeight:1.6 }}>
-              Gestion des investissements immobiliers, suivi de portefeuille et reporting financier.
+              Prospection et suivi des clients investisseurs, sourcing et analyse des biens, simulation de rentabilité, structuration et suivi financier des projets.
             </div>
-            <div style={{ display:"inline-flex", alignItems:"center", gap:6, background:"rgba(214,168,76,0.08)", border:"1px solid rgba(214,168,76,0.25)", borderRadius:8, padding:"8px 14px", alignSelf:"flex-start" }}>
-              <span style={{ width:7, height:7, borderRadius:"50%", background:"#d6a84c", display:"inline-block", animation:"pulse 2s infinite" }}/>
-              <span style={{ fontSize:12, color:"rgba(214,168,76,0.9)", fontWeight:700, letterSpacing:1, textTransform:"uppercase" }}>En cours de développement</span>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+              {["Prospection","CRM Clients","Sourcing","Biens","Simulateur","Suivi financier"].map(tag=>(
+                <span key={tag} style={{ fontSize:11, padding:"3px 10px", borderRadius:20, background:"rgba(214,168,76,0.08)", border:"1px solid rgba(214,168,76,0.2)", color:"rgba(214,168,76,0.85)", letterSpacing:.5 }}>{tag}</span>
+              ))}
             </div>
-            {!hasInvest && <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>}
+            {hasInvest
+              ? <div style={{ display:"flex", alignItems:"center", gap:8, color:"#d6a84c", fontWeight:700, fontSize:14 }}>Accéder <span style={{fontSize:18}}>→</span></div>
+              : <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>
+            }
           </div>
           <div data-portail-carte="plan" className={`portal-card portal-card-plan${!hasPlan?" disabled":""}`} onClick={()=>hasPlan&&onSelectBranche(BRANCHE_PLAN)}>
             <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#C4C9D0,#5F6670)", borderRadius:"20px 20px 0 0" }}/>

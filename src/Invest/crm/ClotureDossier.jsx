@@ -19,8 +19,9 @@ import {
 const ROUGE = "#be123c";
 const REFUS = "modification refusée : droits insuffisants, ou le dossier a changé entre-temps (rechargez l'écran)";
 
-export default function ClotureDossier({ T, dossier, profil = null, aujourdhui, onEnregistre, style = null, bandeau = true }) {
-  const [mode, setMode] = useState(null);           // null | "cloturer" | "rouvrir"
+export default function ClotureDossier({ T, dossier, profil = null, aujourdhui, onEnregistre, style = null, bandeau = true, modeInitial = null, onFermer = null }) {
+  // modeInitial : la fiche client ouvre directement le formulaire depuis le menu « ••• » de l'en-tête ; onFermer la prévient.
+  const [mode, setMode] = useState(modeInitial);    // null | "cloturer" | "rouvrir"
   const [saisie, setSaisie] = useState({ motif: "", precision: "" });
   const [prep, setPrep] = useState(null);
   const [erreurs, setErreurs] = useState([]);
@@ -30,7 +31,7 @@ export default function ClotureDossier({ T, dossier, profil = null, aujourdhui, 
   const archive = estArchive(dossier);
   if (!archive && !STATUTS_CLOTURABLES.includes(dossier.statut)) return null;
   const maj = (k, v) => { setSaisie((s) => ({ ...s, [k]: v })); setPrep(null); };
-  const fermer = () => { setMode(null); setPrep(null); setErreurs([]); };
+  const fermer = () => { setMode(null); setPrep(null); setErreurs([]); onFermer?.(); };
   const ouvrir = (m) => { setMode(m); setPrep(null); setErreurs([]); setSaisie({ motif: "", precision: "" }); };
 
   const preparer = async () => {

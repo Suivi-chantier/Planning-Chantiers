@@ -145,22 +145,23 @@ test("8. bandeau : budget, étape, prochaine action relus des calculs existants 
   assert.equal(illisible.etape.etat, "illisible"); assert.equal(illisible.prochaineAction.etat, "illisible", "lecture impossible ≠ « aucune action »");
 });
 
-test("9. écran : bandeau branché sur bandeauClient, liens tel: / mailto:, boutons rapides, « Non renseigné », retard en rouge", () => {
+test("9. écran (maquette B, fiche-client-salesforce tâche 2) : coordonnées de bandeauClient, liens tel: / mailto:, boutons rapides, chiffres de enTeteFiche, retard en rouge", () => {
   assert.match(FICHE, /const bandeau = bandeauClient\(\{ entete: vue\.entete, client: donnees\.client, missions: missions\.enCours, actions, illisible: donnees\.dossiersIllisibles \}\);/);
-  assert.match(FICHE, /<FicheEntete T=\{T\} entete=\{entete\} bandeau=\{modele\.bandeau\}/);
+  assert.match(FICHE, /<FicheEntete T=\{T\} tete=\{modele\.tete\} chemin=\{modele\.chemin\} echange=\{modele\.echange\} bandeau=\{modele\.bandeau\}/);
   assert.match(ENTETE, /<BandeauAccueil /, "charte : même bandeau que le reste de l'application");
   assert.match(ENTETE, /<a href=\{b\.telephone\.lien\}/); assert.match(ENTETE, /<a href=\{b\.email\.lien\}/);
   assert.match(ENTETE, /<Rapide lien=\{b\.telephone\.lien\} manque=\{b\.telephone\.manque\} libelle="Appeler"/);
   assert.match(ENTETE, /<Rapide lien=\{b\.email\.lien\} manque=\{b\.email\.manque\} libelle="E-mail"/);
   assert.match(ENTETE, /<span title=\{manque\}[^>]*><button [^>]*disabled/, "coordonnée manquante : bouton désactivé avec infobulle");
-  const ordre = ["＋ Nouvelle mission", "＋ Note", "libelle=\"Appeler\"", "libelle=\"E-mail\"", "•••"].map((t) => ENTETE.indexOf(t));
-  assert.ok(ordre.every((i, k) => i > 0 && (k === 0 || i > ordre[k - 1])), "gestes rapides : Nouvelle mission · Note · Appeler · E-mail · •••");
-  for (const l of ["Téléphone", "E-mail", "Budget", "Étape en cours", "Prochaine action"]) assert.ok(ENTETE.includes(`libelle="${l}"`), l);
-  assert.ok((ENTETE.match(/<Manque>Non renseigné<\/Manque>/g) || []).length >= 3, "donnée absente écrite « Non renseigné »");
-  assert.match(ENTETE, /b\.budget\.valeur != null \? eur\(b\.budget\.valeur\)/, "budget : montant seulement s'il existe");
-  assert.match(ENTETE, /color: pa\.enRetard \? ROUGE/, "échéance en rouge si en retard");
-  assert.match(ENTETE, /@media \(max-width:700px\)\{\.fiche-cles\{grid-template-columns:1fr/, "une colonne sur téléphone");
-  assert.ok(!/supabase|\.(insert|update|upsert|delete)\(/.test(ENTETE), "aucune lecture ni écriture dans l'en-tête");
+  const ordre = ['libelle="Appeler"', 'libelle="E-mail"', '"Décaler"', "•••"].map((t) => ENTETE.indexOf(t));
+  assert.ok(ordre.every((i, k) => i > 0 && (k === 0 || i > ordre[k - 1])), "gestes rapides : Appeler · E-mail · Décaler · •••");
+  const menu = ['libelle: "＋ Nouvelle mission"', 'libelle: "＋ Note"'].map((t) => FICHE.indexOf(t));
+  assert.ok(menu[0] > 0 && menu[1] > menu[0], "Nouvelle mission et Note restent accessibles (menu •••)");
+  assert.match(ENTETE, /tete\.chiffres\.map\(\(c\) => <Chiffre /, "les 6 chiffres viennent de enTeteFiche");
+  assert.match(ENTETE, /c\.renseigne \? T\.text : c\.texte === "lecture impossible" \? ROUGE : ORANGE/, "donnée absente écrite (« non renseigné »), en orange");
+  assert.match(ENTETE, /color: retard \? "#B91C1C"/, "prochaine action en rouge si en retard");
+  assert.match(ENTETE, /@media \(max-width:767px\)\{\.fiche-cles\{grid-template-columns:1fr 1fr\}/, "deux colonnes sur téléphone");
+  assert.ok(!/supabase|\.(insert|update|upsert|delete)\(/.test(ENTETE), "aucune lecture ni écriture directe dans l'en-tête (gestes existants seulement)");
   assert.equal((sansCommentaires(lire("src/Invest/crm/ficheOffres.mjs")).match(/Date\.now|new Date\(\)|supabase/g) || []).length, 0, "module pur");
 });
 
