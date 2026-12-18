@@ -12,8 +12,11 @@
 // Page propre à l'espace Énergie (src/Energie/pagesEnergie.mjs) : jamais
 // affichée dans Rénovation. Calculs : stockBouteilles.mjs ; lecture /
 // écriture : stockBouteillesDonnees.js.
+//
+// Tâche 3.5 : section « Registre annuel des fluides » (BlocRegistreFluides.jsx,
+// calcul registreFluides.mjs), ouverte par le bouton « Registre annuel ».
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Cylinder, Plus, AlertTriangle, Pencil, ArrowRightLeft } from "lucide-react";
+import { Cylinder, Plus, AlertTriangle, Pencil, ArrowRightLeft, BookOpen } from "lucide-react";
 import { Icon } from "../ui";
 import { FONT, RADIUS, getBranchAccent } from "../constants";
 import {
@@ -27,6 +30,7 @@ import { chargerBouteilles, chargerMouvements, creerBouteille, enregistrerBoutei
 import { chargerEquipements } from "./parcEquipementsDonnees.js";
 import { chargerInterventions } from "./interventionsDonnees.js";
 import { dateDuJour } from "../Renovation/dateDuJour.js";
+import BlocRegistreFluides from "./BlocRegistreFluides.jsx";
 
 export const TITRE_PAGE_STOCK_FLUIDES = "Stock fluides";
 
@@ -62,6 +66,7 @@ export default function PageStockFluides({ T, profil = null, chantiers = [] }) {
   const [mouvement, setMouvement] = useState(null);   // { bouteilleId, saisie }
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
+  const [registre, setRegistre] = useState(false);   // section « Registre annuel » ouverte
 
   const recharger = useCallback(async () => {
     const [b, m, e, i] = await Promise.all([chargerBouteilles(), chargerMouvements(), chargerEquipements(), chargerInterventions()]);
@@ -157,6 +162,9 @@ export default function PageStockFluides({ T, profil = null, chantiers = [] }) {
           <input data-filtre="rendues" type="checkbox" checked={filtres.inclureRendues} onChange={(e) => setFiltres({ ...filtres, inclureRendues: e.target.checked })} />
           Afficher les bouteilles rendues au fournisseur
         </label>
+        <button type="button" data-ouvrir-registre style={{ ...bouton(T), padding: "8px 12px", fontSize: FONT.sm.size }} onClick={() => setRegistre((x) => !x)}>
+          <Icon as={BookOpen} size={14} /> {registre ? "Masquer le registre annuel" : "Registre annuel"}
+        </button>
         {peutEcrire && (
           <button type="button" style={{ ...bouton(T), padding: "8px 12px", fontSize: FONT.sm.size }}
             onClick={() => { setMessage(null); setMouvement(null); setEdition({ id: null, updatedAt: null, saisie: bouteilleVide(aujourdhui) }); }}>
@@ -164,6 +172,11 @@ export default function PageStockFluides({ T, profil = null, chantiers = [] }) {
           </button>
         )}
       </div>
+
+      {registre && (
+        <BlocRegistreFluides T={T} bouteilles={bouteilles} mouvements={mouvements} interventions={interventions}
+          equipements={equipements} chantiers={chantiers} aujourdhui={aujourdhui} />
+      )}
 
       {sb && (
         <div data-formulaire-bouteille style={{ padding: 14, border: `1px solid ${T?.border}`, borderRadius: RADIUS.md, marginBottom: 16 }}>
